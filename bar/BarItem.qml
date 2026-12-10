@@ -1,0 +1,95 @@
+import QtQuick
+import Quickshell
+import qs.common
+
+// A piece of the bar: text, hover highlight, tooltip and clicks.
+Item {
+    id: item
+
+    property string text: ""
+    property string tooltip: ""
+    property color color: Theme.text
+    property int fontSize: Theme.fontSize
+    property int fontWeight: Theme.normalWeight
+
+    signal leftClicked()
+    signal rightClicked()
+    signal middleClicked()
+    signal scrolled(int direction)   // 1 = up, -1 = down
+
+    visible: text !== ""
+    implicitWidth: Math.ceil(label.implicitWidth) + 16
+    implicitHeight: Theme.barHeight
+
+    Rectangle {
+        anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
+        radius: 7
+        color: Theme.highlight
+        opacity: mouse.containsMouse ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 160 } }
+    }
+
+    Label {
+        id: label
+        x: 8
+        height: parent.height
+        text: item.text
+        color: item.color
+        font.pixelSize: item.fontSize
+        font.weight: item.fontWeight
+    }
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        property int accumulated: 0
+
+        onClicked: e => {
+            tooltipDelay.stop();
+            tooltipLoader.active = false;
+            if (e.button === Qt.LeftButton) item.leftClicked();
+            else if (e.button === Qt.RightButton) item.rightClicked();
+            else item.middleClicked();
+        }
+        // Touchpads send many small steps; only react every 120.
+        onWheel: e => {
+            accumulated += e.angleDelta.y;
+            if (Math.abs(accumulated) >= 120) {
+                item.scrolled(accumulated > 0 ? 1 : -1);
+                accumulated = 0;
+            }
+        }
+        onContainsMouseChanged: {
+            if (containsMouse && item.tooltip !== "") tooltipDelay.restart();
+            else { tooltipDelay.stop(); tooltipLoader.active = false; }
+        }
+    }
+
+    Timer { id: tooltipDelay; interval: 500; onTriggered: tooltipLoader.active = true }
+
+    LazyLoader {
+        id: tooltipLoader
+        PopupWindow {
+            visible: true
+            color: "transparent"
+            anchor.item: item
+            anchor.edges: Edges.Bottom
+            anchor.gravity: Edges.Bottom
+            implicitWidth: box.width
+            implicitHeight: box.height + 6
+
+            Rectangle {
+                id: box
+                y: 6
+                width: tooltipText.implicitWidth + 20
+                height: tooltipText.implicitHeight + 12
+                radius: 9
+                color: Theme.panel
+                border { width: 1; color: Theme.outline }
+                Label { id: tooltipText; anchors.centerIn: parent; text: item.tooltip }
+            }
+        }
+    }
+}

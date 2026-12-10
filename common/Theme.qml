@@ -1,0 +1,25 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+// Everything that defines the look lives here: one colour, two weights, three intensities.
+Singleton {
+    readonly property var screenNames: ["DP-2"]   // where the bar shows up
+
+    readonly property int barHeight: 32
+    readonly property color background: Qt.rgba(12/255, 16/255, 18/255, 0.38)
+    readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
+    readonly property color hairline: Qt.rgba(1, 1, 1, 0.07)
+    readonly property color outline: Qt.rgba(1, 1, 1, 0.12)
+
+    readonly property color text: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color dimmed: Qt.rgba(1, 1, 1, 0.60)
+    readonly property color disabled: Qt.rgba(1, 1, 1, 0.35)
+    readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
+    readonly property color alert: "#ff6961"
+
+    readonly property string fontFamily: "SF Pro Text"
+    readonly property int fontSize: 13
+    readonly property int normalWeight: Font.Medium      // 500
+    readonly property int strongWeight: Font.DemiBold     // 600
+}

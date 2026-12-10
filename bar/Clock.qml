@@ -1,0 +1,15 @@
+import QtQuick
+import Quickshell
+import qs.common
+
+// Date and time, in the system's language.
+BarItem {
+    readonly property SystemClock clock: SystemClock { precision: SystemClock.Minutes }
+    readonly property date now: clock.date
+    readonly property string day: Qt.locale().dayName(now.getDay(), Locale.ShortFormat).slice(0, 3)
+    readonly property string month: Qt.locale().monthName(now.getMonth(), Locale.ShortFormat).slice(0, 3)
+
+    fontWeight: Theme.strongWeight
+    text: day + " " + Qt.formatDate(now, "dd") + " " + month + "   " + Qt.formatTime(now, "HH:mm")
+    onLeftClicked: Quickshell.execDetached(["serpantinum", "msg", "toggle", "calendar"])
+}
