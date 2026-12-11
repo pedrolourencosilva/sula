@@ -25,6 +25,7 @@ Singleton {
     readonly property int fontSize: 13
     readonly property int iconSize: 17
     readonly property int menuRadius: 16
+    readonly property int trayMenuWidth: 256   // longer text is cut
     readonly property int menuMaxHeight: 640
     readonly property int menuRowHeight: 28
     readonly property int menuListHeight: 210   // a long list scrolls; half a row hints at more

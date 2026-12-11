@@ -1,13 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import qs.common
 
-// A line of a menu to click: text, a short status and an arrow.
+// A line of a menu to click: icon (optional), text, a short status and an arrow.
 Item {
     id: row
 
     property string text: ""
     property string status: ""
+    property string iconSource: ""
     property color color: Theme.text
     property bool arrow: false
     property bool turned: false
@@ -43,6 +45,11 @@ Item {
         anchors { fill: parent; rightMargin: 2 }
         spacing: 10
 
+        Loader {
+            active: row.iconSource !== ""
+            visible: active
+            sourceComponent: IconImage { implicitSize: 16; source: row.iconSource; opacity: row.enabled ? 1 : 0.4 }
+        }
         Label {
             text: row.text
             color: row.color

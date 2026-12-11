@@ -1,16 +1,24 @@
 import QtQuick
-import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs.common
 
-// The tray. Hovering opens the menu; left click opens the app.
+// The tray. A click opens the menu; a middle click opens the app.
 Row {
     id: tray
-    spacing: 10
+    required property MenuHost menus
+
     visible: SystemTray.items.values.length > 0
 
-    property Item openIcon: null        // the icon whose menu is open
+    property var shown: null   // tray item whose menu was last opened
+
+    Component {
+        id: trayMenu
+        TrayMenu {
+            handle: tray.shown?.menu ?? null
+            onChosen: tray.menus.close()
+        }
+    }
 
     Repeater {
         model: SystemTray.items
@@ -18,40 +26,36 @@ Row {
         Item {
             id: icon
             required property var modelData
-            width: 16
+            width: 26
             height: Theme.barHeight
 
+            Rectangle {
+                anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
+                radius: 7
+                color: Theme.highlight
+                opacity: highlight.value
+                Spring { id: highlight; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
+            }
             IconImage {
                 anchors.centerIn: parent
                 implicitSize: 16
                 source: icon.modelData.icon
             }
             MouseArea {
-                anchors { fill: parent; leftMargin: -5; rightMargin: -5 }
+                id: mouse
+                anchors.fill: parent
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onEntered: {
-                    closeTimer.stop();
-                    if (icon.modelData.hasMenu) tray.openIcon = icon;
-                }
-                onExited: closeTimer.restart()
                 onClicked: e => {
-                    const i = icon.modelData;
-                    if (e.button === Qt.MiddleButton) i.secondaryActivate();
-                    else if (e.button === Qt.LeftButton && !i.onlyMenu) { i.activate(); tray.openIcon = null; }
-                    else tray.openIcon = tray.openIcon === icon ? null : icon;
+                    if (e.button === Qt.MiddleButton || !icon.modelData.hasMenu) {
+                        tray.menus.close();
+                        icon.modelData.activate();
+                    } else {
+                        tray.shown = icon.modelData;
+                        tray.menus.toggle(icon, trayMenu);
+                    }
                 }
             }
         }
-    }
-
-    // Gives the pointer time to travel from the icon to the menu.
-    Timer { id: closeTimer; interval: 250; onTriggered: if (!menu.hovered) tray.openIcon = null }
-
-    TrayMenu {
-        id: menu
-        anchorIcon: tray.openIcon
-        onHoveredChanged: hovered ? closeTimer.stop() : closeTimer.restart()
-        onChosen: tray.openIcon = null
     }
 }

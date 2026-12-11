@@ -72,7 +72,7 @@ takes longer to build, and say so when a visual effect has a real cost.
   - Motion explains a change, it is not decoration. Nothing runs while idle.
 - A bar menu has the same tone as the bar where they meet, and darkens very gradually.
   Both blur only the wallpaper (`xray`), so a window behind does not break that.
-- Tray menu and tooltips are dark glass: `Theme.panel`, 1 px `Theme.outline`, with the blur drawn by Hyprland.
+- Tooltips are dark glass: `Theme.panel`, 1 px `Theme.outline`, with the blur drawn by Hyprland.
 - Icons are filled Material Symbols: SVG paths in `common/Icons.qml`, drawn by `Icon`.
   Exceptions, by Pedro's choice: RAM and battery are SF Symbols typed as characters
   (private-use code points); editors may show them as blanks, do not strip them.
@@ -86,8 +86,8 @@ takes longer to build, and say so when a visual effect has a real cost.
 - `bar/BarItem.qml`: base for the text items: hover highlight, tooltip, click signals
 - `bar/MenuHost.qml`: the bar's own menus. Glass that flows down from the bar under the
   clicked item; owns opening, closing and the spring. Nothing exists while closed
-- `bar/SoundMenu.qml`, `bar/MediaMenu.qml`, `bar/CalendarMenu.qml`, `bar/NetworkMenu.qml`: the menus that use
-  `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
+- `bar/SoundMenu.qml`, `bar/MediaMenu.qml`, `bar/CalendarMenu.qml`, `bar/NetworkMenu.qml`,
+  `bar/TrayMenu.qml`: the menus that use `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
 - `bar/MenuRow.qml`, `bar/Switch.qml`, `bar/ContextMenu.qml`: pieces of those menus
 - `common/Vpn.qml`: the saved VPNs, through `nmcli`
 - `common/Lyrics.qml`, `bar/LyricsView.qml`: lyrics from lrclib.net (word by word when it
@@ -95,8 +95,9 @@ takes longer to build, and say so when a visual effect has a real cost.
 - `common/Agenda.qml`, `common/ics.js`: calendar events, from the secret iCal addresses in
   `~/.config/kyma/calendars` (one per line; never print or commit them). Loaded when the
   calendar menu opens, at most every 15 minutes
-- `bar/TrayMenu.qml`: the tray's menu, separate (opens on hover, nested entries, glass,
-  fade and scale). Opened and closed by `bar/Tray.qml`
+- `bar/Tray.qml`: left or right click on an icon opens its menu, middle click the app.
+  `bar/TrayEntries.qml`: the entries; the app's separators become section gaps, and a
+  submenu unfolds in place and scrolls when long
 - `bar/Bar.qml`: which items exist and in what order
 
 What the other items do on left click, all through Serpantinum's command line:

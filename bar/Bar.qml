@@ -44,8 +44,8 @@ PanelWindow {
             Layout.rightMargin: -2
             Layout.maximumWidth: 320
         }
-        Tray { Layout.leftMargin: 18 }
-        Media { menus: menuHost; Layout.leftMargin: 8 }
+        Tray { id: tray; menus: menuHost; Layout.leftMargin: 13 }
+        Media { menus: menuHost; Layout.leftMargin: tray.visible ? 3 : 8 }
     }
 
     Clock { menus: menuHost; anchors.centerIn: parent }
@@ -58,15 +58,18 @@ PanelWindow {
         Status { menus: menuHost }
     }
 
-    // Pressing anywhere else on the bar closes the menu.
+    // Clicking anywhere else on the bar closes the menu. On release and not on press:
+    // closing ends the focus grab, and the item under the pointer would lose its click.
     Item {
         id: cover
         anchors.fill: parent
         PointHandler {
             acceptedButtons: Qt.AllButtons
+            property point pressed
             onActiveChanged: {
-                if (!active || !menuHost.open) return;
-                const p = menuHost.openItem.mapFromItem(cover, point.pressPosition.x, point.pressPosition.y);
+                if (active) { pressed = point.pressPosition; return; }
+                if (!menuHost.open) return;
+                const p = menuHost.openItem.mapFromItem(cover, pressed.x, pressed.y);
                 if (!menuHost.openItem.contains(p)) menuHost.close();
             }
         }
