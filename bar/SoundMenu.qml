@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import qs.common
 
-// Three sections: volume and microphone, output, volume of each app.
+// Three sections: volume and microphone, output and input, volume of each app.
 Item {
     id: menu
 
@@ -14,6 +14,11 @@ Item {
     readonly property var otherSinks: Pipewire.nodes.values.filter(n =>
         n.type === PwNodeType.AudioSink && n !== sink && !n.name.startsWith("serpantinum")
         && !(n.name.includes("HDMI") && !n.description.includes("[")))
+
+    readonly property var otherSources: Pipewire.nodes.values.filter(n =>
+        n.type === PwNodeType.AudioSource && n !== source)
+    // With a single microphone there is nothing to choose.
+    readonly property bool choosesSource: source !== null && otherSources.length > 0
 
     readonly property var streams: Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioOutStream)
     // One entry per app, even if it plays several sounds: [{ name, nodes }]
@@ -28,7 +33,7 @@ Item {
         return found;
     }
 
-    property bool choosingOutput: false
+    property string choosing: ""   // the list that is open: "output", "input" or neither
 
     function sinkName(node) {
         if (!node) return "No output";
@@ -38,9 +43,11 @@ Item {
         return node.nickname || node.description;
     }
 
+    function sourceName(node) { return node ? node.nickname || node.description || node.name : ""; }
+
     // Pipewire only sends the volume of tracked nodes.
     PwObjectTracker {
-        objects: [menu.sink, menu.source, ...menu.otherSinks, ...menu.streams].filter(n => n)
+        objects: [menu.sink, menu.source, ...menu.streams].filter(n => n)
     }
 
     implicitWidth: 280
@@ -64,50 +71,30 @@ Item {
             iconOff: Icons.microphoneOff
         }
 
-        ColumnLayout {   // output
+        ColumnLayout {   // output and input
             Layout.topMargin: Theme.sectionGap - 2   // looks the same as the gap before the apps
             spacing: 0
 
-            ChoiceRow {
-                text: menu.sinkName(menu.sink)
-                arrow: menu.otherSinks.length > 0
-                turned: menu.choosingOutput
-                onChosen: menu.choosingOutput = !menu.choosingOutput
+            DevicePicker {
+                id: output
+                key: "output"
+                // Two names need telling apart; alone, the name of the output is enough.
+                title: menu.choosesSource ? "Output" : ""
+                current: menu.sinkName(menu.sink)
+                others: menu.otherSinks
+                nameOf: menu.sinkName
+                onPicked: node => Pipewire.preferredDefaultAudioSink = node
             }
-            // The layout jumps to the final size; the spring only moves what is drawn,
-            // in step with the glass.
-            Item {
-                id: list
-                Layout.fillWidth: true
-                Layout.preferredHeight: menu.choosingOutput ? rows.implicitHeight : 0
-                Spring { id: unfold; target: list.Layout.preferredHeight }
-
-                Item {
-                    visible: unfold.value > 0.5
-                    x: -8   // room for the highlight
-                    width: parent.width + 16
-                    height: Math.max(0, unfold.value)
-                    clip: true
-
-                    ColumnLayout {
-                        id: rows
-                        x: 8
-                        width: parent.width - 16
-                        spacing: 2
-                        Repeater {
-                            model: menu.otherSinks
-                            ChoiceRow {
-                                required property var modelData
-                                text: menu.sinkName(modelData)
-                                color: Theme.dimmed
-                                onChosen: {
-                                    Pipewire.preferredDefaultAudioSink = modelData;
-                                    menu.choosingOutput = false;
-                                }
-                            }
-                        }
-                    }
-                }
+            DevicePicker {
+                id: input
+                visible: menu.choosesSource
+                transform: Translate { y: output.offset }
+                key: "input"
+                title: "Input"
+                current: menu.sourceName(menu.source)
+                others: menu.otherSources
+                nameOf: menu.sourceName
+                onPicked: node => Pipewire.preferredDefaultAudioSource = node
             }
         }
 
@@ -115,7 +102,7 @@ Item {
             visible: menu.apps.length > 0
             Layout.topMargin: Theme.sectionGap
             spacing: 6
-            transform: Translate { y: unfold.value - unfold.target }
+            transform: Translate { y: output.offset + input.offset }
 
             Repeater {
                 model: menu.apps
@@ -129,44 +116,50 @@ Item {
         }
     }
 
-    // A line of text to click.
-    component ChoiceRow: Item {
-        id: choice
-        property string text: ""
-        property color color: Theme.text
-        property bool arrow: false
-        property bool turned: false
-        signal chosen()
+    // The device in use; clicking it unfolds the others.
+    component DevicePicker: ColumnLayout {
+        id: picker
+        property string key: ""
+        property string title: ""   // empty = only the name of the device
+        property string current: ""
+        property var others: []
+        property var nameOf: node => ""
+        readonly property real offset: visible ? list.offset : 0
+        signal picked(var node)
 
         Layout.fillWidth: true
-        implicitHeight: 28
+        spacing: 0
 
-        Rectangle {
-            anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
-            radius: 7
-            color: Theme.highlight
-            opacity: highlight.value
-            Spring { id: highlight; target: choiceMouse.containsMouse ? 1 : 0 }
+        MenuRow {
+            text: picker.title || picker.current
+            status: picker.title ? picker.current : ""
+            arrow: picker.others.length > 0
+            turned: list.open
+            onChosen: menu.choosing = list.open ? "" : picker.key
         }
-        Label {
-            anchors { left: parent.left; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-            text: choice.text
-            color: choice.color
-            elide: Text.ElideRight
-        }
-        Label {
-            visible: choice.arrow
-            anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
-            text: "›"
-            color: Theme.dimmed
-            rotation: turn.value
-            Spring { id: turn; target: choice.turned ? 90 : 0 }
-        }
-        MouseArea {
-            id: choiceMouse
-            anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
-            hoverEnabled: true
-            onClicked: choice.chosen()
+        Unfold {
+            id: list
+            open: menu.choosing === picker.key && picker.others.length > 0
+            contentHeight: rows.implicitHeight
+
+            ColumnLayout {
+                id: rows
+                x: 8
+                width: parent.width - 16
+                spacing: 0
+                Repeater {
+                    model: picker.others
+                    MenuRow {
+                        required property var modelData
+                        text: picker.nameOf(modelData)
+                        color: Theme.dimmed
+                        onChosen: {
+                            picker.picked(modelData);
+                            menu.choosing = "";
+                        }
+                    }
+                }
+            }
         }
     }
 }

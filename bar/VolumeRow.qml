@@ -10,14 +10,15 @@ RowLayout {
     property string iconOff: ""
     readonly property var audio: nodes[0]?.audio ?? null
     readonly property bool muted: audio?.muted ?? false
+    readonly property bool silent: muted || Math.round((audio?.volume ?? 0) * 100) === 0
 
     spacing: 10
     Layout.fillWidth: true
 
     Icon {
         visible: row.iconOn !== ""
-        path: row.muted ? row.iconOff : row.iconOn
-        color: row.muted ? Theme.dimmed : Theme.text
+        path: row.silent ? row.iconOff : row.iconOn
+        color: row.silent ? Theme.dimmed : Theme.text
         Layout.preferredWidth: width
         Layout.preferredHeight: height
         MouseArea {
