@@ -15,9 +15,11 @@ Scope {
     property Component content: null   // what the menu shows
     readonly property bool open: openItem !== null
 
-    // Where the glass meets the bar, so the bar can leave out its bottom line.
-    readonly property real joinLeft: loader.item ? loader.item.left : 0
-    readonly property real joinRight: loader.item ? loader.item.left + loader.item.glassWidth + 2 * Theme.menuRadius : 0
+    // Where the glass meets the bar, so that the bar's bottom line can bend into its outline.
+    readonly property bool joined: loader.item !== null
+    readonly property real joinLeft: loader.item ? loader.item.left + Theme.menuRadius : 0
+    readonly property real joinRight: joinLeft + (loader.item?.glassWidth ?? 0)
+    readonly property real joinCorner: loader.item?.corner ?? 0
 
     property real center: 0
 
@@ -50,6 +52,7 @@ Scope {
 
             readonly property int curve: Theme.menuRadius
             readonly property int menuWidth: body.item?.implicitWidth ?? 0
+            readonly property real corner: Math.min(curve, menuHeight / 2)   // radius of the corners now
             readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.value)
             // Where the glass is drawn. It slides when the menu changes.
             readonly property real left: leftSpring.value
@@ -106,7 +109,7 @@ Scope {
                 // soft edge would leave bright dots along the corners. The outline hides it.
                 preferredRendererType: Shape.GeometryRenderer
 
-                readonly property real c: Math.min(panel.curve, panel.menuHeight / 2)
+                readonly property real c: panel.corner
                 readonly property real l: panel.left + panel.curve         // left edge
                 readonly property real r: glass.l + panel.glassWidth       // right edge
                 readonly property real b: panel.menuHeight                 // bottom edge

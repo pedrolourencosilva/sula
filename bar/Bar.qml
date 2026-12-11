@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -36,18 +37,44 @@ PanelWindow {
         height: Theme.barHeight
         color: Theme.background
 
-        // Bottom line, open where a menu joins the bar.
+        // Bottom line. Where a menu joins the bar, it bends into the outline of the menu.
         Rectangle {
             anchors { left: parent.left; bottom: parent.bottom }
-            width: menuHost.joinRight > 0 ? menuHost.joinLeft : parent.width
+            width: menuHost.joined ? menuHost.joinLeft - menuHost.joinCorner : parent.width
             height: 1
             color: Theme.hairline
+            antialiasing: true   // as soft as the curve
         }
         Rectangle {
-            visible: menuHost.joinRight > 0
-            anchors { left: parent.left; leftMargin: menuHost.joinRight; right: parent.right; bottom: parent.bottom }
+            visible: menuHost.joined
+            anchors { left: parent.left; leftMargin: menuHost.joinRight + menuHost.joinCorner; right: parent.right; bottom: parent.bottom }
             height: 1
             color: Theme.hairline
+            antialiasing: true
+        }
+        Item {
+            visible: menuHost.joined
+            anchors.fill: parent
+            clip: true   // the rest of the curve is drawn by the menu
+            Bend { x: menuHost.joinLeft - size; size: menuHost.joinCorner }
+            Bend { x: menuHost.joinRight; size: menuHost.joinCorner; from: size; to: 0 }
+        }
+        component Bend: Shape {
+            id: bend
+            property real size: 0
+            property real from: 0
+            property real to: size
+            width: size
+            height: strip.height
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: 1
+                capStyle: ShapePath.FlatCap   // ends exactly where the line does
+                strokeColor: Theme.hairline
+                fillColor: "transparent"
+                startX: bend.from; startY: bend.height - 0.5
+                PathQuad { controlX: bend.to; controlY: bend.height - 0.5; x: bend.to; y: bend.height + bend.size }
+            }
         }
 
         RowLayout {   // left
