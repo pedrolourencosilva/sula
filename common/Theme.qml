@@ -47,7 +47,7 @@ Singleton {
     readonly property int noticeTime: 5000   // how long they stay, in ms
     readonly property int launcherWidth: 480
     readonly property int launcherField: 48   // where there is no bar to write in
-    readonly property int launcherText: 15
+    readonly property int launcherPulse: 700   // between the cursor coming and going, in ms
     readonly property int launcherRow: 40
     readonly property int launcherIcon: 24
     readonly property int launcherIndent: 8 + 8 + launcherIcon + 12   // where the text starts
