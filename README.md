@@ -57,7 +57,7 @@ The same key again closes it.
 
 ## Window switcher
 
-A card per window, most recent first, in the middle of the focused screen. Hold Super and press Tab to move; letting go of Super goes to the chosen window (Enter or a click do too, Escape closes).
+An icon per window, most recent first, in the middle of the focused screen; the chosen one grows. Hold Super and press Tab to move; letting go of Super goes to the chosen window (Enter or a click do too, Escape closes).
 
 ```lua
 hl.bind("SUPER + Tab", hl.dsp.global("kyma:switcher"))

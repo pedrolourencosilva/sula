@@ -3,9 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 import qs.common
 
-// The window switcher: a card per window in dark glass, in the middle of the focused screen.
-// It grows in with the spring and the highlight slides to the chosen card. Nothing exists
-// while closed.
+// The window switcher: a card per window, in the middle of the focused screen. With no background
+// (Switcher.background) only the icons, with the dock's shadow, and the chosen one grows as in the
+// dock; in glass, a highlight slides to it. It grows in with the spring. Nothing exists while closed.
 Scope {
     id: root
 
@@ -33,7 +33,8 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "kyma-menu"   // looks like one, so it shares the blur rule
+            // Shares the rule of what it looks like: the bare dock blurs only what is almost solid.
+            WlrLayershell.namespace: Switcher.bare ? "kyma-dock-bare" : "kyma-menu"
             // Exclusive: it has to see Super being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
@@ -68,8 +69,8 @@ Scope {
                 width: panel.glassWidth
                 height: panel.glassHeight
                 radius: Theme.menuRadius
-                color: Theme.panel
-                border { width: 1; color: Theme.outline }
+                color: Switcher.bare ? "transparent" : Theme.panel
+                border { width: Switcher.bare ? 0 : 1; color: Theme.outline }
                 // Grows out of the middle, and back into it.
                 scale: 0.94 + 0.06 * reveal.value
                 opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.2))
@@ -78,6 +79,7 @@ Scope {
 
                 Rectangle {   // the chosen one
                     id: chosen
+                    visible: !Switcher.bare
                     readonly property int column: Switcher.selected % panel.perRow
                     readonly property int line: Math.floor(Switcher.selected / panel.perRow)
                     x: panel.pad + across.value
@@ -103,15 +105,23 @@ Scope {
                             required property int index
                             width: panel.cell
                             height: panel.cell
+                            Spring { id: grow; target: Switcher.bare && card.index === Switcher.selected ? Theme.dockZoom : 1 }
                             Image {
+                                // Drawn at the grown size, with its shadow, and made smaller: sharp at
+                                // both sizes, and growing only scales it, so it costs nothing.
                                 anchors.centerIn: parent
-                                width: Theme.switcherIcon
-                                height: Theme.switcherIcon
+                                width: Theme.switcherIcon * Theme.dockZoom
+                                height: width
+                                scale: grow.value / Theme.dockZoom
                                 sourceSize: Qt.size(2 * width, 2 * height)
                                 source: Switcher.iconOf(card.modelData)
                                 asynchronous: true
                                 smooth: true
                                 mipmap: true
+                                layer.enabled: Switcher.bare
+                                layer.smooth: true
+                                layer.mipmap: true
+                                layer.effect: DockShadow {}
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -124,6 +134,8 @@ Scope {
                 }
 
                 Column {   // the name of the chosen one, under the cards
+                    layer.enabled: Switcher.bare   // over the wallpaper, the shadow keeps it readable
+                    layer.effect: DockShadow {}
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; bottomMargin: 8 }
                     Label {
                         width: parent.width
