@@ -1,0 +1,157 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
+import Quickshell.Wayland
+import qs.common
+
+// What shows when a key changes the volume, the microphone or the brightness: glass that
+// flows down from the middle of the bar. Nothing exists while closed.
+Scope {
+    id: popup
+    required property var screen
+
+    readonly property bool asked: Levels.screenName === screen.name
+    readonly property bool open: asked && (Levels.kind !== "brightness" || (backlight.item?.max ?? 0) > 0)
+    // What was asked for last, also while it goes back up.
+    property string kind: ""
+    onAskedChanged: update()
+    Connections { target: Levels; function onKindChanged() { popup.update(); } }
+    function update() {
+        if (!asked || kind === Levels.kind) return;
+        if (reveal.value > 0.005) { appear.value = 0; appear.velocity = 0; appear.start(); }   // the new content fades in
+        kind = Levels.kind;
+    }
+
+    // Where the glass meets the bar, for the bar's bottom line.
+    readonly property bool joined: loader.item !== null
+    readonly property real joinLeft: (screen.width - Theme.levelWidth) / 2
+    readonly property real joinRight: joinLeft + Theme.levelWidth
+    readonly property real joinCorner: loader.item?.corner ?? 0
+
+    Spring { id: reveal; target: popup.open ? 1 : 0 }
+    Spring { id: appear; target: 1 }
+
+    // Kept until the popup is gone, so that the number does not change on the way out.
+    LazyLoader {
+        id: backlight
+        active: popup.kind === "brightness" && (popup.asked || reveal.value > 0.005)
+        Backlight {}
+    }
+
+    LazyLoader {
+        id: loader
+        active: popup.open || reveal.value > 0.005
+
+        PanelWindow {
+            id: panel
+            readonly property real glassHeight: Math.max(0, Theme.levelHeight * reveal.value)
+            readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
+            // Over a full screen window the bar is not there: it comes out of the edge.
+            property bool overFullscreen: false
+            Component.onCompleted: overFullscreen = (ToplevelManager.activeToplevel?.fullscreen ?? false)
+                && (Hyprland.monitorFor(popup.screen)?.activeWorkspace?.hasFullscreen ?? false)
+
+            visible: true
+            color: "transparent"
+            screen: popup.screen
+            anchors.top: true
+            implicitWidth: Theme.levelWidth + 2 * Theme.menuRadius
+            implicitHeight: Theme.levelHeight + 16   // room for the spring, and see Bar
+            exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
+            exclusiveZone: 0
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "kyma-menu"   // looks like one, so it shares the blur rule
+            mask: Region {}   // clicks go through
+
+            MenuGlass {
+                anchors.fill: parent
+                l: Theme.menuRadius
+                r: l + Theme.levelWidth
+                b: panel.glassHeight
+                c: panel.corner
+            }
+
+            Item {
+                x: Theme.menuRadius
+                width: Theme.levelWidth
+                height: panel.glassHeight
+                clip: true
+
+                Loader {
+                    // Comes down with the glass.
+                    anchors { left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16; bottom: parent.bottom }
+                    height: Theme.levelHeight
+                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
+                    sourceComponent: popup.kind === "microphone" ? microphone : popup.kind === "brightness" ? brightness : volume
+                }
+            }
+        }
+    }
+
+    Component {
+        id: volume
+        Level {
+            readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
+            value: audio?.volume ?? 0
+            faded: audio?.muted ?? true
+            icon: Icons.volume(value, faded)
+        }
+    }
+    Component {
+        id: brightness
+        Level {
+            value: backlight.item?.value ?? 0
+            icon: Icons.brightness
+        }
+    }
+    Component {
+        id: microphone
+        Item {
+            PwObjectTracker { objects: [Pipewire.defaultAudioSource] }
+            Row {
+                readonly property bool muted: Pipewire.defaultAudioSource?.audio?.muted ?? false
+                id: line
+                anchors.centerIn: parent
+                spacing: 10
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    path: line.muted ? Icons.microphoneOff : Icons.microphone
+                    color: line.muted ? Theme.dimmed : Theme.text
+                }
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: !Pipewire.defaultAudioSource ? "No microphone" : line.muted ? "Microphone off" : "Microphone on"
+                }
+            }
+        }
+    }
+
+    component Level: RowLayout {
+        id: level
+        property real value: 0
+        property string icon: ""
+        property bool faded: false
+        spacing: 10
+
+        Spring { id: shown; target: level.value }
+        Icon {
+            path: level.icon
+            color: level.faded ? Theme.dimmed : Theme.text
+            Layout.preferredWidth: width
+            Layout.preferredHeight: height
+        }
+        Slider {
+            Layout.fillWidth: true
+            value: shown.value
+            active: !level.faded
+        }
+        Label {
+            text: Math.round(level.value * 100)
+            color: Theme.dimmed
+            horizontalAlignment: Text.AlignRight
+            Layout.preferredWidth: 26
+        }
+    }
+}

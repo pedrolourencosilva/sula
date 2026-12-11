@@ -52,19 +52,22 @@ Row {
         id: sound
         readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
         readonly property int volume: Math.round((audio?.volume ?? 0) * 100)
-        readonly property var icons: [Icons.volumeMute, Icons.volumeDown, Icons.volumeUp]
 
-        icon: !audio || audio.muted ? Icons.volumeOff
-            : icons[volume === 0 ? 0 : volume < 50 ? 1 : 2]
+        icon: Icons.volume(audio?.volume ?? 0, audio?.muted ?? true)
         tooltip: "Volume " + volume + "%"
         active: status.menus.openItem === sound
         onLeftClicked: status.menus.toggle(sound, soundMenu)
-        onMiddleClicked: if (audio) audio.muted = !audio.muted
+        onMiddleClicked: {
+            if (!audio) return;
+            audio.muted = !audio.muted;
+            if (!active) Levels.show("volume");   // its menu already shows it
+        }
         onScrolled: direction => {
             if (!audio) return;
             if (direction > 0) audio.muted = false;
             // Not cut down to 100% if it was already louder.
             audio.volume = direction > 0 ? Math.max(audio.volume, Math.min(1, audio.volume + 0.05)) : Math.max(0, audio.volume - 0.05);
+            if (!active) Levels.show("volume");
         }
     }
 

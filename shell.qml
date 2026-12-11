@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Hyprland
 import qs.bar
 import Quickshell.Io
 import qs.common
@@ -17,5 +18,21 @@ ShellRoot {
     Variants {
         model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
         Bar {}
+    }
+
+    // The volume and brightness keys: Hyprland changes the level and calls these to show it.
+    Shortcut { name: "volume" }
+    Shortcut { name: "microphone" }
+    Shortcut { name: "brightness" }
+    component Shortcut: GlobalShortcut {
+        appid: "kyma"
+        onPressed: Levels.show(name)
+    }
+    Variants {   // where there is a bar, it has its own
+        model: Quickshell.screens.filter(screen => names.length > 0 && !names.includes(screen.name))
+        LevelPopup {
+            required property var modelData
+            screen: modelData
+        }
     }
 }

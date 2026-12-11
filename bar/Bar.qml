@@ -29,6 +29,17 @@ PanelWindow {
     Component.onDestruction: Menus.bars = Menus.bars.filter(b => b !== bar)
 
     MenuHost { id: menuHost; window: bar }
+    LevelPopup { id: levelPopup; screen: bar.modelData }
+
+    // The glass that hangs from the bar now, from left to right.
+    readonly property var joins: {
+        const menu = menuHost, level = levelPopup;
+        if (!level.joined) return menu.joined ? [menu] : [];
+        if (!menu.joined) return [level];
+        if (menu.joinRight < level.joinLeft) return [menu, level];
+        if (level.joinRight < menu.joinLeft) return [level, menu];
+        return [menu];   // one over the other
+    }
     IdleInhibitor { window: bar; enabled: Awake.on }
 
     Rectangle {
@@ -38,26 +49,35 @@ PanelWindow {
         color: Theme.background
 
         // Bottom line. Where a menu joins the bar, it bends into the outline of the menu.
-        Rectangle {
-            anchors { left: parent.left; bottom: parent.bottom }
-            width: menuHost.joined ? menuHost.joinLeft - menuHost.joinCorner : parent.width
-            height: 1
-            color: Theme.hairline
-            antialiasing: true   // as soft as the curve
-        }
-        Rectangle {
-            visible: menuHost.joined
-            anchors { left: parent.left; leftMargin: menuHost.joinRight + menuHost.joinCorner; right: parent.right; bottom: parent.bottom }
-            height: 1
-            color: Theme.hairline
-            antialiasing: true
+        // A number as the model, and not the list: the pieces stay while the glass moves.
+        Repeater {
+            model: bar.joins.length + 1
+            Rectangle {
+                required property int index
+                readonly property var before: bar.joins[index - 1] ?? null
+                readonly property var after: bar.joins[index] ?? null
+                x: before ? before.joinRight + before.joinCorner : 0
+                width: Math.max(0, (after ? after.joinLeft - after.joinCorner : strip.width) - x)
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.hairline
+                antialiasing: true   // as soft as the curve
+            }
         }
         Item {
-            visible: menuHost.joined
             anchors.fill: parent
             clip: true   // the rest of the curve is drawn by the menu
-            Bend { x: menuHost.joinLeft - size; size: menuHost.joinCorner }
-            Bend { x: menuHost.joinRight; size: menuHost.joinCorner; from: size; to: 0 }
+            Repeater {
+                model: bar.joins.length
+                Item {
+                    id: join
+                    required property int index
+                    readonly property var glass: bar.joins[index] ?? null
+                    height: strip.height
+                    Bend { x: (join.glass?.joinLeft ?? 0) - size; size: join.glass?.joinCorner ?? 0 }
+                    Bend { x: join.glass?.joinRight ?? 0; size: join.glass?.joinCorner ?? 0; from: size; to: 0 }
+                }
+            }
         }
         component Bend: Shape {
             id: bend

@@ -32,6 +32,9 @@ Singleton {
     readonly property int menuListHeight: 210   // a long list scrolls; half a row hints at more
     readonly property int lyricsHeight: 132
     readonly property int lyricsSize: 16
+    readonly property int levelWidth: 256   // the popup of the volume and brightness keys
+    readonly property int levelHeight: 48
+    readonly property int levelTime: 1500   // how long it stays, in ms
     readonly property int sectionGap: 16   // between sections of a menu
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.

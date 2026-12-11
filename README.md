@@ -2,7 +2,7 @@
 
 A small, quiet desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org).
 
-For now it is just a status bar: workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock.
+For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock) and a popup for the volume and brightness keys.
 
 ## Running
 
@@ -18,6 +18,24 @@ The blur is drawn by Hyprland:
 ```lua
 hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
 hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
+```
+
+## Volume and brightness keys
+
+Hyprland changes the level and tells kyma to show it, so the keys also work without kyma. With brightnessctl installed, in Lua:
+
+```lua
+local function level(key, command, popup, repeating)
+    local options = { locked = true, repeating = repeating }
+    hl.bind(key, hl.dsp.exec_cmd(command), options)
+    hl.bind(key, hl.dsp.global("kyma:" .. popup), options)
+end
+level("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", "volume", true)
+level("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "volume", true)
+level("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "volume", false)
+level("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "microphone", false)
+level("XF86MonBrightnessUp", "brightnessctl -q -c backlight set 5%+", "brightness", true)
+level("XF86MonBrightnessDown", "brightnessctl -q -c backlight set 5%-", "brightness", true)
 ```
 
 ## Layout
