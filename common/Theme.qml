@@ -24,6 +24,8 @@ Singleton {
     readonly property int iconSize: 17
     readonly property int menuRadius: 16
     readonly property int menuMaxHeight: 640
+    readonly property int lyricsHeight: 132
+    readonly property int lyricsSize: 16
     readonly property int sectionGap: 16   // between sections of a menu
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.

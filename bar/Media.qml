@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import Quickshell.Services.Mpris
 import qs.common
 
@@ -17,11 +16,14 @@ BarItem {
                                 : players.find(p => p.trackTitle !== "") ?? null)
     readonly property string title: player?.trackTitle ?? ""
 
+    Component { id: mediaMenu; MediaMenu { player: media.player } }
+
     color: playing ? Theme.dimmed : Theme.disabled
     visible: title !== ""
     icon: Icons.music
     text: title.length > 32 ? title.slice(0, 31) + "…" : title
     tooltip: [title, player?.trackArtist ?? ""].filter(t => t !== "").join("\n")
-    onLeftClicked: Quickshell.execDetached(["serpantinum", "msg", "toggle", "music"])
+    active: menus.openItem === media
+    onLeftClicked: menus.toggle(media, mediaMenu)
     onMiddleClicked: player?.togglePlaying()
 }
