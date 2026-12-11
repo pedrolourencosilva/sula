@@ -126,10 +126,11 @@ Singleton {
         `, "sh", image])
     }
 
-    // The process that draws it. With one already there, this does nothing.
+    // The process that draws it. With one already there, this does nothing: the real path, so that
+    // a symlink to the config does not count as another one.
     function draw() {
         if (WallpaperFile.path === "") return;
-        Quickshell.execDetached(["sh", "-c", `exec "$(command -v qs || command -v quickshell)" --no-duplicate --daemonize --path "$1"`,
+        Quickshell.execDetached(["sh", "-c", `exec "$(command -v qs || command -v quickshell)" --no-duplicate --daemonize --path "$(readlink -f "$1")"`,
             "sh", Quickshell.shellDir + "/wallpaper.qml"]);
     }
     Component.onCompleted: draw()
