@@ -18,6 +18,7 @@ PanelWindow {
     WlrLayershell.namespace: "kyma-bar"
 
     MenuHost { id: menuHost; window: bar }
+    IdleInhibitor { window: bar; enabled: Awake.on }
 
     // Bottom line, open where a menu joins the bar.
     Rectangle {

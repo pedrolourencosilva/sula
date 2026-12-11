@@ -6,7 +6,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.common
 
-// Network, Bluetooth, sound and battery.
+// Network, Bluetooth, sound, battery and the control centre.
 Row {
     id: status
     required property MenuHost menus
@@ -76,6 +76,15 @@ Row {
         color: charge <= 15 && !charging ? Theme.alert : Theme.text
         active: status.menus.openItem === batteryItem
         onLeftClicked: status.menus.toggle(batteryItem, batteryMenu)
-        onRightClicked: status.run("msg", "toggle", "system")
+    }
+
+    // --- control centre ---
+    // Not `status.menus`: in there, `status` is the one of the Loader that shows the menu.
+    Component { id: controlMenu; ControlMenu { onChosen: menus.close() } }
+    BarItem {
+        id: control
+        icon: Icons.cachyos
+        active: status.menus.openItem === control
+        onLeftClicked: status.menus.toggle(control, controlMenu)
     }
 }

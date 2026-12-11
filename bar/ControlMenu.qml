@@ -1,0 +1,121 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Networking
+import Quickshell.Services.Pipewire
+import qs.common
+
+// Three sections: switches, brightness and volume, locking and power.
+Item {
+    id: menu
+
+    signal chosen()
+
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
+
+    property bool choosingPower: false
+
+    implicitWidth: 300
+    implicitHeight: column.implicitHeight + 26
+
+    function run(...command) {
+        chosen();
+        Quickshell.execDetached(command);
+    }
+
+    // Pipewire only sends the volume of tracked nodes.
+    PwObjectTracker { objects: [menu.sink].filter(n => n) }
+
+    ColumnLayout {
+        id: column
+        x: 16; y: 16
+        width: parent.width - 32
+        spacing: 0
+
+        GridLayout {   // switches
+            Layout.fillWidth: true
+            columns: 2
+            rowSpacing: 8
+            columnSpacing: 8
+
+            Tile {
+                text: "Wi-Fi"
+                icon: on ? Icons.wifi : Icons.offline
+                enabled: menu.hasWifi
+                on: Networking.wifiEnabled
+                onChosen: Networking.wifiEnabled = !Networking.wifiEnabled
+            }
+            Tile {
+                text: "Bluetooth"
+                icon: on ? Icons.bluetooth : Icons.bluetoothOff
+                enabled: menu.adapter !== null
+                on: menu.adapter?.enabled ?? false
+                onChosen: menu.adapter.enabled = !menu.adapter.enabled
+            }
+            Tile {
+                Layout.columnSpan: 2
+                text: "Keep awake"
+                icon: Icons.coffee
+                on: Awake.on
+                onChosen: Awake.on = !Awake.on
+            }
+        }
+
+        BrightnessRow {
+            Layout.topMargin: Theme.sectionGap + 4   // tiles fill their height, rows do not
+            Layout.preferredHeight: Theme.menuRowHeight
+        }
+        VolumeRow {
+            Layout.preferredHeight: Theme.menuRowHeight
+            nodes: menu.sink ? [menu.sink] : []
+            iconOn: Icons.volumeUp
+            iconOff: Icons.volumeOff
+        }
+
+        MenuRow {
+            Layout.topMargin: Theme.sectionGap - 2
+            icon: Icons.lock
+            text: "Lock"
+            onChosen: menu.run("loginctl", "lock-session")   // hypridle decides what locks
+        }
+        MenuRow {
+            icon: Icons.sleep
+            text: "Suspend"
+            onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
+        }
+        MenuRow {
+            icon: Icons.power
+            text: "Power"
+            arrow: true
+            turned: menu.choosingPower
+            onChosen: menu.choosingPower = !menu.choosingPower
+        }
+        Unfold {
+            id: powerList
+            open: menu.choosingPower
+            contentHeight: powerRows.implicitHeight
+
+            ColumnLayout {
+                id: powerRows
+                x: 8 + Theme.iconSize + 10   // under the text of the line above
+                width: parent.width - x - 8
+                spacing: 0
+                Repeater {
+                    model: [
+                        { name: "Log out", command: ["uwsm", "stop"] },
+                        { name: "Restart", command: ["systemctl", "reboot"] },
+                        { name: "Shut down", command: ["systemctl", "poweroff"] }
+                    ]
+                    MenuRow {
+                        required property var modelData
+                        text: modelData.name
+                        onChosen: if (powerList.open) menu.run(...modelData.command)
+                    }
+                }
+            }
+        }
+    }
+}

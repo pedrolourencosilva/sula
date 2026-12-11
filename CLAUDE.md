@@ -28,6 +28,9 @@ Long term, kyma may replace [Serpantinum](https://github.com/ilyamiro/serpantinu
 piece by piece: own code for what is visible (bar, menus, dock, launcher), ready-made
 programs behind it (see the next section). Not a rewrite of everything.
 
+Serpantinum will be uninstalled when kyma is done, so nothing new may depend on it: no
+`serpantinum` commands, no scripts of its own. Use system programs or Quickshell services.
+
 ## What is QML and what is not
 
 What Pedro sees every day is QML, so it shares one design. What is critical or works
@@ -90,8 +93,11 @@ takes longer to build, and say so when a visual effect has a real cost.
 - `bar/MenuHost.qml`: the bar's own menus. Glass that flows down from the bar under the
   clicked item; owns opening, closing and the spring. Nothing exists while closed
 - `bar/SoundMenu.qml`, `bar/MediaMenu.qml`, `bar/CalendarMenu.qml`, `bar/NetworkMenu.qml`,
-  `bar/BatteryMenu.qml`, `bar/TrayMenu.qml`: the menus that use `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
+  `bar/BatteryMenu.qml`, `bar/ControlMenu.qml`, `bar/TrayMenu.qml`: the menus that use `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
 - `bar/MenuRow.qml`, `bar/Switch.qml`, `bar/ContextMenu.qml`: pieces of those menus
+- `bar/Tile.qml`, `bar/VolumeRow.qml`, `bar/BrightnessRow.qml`: pieces of the control centre.
+  Never run its actions to test it; use a copy with `run()` only logging
+- `common/Awake.qml`: whether the computer is kept awake; the inhibitor itself is in `Bar`
 - `common/Vpn.qml`: the saved VPNs, through `nmcli`
 - `common/Lyrics.qml`, `bar/LyricsView.qml`: lyrics from lrclib.net (word by word when it
   has them), fetched only when the media menu is showing them
@@ -114,7 +120,8 @@ What the other items do on left click, all through Serpantinum's command line:
 | Network | own menu |
 | Bluetooth | `serpantinum msg toggle network bt` |
 | Sound | own menu; middle click `serpantinum volume mute-toggle`; right click `serpantinum msg toggle volume outputs`; scroll changes the volume |
-| Battery | own menu; right click `serpantinum msg toggle system` |
+| Battery | own menu |
+| Control centre (CachyOS logo) | own menu |
 | Clock | own menu |
 
 ## Running and testing

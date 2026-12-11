@@ -9,7 +9,8 @@ Item {
 
     property string text: ""
     property string status: ""
-    property string iconSource: ""
+    property string icon: ""         // a path from Icons
+    property string iconSource: ""   // or an app's icon
     property color color: Theme.text
     property bool arrow: false
     property bool turned: false
@@ -45,6 +46,13 @@ Item {
         anchors { fill: parent; rightMargin: 2 }
         spacing: 10
 
+        Loader {
+            active: row.icon !== ""
+            visible: active
+            Layout.preferredWidth: Theme.iconSize    // a Shape's own size is not the icon's
+            Layout.preferredHeight: Theme.iconSize
+            sourceComponent: Icon { path: row.icon; color: row.color }
+        }
         Loader {
             active: row.iconSource !== ""
             visible: active

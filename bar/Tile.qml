@@ -1,0 +1,57 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.common
+
+// A button that stays on or off: white when on.
+Item {
+    id: tile
+    property string icon: ""   // a path from Icons
+    property string text: ""
+    property bool on: false
+    signal chosen()
+
+    readonly property real glow: Math.max(0, Math.min(1, lit.value))
+    readonly property color ink: Qt.rgba(
+        Theme.text.r + (Theme.inverse.r - Theme.text.r) * glow,
+        Theme.text.g + (Theme.inverse.g - Theme.text.g) * glow,
+        Theme.text.b + (Theme.inverse.b - Theme.text.b) * glow, Theme.text.a)
+
+    Layout.fillWidth: true
+    Layout.preferredWidth: 1   // equal shares
+    implicitHeight: Theme.tileHeight
+    opacity: enabled ? 1 : 0.4
+
+    Spring { id: lit; target: tile.on ? 1 : 0 }
+    Spring { id: hover; target: mouse.containsMouse ? 1 : 0 }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.tileRadius
+        color: Theme.highlight
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.tileRadius
+        color: Theme.highlight
+        opacity: hover.value * (1 - tile.glow)
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.tileRadius
+        color: Theme.text
+        opacity: tile.glow * (1 - 0.1 * hover.value)
+    }
+    Row {
+        x: 12
+        height: parent.height
+        spacing: 9
+        Icon { anchors.verticalCenter: parent.verticalCenter; path: tile.icon; color: tile.ink }
+        Label { height: parent.height; text: tile.text; color: tile.ink }
+    }
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        onClicked: tile.chosen()
+    }
+}

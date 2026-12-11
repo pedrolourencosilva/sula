@@ -2,7 +2,7 @@
 
 A small, quiet desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org).
 
-For now it is just a status bar: workspaces, current app, system stats, media, tray, network, sound, battery and clock.
+For now it is just a status bar: workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock.
 
 ## Running
 
@@ -28,4 +28,4 @@ hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popup
 
 The monitors it shows up on are set in `common/Theme.qml`.
 
-Sound, media, calendar, network and battery have their own menus. The other items still open panels from [Serpantinum](https://github.com/ilyamiro/serpantinum), as does right-clicking the sound or battery; without it, those clicks do nothing.
+Sound, media, calendar, network, battery and the control centre have their own menus. The other items still open panels from [Serpantinum](https://github.com/ilyamiro/serpantinum), as does right-clicking the sound; without it, those clicks do nothing.

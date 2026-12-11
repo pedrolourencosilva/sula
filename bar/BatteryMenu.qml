@@ -5,7 +5,7 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.common
 
-// Three sections: battery and charge limit, power mode, brightness of the laptop's screen.
+// Two sections: battery and charge limit, power mode.
 Item {
     id: menu
 
@@ -65,49 +65,6 @@ Item {
         blockWrites: true
     }
     readonly property int limit: Number(limitFile.text())
-
-    // --- brightness ---
-    property real maxBrightness: 0    // 0 = not known yet
-    property real brightness: 0       // 0 to 1, as shown
-    property real wanted: -1          // asked for while brightnessctl was still busy
-
-    function setBrightness(value) {
-        brightness = Math.max(0.01, value);   // never fully dark
-        if (dim.running) { wanted = brightness; return; }
-        dim.command = ["brightnessctl", "-q", "-c", "backlight", "set", Math.round(brightness * 100) + "%"];
-        dim.running = true;
-    }
-
-    Process {
-        running: true
-        command: ["brightnessctl", "-m", "-c", "backlight"]   // name,class,now,percent,max
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const [name, , now, , max] = text.trim().split(",");
-                if (!max) return;
-                menu.maxBrightness = Number(max);
-                menu.brightness = Number(now) / Number(max);
-                brightnessFile.path = "/sys/class/backlight/" + name + "/brightness";
-            }
-        }
-    }
-    Process {
-        id: dim
-        onExited: {
-            const value = menu.wanted;
-            menu.wanted = -1;
-            if (value >= 0) menu.setBrightness(value);
-        }
-    }
-    FileView {   // follows the brightness keys
-        id: brightnessFile
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            const now = Number(text());
-            if (menu.maxBrightness > 0 && !slider.dragging && !dim.running) menu.brightness = now / menu.maxBrightness;
-        }
-    }
 
     ColumnLayout {
         id: column
@@ -191,36 +148,6 @@ Item {
                         }
                     }
                 }
-            }
-        }
-
-        RowLayout {   // brightness
-            Layout.topMargin: Theme.sectionGap - 2
-            Layout.fillWidth: true
-            Layout.preferredHeight: Theme.menuRowHeight
-            spacing: 10
-            transform: Translate { y: limitList.offset + modeList.offset }
-
-            Icon {
-                path: Icons.brightness
-                color: Theme.text
-                Layout.preferredWidth: width
-                Layout.preferredHeight: height
-            }
-            Slider {
-                id: slider
-                property bool dragging: false
-                Layout.fillWidth: true
-                value: menu.brightness
-                onMoved: value => { dragging = true; menu.setBrightness(value); }
-                onSettled: dragging = false
-            }
-            Label {
-                text: Math.round(menu.brightness * 100)
-                color: Theme.dimmed
-                horizontalAlignment: Text.AlignRight
-                Layout.preferredWidth: 26
-                Layout.rightMargin: 2
             }
         }
     }
