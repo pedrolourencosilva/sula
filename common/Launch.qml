@@ -15,8 +15,8 @@ Singleton {
 
     property string screenName: ""   // "" = closed
     readonly property bool open: screenName !== ""
-    property string mode: "apps"     // or "clipboard"
-    readonly property var source: mode === "clipboard" ? Clipboard : launch   // what the field searches
+    property string mode: "apps"     // or "clipboard" or "wallpapers"
+    readonly property var source: mode === "clipboard" ? Clipboard : mode === "wallpapers" ? Wallpapers : launch   // what the field searches
 
     property string query: ""
     property var results: []

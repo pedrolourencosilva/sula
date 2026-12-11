@@ -42,6 +42,16 @@ Scope {
         onTargetChanged: if (reveal.value < 0.005) snap()
     }
 
+    // And from either to the wallpaper picker, which has a strip of its own under the bar.
+    readonly property var strip: wallpaperStrip
+    readonly property real turned: turn.value
+    Spring {
+        id: turn
+        target: Launch.mode === "wallpapers" ? 1 : 0
+        onTargetChanged: if (reveal.value < 0.005) snap()
+    }
+    WallpaperStrip { id: wallpaperStrip; launcher: launcher }
+
     LazyLoader {
         id: loader
         active: launcher.open || reveal.value > 0.005
@@ -52,7 +62,7 @@ Scope {
             readonly property int gap: 8   // around the rows
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
             readonly property real listHeight: Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
-                : Launch.results.length === 0 ? 0
+                : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
                 : Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded) + gap + (launcher.floating ? 0 : gap)
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.value)
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
@@ -83,7 +93,7 @@ Scope {
                 // written in. The others can be clicked.
                 property bool settled: false
                 readonly property var writer: launcher.floating ? panel : launcher.window
-                windows: settled ? [writer, ...[panel, ...Menus.bars, contextMenu].filter(w => w !== writer)] : [writer]
+                windows: settled ? [writer, ...[panel, ...Menus.bars, contextMenu, wallpaperStrip.panel].filter(w => w && w !== writer)] : [writer]
                 onActiveChanged: { settled = false; if (active) settle.restart(); }
                 Component.onCompleted: if (active) settle.restart()
                 active: launcher.open
@@ -98,6 +108,7 @@ Scope {
                 r: l + Theme.launcherWidth
                 b: panel.glassHeight
                 c: panel.corner
+                opacity: Math.max(0, Math.min(1, 1 - launcher.turned))   // the strip has its own
             }
 
             Item {
@@ -116,7 +127,7 @@ Scope {
                         active: launcher.floating
                         width: parent.width
                         height: Theme.launcherField
-                        sourceComponent: LauncherField { swapped: launcher.swapped }
+                        sourceComponent: LauncherField { swapped: launcher.swapped; turned: launcher.turned }
                     }
 
                     Item {

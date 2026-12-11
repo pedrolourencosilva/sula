@@ -1,0 +1,119 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "search.js" as Find
+
+// The wallpaper picker: finds the images and chooses one. It opens in the launcher's field, with a
+// strip of its own under the bar (WallpaperStrip). The list is read only when it opens. The small
+// images are made the first time they are seen, and kept in the cache.
+Singleton {
+    id: wallpapers
+
+    readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/kyma/wallpapers"
+    readonly property bool open: Launch.open && Launch.mode === "wallpapers"
+
+    property string query: ""
+    property string folder: ""    // where it looked
+    property var entries: []      // { path, name, key, words }
+    property var results: []
+    property int selected: 0
+    readonly property var current: results[selected] ?? null
+    property var small: ({})      // the keys with a small image
+    // What the launcher's field also asks for
+    readonly property string completion: ""
+    readonly property int unfolded: -1
+    function canUnfold() { return false; }
+
+    // Opening
+
+    property bool wanted: false
+    function toggle() {
+        if (open || wanted) {
+            wanted = false;
+            if (open) Launch.close();
+            return;
+        }
+        wanted = true;   // once read, so that nothing shows up late
+        lister.running = true;
+    }
+    function forget() {
+        if (open) return;
+        entries = [];
+        results = [];
+        small = {};
+    }
+    Process {
+        id: lister
+        command: ["sh", "-c", `
+            folder=$1
+            [ -n "$folder" ] || folder=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Wallpapers
+            mkdir -p "$2"
+            echo "$folder"
+            ls "$2"
+            echo /
+            find -L "$folder" -maxdepth 3 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%T@ %p\\n' 2>/dev/null
+        `, "sh", WallpaperFile.folder.replace(/^~/, Quickshell.env("HOME")), wallpapers.cache]
+        stdout: StdioCollector { id: listed }
+        onExited: {
+            if (!wallpapers.wanted) return;
+            wallpapers.wanted = false;
+            wallpapers.read(listed.text);
+            Launch.show("wallpapers");
+        }
+    }
+    function read(text) {
+        const lines = text.split("\n");
+        const split = lines.indexOf("/");
+        const made = new Set(lines.slice(1, split).map(name => name.replace(/\.jpg$/, "")));
+        const found = [];
+        for (const line of lines.slice(split + 1)) {
+            const parts = line.match(/^([\d.]+) (.*)$/);
+            if (!parts) continue;
+            const name = parts[2].replace(/^.*\//, "").replace(/\.\w+$/, "");
+            found.push({ path: parts[2], name: name, key: String(Qt.md5(line)), words: Find.plain(name) });
+        }
+        found.sort((a, b) => a.name.localeCompare(b.name) || (a.path < b.path ? -1 : 1));
+        const kept = {};
+        for (const entry of found) if (made.has(entry.key)) kept[entry.key] = true;
+        const old = [...made].filter(key => !kept[key]);   // of images that are gone or changed
+        if (found.length > 0 && old.length > 0) Quickshell.execDetached(["rm", "-f", "--", ...old.map(smallPath)]);
+        folder = lines[0].replace(Quickshell.env("HOME"), "~");
+        small = kept;
+        query = "";
+        entries = found;
+        results = found;
+        selected = Math.max(0, found.findIndex(e => e.path === WallpaperFile.path));
+    }
+    function smallPath(key) { return cache + "/" + key + ".jpg"; }
+
+    // Searching
+
+    function type(text) {
+        if (text === query) return;
+        const was = current;
+        query = text;
+        const parts = Find.plain(query).split(/\s+/).filter(p => p);
+        const found = entries.filter(e => parts.every(p => e.words.includes(p)));
+        selected = Math.max(0, found.indexOf(was));   // first, so that it never points past the end
+        results = found;
+    }
+    function move(step) { selected = Math.max(0, Math.min(results.length - 1, selected + step)); }
+
+    // Choosing
+
+    function choose() {
+        if (!current) return;
+        WallpaperFile.set(current.path);
+        draw();
+        Launch.close();
+    }
+
+    // The process that draws it. With one already there, this does nothing.
+    function draw() {
+        if (WallpaperFile.path === "") return;
+        Quickshell.execDetached(["sh", "-c", `exec "$(command -v qs || command -v quickshell)" --no-duplicate --daemonize --path "$1"`,
+            "sh", Quickshell.shellDir + "/wallpaper.qml"]);
+    }
+    Component.onCompleted: draw()
+}

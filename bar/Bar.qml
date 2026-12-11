@@ -37,7 +37,7 @@ PanelWindow {
     // The glass that hangs from the bar now, from left to right.
     readonly property var joins: {
         const found = [];
-        for (const glass of [menuHost, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
+        for (const glass of [menuHost, launcher.strip, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
             if (glass.joined && !found.some(g => g.joinLeft <= glass.joinRight && glass.joinLeft <= g.joinRight)) found.push(glass);
         }
         return found.sort((a, b) => a.joinLeft - b.joinLeft);
@@ -137,7 +137,7 @@ PanelWindow {
             width: Theme.launcherWidth
             height: parent.height
             opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
-            sourceComponent: LauncherField { swapped: launcher.swapped }
+            sourceComponent: LauncherField { swapped: launcher.swapped; turned: launcher.turned }
         }
 
         RowLayout {   // right

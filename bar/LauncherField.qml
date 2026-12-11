@@ -6,7 +6,9 @@ import qs.common
 Item {
     id: field
     property real swapped: 0   // from the launcher (0) to the clipboard history (1)
+    property real turned: 0    // and from either to the wallpaper picker
     readonly property var source: Launch.source
+    readonly property var prompt: ({ apps: hint, clipboard: clipboardHint, wallpapers: wallpaperHint })[Launch.mode]
     clip: true
 
     Component.onCompleted: input.forceActiveFocus()
@@ -15,7 +17,7 @@ Item {
     readonly property real total: input.contentWidth + (rest.text === "" ? 0 : rest.implicitWidth + 2)
     Spring {
         id: place
-        target: Math.max(field.edge, (field.width - Math.max(Launch.mode === "clipboard" ? clipboardHint.implicitWidth : hint.implicitWidth, field.total)) / 2 - Theme.launcherNudge)
+        target: Math.max(field.edge, (field.width - Math.max(field.prompt.implicitWidth, field.total)) / 2 - Theme.launcherNudge)
         onTargetChanged: if (input.text === "") snap()
     }
 
@@ -76,6 +78,7 @@ Item {
             const end = cursorPosition === text.length && selectedText === "";
             e.accepted = true;
             if (e.key === Qt.Key_Escape) Launch.close();
+            else if (field.source === Wallpapers && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) Wallpapers.move(e.key === Qt.Key_Right ? 1 : -1);
             else if (e.key === Qt.Key_Down) field.source.move(1);
             else if (e.key === Qt.Key_Up) field.source.move(-1);
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) field.source.choose((e.modifiers & Qt.ShiftModifier) !== 0);
@@ -99,7 +102,7 @@ Item {
         id: hint
         visible: input.text === ""
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
-        opacity: Math.max(0, Math.min(1, 1 - 2 * field.swapped))
+        opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(field.swapped, field.turned)))
         text: "Search"
         color: Theme.dimmed
         font.weight: Theme.strongWeight
@@ -108,8 +111,17 @@ Item {
         id: clipboardHint
         visible: input.text === ""
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
-        opacity: Math.max(0, Math.min(1, 2 * field.swapped - 1))
+        opacity: Math.max(0, Math.min(1, 2 * (field.swapped - field.turned) - 1))
         text: "Clipboard"
+        color: Theme.dimmed
+        font.weight: Theme.strongWeight
+    }
+    Label {
+        id: wallpaperHint
+        visible: input.text === ""
+        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
+        opacity: Math.max(0, Math.min(1, 2 * field.turned - 1))
+        text: "Wallpapers"
         color: Theme.dimmed
         font.weight: Theme.strongWeight
     }
