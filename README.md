@@ -134,6 +134,21 @@ hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd("loginctl lock-session"))
 
 So that a crash of hyprlock can be recovered by starting it again, set `misc.allow_session_lock_restore = true` in Hyprland.
 
+## Login screen
+
+`sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so kyma writes a small, blurred copy of the wallpaper to `/var/lib/kyma` when you choose one, if that folder exists and you can write to it. Once, as root:
+
+```sh
+cp -r sddm /usr/share/sddm/themes/kyma
+install -d -o "$USER" -m 755 /var/lib/kyma
+```
+
+Then set `Current=kyma` under `[Theme]` in a file of `/etc/sddm.conf.d/` (SDDM reads every file there, backups too) and restart. Try it first without logging out:
+
+```sh
+sddm-greeter-qt6 --test-mode --theme sddm
+```
+
 ## Notifications
 
 Only one program can show them: the first to start. Do not run another notification daemon (mako, dunst and so on) alongside kyma.
@@ -145,6 +160,7 @@ Only one program can show them: the first to start. Do not run another notificat
 - `bar/`: the status bar, the dock and the other windows
 - `scripts/`: what runs outside the shell (screenshots)
 - `lock/`: the configs of hyprlock and hypridle
+- `sddm/`: the login screen
 
 The bar shows up on every monitor. To limit it to some, put their names in `~/.config/kyma/screens`, one per line.
 
