@@ -106,10 +106,13 @@ Singleton {
         if (!current) return;
         WallpaperFile.set(current.path);
         draw();
+        const image = small[current.key] ? smallPath(current.key) : current.path;
         if (WallpaperFile.colors) {
-            recolor.image = small[current.key] ? smallPath(current.key) : current.path;
+            recolor.image = image;
             recolor.restart();
         }
+        login.image = image;
+        login.restart();
         Launch.close();
     }
 
@@ -123,6 +126,20 @@ Singleton {
         onTriggered: Quickshell.execDetached(["sh", "-c", `
             command -v matugen >/dev/null && [ -f "\${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml" ] || exit 0
             exec nice -n 15 matugen image "$1" -m dark -t scheme-tonal-spot --source-color-index 0 --quiet
+        `, "sh", image])
+    }
+
+    // The login screen's copy (sddm/), where the greeter can read it: only if the folder was made
+    // for it. Small, blurred and darkened here, once (about 0.1 s), so the greeter only shows it.
+    Timer {
+        id: login
+        property string image: ""
+        interval: 1500
+        onTriggered: Quickshell.execDetached(["sh", "-c", `
+            dir=/var/lib/kyma
+            [ -w "$dir" ] || exit 0
+            nice -n 15 magick "$1" -resize 480x -blur 0x6 -modulate 55,112 -quality 85 "$dir/.login-wallpaper.jpg" &&
+                mv -f "$dir/.login-wallpaper.jpg" "$dir/login-wallpaper.jpg"
         `, "sh", image])
     }
 
