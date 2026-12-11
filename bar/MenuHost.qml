@@ -16,13 +16,14 @@ Scope {
     readonly property bool open: openItem !== null
 
     // Where the glass meets the bar, so the bar can leave out its bottom line.
-    readonly property real joinLeft: loader.item ? loader.item.joinX : 0
-    readonly property real joinRight: loader.item ? loader.item.joinX + loader.item.width : 0
+    readonly property real joinLeft: loader.item ? loader.item.left : 0
+    readonly property real joinRight: loader.item ? loader.item.left + loader.item.glassWidth + 2 * Theme.menuRadius : 0
 
     property real center: 0
 
     function toggle(item, component) {
         if (openItem === item) { close(); return; }
+        if (open) { appear.value = 0; appear.velocity = 0; appear.start(); }   // another menu: its content fades in
         center = item.mapToItem(null, item.width / 2, 0).x;
         content = component;
         openItem = item;
@@ -35,6 +36,7 @@ Scope {
     }
 
     Spring { id: reveal; target: host.open ? 1 : 0 }
+    Spring { id: appear; target: 1 }
 
     LazyLoader {
         id: loader
@@ -48,17 +50,33 @@ Scope {
             readonly property int curve: Theme.menuRadius
             readonly property int menuWidth: body.item?.implicitWidth ?? 0
             readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.value)
-            // Even numbers land on whole pixels at 1.5 scale.
-            readonly property int joinX: 2 * Math.round(Math.max(0, Math.min(
-                host.window.width - width, host.center - width / 2)) / 2)
+            // Where the glass is drawn. It slides when the menu changes.
+            readonly property real left: leftSpring.value
+            readonly property real glassWidth: Math.max(0, widthSpring.value)
+
+            // Just opening: the glass takes its place at once instead of sliding there.
+            readonly property bool placing: reveal.value < 0.1
+            Spring {
+                id: leftSpring
+                // Even numbers land on whole pixels at 1.5 scale.
+                target: {
+                    const full = panel.menuWidth + 2 * panel.curve;
+                    return 2 * Math.round(Math.max(0, Math.min(host.window.width - full, host.center - full / 2)) / 2);
+                }
+                onTargetChanged: if (panel.placing) snap()
+            }
+            Spring {
+                id: widthSpring
+                target: panel.menuWidth
+                onTargetChanged: if (panel.placing) snap()
+            }
 
             visible: true
             color: "transparent"
-            implicitWidth: menuWidth + 2 * curve
             implicitHeight: Theme.menuMaxHeight
             screen: host.window.screen
-            anchors { top: true; left: true }
-            margins.left: panel.joinX
+            // As wide as the bar, so that sliding does not move the window, only the drawing.
+            anchors { top: true; left: true; right: true }
             exclusionMode: ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
             WlrLayershell.namespace: "kyma-menu"
@@ -88,8 +106,8 @@ Scope {
                 preferredRendererType: Shape.GeometryRenderer
 
                 readonly property real c: Math.min(panel.curve, panel.menuHeight / 2)
-                readonly property real l: panel.curve                      // left edge
-                readonly property real r: panel.curve + panel.menuWidth    // right edge
+                readonly property real l: panel.left + panel.curve         // left edge
+                readonly property real r: glass.l + panel.glassWidth       // right edge
                 readonly property real b: panel.menuHeight                 // bottom edge
 
                 ShapePath {   // starts as the bar's glass, gets denser so text stays readable
@@ -131,15 +149,15 @@ Scope {
 
             Item {
                 id: area
-                x: panel.curve
-                width: panel.menuWidth
+                x: panel.left + panel.curve
+                width: panel.glassWidth
                 height: panel.menuHeight
                 clip: true
 
                 Loader {
                     id: body
                     sourceComponent: host.content
-                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
+                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
                 }
             }
         }
