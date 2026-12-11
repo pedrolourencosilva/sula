@@ -8,7 +8,8 @@ import Quickshell.Io
 Singleton {
     id: sensors
 
-    property bool watched: false   // the menu is open
+    property int watchers: 0   // menus open
+    readonly property bool watched: watchers > 0
     signal ticked()
 
     property real totalGib: 0

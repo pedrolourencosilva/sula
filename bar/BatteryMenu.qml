@@ -1,7 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.common
 
@@ -41,30 +39,7 @@ Item {
         return h === 0 ? m + " min" : m === 0 ? h + " h" : h + " h " + m + " min";
     }
 
-    function setLimit(percent) {
-        savedLimit.setText(percent + "\n");   // applied again at boot and on waking
-        limitFile.setText(percent + "\n");
-        choosingLimit = false;
-    }
-
-    // The limit lives in the laptop's firmware. Both writes wait for the disk, so closing
-    // the menu right after a click cannot lose them.
-    FileView {
-        id: limitFile
-        path: "/sys/class/power_supply/BAT0/charge_control_end_threshold"
-        blockLoading: true
-        blockWrites: true
-        atomicWrites: false   // /sys files can only be written in place
-        onSaved: reload()     // what the firmware really took
-        onSaveFailed: reload()
-    }
-    FileView {
-        id: savedLimit
-        path: Quickshell.env("HOME") + "/.config/kyma/charge-limit"
-        preload: false
-        blockWrites: true
-    }
-    readonly property int limit: Number(limitFile.text())
+    Component.onCompleted: ChargeLimit.refresh()
 
     ColumnLayout {
         id: column
@@ -91,10 +66,10 @@ Item {
         }
 
         MenuRow {
-            visible: menu.limit > 0
+            visible: ChargeLimit.percent > 0
             icon: Icons.batteryLimit
             text: "Charge limit"
-            status: menu.limit + "%"
+            status: ChargeLimit.percent + "%"
             arrow: true
             turned: menu.choosingLimit
             onChosen: menu.choosingLimit = !menu.choosingLimit
@@ -115,8 +90,11 @@ Item {
                         required property var modelData
                         text: modelData.percent + "%"
                         status: modelData.note
-                        color: modelData.percent === menu.limit ? Theme.text : Theme.dimmed
-                        onChosen: menu.setLimit(modelData.percent)
+                        color: modelData.percent === ChargeLimit.percent ? Theme.text : Theme.dimmed
+                        onChosen: {
+                            ChargeLimit.set(modelData.percent);
+                            menu.choosingLimit = false;
+                        }
                     }
                 }
             }

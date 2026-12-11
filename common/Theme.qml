@@ -4,8 +4,6 @@ import Quickshell
 
 // Everything that defines the look lives here: one colour, two weights, three intensities.
 Singleton {
-    readonly property var screenNames: ["DP-2"]   // where the bar shows up
-
     readonly property int barHeight: 32
     readonly property color background: Qt.rgba(12/255, 16/255, 18/255, 0.38)
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips

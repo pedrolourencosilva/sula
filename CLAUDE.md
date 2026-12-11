@@ -1,7 +1,7 @@
 # kyma
 
 Pedro's own desktop shell for Hyprland, in Quickshell (QML). So far it is only a
-status bar, shown on one monitor (`DP-2`).
+status bar, shown on every monitor.
 
 Everything in the repo is in English: file names, identifiers, comments, UI text,
 commits. Talk to Pedro in European Portuguese.
@@ -89,7 +89,9 @@ takes longer to build, and say so when a visual effect has a real cost.
 
 ## Structure
 
-- `shell.qml`: entry point, one `Bar` per screen in `Theme.screenNames`
+- `shell.qml`: entry point, one `Bar` per screen. `~/.config/kyma/screens`, with one name per
+  line, limits it to some
+- `common/Menus.qml`: one menu open at a time, whatever the screen
 - `common/`: `Theme` and `Icons` (singletons), `Label` and `Icon`
 - `bar/BarItem.qml`: base for the text items: hover highlight, tooltip, click signals
 - `bar/MenuHost.qml`: the bar's own menus. Glass that flows down from the bar under the
@@ -106,8 +108,11 @@ takes longer to build, and say so when a visual effect has a real cost.
   code (phones, computers, keyboards) is left out of the list for now; Pedro wants all of them later
 - `common/Lyrics.qml`, `bar/LyricsView.qml`: lyrics from lrclib.net (word by word when it
   has them), fetched only when the media menu is showing them
-- Charge limit: the battery menu writes it to the firmware and to `~/.config/kyma/charge-limit`,
-  which `~/Scripts/bateria/limite-80.sh` applies again at boot and on waking
+- `common/ChargeLimit.qml`: the battery's charge limit. Writes it to the firmware, where it has
+  permission, and to `~/.config/kyma/charge-limit`; applies it again once per session. On Pedro's
+  machine `~/Scripts/bateria/limite-80.sh` also does, at boot and on waking
+- `common/Distro.qml`: the logo of the distribution, for the control centre. CachyOS's is in `Icons`
+- Inside a `Loader`, `item` and `status` are the Loader's own properties, not ids from outside
 - `common/Agenda.qml`, `common/ics.js`: calendar events, from the secret iCal addresses in
   `~/.config/kyma/calendars` (one per line; never print or commit them). Loaded when the
   calendar menu opens, at most every 15 minutes
@@ -120,7 +125,7 @@ takes longer to build, and say so when a visual effect has a real cost.
   submenu unfolds in place and scrolls when long
 - `bar/Bar.qml`: which items exist and in what order
 
-What the other items do on left click, all through Serpantinum's command line:
+What the items do when clicked (left click unless said). None depends on Serpantinum:
 
 | Item | Command |
 |---|---|
@@ -128,14 +133,14 @@ What the other items do on left click, all through Serpantinum's command line:
 | Media | own menu; middle click play/pause |
 | Network | own menu |
 | Bluetooth | own menu; middle click turns it on or off |
-| Sound | own menu; middle click `serpantinum volume mute-toggle`; right click `serpantinum msg toggle volume outputs`; scroll changes the volume |
+| Sound | own menu; middle click mutes; right click does nothing; scroll changes the volume |
 | Battery | own menu |
-| Control centre (CachyOS logo) | own menu |
+| Control centre (logo of the distribution) | own menu |
 | Clock | own menu |
 
 ## Running and testing
 
-`~/.config/quickshell/kyma` is a symlink to this folder. Not in autostart.
+`~/.config/quickshell/kyma` is a symlink to this folder. Hyprland starts it (`~/.config/hypr/config/autostart.lua`).
 
 ```sh
 qs kill -c kyma
@@ -156,5 +161,5 @@ grim -o DP-2 shot.png      # write it outside the repo
   `~/.config/hypr/config/premium.lua`. A new layer needs its own rule. `xray` does not
   reach popups, so what needs it must be a layer.
 - `DP-2` runs at 1.5 scale (2560x1440 logical, 3840x2160 in screenshots).
-- Serpantinum still runs: bars on the other monitors, dock, wallpaper, notifications
+- Serpantinum still runs: dock (its bars are off, through its `bar.monitors` setting), wallpaper, notifications
   and lock screen. Do not edit its files (they are hard links); its settings are Pedro's.

@@ -17,6 +17,12 @@ PanelWindow {
     color: Theme.background
     WlrLayershell.namespace: "kyma-bar"
 
+    Component.onCompleted: {
+        Menus.bars = [...Menus.bars, bar];
+        ChargeLimit.refresh();   // applies what was chosen
+    }
+    Component.onDestruction: Menus.bars = Menus.bars.filter(b => b !== bar)
+
     MenuHost { id: menuHost; window: bar }
     IdleInhibitor { window: bar; enabled: Awake.on }
 
@@ -59,7 +65,7 @@ PanelWindow {
         Status { menus: menuHost }
     }
 
-    // Clicking anywhere else on the bar closes the menu. On release and not on press:
+    // Clicking anywhere else on a bar closes the menu. On release and not on press:
     // closing ends the focus grab, and the item under the pointer would lose its click.
     Item {
         id: cover
@@ -69,6 +75,7 @@ PanelWindow {
             property point pressed
             onActiveChanged: {
                 if (active) { pressed = point.pressPosition; return; }
+                if (Menus.host !== menuHost) { Menus.host?.close(); return; }   // on another screen
                 if (!menuHost.open) return;
                 const p = menuHost.openItem.mapFromItem(cover, pressed.x, pressed.y);
                 if (!menuHost.openItem.contains(p)) menuHost.close();

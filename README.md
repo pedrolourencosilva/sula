@@ -26,6 +26,14 @@ hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popup
 - `common/`: the theme and shared pieces
 - `bar/`: the status bar
 
-The monitors it shows up on are set in `common/Theme.qml`.
+The bar shows up on every monitor. To limit it to some, put their names in `~/.config/kyma/screens`, one per line.
 
-Sound, media, calendar, network, battery and the control centre have their own menus. The other items still open panels from [Serpantinum](https://github.com/ilyamiro/serpantinum), as does right-clicking the sound; without it, those clicks do nothing.
+## Battery charge limit
+
+The battery menu offers it on laptops that support it, as long as you may write to the file it lives in. One way is a udev rule, such as `/etc/udev/rules.d/99-battery-threshold.rules`:
+
+```
+SUBSYSTEM=="power_supply", KERNEL=="BAT*", RUN+="/bin/chgrp battery_ctl /sys$devpath/charge_control_end_threshold", RUN+="/bin/chmod g+w /sys$devpath/charge_control_end_threshold"
+```
+
+with your user in a `battery_ctl` group.

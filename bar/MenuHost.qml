@@ -27,6 +27,7 @@ Scope {
         center = item.mapToItem(null, item.width / 2, 0).x;
         content = component;
         openItem = item;
+        Menus.opened(host);
     }
     function close() { openItem = null; }
 
@@ -93,7 +94,7 @@ Scope {
             Spring { id: heightSpring; target: body.item?.implicitHeight ?? 0 }
 
             HyprlandFocusGrab {
-                windows: [host.window, panel, body.item?.popup].filter(w => w)
+                windows: [...Menus.bars, panel, body.item?.popup].filter(w => w)
                 active: host.open && !panel.regrabbing
                 onCleared: if (!panel.regrabbing) host.close()
             }

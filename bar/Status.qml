@@ -89,7 +89,8 @@ Row {
     Component { id: controlMenu; ControlMenu { onChosen: menus.close() } }
     BarItem {
         id: control
-        icon: Icons.cachyos
+        iconSource: Distro.id === "cachyos" ? "" : Distro.logo
+        icon: Distro.id === "cachyos" ? Icons.cachyos : iconSource === "" ? Icons.tune : ""
         active: status.menus.openItem === control
         onLeftClicked: status.menus.toggle(control, controlMenu)
     }

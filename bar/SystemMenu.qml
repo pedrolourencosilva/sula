@@ -25,8 +25,8 @@ Item {
     implicitWidth: 280
     implicitHeight: column.implicitHeight + 20
 
-    Component.onCompleted: Sensors.watched = true
-    Component.onDestruction: Sensors.watched = false
+    Component.onCompleted: Sensors.watchers++
+    Component.onDestruction: Sensors.watchers--
 
     // --- readings ---
     function read() {

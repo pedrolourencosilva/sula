@@ -7,6 +7,7 @@ Item {
     id: item
 
     property string icon: ""   // a path from Icons
+    property string iconSource: ""   // or an image, drawn in one colour
     property real iconTrim: 0   // see Icon.trim
     property string text: ""
     property string tooltip: ""
@@ -19,7 +20,7 @@ Item {
     signal middleClicked()
     signal scrolled(int direction)   // 1 = up, -1 = down
 
-    visible: text !== "" || icon !== ""
+    visible: text !== "" || icon !== "" || iconSource !== ""
     implicitWidth: Math.ceil(content.implicitWidth) + 16
     implicitHeight: Theme.barHeight
 
@@ -33,6 +34,7 @@ Item {
 
     Row {
         id: content
+        readonly property string image: item.iconSource   // inside a Loader, `item` is not this one
         x: 8
         height: parent.height
         spacing: 5
@@ -43,6 +45,12 @@ Item {
             path: item.icon
             trim: item.iconTrim
             color: item.color
+        }
+        Loader {
+            active: content.image !== ""
+            visible: active
+            anchors.verticalCenter: parent.verticalCenter
+            sourceComponent: MonoIcon { source: content.image }
         }
         Label {
             visible: item.text !== ""
