@@ -106,7 +106,24 @@ Singleton {
         if (!current) return;
         WallpaperFile.set(current.path);
         draw();
+        if (WallpaperFile.colors) {
+            recolor.image = small[current.key] ? smallPath(current.key) : current.path;
+            recolor.restart();
+        }
         Launch.close();
+    }
+
+    // The colours of other programs, through matugen and the templates the user gave it: without
+    // either, nothing happens. Once, when no other was chosen for a moment, and from the small
+    // image, which gives almost the same colours with far less work.
+    Timer {
+        id: recolor
+        property string image: ""
+        interval: 1500
+        onTriggered: Quickshell.execDetached(["sh", "-c", `
+            command -v matugen >/dev/null && [ -f "\${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml" ] || exit 0
+            exec nice -n 15 matugen image "$1" -m dark -t scheme-tonal-spot --source-color-index 0 --quiet
+        `, "sh", image])
     }
 
     // The process that draws it. With one already there, this does nothing.
