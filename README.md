@@ -2,7 +2,7 @@
 
 A small, quiet desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org).
 
-For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock), notifications, a launcher, a clipboard history, and a popup for the volume, brightness and Caps Lock keys.
+For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock), notifications, a launcher, a clipboard history, a dock, and a popup for the volume, brightness and Caps Lock keys.
 
 ## Running
 
@@ -18,6 +18,7 @@ The blur is drawn by Hyprland:
 ```lua
 hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
 hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
+hl.layer_rule({ match = { namespace = "^(kyma-dock)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
 ```
 
 ## Volume and brightness keys
@@ -62,6 +63,12 @@ Enter copies, Shift+Enter also pastes, the right arrow (or the arrow of the row)
 
 It keeps the last 200 entries in `~/.local/state/kyma`. What a password manager marks as secret is left out, but not all of them mark it: browser extensions usually do not.
 
+## Dock
+
+A line of marks at the bottom of the screen, one per app: it grows into icons with the pointer there, or when no window covers it. It reserves no space.
+
+Click an app to open it or go to its windows; middle click opens another window. A right click pins it, and dragging reorders. The pinned apps are in `~/.config/kyma/dock`, one desktop id per line. With none, it shows the open apps.
+
 ## Notifications
 
 Only one program can show them: the first to start. Do not run another notification daemon (mako, dunst and so on) alongside kyma.
@@ -70,7 +77,7 @@ Only one program can show them: the first to start. Do not run another notificat
 
 - `shell.qml`: entry point
 - `common/`: the theme and shared pieces
-- `bar/`: the status bar
+- `bar/`: the status bar, the dock and the other windows
 
 The bar shows up on every monitor. To limit it to some, put their names in `~/.config/kyma/screens`, one per line.
 
