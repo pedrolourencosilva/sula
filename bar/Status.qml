@@ -78,14 +78,22 @@ Row {
         readonly property var battery: UPower.displayDevice
         readonly property int charge: Math.round((battery?.percentage ?? 0) * 100)
         readonly property bool charging: battery?.state === UPowerDeviceState.Charging
-        // At 0, 25, 50, 75 and 100%. The one with a bolt only exists full, so the bolt goes beside.
+        // At 0, 25, 50, 75 and 100%. While charging, the empty one, which is filled over it.
         readonly property var icons: ["􀛪", "􀛩", "􀺶", "􀺸", "􀛨"]
 
         text: !battery?.isPresent ? ""
-             : icons[Math.round(charge / 25)] + (charging ? " 􀋦" : "") + "  " + charge + "%"
+             : icons[charging ? 0 : Math.round(charge / 25)] + "  " + charge + "%"
         color: charge <= 15 && !charging ? Theme.alert : Theme.text
         active: status.menus.openItem === batteryItem
         onLeftClicked: status.menus.toggle(batteryItem, batteryMenu)
+
+        ChargingBattery {
+            visible: batteryItem.charging
+            x: 8   // where the text starts
+            height: parent.height
+            charge: batteryItem.charge
+            color: batteryItem.color
+        }
     }
 
     // --- notifications ---
