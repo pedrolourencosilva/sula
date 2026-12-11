@@ -85,11 +85,13 @@ Scope {
             WlrLayershell.namespace: "kyma-menu"
             mask: Region { item: area }
 
-            // Takes the keyboard only while the menu has something to type in. Hyprland
-            // decides who gets it when the grab starts, so a change needs a new grab.
+            // Takes the keyboard while open, for Escape and for what the menu types in.
+            // Hyprland decides who gets it when the grab starts, so a change needs a new grab.
             readonly property bool typing: body.item?.wantsKeyboard ?? false
             property bool regrabbing: false
-            WlrLayershell.keyboardFocus: host.open && typing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            // While typing, the field has Escape for itself (the Wi-Fi password goes back).
+            Shortcut { sequence: "Escape"; enabled: !panel.typing; onActivated: host.close() }
             onTypingChanged: { regrabbing = true; regrab.restart(); }
             Timer { id: regrab; interval: 60; onTriggered: panel.regrabbing = false }
 
