@@ -67,7 +67,8 @@ PanelWindow {
         r: panel.middle + half
         b: Math.max(0, Theme.dockHeight * panel.spread)
         c: Math.min(Theme.menuRadius, b / 2)
-        tone: Theme.background   // as light as the bar: there is no text to read
+        base: Theme.dockGlass
+        tone: Theme.dockGlass
     }
 
     Item {
@@ -232,7 +233,6 @@ PanelWindow {
         property string key: ""
         area: panel.contentItem
         up: true
-        tone: Theme.panel
         function offer(app, x) {
             key = app;
             commands = Dock.commands(app);

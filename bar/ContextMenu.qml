@@ -11,7 +11,6 @@ PopupWindow {
     property string text: ""
     property var commands: [text]   // when there is more than one; an empty one is a gap
     property bool up: false   // opens upwards
-    property color tone: Theme.menuPopup
     property bool open: false
     signal chosen(string command)
 
@@ -34,7 +33,7 @@ PopupWindow {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: menu.tone
+        color: Theme.menuPopup
         border { width: 1; color: Theme.outline }
         opacity: Math.max(0, Math.min(1, reveal.value))
         scale: 0.96 + 0.04 * reveal.value
