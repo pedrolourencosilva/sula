@@ -9,7 +9,6 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    readonly property color dockGlass: Qt.rgba(1, 1, 1, 0.1)   // only a veil: what is behind shows through
     readonly property color hairline: Qt.rgba(1, 1, 1, 0.07)
     readonly property color outline: Qt.rgba(1, 1, 1, 0.12)
 

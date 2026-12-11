@@ -68,8 +68,7 @@ PanelWindow {
         b: Math.max(0, Theme.dockHeight * panel.spread)
         c: Math.min(Theme.menuRadius, b / 2)
         shadow: false   // it would be as dense as the glass, and blurred with it
-        base: Theme.dockGlass
-        tone: Theme.dockGlass
+        tone: Theme.background   // all of it like the bar
     }
 
     Item {
@@ -224,7 +223,7 @@ PanelWindow {
         width: Math.ceil(label.implicitWidth) + 20
         height: label.implicitHeight + 12
         radius: 9
-        color: Theme.panel
+        color: Theme.menuPopup
         border { width: 1; color: Theme.outline }
         Label { id: label; anchors.centerIn: parent; text: Dock.name(tip.key) }
     }

@@ -18,7 +18,7 @@ The blur is drawn by Hyprland:
 ```lua
 hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
 hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
-hl.layer_rule({ match = { namespace = "^(kyma-dock)$" }, blur = true, blur_popups = true, ignore_alpha = 0.05, no_anim = true })
+hl.layer_rule({ match = { namespace = "^(kyma-dock)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true, no_anim = true })
 ```
 
 ## Volume and brightness keys
