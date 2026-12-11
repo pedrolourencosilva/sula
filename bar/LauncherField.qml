@@ -10,7 +10,8 @@ Item {
     Component.onCompleted: input.forceActiveFocus()
 
     readonly property real total: input.contentWidth + rest.implicitWidth
-    readonly property real wanted: Math.max(0, (width - total) / 2)
+    // The faded text starts 2 px later, after the cursor. "Search" is centred without the cursor.
+    readonly property real wanted: Math.max(0, (width - total) / 2 - (input.text === "" ? 2 : 1))
     Spring { id: place; target: field.wanted }
 
     TextInput {
