@@ -1,4 +1,3 @@
-//@ pragma Env QSG_TRANSIENT_IMAGES = 1
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -14,6 +13,11 @@ ShellRoot {
     property var windows: []
     readonly property string path: WallpaperFile.path
     onPathChanged: windows.forEach(w => w.load())
+    // The size of the largest screen, for all of them: that way the image is read once, and shared.
+    readonly property size size: Qt.size(Math.max(...windows.map(w => w.pixels.width), 1), Math.max(...windows.map(w => w.pixels.height), 1))
+    readonly property bool ready: windows.length === Quickshell.screens.length && windows.every(w => w.backingWindowVisible)
+    onReadyChanged: if (ready) windows.forEach(w => { if (!w.next && w.shown.length === 0) w.load(); })
+
     // All the screens change at once, when the last one has its image.
     function check() {
         if (windows.every(w => w.next?.status !== Image.Loading)) windows.forEach(w => w.change());
@@ -37,11 +41,10 @@ ShellRoot {
             property var next: null   // still loading
             Component.onCompleted: root.windows = [...root.windows, win]
             Component.onDestruction: root.windows = root.windows.filter(w => w !== win)
-            // Only once its real size is known, so that the image is read once.
-            onBackingWindowVisibleChanged: if (backingWindowVisible && !next && shown.length === 0) load()
+            readonly property size pixels: Qt.size(Math.round(width * devicePixelRatio), Math.round(height * devicePixelRatio))
 
             function load() {
-                if (!backingWindowVisible) return;
+                if (!root.ready) return;
                 next?.destroy();   // the last one chosen wins, with no queue
                 next = root.path ? picture.createObject(win.contentItem, { source: "file://" + root.path.split("/").map(encodeURIComponent).join("/") }) : null;
             }
@@ -68,9 +71,8 @@ ShellRoot {
                     id: image
                     anchors.fill: parent
                     fillMode: Image.PreserveAspectCrop
-                    sourceSize: Qt.size(Math.round(win.width * win.devicePixelRatio), Math.round(win.height * win.devicePixelRatio))
+                    sourceSize: root.size
                     asynchronous: true
-                    cache: false
                     visible: opacity > 0
                     opacity: Math.max(0, Math.min(1, fade.value))
                     onStatusChanged: if (status === Image.Ready || status === Image.Error) root.check()
