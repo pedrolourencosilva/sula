@@ -82,6 +82,7 @@ Singleton {
     readonly property int dockMarkSlot: 26   // from one mark to the next, as a line
     readonly property int dockStarting: 8000   // most an app is shown opening, in ms, if no window comes
     readonly property real dockKnock: 5   // how fast a clicked icon shrinks before springing back
+    readonly property int dockBreath: 90   // the mark of an app opening rests this long, in ms, before turning
     readonly property int sectionGap: 16   // between sections of a menu
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.

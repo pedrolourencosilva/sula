@@ -189,7 +189,7 @@ PanelWindow {
                 layer.enabled: Dock.background === "none"
                 layer.effect: DockShadow {}
                 color: Qt.rgba(1, 1, 1, Math.max(0, strength.value))
-                // While the app opens, it breathes: each time the spring arrives, it turns back.
+                // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
                 readonly property bool starting: Dock.isStarting(app.key)
                 property bool beat: false
                 onStartingChanged: beat = true
@@ -197,8 +197,9 @@ PanelWindow {
                     id: strength
                     target: mark.starting ? (mark.beat ? Theme.text.a : Theme.disabled.a)
                         : app.focused ? Theme.text.a : app.windows.length > 0 ? Theme.disabled.a + 0.1 : panel.grown ? 0 : 0.18
-                    onRunningChanged: if (!running && mark.starting) mark.beat = !mark.beat
+                    onRunningChanged: if (!running && mark.starting) breath.restart()
                 }
+                Timer { id: breath; interval: Theme.dockBreath; onTriggered: if (mark.starting) mark.beat = !mark.beat }
             }
 
             MouseArea {
