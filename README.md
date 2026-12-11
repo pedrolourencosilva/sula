@@ -2,7 +2,7 @@
 
 A small, quiet desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org).
 
-For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock) and a popup for the volume and brightness keys.
+For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock) and a popup for the volume, brightness and Caps Lock keys.
 
 ## Running
 
@@ -36,6 +36,8 @@ level("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "volume", f
 level("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "microphone", false)
 level("XF86MonBrightnessUp", "brightnessctl -q -c backlight set 5%+", "brightness", true)
 level("XF86MonBrightnessDown", "brightnessctl -q -c backlight set 5%-", "brightness", true)
+-- Caps Lock: the key itself, whatever it is held with
+hl.bind("code:66", hl.dsp.global("kyma:capslock"), { non_consuming = true, ignore_mods = true })
 ```
 
 ## Layout

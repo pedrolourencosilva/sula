@@ -24,6 +24,8 @@ ShellRoot {
     Shortcut { name: "volume" }
     Shortcut { name: "microphone" }
     Shortcut { name: "brightness" }
+    // On release: Caps Lock only goes off when its key is let go.
+    GlobalShortcut { appid: "kyma"; name: "capslock"; onReleased: Levels.checkCapsLock() }
     component Shortcut: GlobalShortcut {
         appid: "kyma"
         onPressed: Levels.show(name)

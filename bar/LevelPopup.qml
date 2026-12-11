@@ -6,7 +6,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import qs.common
 
-// What shows when a key changes the volume, the microphone or the brightness: glass that
+// What shows when a key changes the volume, the microphone, the brightness or Caps Lock: glass that
 // flows down from the middle of the bar. Nothing exists while closed.
 Scope {
     id: popup
@@ -84,7 +84,8 @@ Scope {
                     anchors { left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16; bottom: parent.bottom }
                     height: Theme.levelHeight
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
-                    sourceComponent: popup.kind === "microphone" ? microphone : popup.kind === "brightness" ? brightness : volume
+                    sourceComponent: popup.kind === "microphone" ? microphone : popup.kind === "brightness" ? brightness
+                        : popup.kind === "capslock" ? capslock : volume
                 }
             }
         }
@@ -110,21 +111,40 @@ Scope {
         id: microphone
         Item {
             PwObjectTracker { objects: [Pipewire.defaultAudioSource] }
-            Row {
+            Notice {
                 readonly property bool muted: Pipewire.defaultAudioSource?.audio?.muted ?? false
-                id: line
-                anchors.centerIn: parent
-                spacing: 10
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    path: line.muted ? Icons.microphoneOff : Icons.microphone
-                    color: line.muted ? Theme.dimmed : Theme.text
-                }
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: !Pipewire.defaultAudioSource ? "No microphone" : line.muted ? "Microphone off" : "Microphone on"
-                }
+                icon: muted ? Icons.microphoneOff : Icons.microphone
+                text: !Pipewire.defaultAudioSource ? "No microphone" : muted ? "Microphone off" : "Microphone on"
+                faded: muted
             }
+        }
+    }
+    Component {
+        id: capslock
+        Item {
+            Notice {
+                icon: Icons.capsLock
+                text: Levels.capsLock ? "Caps Lock on" : "Caps Lock off"
+                faded: !Levels.capsLock
+            }
+        }
+    }
+
+    component Notice: Row {
+        id: notice
+        property string icon: ""
+        property string text: ""
+        property bool faded: false
+        anchors.centerIn: parent
+        spacing: 10
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            path: notice.icon
+            color: notice.faded ? Theme.dimmed : Theme.text
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: notice.text
         }
     }
 
