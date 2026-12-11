@@ -8,12 +8,18 @@ RowLayout {
     property var nodes: []
     property string iconOn: ""
     property string iconOff: ""
+    property string appIcon: ""   // an image, instead of those two
     readonly property var audio: nodes[0]?.audio ?? null
     readonly property bool muted: audio?.muted ?? false
     readonly property bool silent: muted || Math.round((audio?.volume ?? 0) * 100) === 0
 
     spacing: 10
     Layout.fillWidth: true
+
+    function toggleMute() {
+        const mute = !muted;
+        for (const node of nodes) if (node.audio) node.audio.muted = mute;
+    }
 
     Icon {
         visible: row.iconOn !== ""
@@ -23,7 +29,21 @@ RowLayout {
         Layout.preferredHeight: height
         MouseArea {
             anchors { fill: parent; margins: -5 }
-            onClicked: if (row.audio) row.audio.muted = !row.audio.muted
+            onClicked: row.toggleMute()
+        }
+    }
+    Loader {
+        active: row.appIcon !== ""
+        visible: active
+        Layout.preferredWidth: Theme.iconSize
+        Layout.preferredHeight: Theme.iconSize
+        sourceComponent: MonoIcon {
+            source: row.appIcon
+            opacity: row.silent ? 0.5 : 1
+            MouseArea {
+                anchors { fill: parent; margins: -5 }
+                onClicked: row.toggleMute()
+            }
         }
     }
     Slider {

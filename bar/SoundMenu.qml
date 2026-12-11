@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Services.Pipewire
 import qs.common
 
@@ -21,19 +22,34 @@ Item {
     readonly property bool choosesSource: source !== null && otherSources.length > 0
 
     readonly property var streams: Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioOutStream)
-    // One entry per app, even if it plays several sounds: [{ name, nodes }]
+    // One entry per app, even if it plays several sounds: [{ name, icon, nodes }]
     readonly property var apps: {
         const found = [];
         for (const node of streams) {
             const name = node.properties["application.name"] || node.description || node.name;
             const app = found.find(a => a.name === name);
             if (app) app.nodes.push(node);
-            else found.push({ name: name, nodes: [node] });
+            else found.push({ name: name, icon: iconOf(node, name), nodes: [node] });
         }
         return found;
     }
 
     property string choosing: ""   // the list that is open: "output", "input" or neither
+
+    // The icon an app gives for its sound, or the one it has in the launcher. "" if none.
+    function iconOf(node, name) {
+        const p = node.properties;
+        for (const icon of [p["application.icon-name"], p["application.icon_name"], name.toLowerCase()]) {
+            const path = icon ? Quickshell.iconPath(icon, true) : "";
+            if (path) return path;
+        }
+        for (const app of [p["application.process.binary"], name]) {
+            const icon = app ? DesktopEntries.heuristicLookup(app)?.icon : "";
+            const path = icon ? Quickshell.iconPath(icon, true) : "";
+            if (path) return path;
+        }
+        return "";
+    }
 
     function sinkName(node) {
         if (!node) return "No output";
@@ -102,8 +118,8 @@ Item {
 
         ColumnLayout {   // apps
             visible: menu.apps.length > 0
-            Layout.topMargin: Theme.sectionGap
-            spacing: 6
+            Layout.topMargin: Theme.sectionGap - 2
+            spacing: 2
             transform: Translate { y: output.offset + input.offset }
 
             Repeater {
@@ -111,8 +127,8 @@ Item {
                 ColumnLayout {
                     required property var modelData
                     spacing: 0
-                    Label { text: modelData.name; color: Theme.dimmed; elide: Text.ElideRight; Layout.fillWidth: true }
-                    VolumeRow { nodes: modelData.nodes }
+                    Label { visible: modelData.icon === ""; text: modelData.name; color: Theme.dimmed; elide: Text.ElideRight; Layout.fillWidth: true }
+                    VolumeRow { nodes: modelData.nodes; appIcon: modelData.icon }
                 }
             }
         }
