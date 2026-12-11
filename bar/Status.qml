@@ -31,7 +31,9 @@ Row {
     }
 
     // --- Bluetooth ---
+    Component { id: bluetoothMenu; BluetoothMenu {} }
     BarItem {
+        id: bluetoothItem
         readonly property var adapter: Bluetooth.defaultAdapter
         readonly property var connected: Bluetooth.devices.values.filter(d => d.connected)
 
@@ -40,7 +42,9 @@ Row {
             : connected.length > 0 ? Icons.bluetoothConnected : Icons.bluetooth
         tooltip: !adapter?.enabled ? "Bluetooth off"
             : connected.length > 0 ? connected.map(d => d.name).join("\n") : "Bluetooth"
-        onLeftClicked: status.run("msg", "toggle", "network", "bt")
+        active: status.menus.openItem === bluetoothItem
+        onLeftClicked: status.menus.toggle(bluetoothItem, bluetoothMenu)
+        onMiddleClicked: adapter.enabled = !adapter.enabled
     }
 
     // --- sound ---

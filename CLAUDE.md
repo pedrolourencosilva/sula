@@ -94,13 +94,16 @@ takes longer to build, and say so when a visual effect has a real cost.
 - `bar/BarItem.qml`: base for the text items: hover highlight, tooltip, click signals
 - `bar/MenuHost.qml`: the bar's own menus. Glass that flows down from the bar under the
   clicked item; owns opening, closing and the spring. Nothing exists while closed
-- `bar/SoundMenu.qml`, `bar/MediaMenu.qml`, `bar/CalendarMenu.qml`, `bar/NetworkMenu.qml`,
+- `bar/SoundMenu.qml`, `bar/MediaMenu.qml`, `bar/CalendarMenu.qml`, `bar/NetworkMenu.qml`, `bar/BluetoothMenu.qml`,
   `bar/BatteryMenu.qml`, `bar/ControlMenu.qml`, `bar/TrayMenu.qml`: the menus that use `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
 - `bar/MenuRow.qml`, `bar/Switch.qml`, `bar/ContextMenu.qml`: pieces of those menus
 - `bar/Tile.qml`, `bar/VolumeRow.qml`, `bar/BrightnessRow.qml`: pieces of the control centre.
   Never run its actions to test it; use a copy with `run()` only logging
 - `common/Awake.qml`: whether the computer is kept awake; the inhibitor itself is in `Bar`
 - `common/Vpn.qml`: the saved VPNs, through `nmcli`
+- `common/BluetoothLink.qml`: connecting, pairing and searching. Searches only while the list
+  shows and nothing is connecting. Quickshell 0.3.2 has no pairing agent, so whatever needs a
+  code (phones, computers, keyboards) is left out of the list for now; Pedro wants all of them later
 - `common/Lyrics.qml`, `bar/LyricsView.qml`: lyrics from lrclib.net (word by word when it
   has them), fetched only when the media menu is showing them
 - Charge limit: the battery menu writes it to the firmware and to `~/.config/kyma/charge-limit`,
@@ -120,7 +123,7 @@ What the other items do on left click, all through Serpantinum's command line:
 | RAM, temperature | `serpantinum ipc call floating showSystemUsage` |
 | Media | own menu; middle click play/pause |
 | Network | own menu |
-| Bluetooth | `serpantinum msg toggle network bt` |
+| Bluetooth | own menu; middle click turns it on or off |
 | Sound | own menu; middle click `serpantinum volume mute-toggle`; right click `serpantinum msg toggle volume outputs`; scroll changes the volume |
 | Battery | own menu |
 | Control centre (CachyOS logo) | own menu |

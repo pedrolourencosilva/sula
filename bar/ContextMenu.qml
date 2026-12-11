@@ -1,15 +1,17 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import qs.common
 
-// One command, offered at the pointer. Opened by a right click inside a menu.
+// A command or a few, offered at the pointer. Opened by a right click inside a menu.
 PopupWindow {
     id: menu
 
     property Item area: null   // what `show` coordinates are relative to
     property string text: ""
+    property var commands: [text]   // when there is more than one
     property bool open: false
-    signal chosen()
+    signal chosen(string command)
 
     property point at
     function show(x, y) { at = Qt.point(Math.round(x), Math.round(y)); open = true; }
@@ -23,8 +25,8 @@ PopupWindow {
     anchor.edges: Edges.Top | Edges.Left
     anchor.gravity: Edges.Bottom | Edges.Right
     anchor.adjustment: PopupAdjustment.Slide
-    implicitWidth: Math.ceil(label.implicitWidth) + 32
-    implicitHeight: 38
+    implicitWidth: Math.ceil(lines.implicitWidth) + 12
+    implicitHeight: lines.implicitHeight + 12
 
     Rectangle {
         anchors.fill: parent
@@ -35,20 +37,36 @@ PopupWindow {
         scale: 0.96 + 0.04 * reveal.value
         transformOrigin: Item.TopLeft
 
-        Rectangle {
-            anchors { fill: parent; margins: 6 }
-            radius: 7
-            color: Theme.highlight
-            opacity: glow.value
-            Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
-        }
-        Label { id: label; x: 16; height: parent.height; text: menu.text }
-        MouseArea {
-            id: mouse
-            anchors { fill: parent; margins: 6 }
-            enabled: menu.open
-            hoverEnabled: true
-            onClicked: { menu.chosen(); menu.open = false; }
+        ColumnLayout {
+            id: lines
+            x: 6; y: 6
+            spacing: 0
+            Repeater {
+                model: menu.commands
+                Item {
+                    id: line
+                    required property string modelData
+                    Layout.fillWidth: true
+                    implicitWidth: label.implicitWidth + 20
+                    implicitHeight: 26
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 7
+                        color: Theme.highlight
+                        opacity: glow.value
+                        Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
+                    }
+                    Label { id: label; x: 10; height: parent.height; text: line.modelData }
+                    MouseArea {
+                        id: mouse
+                        anchors.fill: parent
+                        enabled: menu.open
+                        hoverEnabled: true
+                        onClicked: { menu.chosen(line.modelData); menu.open = false; }
+                    }
+                }
+            }
         }
     }
 }
