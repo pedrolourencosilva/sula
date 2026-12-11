@@ -162,6 +162,12 @@ Item {
             opacity: Math.max(0, Math.min(1, light.value))
             Spring { id: light; target: clearMouse.containsMouse ? 1 : 0 }
         }
+        Item {
+            x: 8
+            width: Theme.launcherIcon
+            height: parent.height
+            Icon { anchors.centerIn: parent; path: Icons.clear; color: Theme.dimmed }
+        }
         Label {
             x: Theme.launcherIndent - 8
             height: parent.height

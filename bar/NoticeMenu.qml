@@ -59,7 +59,7 @@ Item {
             visible: Notices.all.length > 0
             Layout.topMargin: Theme.sectionGap - 2
             transform: Translate { y: list.offset }
-            indent: Theme.menuIndent   // under the text of the list
+            icon: Icons.clear
             text: "Clear all"
             onChosen: Notices.clear()
         }

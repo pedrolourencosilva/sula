@@ -11,7 +11,6 @@ Item {
     property string status: ""
     property string icon: ""         // a path from Icons
     property string iconSource: ""   // or an app's icon
-    property int indent: 0           // of a line without an icon
     property color color: Theme.text
     property bool arrow: false
     property bool turned: false
@@ -44,7 +43,7 @@ Item {
     }
 
     RowLayout {
-        anchors { fill: parent; leftMargin: row.indent; rightMargin: 2 }
+        anchors { fill: parent; rightMargin: 2 }
         spacing: 10
 
         Loader {
