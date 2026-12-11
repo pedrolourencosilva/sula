@@ -30,7 +30,7 @@ PanelWindow {
     Component.onDestruction: Menus.bars = Menus.bars.filter(b => b !== bar)
 
     MenuHost { id: menuHost; window: bar }
-    Launcher { id: launcher; screen: bar.modelData; bar: true }
+    Launcher { id: launcher; screen: bar.modelData; window: bar }
     LevelPopup { id: levelPopup; screen: bar.modelData }
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
 

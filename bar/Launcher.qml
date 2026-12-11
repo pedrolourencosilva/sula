@@ -11,7 +11,7 @@ import qs.common
 Scope {
     id: launcher
     required property var screen
-    property bool bar: false   // this screen has one
+    property var window: null   // the bar of this screen, if it has one
 
     property bool open: false
     property bool floating: false   // there is no bar to write in
@@ -21,7 +21,7 @@ Scope {
         target: Launch
         function onScreenNameChanged() {
             const now = Launch.screenName === launcher.screen.name;
-            if (now) launcher.floating = !launcher.bar || Notices.fullscreenOn(launcher.screen);
+            if (now) launcher.floating = launcher.window === null || Notices.fullscreenOn(launcher.screen);
             launcher.open = now;
         }
     }
@@ -69,10 +69,18 @@ Scope {
             mask: Region { item: area }
 
             HyprlandFocusGrab {
-                windows: [...Menus.bars, panel]
+                id: grab
+                // Hyprland gives the keyboard to any of them, so it starts with only the one that is
+                // written in. The others can be clicked.
+                property bool settled: false
+                readonly property var writer: launcher.floating ? panel : launcher.window
+                windows: settled ? [writer, ...[panel, ...Menus.bars].filter(w => w !== writer)] : [writer]
+                onActiveChanged: { settled = false; if (active) settle.restart(); }
+                Component.onCompleted: if (active) settle.restart()
                 active: launcher.open
                 onCleared: if (launcher.open) Launch.close()
             }
+            Timer { id: settle; interval: 100; onTriggered: grab.settled = true }
 
             ClickGuard {}
             MenuGlass {
