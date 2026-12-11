@@ -67,6 +67,7 @@ PanelWindow {
         r: panel.middle + half
         b: Math.max(0, Theme.dockHeight * panel.spread)
         c: Math.min(Theme.menuRadius, b / 2)
+        tone: Theme.background   // as light as the bar: there is no text to read
     }
 
     Item {
