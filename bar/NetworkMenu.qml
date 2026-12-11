@@ -1,0 +1,286 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Networking
+import qs.common
+
+// The cable, the Wi-Fi network (opens the list of the others) and the VPNs.
+Item {
+    id: menu
+
+    readonly property var devices: Networking.devices.values
+    readonly property var wired: devices.find(d => d.type === DeviceType.Wired && d.connected) ?? null
+    readonly property var wifi: devices.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var current: wifi?.networks.values.find(n => n.connected) ?? null
+    readonly property var available: wifi?.networks.values.filter(n => !n.connected && n.name !== "") ?? []
+    property var others: []   // the same networks, in the order shown
+
+    property bool choosing: false        // the list of networks is open
+    property bool choosingVpn: false
+    property var asking: null            // network whose password is being typed
+    property var forgetting: null        // network whose right-click menu is open
+    // Both read by MenuHost.
+    readonly property bool wantsKeyboard: asking !== null
+    readonly property var popup: contextMenu
+
+    implicitWidth: 280
+    implicitHeight: column.implicitHeight + 20
+
+    Component.onCompleted: { arrange(); Vpn.refresh(); }
+    // Looking for networks costs power, so only while the list shows.
+    Component.onDestruction: if (wifi) wifi.scannerEnabled = false
+    onChoosingChanged: {
+        asking = null;
+        if (wifi) wifi.scannerEnabled = choosing;
+    }
+    onAvailableChanged: arrange()
+    Connections {
+        target: Networking
+        function onWifiEnabledChanged() { if (!Networking.wifiEnabled) menu.choosing = false; }
+    }
+
+    // Networks already in the list keep their place, so nothing moves under the pointer.
+    function arrange() {
+        const kept = others.filter(n => available.includes(n));
+        const fresh = available.filter(n => !kept.includes(n));
+        fresh.sort((a, b) => (b.known - a.known) || (b.signalStrength - a.signalStrength));
+        others = kept.concat(fresh);
+        if (asking && !others.includes(asking)) asking = null;
+    }
+
+    function offerForget(network, row, x, y) {
+        if (!network?.known) return;
+        forgetting = network;
+        const p = row.mapToItem(menu, x, y);
+        contextMenu.show(p.x, p.y);
+    }
+
+    function usesPassword(network) {
+        return [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(network.security);
+    }
+    function isOpen(network) {
+        return [WifiSecurityType.Open, WifiSecurityType.Owe].includes(network.security);
+    }
+    function speed(mbps) {
+        return mbps >= 1000 ? mbps / 1000 + " Gb/s" : mbps > 0 ? mbps + " Mb/s" : "";
+    }
+
+    ColumnLayout {
+        id: column
+        x: 16; y: 10
+        width: parent.width - 32
+        spacing: 0
+
+        RowLayout {   // cable
+            visible: menu.wired !== null
+            Layout.fillWidth: true
+            Layout.preferredHeight: Theme.menuRowHeight
+            Label { text: "Ethernet"; Layout.fillWidth: true }
+            Label { text: menu.speed(menu.wired?.linkSpeed ?? 0); color: Theme.dimmed; Layout.rightMargin: 2 }
+        }
+
+        MenuRow {   // Wi-Fi
+            visible: menu.wifi !== null
+            text: "Wi-Fi"
+            onChosen: Networking.wifiEnabled = !Networking.wifiEnabled
+            Switch {
+                anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
+                on: Networking.wifiEnabled
+            }
+        }
+        Unfold {
+            id: network
+            open: menu.wifi !== null && Networking.wifiEnabled
+            contentHeight: currentRow.y + Theme.menuRowHeight
+
+            MenuRow {
+                id: currentRow
+                y: Theme.sectionGap - 2
+                x: 8
+                width: parent.width - 16
+                text: menu.current?.name ?? "Not connected"
+                color: menu.current ? Theme.text : Theme.dimmed
+                arrow: true
+                turned: menu.choosing
+                active: menu.forgetting !== null && menu.forgetting === menu.current
+                onChosen: menu.choosing = !menu.choosing
+                onRightClicked: (x, y) => menu.offerForget(menu.current, currentRow, x, y)
+            }
+        }
+        Unfold {
+            id: wifiList
+            transform: Translate { y: network.offset }
+            open: menu.choosing
+            contentHeight: menu.others.length > 0 ? Math.min(rows.implicitHeight, Theme.menuListHeight) : Theme.menuRowHeight
+
+            Label {
+                visible: menu.others.length === 0
+                x: 8
+                height: Theme.menuRowHeight
+                text: "Looking for networks…"
+                color: Theme.dimmed
+            }
+            Flickable {
+                width: parent.width
+                height: wifiList.contentHeight
+                contentHeight: rows.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+
+                ColumnLayout {
+                    id: rows
+                    x: 8
+                    width: parent.width - 16
+                    spacing: 0
+                    Repeater {
+                        model: ScriptModel { values: menu.others }   // keeps the rows that stay
+                        NetworkRow {}
+                    }
+                }
+            }
+        }
+
+        ColumnLayout {   // VPN
+            visible: Vpn.list.length > 0
+            Layout.topMargin: Theme.sectionGap - 2
+            spacing: 0
+            transform: Translate { y: network.offset + wifiList.offset }
+
+            MenuRow {
+                text: "VPN"
+                status: Vpn.current?.name ?? ""
+                arrow: true
+                turned: menu.choosingVpn
+                onChosen: menu.choosingVpn = !menu.choosingVpn
+            }
+            Unfold {
+                open: menu.choosingVpn
+                contentHeight: vpnRows.implicitHeight
+
+                ColumnLayout {
+                    id: vpnRows
+                    x: 8
+                    width: parent.width - 16
+                    spacing: 0
+                    Repeater {
+                        model: Vpn.list
+                        MenuRow {
+                            required property var modelData
+                            text: modelData.name
+                            color: modelData.active ? Theme.text : Theme.dimmed
+                            status: Vpn.busy === modelData.uuid ? (modelData.active ? "Disconnecting…" : "Connecting…")
+                                : Vpn.failed === modelData.uuid ? "Failed"
+                                : modelData.active ? "Connected" : ""
+                            onChosen: Vpn.toggle(modelData)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ContextMenu {
+        id: contextMenu
+        area: menu
+        text: "Forget This Network"
+        onChosen: menu.forgetting?.forget()
+        onOpenChanged: if (!open) menu.forgetting = null
+    }
+    MouseArea {   // while it is open, a press anywhere else only closes it
+        anchors.fill: parent
+        enabled: contextMenu.open
+        hoverEnabled: enabled
+        acceptedButtons: Qt.AllButtons
+        onPressed: contextMenu.open = false
+        onWheel: contextMenu.open = false
+    }
+
+    // A network to join. The line itself becomes the password field, so nothing moves.
+    component NetworkRow: Item {
+        id: entry
+        required property var modelData
+        readonly property var network: modelData
+        readonly property bool typing: network !== null && menu.asking === network
+        property string problem: ""
+
+        Layout.fillWidth: true
+        implicitHeight: Theme.menuRowHeight
+
+        function ask() {
+            field.text = "";
+            menu.asking = network;
+        }
+        function join() {
+            if (field.text.length < 8) return;   // the shortest a Wi-Fi password can be
+            problem = "";
+            menu.asking = null;
+            network.connectWithPsk(field.text);
+            field.text = "";
+        }
+
+        Connections {
+            target: entry.network
+            function onConnectionFailed(reason) {
+                const refused = reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiAuthTimeout;
+                entry.problem = refused ? "Wrong password" : "Failed";
+                if (refused && menu.usesPassword(entry.network) && menu.asking === null) entry.ask();
+            }
+        }
+        Spring { id: turn; target: entry.typing ? 1 : 0 }   // 0 = name, 1 = password
+
+        MenuRow {
+            id: nameRow
+            anchors.fill: parent
+            visible: opacity > 0.01
+            enabled: !entry.typing
+            opacity: Math.max(0, Math.min(1, 1 - turn.value))
+            text: entry.network?.name ?? ""
+            color: Theme.dimmed
+            status: entry.network?.state === ConnectionState.Connecting ? "Connecting…" : entry.problem
+            active: menu.forgetting !== null && menu.forgetting === entry.network
+            onChosen: {
+                entry.problem = "";
+                if (entry.network.known || menu.isOpen(entry.network)) {
+                    menu.asking = null;
+                    entry.network.connect();
+                } else if (menu.usesPassword(entry.network)) entry.ask();
+                else entry.problem = "Not supported";
+            }
+            onRightClicked: (x, y) => menu.offerForget(entry.network, nameRow, x, y)
+        }
+
+        Rectangle {
+            anchors { fill: parent; leftMargin: -8; rightMargin: -8; topMargin: 1; bottomMargin: 1 }
+            visible: opacity > 0.01
+            opacity: Math.max(0, Math.min(1, turn.value))
+            radius: 7
+            color: Theme.highlight
+
+            TextInput {
+                id: field
+                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                enabled: entry.typing
+                focus: entry.typing
+                onFocusChanged: if (focus) forceActiveFocus()
+                clip: true
+                echoMode: TextInput.Password
+                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.text
+                selectionColor: Theme.highlight
+                renderType: TextInput.CurveRendering
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
+                onAccepted: entry.join()
+                Keys.onEscapePressed: menu.asking = null
+            }
+            Label {
+                visible: field.text === ""
+                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                elide: Text.ElideRight
+                color: Theme.dimmed
+                text: entry.problem === "Wrong password" ? "Wrong password, try again"
+                    : "Password for " + (entry.network?.name ?? "")
+            }
+        }
+    }
+}

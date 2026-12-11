@@ -14,7 +14,9 @@ Row {
     function run(...command) { Quickshell.execDetached(["serpantinum", ...command]); }
 
     // --- network ---
+    Component { id: networkMenu; NetworkMenu {} }
     BarItem {
+        id: networkItem
         readonly property var connectedDevices: Networking.devices.values.filter(d => d.connected)
         readonly property bool wired: connectedDevices.some(d => d.type === DeviceType.Wired)
         readonly property var wifi: connectedDevices.find(d => d.type === DeviceType.Wifi) ?? null
@@ -24,7 +26,8 @@ Row {
         tooltip: wired ? "Wired"
             : network ? network.name + "  " + Math.round(network.signalStrength * 100) + "%"
             : wifi ? "Wi-Fi" : "Offline"
-        onLeftClicked: status.run("msg", "toggle", "network")
+        active: status.menus.openItem === networkItem
+        onLeftClicked: status.menus.toggle(networkItem, networkMenu)
     }
 
     // --- Bluetooth ---
