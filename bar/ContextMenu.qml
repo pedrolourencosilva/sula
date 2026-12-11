@@ -9,7 +9,9 @@ PopupWindow {
 
     property Item area: null   // what `show` coordinates are relative to
     property string text: ""
-    property var commands: [text]   // when there is more than one
+    property var commands: [text]   // when there is more than one; an empty one is a gap
+    property bool up: false   // opens upwards
+    property color tone: Theme.menuPopup
     property bool open: false
     signal chosen(string command)
 
@@ -23,7 +25,7 @@ PopupWindow {
     anchor.item: area
     anchor.rect { x: menu.at.x; y: menu.at.y; width: 1; height: 1 }
     anchor.edges: Edges.Top | Edges.Left
-    anchor.gravity: Edges.Bottom | Edges.Right
+    anchor.gravity: (up ? Edges.Top : Edges.Bottom) | Edges.Right
     anchor.adjustment: PopupAdjustment.Slide
     implicitWidth: Math.ceil(lines.implicitWidth) + 12
     implicitHeight: lines.implicitHeight + 12
@@ -32,11 +34,11 @@ PopupWindow {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: Theme.menuPopup
+        color: menu.tone
         border { width: 1; color: Theme.outline }
         opacity: Math.max(0, Math.min(1, reveal.value))
         scale: 0.96 + 0.04 * reveal.value
-        transformOrigin: Item.TopLeft
+        transformOrigin: menu.up ? Item.BottomLeft : Item.TopLeft
 
         ColumnLayout {
             id: lines
@@ -49,7 +51,7 @@ PopupWindow {
                     required property string modelData
                     Layout.fillWidth: true
                     implicitWidth: label.implicitWidth + 20
-                    implicitHeight: 26
+                    implicitHeight: modelData ? 26 : 8
 
                     Rectangle {
                         anchors.fill: parent
@@ -62,7 +64,7 @@ PopupWindow {
                     MouseArea {
                         id: mouse
                         anchors.fill: parent
-                        enabled: menu.open
+                        enabled: menu.open && line.modelData !== ""
                         hoverEnabled: true
                         onClicked: { menu.chosen(line.modelData); menu.open = false; }
                     }

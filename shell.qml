@@ -19,6 +19,10 @@ ShellRoot {
         model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
         Bar {}
     }
+    Variants {
+        model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
+        DockWindow {}
+    }
 
     readonly property var clipboard: Clipboard   // from the start, to record what is copied
 

@@ -54,6 +54,15 @@ Singleton {
     readonly property int launcherIndent: 8 + 8 + launcherIcon + 12   // where the text starts
     readonly property int launcherRows: 8   // at most
     readonly property int clipboardUnfolded: 240   // an entry of the clipboard history, before it scrolls
+    readonly property int dockHeight: 62
+    readonly property int dockEdge: 12   // the room under the windows, where the marks are
+    readonly property int dockIcon: 38
+    readonly property int dockSlot: 52   // from one icon to the next
+    readonly property int dockGap: 16    // between the pinned apps and the others
+    readonly property int dockPadding: 8
+    readonly property int dockLift: 4    // of the icon under the pointer
+    readonly property int dockMark: 16
+    readonly property int dockMarkSlot: 26   // from one mark to the next, as a line
     readonly property int sectionGap: 16   // between sections of a menu
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.

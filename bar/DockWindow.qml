@@ -1,0 +1,254 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Widgets
+import qs.common
+
+// The dock of one screen: a line of marks at the bottom, one per app, which grows into their icons
+// with the pointer there, or where no window is over it. It has the room between the windows and
+// the edge of the screen, so it reserves none.
+PanelWindow {
+    id: panel
+    required property var modelData
+    screen: modelData
+
+    readonly property var keys: Dock.keys
+    readonly property int fixed: Dock.fixed.length
+    readonly property real length: keys.length * Theme.dockSlot + (fixed > 0 && keys.length > fixed ? Theme.dockGap : 0)
+    function offset(index) { return (index + 0.5) * Theme.dockSlot + (fixed > 0 && index >= fixed ? Theme.dockGap : 0); }
+
+    readonly property bool free: !Dock.covered(screen, length + 2 * Theme.dockPadding, Theme.dockHeight)
+    readonly property bool wanted: free || hover.hovered || menu.open || dragged !== ""
+    property bool grown: false
+    property string dragged: ""   // the app in the hand
+    property string pointed: ""   // and the one under the pointer
+    readonly property real spread: grow.value   // 0 a line, 1 the icons
+    onWantedChanged: {
+        Dock.look();
+        if (wanted) { rest.stop(); grown = true; }
+        else rest.restart();
+    }
+    Component.onCompleted: grown = wanted
+    Timer { id: rest; interval: 250; onTriggered: panel.grown = false }
+    Spring { id: grow; target: panel.grown ? 1 : 0 }
+    Spring { id: extent; target: panel.length }
+
+    function mix(a, b) { return a + (b - a) * panel.spread; }
+    readonly property real squeeze: mix(Theme.dockMarkSlot / Theme.dockSlot, 1)
+    readonly property real middle: width / 2
+
+    visible: keys.length > 0 || shown.length > 0
+    color: "transparent"
+    anchors.bottom: true
+    exclusionMode: ExclusionMode.Ignore
+    // In steps, so that it hardly ever changes size. The rest of it is for the shadow and the names.
+    implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
+    implicitHeight: Theme.dockHeight + Theme.shadowReach + Theme.shadowDrop + 8
+    WlrLayershell.layer: WlrLayer.Top   // under full screen windows
+    WlrLayershell.namespace: "kyma-dock"
+    mask: Region { item: area }
+    ClickGuard {}
+    HoverHandler { id: hover }   // of the whole window, but the mask leaves only the area
+
+    // The apps that show, with the closed ones on their way out. Only ever added to at the end: where
+    // each one goes is worked out apart, so that none is made again when the order changes.
+    property var shown: []
+    onKeysChanged: {
+        const fresh = keys.filter(key => !shown.includes(key));
+        if (fresh.length > 0) shown = [...shown, ...fresh];
+    }
+
+    MenuGlass {
+        anchors.fill: parent
+        transform: Scale { origin.y: panel.height / 2; yScale: -1 }   // stands on the edge
+        readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
+        l: panel.middle - half
+        r: panel.middle + half
+        b: Math.max(0, Theme.dockHeight * panel.spread)
+        c: Math.min(Theme.menuRadius, b / 2)
+    }
+
+    Item {
+        id: area
+        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+        width: Math.max(160, panel.length * (panel.grown ? 1 : Theme.dockMarkSlot / Theme.dockSlot) + 2 * Theme.dockPadding)
+        height: panel.grown ? Theme.dockHeight : Theme.dockEdge
+    }
+
+    Repeater {
+        model: ScriptModel { values: panel.shown }
+
+        Item {
+            id: app
+            required property string modelData
+            readonly property string key: modelData
+            readonly property int index: panel.keys.indexOf(key)   // -1: on its way out
+            readonly property var windows: Dock.windows(key)
+            readonly property bool focused: windows.some(w => w.activated)
+            readonly property bool held: panel.dragged === key
+            property real hand: 0   // where it is held
+
+            property bool born: false
+            Component.onCompleted: Qt.callLater(() => born = true)
+            Spring { id: size; target: app.born && app.index >= 0 ? 1 : 0; onRunningChanged: app.leave() }
+            function leave() { if (index < 0 && !size.running && size.value < 0.01) panel.shown = panel.shown.filter(k => k !== key); }
+
+            Spring { id: spot }
+            readonly property real goal: index >= 0 ? panel.offset(index) - panel.length / 2 : spot.target
+            onGoalChanged: spot.target = goal
+
+            x: panel.middle + (held ? hand : spot.value) * panel.squeeze - width / 2
+            z: held ? 1 : 0
+            width: Theme.dockSlot * panel.squeeze
+            height: area.height
+            anchors.bottom: parent.bottom
+
+            Item {
+                id: picture
+                readonly property real rise: up.value * Theme.dockLift
+                x: (parent.width - width) / 2
+                y: parent.height - panel.mix(Theme.dockEdge / 2 + height / 2, Theme.dockEdge + height) - rise
+                width: Theme.dockIcon
+                height: Theme.dockIcon
+                visible: panel.spread > 0.02
+                opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6)) * Math.max(0, Math.min(1, size.value))
+                scale: panel.mix(0.3, 1) * Math.max(0, size.value)
+                Spring { id: up; target: app.held || (panel.pointed === app.key && panel.grown) ? 1 : 0 }
+
+                IconImage {
+                    id: image
+                    anchors.fill: parent
+                    source: Dock.icon(app.key)
+                    asynchronous: true
+                    mipmap: true
+                }
+                Icon { visible: image.source.toString() === ""; anchors.centerIn: parent; path: Icons.apps; size: 30 }
+            }
+
+            Rectangle {   // the mark
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: (Theme.dockEdge - height) / 2 }
+                width: Theme.dockMark * Math.max(0, size.value)
+                height: 3
+                radius: 1.5
+                color: Qt.rgba(1, 1, 1, Math.max(0, strength.value))
+                Spring {
+                    id: strength
+                    target: app.focused ? Theme.text.a : app.windows.length > 0 ? Theme.disabled.a + 0.1 : panel.grown ? 0 : 0.18
+                }
+            }
+
+            MouseArea {
+                id: mouse
+                anchors.fill: parent
+                enabled: app.index >= 0
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                property real from: 0
+                property bool moved: false
+                property int turned: 0
+
+                onContainsMouseChanged: {
+                    if (containsMouse) panel.pointed = app.key;
+                    else if (panel.pointed === app.key) panel.pointed = "";
+                }
+                onPressed: e => {
+                    from = mapToItem(panel.contentItem, e.x, 0).x;
+                    moved = false;
+                }
+                onPositionChanged: e => {
+                    if (!(pressedButtons & Qt.LeftButton) || menu.open) return;
+                    const now = mapToItem(panel.contentItem, e.x, 0).x;
+                    if (!moved && Math.abs(now - from) < 8) return;
+                    if (!moved) { moved = true; from -= spot.value; panel.dragged = app.key; }
+                    app.hand = Math.max(-panel.length / 2, Math.min(panel.length / 2, now - from));
+                    panel.drag(app.key, app.hand);
+                }
+                onReleased: drop()
+                onCanceled: drop()
+                function drop() {
+                    if (!app.held) return;
+                    spot.velocity = 0;
+                    spot.value = app.hand;
+                    panel.dragged = "";
+                    spot.start();
+                    Dock.save();
+                }
+                onClicked: e => {
+                    if (moved) return;
+                    if (menu.open) { menu.open = false; return; }
+                    if (e.button === Qt.LeftButton) Dock.press(app.key);
+                    else if (e.button === Qt.MiddleButton) Dock.launch(app.key);
+                    else menu.offer(app.key, app.x + app.width / 2);
+                }
+                onWheel: e => {   // touchpads send many small steps
+                    turned += e.angleDelta.y;
+                    if (Math.abs(turned) < 120) return;
+                    Dock.cycle(app.key, turned > 0 ? -1 : 1);
+                    turned = 0;
+                }
+            }
+        }
+    }
+
+    // The app in the hand goes where it is, among the pinned ones. Another is pinned there.
+    function drag(key, hand) {
+        const at = hand + length / 2;
+        const was = Dock.fixed.indexOf(key);
+        if (was < 0 && (!Dock.entry(key) || at > fixed * Theme.dockSlot)) return;
+        Dock.place(key, Math.max(0, Math.min(was < 0 ? fixed : fixed - 1, Math.floor(at / Theme.dockSlot))));
+    }
+
+    Rectangle {   // the name of the one under the pointer
+        id: tip
+        readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.open && panel.dragged === ""
+        property string key: ""
+        readonly property real goal: panel.middle + panel.offset(Math.max(0, panel.keys.indexOf(key))) - panel.length / 2
+        Connections {
+            target: panel
+            function onPointedChanged() {
+                if (panel.pointed === "") return;
+                tip.key = panel.pointed;
+                if (fade.value < 0.05) slide.snap();
+            }
+        }
+        Spring { id: fade; target: tip.wanted ? 1 : 0 }
+        Spring { id: slide; target: tip.goal }
+        visible: fade.value > 0.005
+        opacity: Math.max(0, Math.min(1, fade.value))
+        x: Math.round(slide.value - width / 2)
+        y: parent.height - Theme.dockHeight - height - 4 - 4 * fade.value
+        width: Math.ceil(label.implicitWidth) + 20
+        height: label.implicitHeight + 12
+        radius: 9
+        color: Theme.panel
+        border { width: 1; color: Theme.outline }
+        Label { id: label; anchors.centerIn: parent; text: Dock.name(tip.key) }
+    }
+
+    ContextMenu {
+        id: menu
+        property string key: ""
+        area: panel.contentItem
+        up: true
+        tone: Theme.panel
+        function offer(app, x) {
+            key = app;
+            commands = Dock.commands(app);
+            show(x - width / 2, panel.height - Theme.dockHeight - 8);
+        }
+        onChosen: command => Dock.run(key, command)
+    }
+    HyprlandFocusGrab {
+        active: menu.open
+        windows: [panel, menu]
+        onCleared: menu.open = false
+    }
+    MouseArea {   // a press on the rest of the dock closes the menu
+        anchors.fill: area
+        z: 2
+        enabled: menu.open
+        acceptedButtons: Qt.AllButtons
+        onPressed: menu.open = false
+    }
+}

@@ -85,9 +85,10 @@ Singleton {
     function appResult(entry) {
         return {
             kind: "app", title: entry.name, entry: entry, actions: entry.actions, glyph: Icons.apps,
-            icon: entry.icon ? Quickshell.iconPath(entry.icon, true) : ""
+            icon: entry.icon ? iconOf(entry.icon) : ""
         };
     }
+    function iconOf(name) { return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, true); }
     // The apps whose own name starts with "/" or "?", if any.
     function named() {
         const text = Find.plain(query);
@@ -177,9 +178,7 @@ Singleton {
         const result = current;
         if (!result || result.kind === "none") return;
         if (result.kind === "app") {
-            const chosen = action >= 0 ? result.actions[action] : result.entry;
-            remember(result.entry.id);
-            run(result.entry.runInTerminal ? inTerminal(chosen.command) : chosen.command, result.entry.workingDirectory);
+            openApp(result.entry, action >= 0 ? result.actions[action] : null);
         } else if (result.kind === "file") {
             run(["xdg-open", result.path], "");
         } else if (result.kind === "web") {
@@ -188,6 +187,11 @@ Singleton {
             Quickshell.clipboardText = result.text;
         }
         close();
+    }
+    function openApp(entry, action) {
+        const command = (action ?? entry).command;
+        remember(entry.id);
+        run(entry.runInTerminal ? inTerminal(command) : command, entry.workingDirectory);
     }
     function run(command, folder) {
         Quickshell.execDetached(folder ? { command: command, workingDirectory: folder } : { command: command });

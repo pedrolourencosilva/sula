@@ -1,0 +1,147 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Wayland
+
+// The apps of the dock: the pinned ones, in their order, then the others that are open. The same
+// on every screen. An app is known by its key: the id of its desktop entry or, without one, the
+// appId of its windows.
+Singleton {
+    id: dock
+
+    property var pinned: []   // keys, as saved
+    readonly property var entries: {
+        const found = {};
+        for (const entry of DesktopEntries.applications.values) found[entry.id] = entry;
+        return found;
+    }
+    readonly property var running: {   // { key: { entry, windows } }, in the order they opened
+        const found = {}, installed = entries;   // looked up again when an app is installed
+        for (const window of ToplevelManager.toplevels.values) {
+            if (!window.appId) continue;
+            const entry = entryOf(window.appId);
+            const key = entry?.id ?? window.appId;
+            if (!found[key]) found[key] = { entry: entry, windows: [] };
+            found[key].windows.push(window);
+        }
+        return found;
+    }
+    readonly property var fixed: pinned.filter(key => entries[key] || running[key])   // not the uninstalled ones
+    readonly property var keys: [...fixed, ...Object.keys(running).filter(key => !fixed.includes(key))]
+
+    // "ski-trash" also belongs to "ski".
+    function entryOf(appId) {
+        const entry = DesktopEntries.heuristicLookup(appId);
+        if (entry) return entry;
+        const parts = appId.split("-");
+        while (parts.pop() && parts.length > 0) {
+            const shorter = DesktopEntries.byId(parts.join("-"));
+            if (shorter) return shorter;
+        }
+        return null;
+    }
+    function entry(key) { return running[key]?.entry ?? entries[key] ?? null; }
+    function windows(key) { return running[key]?.windows ?? []; }
+    function name(key) { return entry(key)?.name || key; }
+    function icon(key) { return Launch.iconOf(entry(key)?.icon || key); }
+
+    // Opening and going to windows
+
+    property var recent: []   // the windows, the last used first
+    function remember() {
+        const now = ToplevelManager.activeToplevel;
+        if (now) recent = [now, ...recent.filter(w => w !== now && ToplevelManager.toplevels.values.includes(w))];
+    }
+    Connections {
+        target: ToplevelManager
+        function onActiveToplevelChanged() { dock.remember(); }
+    }
+
+    function launch(key) { if (entry(key)) Launch.openApp(entry(key), null); }
+    function press(key) { windows(key).length > 0 ? cycle(key, 1) : launch(key); }
+    // To the window used last or, when already in one, to the next.
+    function cycle(key, step) {
+        const own = windows(key);
+        if (own.length === 0) return;
+        const at = own.findIndex(w => w.activated);
+        if (at >= 0 && own.length === 1) return;
+        go(at >= 0 ? own[(at + step + own.length) % own.length] : recent.find(w => own.includes(w)) ?? own[0]);
+    }
+    // Through Hyprland: with its focus_on_activate off, activate() does nothing.
+    function go(window) {
+        const address = Hyprland.toplevels.values.find(w => w.wayland === window)?.address;
+        if (!address) window.activate();
+        else Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ window = "address:0x${address}" })` : `focuswindow address:0x${address}`);
+    }
+    function close(key) { windows(key).forEach(w => w.close()); }
+
+    // What the menu of an app offers
+    function commands(key) {
+        const own = windows(key);
+        const actions = (entry(key)?.actions ?? []).map(a => a.name);
+        const sections = [
+            own.length > 0 && actions.length === 0 && entry(key) ? ["New window"] : actions,
+            pinned.includes(key) ? ["Unpin"] : entry(key) ? ["Pin"] : [],
+            own.length > 1 ? ["Close all"] : own.length > 0 ? ["Close"] : []
+        ];
+        return sections.filter(list => list.length > 0).reduce((all, list) => all.length > 0 ? [...all, "", ...list] : list, []);
+    }
+    function run(key, command) {
+        const action = entry(key)?.actions?.find(a => a.name === command);
+        if (action) Launch.openApp(entry(key), action);
+        else if (command === "New window") launch(key);
+        else if (command === "Pin") { pinned = [...pinned, key]; save(); }
+        else if (command === "Unpin") { pinned = pinned.filter(k => k !== key); save(); }
+        else close(key);
+    }
+
+    // Puts an app among the pinned ones. Saved apart, when it is let go.
+    function place(key, index) {
+        const others = fixed.filter(k => k !== key);
+        const missing = pinned.filter(k => k !== key && !others.includes(k));
+        const next = [...others.slice(0, index), key, ...others.slice(index), ...missing];
+        if (next.join("\n") !== pinned.join("\n")) pinned = next;
+    }
+    function save() { saved.setText(pinned.map(key => key + "\n").join("")); }
+    FileView {
+        id: saved
+        path: Quickshell.env("HOME") + "/.config/kyma/dock"
+        blockLoading: true
+        printErrors: false
+    }
+    Component.onCompleted: {
+        pinned = saved.text().split("\n").map(line => line.trim()).filter((key, i, all) => key && all.indexOf(key) === i);
+        remember();
+        Hyprland.refreshToplevels();
+    }
+
+    // Whether a window is over the bottom of a screen. Hyprland does not tell when one that
+    // floats is dragged: that shows with the next event.
+    property var specials: ({})   // the special workspace showing on each screen
+    function covered(screen, width, height) {
+        const monitor = Hyprland.monitorFor(screen);
+        const special = specials[screen.name] ?? monitor?.lastIpcObject?.specialWorkspace?.name ?? "";
+        return Hyprland.toplevels.values.some(window => {
+            const shows = window.workspace && (window.workspace === monitor?.activeWorkspace || (special && window.workspace.name === special));
+            const at = window.lastIpcObject?.at, size = window.lastIpcObject?.size;
+            if (!shows || !at || !size || window.lastIpcObject.hidden) return false;
+            return at[1] + size[1] > screen.y + screen.height - height
+                && at[0] < screen.x + (screen.width + width) / 2 && at[0] + size[0] > screen.x + (screen.width - width) / 2;
+        });
+    }
+    function look() { again.restart(); }
+    Timer { id: again; interval: 60; onTriggered: Hyprland.refreshToplevels() }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "activespecial") {
+                const [workspace, screen] = event.data.split(",");
+                dock.specials = Object.assign({}, dock.specials, { [screen]: workspace });
+            }
+            if (/^(openwindow|closewindow|movewindow|changefloatingmode|fullscreen|workspace|activespecial|activewindow)$/.test(event.name))
+                dock.look();
+        }
+    }
+}
