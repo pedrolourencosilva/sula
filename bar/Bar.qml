@@ -48,7 +48,7 @@ PanelWindow {
     onBendsChanged: redraw.start()
     Timer { id: redraw; interval: 60; onTriggered: nudge.opacity = 1.5 - nudge.opacity }
     ClickGuard {}
-    IdleInhibitor { window: bar; enabled: Awake.on }
+    IdleInhibitor { window: bar; enabled: Awake.on || Awake.playing }
 
     Rectangle {
         id: strip
