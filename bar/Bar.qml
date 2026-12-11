@@ -21,6 +21,7 @@ PanelWindow {
     color: "transparent"
     mask: Region { item: strip }
     WlrLayershell.namespace: "kyma-bar"
+    WlrLayershell.keyboardFocus: launcher.writing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     Component.onCompleted: {
         Menus.bars = [...Menus.bars, bar];
@@ -29,13 +30,14 @@ PanelWindow {
     Component.onDestruction: Menus.bars = Menus.bars.filter(b => b !== bar)
 
     MenuHost { id: menuHost; window: bar }
+    Launcher { id: launcher; screen: bar.modelData; bar: true }
     LevelPopup { id: levelPopup; screen: bar.modelData }
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
 
     // The glass that hangs from the bar now, from left to right.
     readonly property var joins: {
         const found = [];
-        for (const glass of [menuHost, levelPopup, noticePopup]) {   // of two over each other, the first
+        for (const glass of [menuHost, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
             if (glass.joined && !found.some(g => g.joinLeft <= glass.joinRight && glass.joinLeft <= g.joinRight)) found.push(glass);
         }
         return found.sort((a, b) => a.joinLeft - b.joinLeft);
@@ -106,6 +108,8 @@ PanelWindow {
         }
 
         RowLayout {   // left
+            id: left
+            opacity: x + width > launcher.joinLeft ? clock.opacity : 1   // out of the way of the launcher
             anchors { left: parent.left; leftMargin: 14; top: parent.top; bottom: parent.bottom }
             spacing: 0
 
@@ -120,9 +124,24 @@ PanelWindow {
             Media { menus: menuHost; Layout.leftMargin: tray.visible ? 3 : 8 }
         }
 
-        Clock { menus: menuHost; anchors.centerIn: parent }
+        Clock {
+            id: clock
+            menus: menuHost
+            anchors.centerIn: parent
+            enabled: !launcher.writing
+            opacity: launcher.floating ? 1 : Math.max(0, Math.min(1, 1 - launcher.shown * 1.6))
+        }
+        Loader {   // the launcher, in the place of the clock
+            active: !launcher.floating && (launcher.open || launcher.shown > 0.005)
+            x: launcher.joinLeft + 16
+            width: Theme.launcherWidth - 32
+            height: parent.height
+            opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
+            sourceComponent: LauncherField {}
+        }
 
         RowLayout {   // right
+            opacity: x < launcher.joinRight ? clock.opacity : 1
             anchors { right: parent.right; rightMargin: 8; top: parent.top; bottom: parent.bottom }
             spacing: 0
 

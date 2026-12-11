@@ -30,6 +30,8 @@ ShellRoot {
         appid: "kyma"
         onPressed: Levels.show(name)
     }
+    GlobalShortcut { appid: "kyma"; name: "launcher"; onPressed: Launch.toggle() }
+
     Variants {   // where there is a bar, it has its own
         model: Quickshell.screens.filter(screen => names.length > 0 && !names.includes(screen.name))
         Scope {
@@ -37,6 +39,7 @@ ShellRoot {
             required property var modelData
             LevelPopup { screen: bare.modelData }
             NoticePopup { screen: bare.modelData }
+            Launcher { screen: bare.modelData }
         }
     }
 }

@@ -2,7 +2,7 @@
 
 A small, quiet desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org).
 
-For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock), notifications, and a popup for the volume, brightness and Caps Lock keys.
+For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock), notifications, a launcher, and a popup for the volume, brightness and Caps Lock keys.
 
 ## Running
 
@@ -39,6 +39,16 @@ level("XF86MonBrightnessDown", "brightnessctl -q -c backlight set 5%-", "brightn
 -- Caps Lock: the key itself, whatever it is held with
 hl.bind("code:66", hl.dsp.global("kyma:capslock"), { non_consuming = true, ignore_mods = true })
 ```
+
+## Launcher
+
+Opens with a shortcut of Hyprland, in Lua:
+
+```lua
+hl.bind("SUPER + X", hl.dsp.global("kyma:launcher"))
+```
+
+It opens apps and works out sums. Start with `/` to search files (faster with `fd` installed) and with `?` to search the web. The right arrow shows the actions of an app, and Tab completes its name.
 
 ## Notifications
 

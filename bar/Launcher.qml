@@ -1,0 +1,237 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Widgets
+import qs.common
+
+// The launcher, on one screen. The middle of the bar turns into the field to write in, and what
+// it finds flows down under it. Where the bar does not show (over a full screen window), the field is in the
+// glass. Nothing exists while closed.
+Scope {
+    id: launcher
+    required property var screen
+    property bool bar: false   // this screen has one
+
+    property bool open: false
+    property bool floating: false   // there is no bar to write in
+    readonly property real shown: reveal.value   // how far it is open
+    readonly property bool writing: open && !floating   // the bar takes the keyboard
+    Connections {
+        target: Launch
+        function onScreenNameChanged() {
+            const now = Launch.screenName === launcher.screen.name;
+            if (now) launcher.floating = !launcher.bar || Notices.fullscreenOn(launcher.screen);
+            launcher.open = now;
+        }
+    }
+
+    // Where the glass meets the bar, for the bar's bottom line.
+    readonly property bool joined: loader.item !== null && !floating && loader.item.glassHeight > 0
+    readonly property real joinLeft: (screen.width - Theme.launcherWidth) / 2
+    readonly property real joinRight: joinLeft + Theme.launcherWidth
+    readonly property real joinCorner: loader.item?.corner ?? 0
+
+    Spring { id: reveal; target: launcher.open ? 1 : 0 }
+
+    LazyLoader {
+        id: loader
+        active: launcher.open || reveal.value > 0.005
+
+        PanelWindow {
+            id: panel
+            readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
+            readonly property int gap: 8   // around the rows
+            readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
+            readonly property real listHeight: Launch.results.length === 0 ? 0
+                : Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded) + gap + (launcher.floating ? 0 : gap)
+            readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.value)
+            readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
+            function actionsHeight(index) { return index < 0 ? 0 : (Launch.results[index]?.actions?.length ?? 0) * Theme.menuRowHeight; }
+
+            Spring {
+                id: heightSpring
+                target: panel.fieldHeight + panel.listHeight
+                onTargetChanged: if (reveal.value < 0.1) snap()
+            }
+
+            visible: true
+            color: "transparent"
+            screen: launcher.screen
+            anchors.top: true
+            implicitWidth: Theme.launcherWidth + 2 * margin
+            implicitHeight: Theme.menuMaxHeight + margin
+            exclusionMode: launcher.floating ? ExclusionMode.Ignore : ExclusionMode.Normal
+            exclusiveZone: 0
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "kyma-menu"   // looks like one, so it shares the blur rule
+            WlrLayershell.keyboardFocus: launcher.open && launcher.floating ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            mask: Region { item: area }
+
+            HyprlandFocusGrab {
+                windows: [...Menus.bars, panel]
+                active: launcher.open
+                onCleared: if (launcher.open) Launch.close()
+            }
+
+            ClickGuard {}
+            MenuGlass {
+                anchors.fill: parent
+                l: panel.margin
+                r: l + Theme.launcherWidth
+                b: panel.glassHeight
+                c: panel.corner
+            }
+
+            Item {
+                id: area
+                x: panel.margin
+                width: Theme.launcherWidth
+                height: panel.glassHeight
+                clip: true
+
+                Item {
+                    width: parent.width
+                    height: panel.fieldHeight + panel.listHeight
+                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
+
+                    Loader {
+                        active: launcher.floating
+                        x: 16
+                        width: parent.width - 32
+                        height: Theme.launcherField
+                        sourceComponent: LauncherField {}
+                    }
+
+                    Rectangle {   // what is selected
+                        visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
+                        x: panel.gap
+                        y: rows.y + place.value
+                        width: parent.width - 2 * panel.gap
+                        height: Math.max(0, tall.value)
+                        radius: Theme.tileRadius
+                        color: Theme.highlight
+                        Spring {
+                            id: place
+                            target: Launch.selected * Theme.launcherRow
+                                + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
+                                + (Launch.unfolded >= 0 && Launch.unfolded < Launch.selected ? panel.actionsHeight(Launch.unfolded) : 0)
+                        }
+                        Spring { id: tall; target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow }
+                    }
+
+                    Column {
+                        id: rows
+                        x: panel.gap
+                        y: launcher.floating ? panel.fieldHeight : panel.gap
+                        width: parent.width - 2 * panel.gap
+                        Repeater {
+                            model: Launch.results.length   // a number, so that the rows stay while typing
+                            Result {}
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: rows
+                        enabled: launcher.open
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        property point last: Qt.point(-1, -1)
+                        function pick(e) {   // selects what is under the pointer
+                            const row = rows.childAt(e.x, e.y);
+                            if (!row || row.index === undefined) return false;
+                            const below = e.y - row.y - Theme.launcherRow;
+                            Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
+                                : Math.min(Math.floor(below / Theme.menuRowHeight), Launch.current.actions.length - 1));
+                            return true;
+                        }
+                        // Only when the pointer really moves, and not when the rows move under it.
+                        onPositionChanged: e => {
+                            const now = Qt.point(e.x, e.y);
+                            if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) pick(e);
+                            last = now;
+                        }
+                        onExited: last = Qt.point(-1, -1)
+                        onClicked: e => {
+                            if (!pick(e)) return;
+                            if (e.button === Qt.LeftButton) Launch.choose();
+                            else if (Launch.unfolded === Launch.selected) Launch.fold();
+                            else Launch.unfold();
+                        }
+                    }
+                }
+            }
+
+            component Result: Item {
+                id: row
+                required property int index
+                readonly property var result: Launch.results[index] ?? null
+                readonly property bool unfolded: Launch.unfolded === index
+                width: rows.width
+                height: Theme.launcherRow + Math.max(0, fold.value)
+                clip: fold.value > 0.5
+
+                Spring { id: fold; target: row.unfolded ? panel.actionsHeight(row.index) : 0 }
+                onResultChanged: fold.snap()   // another one, so nothing to fold
+
+                Loader {
+                    x: 8
+                    y: (Theme.launcherRow - height) / 2
+                    width: Theme.launcherIcon
+                    height: Theme.launcherIcon
+                    sourceComponent: (row.result?.icon ?? "") !== "" ? appIcon : glyph
+                    Component { id: appIcon; IconImage { source: row.result?.icon ?? "" } }
+                    Component {
+                        id: glyph
+                        Item {
+                            Icon { anchors.centerIn: parent; path: row.result?.glyph ?? ""; color: Theme.dimmed }
+                        }
+                    }
+                }
+                Label {
+                    id: title
+                    x: 8 + Theme.launcherIcon + 12
+                    width: Math.min(implicitWidth, row.width - x - 8 - (detail.visible ? 12 + Math.min(detail.implicitWidth, row.width * 0.4) : 0) - (arrow.visible ? 20 : 0))
+                    height: Theme.launcherRow
+                    text: row.result?.title ?? ""
+                    color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
+                    elide: Text.ElideRight
+                }
+                Label {
+                    id: detail
+                    visible: text !== ""
+                    anchors { left: title.right; leftMargin: 12; right: parent.right; rightMargin: 8 }
+                    height: Theme.launcherRow
+                    horizontalAlignment: Text.AlignRight
+                    text: row.result?.detail ?? ""
+                    color: Theme.dimmed
+                    elide: row.result?.kind === "file" ? Text.ElideMiddle : Text.ElideRight
+                }
+                Label {   // it has actions
+                    id: arrow
+                    visible: Launch.selected === row.index && Launch.canUnfold(row.result)
+                    anchors { right: parent.right; rightMargin: 10 }
+                    height: Theme.launcherRow
+                    text: "›"
+                    color: Theme.dimmed
+                    rotation: turn.value
+                    Spring { id: turn; target: row.unfolded ? 90 : 0 }
+                }
+                Column {
+                    y: Theme.launcherRow
+                    Repeater {
+                        model: fold.value > 0.5 || row.unfolded ? row.result?.actions ?? [] : []
+                        Label {
+                            required property var modelData
+                            x: title.x
+                            width: row.width - x - 8
+                            height: Theme.menuRowHeight
+                            text: modelData.name
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

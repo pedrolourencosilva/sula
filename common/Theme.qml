@@ -45,6 +45,12 @@ Singleton {
     readonly property int noticeGap: 16      // between them
     readonly property int noticeListHeight: 420   // the history, before it scrolls
     readonly property int noticeTime: 5000   // how long they stay, in ms
+    readonly property int launcherWidth: 480
+    readonly property int launcherField: 48   // where there is no bar to write in
+    readonly property int launcherText: 15
+    readonly property int launcherRow: 40
+    readonly property int launcherIcon: 24
+    readonly property int launcherRows: 8   // at most
     readonly property int sectionGap: 16   // between sections of a menu
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
