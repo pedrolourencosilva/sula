@@ -96,10 +96,17 @@ Scope {
                 windows: settled ? [writer, ...[panel, ...Menus.bars, contextMenu, wallpaperStrip.panel].filter(w => w && w !== writer)] : [writer]
                 onActiveChanged: { settled = false; if (active) settle.restart(); }
                 Component.onCompleted: if (active) settle.restart()
-                active: launcher.open
-                onCleared: if (launcher.open) Launch.close()
+                // A new grab, which starts again with only the writer, gives the keyboard back.
+                property bool retaking: false
+                active: launcher.open && !retaking
+                onCleared: if (launcher.open && !retaking) Launch.close()
             }
             Timer { id: settle; interval: 100; onTriggered: grab.settled = true }
+            Timer { id: retake; interval: 60; onTriggered: grab.retaking = false }
+            Connections {
+                target: Launch
+                function onKeyboardLost() { if (launcher.open && grab.settled) { grab.retaking = true; retake.restart(); } }
+            }
 
             ClickGuard {}
             MenuGlass {

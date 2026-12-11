@@ -45,6 +45,10 @@ Singleton {
         Menus.opened(launch);
         screenName = screen.name;
     }
+    // From the field, when its window loses the keyboard while open: the pointer went to another
+    // screen and Hyprland gave it to the window there, with the grab still on.
+    signal keyboardLost()
+
     function close() {
         screenName = "";
         pause.stop();

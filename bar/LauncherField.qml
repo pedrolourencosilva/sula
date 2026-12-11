@@ -12,6 +12,7 @@ Item {
     clip: true
 
     Component.onCompleted: input.forceActiveFocus()
+    Window.onActiveChanged: if (!Window.active) Launch.keyboardLost()
 
     readonly property int edge: 16
     readonly property real total: input.contentWidth + (rest.text === "" ? 0 : rest.implicitWidth + 2)
