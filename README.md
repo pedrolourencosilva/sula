@@ -151,13 +151,32 @@ sddm-greeter-qt6 --test-mode --theme sddm
 
 ## Password prompts and Bluetooth pairing
 
-kyma shows neither itself, so a crash of kyma cannot take them down. Install hyprpolkitagent (asks for the password when an app needs root, such as mounting a disk) and bluez-tools (answers pairing requests of devices that need no code: headphones, speakers, mice):
+Both run apart from kyma, so a crash of kyma cannot take them down.
 
-```sh
-systemctl --user enable --now hyprpolkitagent
+The password prompt (when an app needs root, such as mounting a disk) is kyma's own, `polkit.qml`, in a process of its own. Only one polkit agent can run per session: turn off any other (`systemctl --user disable --now hyprpolkitagent`, for example). Then add a user unit, `~/.config/systemd/user/kyma-polkit.service`:
+
+```ini
+[Unit]
+Description=kyma password prompt (polkit authentication agent)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+ExecStart=/usr/bin/qs --path %h/.config/quickshell/kyma/polkit.qml
+Slice=session.slice
+TimeoutStopSec=5sec
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
 ```
 
-and a user unit for the pairing agent, `~/.config/systemd/user/bt-agent.service`:
+```sh
+systemctl --user enable --now kyma-polkit
+```
+
+Pairing Bluetooth devices that need no code (headphones, speakers, mice) is done by bluez-tools. Install it and add a user unit for the pairing agent, `~/.config/systemd/user/bt-agent.service`:
 
 ```ini
 [Unit]
