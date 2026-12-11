@@ -115,6 +115,7 @@ Singleton {
         pinned = saved.text().split("\n").map(line => line.trim()).filter((key, i, all) => key && all.indexOf(key) === i);
         remember();
         Hyprland.refreshToplevels();
+        if (wallpaper !== "" && background !== "none") sample.running = true;
     }
 
     // Whether a window is over the bottom of a screen. Hyprland does not tell when one that
@@ -144,4 +145,52 @@ Singleton {
                 dock.look();
         }
     }
+
+    // What is behind the icons: "wallpaper", a glass in the colour of the wallpaper, or "none".
+    // For now chosen here; later, in the settings.
+    property string background: "none"
+
+    // The tone of its glass: the colour of the bottom of the wallpaper, made dark, so that it always
+    // belongs to it. Read once per wallpaper, from a small decode of the image; without ImageMagick,
+    // a grey. Every screen shows the same image, so one colour serves them all.
+    readonly property color glass: Qt.rgba(from.r + (to.r - from.r) * blend.value, from.g + (to.g - from.g) * blend.value,
+        from.b + (to.b - from.b) * blend.value, from.a + (to.a - from.a) * blend.value)
+    property color from: Theme.dockGlass
+    property color to: Theme.dockGlass
+    Spring { id: blend }
+    property bool tinted: false
+    function tint(color) {
+        if (!tinted) {   // the first one, as kyma starts, shows at once
+            from = to = color;
+            tinted = true;
+            return;
+        }
+        const shown = glass, speed = blend.velocity;
+        from = shown;
+        to = color;
+        blend.target = 0;
+        blend.snap();
+        blend.target = 1;
+        blend.velocity = speed;   // carries on from a change still under way
+    }
+    Process {
+        id: sample
+        command: ["sh", "-c", `
+            command -v magick >/dev/null || exit 0
+            exec nice -n 15 magick -define jpeg:size=480x270 "$1" -resize 480x270^ -gravity south -crop 50%x15%+0+0 +repage \\
+                -resize '1x1!' -format '%[fx:r] %[fx:g] %[fx:b]' info:
+        `, "sh", WallpaperFile.path]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const [r, g, b] = text.trim().split(" ").map(Number);
+                if ([r, g, b].some(isNaN)) return;
+                const found = Qt.rgba(r, g, b, 1);
+                dock.tint(Qt.hsla(found.hslHue < 0 ? 0 : found.hslHue, Math.min(1, found.hslSaturation * Theme.dockTintSaturation + 0.1),
+                    Theme.dockTintLightness, Theme.dockTintAlpha));
+            }
+        }
+    }
+    readonly property string wallpaper: WallpaperFile.path
+    onBackgroundChanged: if (background !== "none") sample.running = true
+    onWallpaperChanged: if (wallpaper !== "" && background !== "none") sample.running = true
 }

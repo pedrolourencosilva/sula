@@ -63,7 +63,9 @@ PanelWindow {
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
     implicitHeight: reach + 24   // the icons grow out of it
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
-    WlrLayershell.namespace: "kyma-dock"
+    // With no glass, a layer of its own, whose rule blurs only where it is almost solid: the names
+    // and the menu, not the shadows of the icons. Read when the window is made.
+    WlrLayershell.namespace: Dock.background === "none" ? "kyma-dock-bare" : "kyma-dock"
     mask: Region { item: area }
     ClickGuard {}
     HoverHandler { id: hover; onPointChanged: if (hovered && panel.zooms) panel.pointer = point.position.x - panel.middle }   // of the whole window, but the mask leaves only the area
@@ -82,9 +84,9 @@ PanelWindow {
         width: panel.middle + panel.moved(half) - x
         y: parent.height - panel.raised - height
         height: Math.max(0, Theme.dockHeight * panel.spread)
-        visible: height > 0.5
+        visible: height > 0.5 && Dock.background !== "none"
         radius: Math.min(Theme.dockRadius, height / 2)
-        color: Theme.dockGlass
+        color: Dock.glass
         Rectangle {   // the outline, on top of the glass: as its own border, it would have no glass under it
             anchors.fill: parent
             radius: parent.radius
@@ -151,6 +153,12 @@ PanelWindow {
                     source: Dock.icon(app.key)
                     asynchronous: true
                     mipmap: true
+                    // With no glass, a shadow keeps them apart from the wallpaper. Drawn once at this
+                    // size: growing only scales it, so it costs nothing while they move.
+                    layer.enabled: Dock.background === "none"
+                    layer.smooth: true
+                    layer.mipmap: true
+                    layer.effect: DockShadow {}
                 }
                 Icon { visible: image.source.toString() === ""; anchors.centerIn: parent; path: Icons.apps; size: parent.width * 0.8 }
             }
@@ -160,6 +168,8 @@ PanelWindow {
                 width: Theme.dockMark * Math.max(0, size.value)
                 height: 3
                 radius: 1.5
+                layer.enabled: Dock.background === "none"
+                layer.effect: DockShadow {}
                 color: Qt.rgba(1, 1, 1, Math.max(0, strength.value))
                 Spring {
                     id: strength
