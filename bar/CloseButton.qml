@@ -1,0 +1,35 @@
+import QtQuick
+import qs.common
+
+// The small cross that closes something. Easier to hit than it looks.
+Item {
+    id: button
+    property bool shown: false   // the pointer is over what it closes
+    signal clicked()
+
+    implicitWidth: Theme.iconSize
+    implicitHeight: Theme.iconSize
+    opacity: Math.max(0, Math.min(1, presence.value))
+    Spring { id: presence; target: button.shown ? 1 : 0 }
+
+    Rectangle {
+        anchors { fill: parent; margins: -3 }
+        radius: height / 2
+        color: Theme.highlight
+        opacity: lit.value
+        Spring { id: lit; target: mouse.containsMouse ? 1 : 0 }
+    }
+    Icon {
+        anchors.centerIn: parent
+        size: 15
+        path: Icons.close
+        color: mouse.containsMouse ? Theme.text : Theme.dimmed
+    }
+    MouseArea {
+        id: mouse
+        anchors { fill: parent; margins: -6 }
+        enabled: button.shown
+        hoverEnabled: true
+        onClicked: button.clicked()
+    }
+}

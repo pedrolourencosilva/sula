@@ -68,7 +68,10 @@ ColumnLayout {
                     spacing: 0
                     Repeater {
                         model: ScriptModel { values: app.mine }
-                        Line { alone: app.mine.length === 1 }
+                        Line {
+                            alone: app.mine.length === 1
+                            settled: lines.offset < 0.5
+                        }
                     }
                 }
             }
@@ -97,59 +100,89 @@ ColumnLayout {
     component Line: Item {
         id: line
         property bool alone: false   // the only one of its app
+        property bool settled: true   // what is below has closed the gap
         required property var modelData
         readonly property bool today: modelData.time.toDateString() === new Date().toDateString()
 
         Layout.fillWidth: true
-        implicitHeight: body.visible ? 42 : Theme.menuRowHeight
+        implicitHeight: (body.visible ? 42 : Theme.menuRowHeight) * Math.max(0, size.value)
+
+        // Thrown out, the others close the gap, and only then it goes.
+        property bool closing: false
+        Spring { id: size; target: line.closing ? 0 : 1 }
+        readonly property bool done: closing && size.value < 0.005 && settled
+        onDoneChanged: if (done) Qt.callLater(modelData.dismiss)
 
         HoverHandler { id: hover; margin: 8 }
-        Rectangle {
-            anchors { fill: parent; leftMargin: line.alone ? -8 : Theme.menuIndent - 8; rightMargin: -8 }
-            radius: 7
-            color: Theme.highlight
-            opacity: glow.value
-            Spring { id: glow; target: hover.hovered ? 1 : 0 }
-        }
-        MouseArea {
-            anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onClicked: e => {
-                if (e.button !== Qt.LeftButton) { line.modelData.dismiss(); return; }
-                list.chosen();   // first: opening takes the line away
-                line.modelData.open();
+        Item {
+            anchors.fill: parent
+            transform: Translate { x: swipe.offset }
+            opacity: swipe.fade
+            Rectangle {
+                anchors { fill: parent; leftMargin: line.alone ? -8 : Theme.menuIndent - 8; rightMargin: -8 }
+                radius: 7
+                color: Theme.highlight
+                opacity: glow.value
+                Spring { id: glow; target: hover.hovered ? 1 : 0 }
             }
-        }
-        Loader {
-            y: 6
-            active: line.alone
-            sourceComponent: Badge { notice: line.modelData }
-        }
-        ColumnLayout {
-            anchors { fill: parent; leftMargin: Theme.menuIndent; rightMargin: 2; topMargin: 4; bottomMargin: 4 }
-            spacing: 0
-            RowLayout {
-                spacing: 10
+            MouseArea {
+                anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: e => {
+                    if (e.button !== Qt.LeftButton) { swipe.throwOut(); return; }
+                    list.chosen();   // first: opening takes the line away
+                    line.modelData.open();
+                }
+            }
+            Loader {
+                y: 6
+                active: line.alone
+                sourceComponent: Badge { notice: line.modelData }
+            }
+            ColumnLayout {
+                anchors { fill: parent; leftMargin: Theme.menuIndent; rightMargin: 2; topMargin: 4; bottomMargin: 4 }
+                spacing: 0
+                RowLayout {
+                    spacing: 10
+                    Label {
+                        Layout.fillWidth: true
+                        text: line.modelData.title
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
+                    Item {   // the time, or the cross under the pointer
+                        implicitWidth: Math.max(time.implicitWidth, Theme.iconSize)
+                        implicitHeight: time.implicitHeight
+                        Label {
+                            id: time
+                            anchors.right: parent.right
+                            opacity: 1 - cross.opacity
+                            text: line.today ? Qt.formatTime(line.modelData.time, "HH:mm") : Qt.formatDate(line.modelData.time, "dd/MM")
+                            color: Theme.dimmed
+                        }
+                        CloseButton {
+                            id: cross
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            shown: hover.hovered && !swipe.out
+                            onClicked: swipe.throwOut()
+                        }
+                    }
+                }
                 Label {
+                    id: body
                     Layout.fillWidth: true
-                    text: line.modelData.title
+                    visible: text !== ""
+                    text: line.modelData.body.replace(/\s+/g, " ")
+                    color: Theme.dimmed
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }
-                Label {
-                    text: line.today ? Qt.formatTime(line.modelData.time, "HH:mm") : Qt.formatDate(line.modelData.time, "dd/MM")
-                    color: Theme.dimmed
-                }
             }
-            Label {
-                id: body
-                Layout.fillWidth: true
-                visible: text !== ""
-                text: line.modelData.body.replace(/\s+/g, " ")
-                color: Theme.dimmed
-                elide: Text.ElideRight
-                maximumLineCount: 1
-            }
+        }
+        Swipe {
+            id: swipe
+            anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
+            onThrown: line.closing = true
         }
     }
 }

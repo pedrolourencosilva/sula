@@ -109,10 +109,11 @@ Scope {
                 Connections { target: panel; function onHoveredChanged() { if (!panel.hovered) row.opened = false; } }
 
                 Item {   // comes down with the glass
+                    x: swipe.offset
                     y: row.height - full.value
                     width: parent.width
                     height: full.value
-                    opacity: Math.max(0, Math.min(1, presence.value * 1.6 - 0.6))
+                    opacity: Math.max(0, Math.min(1, presence.value * 1.6 - 0.6)) * swipe.fade
 
                     Rectangle {
                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
@@ -126,7 +127,8 @@ Scope {
                         enabled: !row.modelData.leaving
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         onClicked: e => {
-                            if (e.button === Qt.LeftButton) row.notice.open();
+                            if (e.button !== Qt.LeftButton) { swipe.throwOut(); return; }
+                            row.notice.open();
                             Notices.dismiss(row.modelData);
                         }
                     }
@@ -172,6 +174,11 @@ Scope {
                                         visible: count > 1
                                         text: count
                                         color: Theme.dimmed
+                                    }
+                                    CloseButton {
+                                        Layout.rightMargin: -2
+                                        shown: pointed.hovered && !swipe.out
+                                        onClicked: swipe.throwOut()
                                     }
                                 }
                                 Label {
@@ -222,6 +229,13 @@ Scope {
                             }
                         }
                     }
+                }
+
+                Swipe {
+                    id: swipe
+                    anchors.fill: parent
+                    enabled: !row.modelData.leaving
+                    onThrown: Notices.dismiss(row.modelData)
                 }
             }
 
