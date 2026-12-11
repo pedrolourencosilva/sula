@@ -42,9 +42,9 @@ PanelWindow {
     color: "transparent"
     anchors.bottom: true
     exclusionMode: ExclusionMode.Ignore
-    // In steps, so that it hardly ever changes size. The rest of it is for the shadow and the names.
+    // In steps, so that it hardly ever changes size. The rest of it is for the names.
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
-    implicitHeight: Theme.dockHeight + Theme.shadowReach + Theme.shadowDrop + 8
+    implicitHeight: Theme.dockHeight + 48
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
     WlrLayershell.namespace: "kyma-dock"
     mask: Region { item: area }
@@ -67,6 +67,7 @@ PanelWindow {
         r: panel.middle + half
         b: Math.max(0, Theme.dockHeight * panel.spread)
         c: Math.min(Theme.menuRadius, b / 2)
+        shadow: false   // it would be as dense as the glass, and blurred with it
         base: Theme.dockGlass
         tone: Theme.dockGlass
     }

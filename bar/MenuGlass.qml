@@ -9,6 +9,7 @@ Item {
     property real r: 0   // right edge
     property real b: 0   // bottom edge
     property real c: 0   // radius of the corners
+    property bool shadow: true
     property color base: Theme.background
     property color tone: Theme.menuGlass   // what it gets to, away from the bar
 
@@ -19,7 +20,7 @@ Item {
         x: root.l - around
         width: root.r - root.l + 2 * around
         height: root.b + around
-        visible: root.b > 0
+        visible: root.shadow && root.b > 0
         property real strength: Theme.shadowStrength
         property real reach: Theme.shadowReach
         property real drop: Theme.shadowDrop
