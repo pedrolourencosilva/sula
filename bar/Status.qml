@@ -11,8 +11,6 @@ Row {
     id: status
     required property MenuHost menus
 
-    function run(...command) { Quickshell.execDetached(["serpantinum", ...command]); }
-
     // --- network ---
     Component { id: networkMenu; NetworkMenu {} }
     BarItem {
@@ -61,9 +59,13 @@ Row {
         tooltip: "Volume " + volume + "%"
         active: status.menus.openItem === sound
         onLeftClicked: status.menus.toggle(sound, soundMenu)
-        onMiddleClicked: status.run("volume", "mute-toggle")
-        onRightClicked: status.run("msg", "toggle", "volume", "outputs")
-        onScrolled: direction => status.run("volume", direction > 0 ? "raise" : "lower")
+        onMiddleClicked: if (audio) audio.muted = !audio.muted
+        onScrolled: direction => {
+            if (!audio) return;
+            if (direction > 0) audio.muted = false;
+            // Not cut down to 100% if it was already louder.
+            audio.volume = direction > 0 ? Math.max(audio.volume, Math.min(1, audio.volume + 0.05)) : Math.max(0, audio.volume - 0.05);
+        }
     }
 
     // --- battery ---
