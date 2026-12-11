@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import "lyrics.js" as Reader
 
 // Synced lyrics from lrclib.net, for one track at a time.
 // Only the artist, title, album and length of the track are sent.
@@ -28,15 +29,18 @@ Singleton {
         const exact = { artist_name: artist, track_name: title, album_name: album };
         if (seconds > 0) exact.duration = Math.round(seconds);
         request("get", exact, wanted, found => {
-            const parsed = parse(found);
-            if (parsed.length > 0) { finish(wanted, parsed); return; }
-            // Not found: search by a cleaner title, and accept only the same length.
+            const given = Reader.parse(found);
+            if (given.length > 0) finish(wanted, given);
+            // Search by a cleaner title for other versions of the same length: one may be
+            // better timed, or the only one.
             const plain = title.replace(/\s*[(\[](feat|ft|with)\b.*$/i, "")
                                .replace(/\s+-\s+.*(remaster|version|edit|live|mono|stereo).*$/i, "");
             request("search", { artist_name: artist, track_name: plain }, wanted, results => {
-                const match = (Array.isArray(results) ? results : []).find(r =>
-                    r.syncedLyrics && (seconds <= 0 || Math.abs(r.duration - seconds) <= 3));
-                finish(wanted, parse(match));
+                const near = (Array.isArray(results) ? results : []).filter(r =>
+                    r.syncedLyrics && (seconds <= 0 || Math.abs(r.duration - seconds) <= 2));
+                const best = Reader.choose([found, ...near]);
+                if (JSON.stringify(best) !== JSON.stringify(given)) finish(wanted, best);
+                else if (given.length === 0) finish(wanted, []);
             });
         });
     }
@@ -62,52 +66,5 @@ Singleton {
         if (parsed.length > 0) cache[wanted] = parsed;
         lines = parsed;
         state = parsed.length > 0 ? "ready" : "none";
-    }
-
-    function parse(record) {
-        if (!record) return [];
-        const byWord = record.lyricsfile ? parseWords(record.lyricsfile) : [];
-        return byWord.length > 0 ? byWord : parseLrc(record.syncedLyrics ?? "");
-    }
-
-    // "[01:23.45] text", one per line
-    function parseLrc(text) {
-        const found = [];
-        for (const row of text.split("\n")) {
-            const m = row.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
-            if (m) found.push({ start: Number(m[1]) * 60 + Number(m[2]), text: m[3], words: [] });
-        }
-        return found;
-    }
-
-    // LRCLIB's word-by-word format: a small, regular subset of YAML.
-    function parseWords(text) {
-        const found = [];
-        let inLines = false, line = null, word = null;
-        for (const row of text.split("\n")) {
-            if (/^\S/.test(row) && !row.startsWith("- ")) { inLines = row.trim() === "lines:"; continue; }
-            if (!inLines) continue;
-            let m;
-            if ((m = row.match(/^- text: ?(.*)$/))) {
-                line = { start: 0, text: unquote(m[1]), words: [] };
-                word = null;
-                found.push(line);
-            } else if (line && (m = row.match(/^  - text: ?(.*)$/))) {
-                word = { start: 0, text: unquote(m[1]) };
-                line.words.push(word);
-            } else if (line && (m = row.match(/^ +start_ms: (\d+)/))) {
-                (word ?? line).start = Number(m[1]) / 1000;
-            }
-        }
-        // Any line without words would show incomplete: use the plain format instead.
-        if (found.some(l => l.words.length === 0)) return [];
-        for (const l of found) l.text = l.words.map(w => w.text).join("").trim();
-        return found;
-    }
-
-    function unquote(value) {
-        if (/^'.*'$/.test(value)) return value.slice(1, -1).replace(/''/g, "'");
-        if (/^".*"$/.test(value)) { try { return JSON.parse(value); } catch (e) {} }
-        return value;
     }
 }
