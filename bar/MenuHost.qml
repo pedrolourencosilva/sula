@@ -76,7 +76,7 @@ Scope {
 
             visible: true
             color: "transparent"
-            implicitHeight: Theme.menuMaxHeight
+            implicitHeight: Theme.menuMaxHeight + Theme.shadowReach + Theme.shadowDrop
             screen: host.window.screen
             // As wide as the bar, so that sliding does not move the window, only the drawing.
             anchors { top: true; left: true; right: true }

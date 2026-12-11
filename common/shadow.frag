@@ -1,0 +1,31 @@
+#version 440
+// The shadow of the glass that hangs from the bar. Only outside it, as the glass is see-through,
+// and nothing at the top, where it meets the bar. Worked out from the shape, with no blur.
+// After a change: /usr/lib/qt6/bin/qsb --qt6 -o common/shadow.frag.qsb common/shadow.frag
+
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    float strength;
+    float reach;    // how far it goes
+    float drop;     // how much lower than the glass it is
+    float radius;   // of the corners of the glass
+    vec2 size;
+    vec2 glass;     // width and height; it is centred, at the top
+};
+
+// Distance to the edge of the glass, negative inside. It goes on above the top.
+float edge(vec2 p) {
+    vec2 q = vec2(abs(p.x) - glass.x / 2.0, p.y - glass.y) + radius;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+}
+
+void main() {
+    vec2 p = qt_TexCoord0 * size - vec2(size.x / 2.0, 0.0);
+    float fade = clamp(1.0 - (edge(p - vec2(0.0, drop)) + drop) / (reach + drop), 0.0, 1.0);
+    float outside = smoothstep(-0.5, 0.5, edge(p));
+    float top = smoothstep(0.0, reach * 0.7, p.y);
+    fragColor = vec4(0.0, 0.0, 0.0, strength * fade * fade * outside * top * qt_Opacity);
+}

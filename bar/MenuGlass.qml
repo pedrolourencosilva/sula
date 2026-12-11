@@ -4,11 +4,26 @@ import qs.common
 
 // The glass that hangs from the bar, with its outline. Its top edge is the item's.
 Item {
-    id: glass
+    id: root
     property real l: 0   // left edge
     property real r: 0   // right edge
     property real b: 0   // bottom edge
     property real c: 0   // radius of the corners
+
+    ShaderEffect {
+        readonly property real around: reach + drop
+        x: root.l - around
+        width: root.r - root.l + 2 * around
+        height: root.b + around
+        visible: root.b > 0
+        property real strength: Theme.shadowStrength
+        property real reach: Theme.shadowReach
+        property real drop: Theme.shadowDrop
+        property real radius: root.c   // a circle, just inside the curve of the glass: no gap
+        property size size: Qt.size(width, height)
+        property size glass: Qt.size(root.r - root.l, root.b)
+        fragmentShader: Qt.resolvedUrl("../common/shadow.frag.qsb")
+    }
 
     Shape {
         anchors.fill: parent
@@ -19,18 +34,18 @@ Item {
         ShapePath {   // starts as the bar's glass, gets denser so text stays readable
             strokeWidth: -1
             fillGradient: LinearGradient {
-                x1: 0; y1: 0; x2: 0; y2: Math.max(1, glass.b)
+                x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.b)
                 GradientStop { position: 0; color: Theme.background }
                 GradientStop { position: 1; color: Theme.menuGlass }
             }
-            startX: glass.l - glass.c; startY: 0
-            PathQuad { controlX: glass.l; controlY: 0; x: glass.l; y: glass.c }
-            PathLine { x: glass.l; y: glass.b - glass.c }
-            PathQuad { controlX: glass.l; controlY: glass.b; x: glass.l + glass.c; y: glass.b }
-            PathLine { x: glass.r - glass.c; y: glass.b }
-            PathQuad { controlX: glass.r; controlY: glass.b; x: glass.r; y: glass.b - glass.c }
-            PathLine { x: glass.r; y: glass.c }
-            PathQuad { controlX: glass.r; controlY: 0; x: glass.r + glass.c; y: 0 }
+            startX: root.l - root.c; startY: 0
+            PathQuad { controlX: root.l; controlY: 0; x: root.l; y: root.c }
+            PathLine { x: root.l; y: root.b - root.c }
+            PathQuad { controlX: root.l; controlY: root.b; x: root.l + root.c; y: root.b }
+            PathLine { x: root.r - root.c; y: root.b }
+            PathQuad { controlX: root.r; controlY: root.b; x: root.r; y: root.b - root.c }
+            PathLine { x: root.r; y: root.c }
+            PathQuad { controlX: root.r; controlY: 0; x: root.r + root.c; y: 0 }
         }
     }
 
@@ -42,14 +57,14 @@ Item {
             strokeWidth: 1
             strokeColor: Theme.hairline
             fillColor: "transparent"
-            startX: glass.l - glass.c; startY: -0.5
-            PathQuad { controlX: glass.l; controlY: -0.5; x: glass.l; y: glass.c }
-            PathLine { x: glass.l; y: glass.b - glass.c }
-            PathQuad { controlX: glass.l; controlY: glass.b; x: glass.l + glass.c; y: glass.b }
-            PathLine { x: glass.r - glass.c; y: glass.b }
-            PathQuad { controlX: glass.r; controlY: glass.b; x: glass.r; y: glass.b - glass.c }
-            PathLine { x: glass.r; y: glass.c }
-            PathQuad { controlX: glass.r; controlY: -0.5; x: glass.r + glass.c; y: -0.5 }
+            startX: root.l - root.c; startY: -0.5
+            PathQuad { controlX: root.l; controlY: -0.5; x: root.l; y: root.c }
+            PathLine { x: root.l; y: root.b - root.c }
+            PathQuad { controlX: root.l; controlY: root.b; x: root.l + root.c; y: root.b }
+            PathLine { x: root.r - root.c; y: root.b }
+            PathQuad { controlX: root.r; controlY: root.b; x: root.r; y: root.b - root.c }
+            PathLine { x: root.r; y: root.c }
+            PathQuad { controlX: root.r; controlY: -0.5; x: root.r + root.c; y: -0.5 }
         }
     }
 }

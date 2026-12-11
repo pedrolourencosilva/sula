@@ -23,6 +23,11 @@ Singleton {
     readonly property int fontSize: 13
     readonly property int iconSize: 17
     readonly property int menuRadius: 16
+    // The shadow of the menus. With the outline on top it has to stay under 0.35 (the
+    // ignore_alpha of the blur rule), or Hyprland would blur it: a bright line.
+    readonly property real shadowStrength: 0.27
+    readonly property int shadowReach: 56
+    readonly property int shadowDrop: 10
     readonly property int trayMenuWidth: 256   // longer text is cut
     readonly property int menuMaxHeight: 640
     readonly property int menuRowHeight: 28

@@ -46,6 +46,7 @@ Scope {
 
         PanelWindow {
             id: panel
+            readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
             readonly property real glassHeight: Math.max(0, Theme.levelHeight * reveal.value)
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
             // Over a full screen window the bar is not there: it comes out of the edge.
@@ -57,8 +58,8 @@ Scope {
             color: "transparent"
             screen: popup.screen
             anchors.top: true
-            implicitWidth: Theme.levelWidth + 2 * Theme.menuRadius
-            implicitHeight: Theme.levelHeight + 16   // room for the spring, and see Bar
+            implicitWidth: Theme.levelWidth + 2 * margin
+            implicitHeight: Theme.levelHeight + margin   // also room for the spring, and see Bar
             exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
@@ -67,14 +68,14 @@ Scope {
 
             MenuGlass {
                 anchors.fill: parent
-                l: Theme.menuRadius
+                l: panel.margin
                 r: l + Theme.levelWidth
                 b: panel.glassHeight
                 c: panel.corner
             }
 
             Item {
-                x: Theme.menuRadius
+                x: panel.margin
                 width: Theme.levelWidth
                 height: panel.glassHeight
                 clip: true
