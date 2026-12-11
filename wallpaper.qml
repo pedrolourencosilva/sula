@@ -13,7 +13,43 @@ ShellRoot {
 
     property var windows: []
     readonly property string path: WallpaperFile.path
-    onPathChanged: windows.forEach(w => w.load())
+    onPathChanged: measure()
+    Component.onCompleted: if (size.width === 0 && !probe.running) measure()
+
+    // The size every screen reads the image at: enough to cover the largest of them, and never larger
+    // than the file (a small one is enlarged by the GPU, so memory holds only the file's pixels). Qt
+    // enlarges a smaller file up to sourceSize and keeps that copy while it shows: 39 MB for a
+    // 2000x1335 image on a 4K screen, against 11.
+    property size size: Qt.size(0, 0)   // the size it is read at; empty while the file is measured
+    function measure() {
+        size = Qt.size(0, 0);
+        windows.forEach(w => { w.next?.destroy(); w.next = null; });   // the last one chosen wins
+        if (path) probe.exec(["sh", "-c", 'printf "%s\\n" "$1"; command -v magick >/dev/null && exec magick identify -ping -format "%w %h" "$1[0]"', "sh", path]);
+    }
+    function measured(width, height) {
+        let scale = 0, wide = 0, high = 0;
+        for (const screen of Quickshell.screens) {
+            const w = Math.round(screen.width * screen.devicePixelRatio), h = Math.round(screen.height * screen.devicePixelRatio);
+            wide = Math.max(wide, w);
+            high = Math.max(high, h);
+            scale = Math.max(scale, w / width, h / height);
+        }
+        // Without its size (no magick): the largest screen, as before.
+        size = width > 0 && height > 0 ? Qt.size(Math.round(width * Math.min(1, scale)), Math.round(height * Math.min(1, scale)))
+                                       : Qt.size(wide, high);
+        windows.forEach(w => w.load());
+    }
+    Process {
+        id: probe
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.split("\n");
+                if (lines[0] !== root.path) return;   // a file chosen since
+                const [width, height] = (lines[1] ?? "").split(" ").map(Number);
+                root.measured(width, height);
+            }
+        }
+    }
     // All the screens change at once, when the last one has its image.
     function check() {
         if (windows.every(w => w.next?.status !== Image.Loading)) windows.forEach(w => w.change());
@@ -36,14 +72,14 @@ ShellRoot {
             property var shown: []    // bottom first: more than one only during a change
             property var next: null   // still loading
             Component.onCompleted: root.windows = [...root.windows, win]
-            Component.onDestruction: root.windows = root.windows.filter(w => w !== win)
-            // Only once its real size is known, so that the image is read once.
+            // Only once it is shown: before, Qt reads the image again when the window takes the
+            // screen's scale.
             onBackingWindowVisibleChanged: if (backingWindowVisible && !next && shown.length === 0) load()
-
+            Component.onDestruction: root.windows = root.windows.filter(w => w !== win)
             function load() {
-                if (!backingWindowVisible) return;
+                if (!backingWindowVisible || root.size.width === 0) return;   // or the file is still being measured
                 next?.destroy();   // the last one chosen wins, with no queue
-                next = root.path ? picture.createObject(win.contentItem, { source: "file://" + root.path.split("/").map(encodeURIComponent).join("/") }) : null;
+                next = root.path ? picture.createObject(win.contentItem, { source: "file://" + root.path.split("/").map(encodeURIComponent).join("/"), sourceSize: root.size }) : null;
             }
             function change() {
                 if (!next) return;
@@ -68,8 +104,10 @@ ShellRoot {
                     id: image
                     anchors.fill: parent
                     fillMode: Image.PreserveAspectCrop
-                    sourceSize: Qt.size(Math.round(win.width * win.devicePixelRatio), Math.round(win.height * win.devicePixelRatio))
                     asynchronous: true
+                    // One copy per screen: shared through the cache, the windows on the other screens
+                    // drew nothing. sourceSize is given once, at creation: bound to root.size, the one
+                    // on show would be read again at the size of the next one.
                     cache: false
                     visible: opacity > 0
                     opacity: Math.max(0, Math.min(1, fade.value))
