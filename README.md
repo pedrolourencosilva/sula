@@ -2,7 +2,7 @@
 
 A small, quiet desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org).
 
-For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock), notifications, a launcher, a clipboard history, a dock, and a popup for the volume, brightness and Caps Lock keys.
+For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock), notifications, a launcher, a clipboard history, a dock, the wallpaper, and a popup for the volume, brightness and Caps Lock keys.
 
 ## Running
 
@@ -68,6 +68,22 @@ It keeps the last 200 entries in `~/.local/state/kyma`. What a password manager 
 A line of marks at the bottom of the screen, one per app: it grows into icons with the pointer there, or when no window covers it. It reserves no space.
 
 Click an app to open it or go to its windows; middle click opens another window. A right click pins it, and dragging reorders. The pinned apps are in `~/.config/kyma/dock`, one desktop id per line. With none, it shows the open apps.
+
+## Wallpaper
+
+kyma draws it in a process of its own, so it stays if the shell is restarted. The picker opens with a shortcut:
+
+```lua
+hl.bind("SUPER + SHIFT + SPACE", hl.dsp.global("kyma:wallpapers"))
+```
+
+Type to search, move with the arrows or the wheel, and press Enter or click to set it. It shows the images in `Pictures/Wallpapers`; another folder, and other options, go in `~/.config/kyma/wallpaper.json`:
+
+```json
+{ "folder": "~/Images/Walls", "transition": "fade", "colors": true }
+```
+
+`transition` can also be `"none"`. With [matugen](https://github.com/InioX/matugen) installed and a `~/.config/matugen/config.toml` of your own, kyma runs it after each change, so the programs you gave it templates for follow the wallpaper. Turn that off with `"colors": false`.
 
 ## Notifications
 
