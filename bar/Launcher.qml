@@ -189,13 +189,11 @@ Scope {
                         x: panel.gap
                         y: launcher.floating ? panel.fieldHeight : panel.gap
                         width: parent.width - 2 * panel.gap
-                        height: Theme.launcherRows * Theme.launcherRow
                         opacity: Math.max(0, Math.min(1, 2 * launcher.swapped - 1))
                         sourceComponent: ClipboardList {
-                            height: clips.height
                             onMenuWanted: (entry, x, y) => {
                                 contextMenu.entry = entry;
-                                contextMenu.commands = [entry.pinned ? "Unpin" : "Pin", "Delete", "Clear all"];
+                                contextMenu.commands = [entry.pinned ? "Unpin" : "Pin", "Delete"];
                                 contextMenu.show(x + panel.margin + panel.gap, y + clips.y);
                             }
                         }
@@ -209,7 +207,6 @@ Scope {
                 area: backdrop
                 onChosen: command => {
                     if (command === "Delete") Clipboard.remove(entry);
-                    else if (command === "Clear all") Clipboard.clear();
                     else Clipboard.pin(entry);
                 }
             }

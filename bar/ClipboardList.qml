@@ -8,7 +8,10 @@ import qs.common
 Item {
     id: list
     readonly property real fullHeight: Clipboard.results.length * Theme.launcherRow + (unfoldedFold?.wanted ?? 0)
-    readonly property real wanted: Math.min(Theme.launcherRows * Theme.launcherRow, fullHeight)   // the height it needs
+    readonly property real viewHeight: Math.min(Theme.launcherRows * Theme.launcherRow, fullHeight)
+    readonly property bool canClear: Clipboard.query === "" && Clipboard.entries.some(e => !e.pinned)
+    readonly property real wanted: viewHeight + (canClear ? Theme.sectionGap + Theme.launcherRow : 0)   // the height it needs
+    height: wanted
     signal menuWanted(var entry, real x, real y)   // a right click
 
     Component.onDestruction: Clipboard.forget()
@@ -66,7 +69,7 @@ Item {
         const start = Clipboard.selected * Theme.launcherRow;
         const end = start + Theme.launcherRow + (unfoldedFold?.wanted ?? 0);
         const now = scroll.running ? scroll.target : view.contentY;
-        const to = Math.max(0, Math.min(fullHeight - wanted, start < now ? start : end > now + wanted ? end - wanted : now));
+        const to = Math.max(0, Math.min(fullHeight - viewHeight, start < now ? start : end > now + viewHeight ? end - viewHeight : now));
         if (to === view.contentY && !scroll.running) return;
         if (!scroll.running) { scroll.value = view.contentY; scroll.velocity = 0; }
         scroll.target = to;
@@ -78,9 +81,12 @@ Item {
         onValueChanged: if (running) view.contentY = value
     }
 
+    Spring { id: edge; target: list.viewHeight }   // moves with the glass
+
     Flickable {
         id: view
-        anchors.fill: parent
+        width: parent.width
+        height: Math.max(0, edge.value)
         contentHeight: Math.max(list.fullHeight, 0)
         boundsBehavior: Flickable.StopAtBounds
         clip: true
@@ -105,11 +111,14 @@ Item {
     }
 
     MouseArea {
-        anchors.fill: parent
+        id: mouse
+        anchors.fill: view
         enabled: Clipboard.open
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         property point last: Qt.point(-1, -1)
+        readonly property int over: containsMouse ? list.rowAt(mouseY + view.contentY) : -1   // the row under the pointer
+        readonly property bool onArrow: mouseX > width - Theme.launcherRow
         function pick(e) {
             const row = list.rowAt(e.y + view.contentY);
             if (row < 0) return false;
@@ -128,8 +137,48 @@ Item {
         onExited: last = Qt.point(-1, -1)
         onClicked: e => {
             if (!pick(e) || Clipboard.current.kind === "none") return;
-            if (e.button === Qt.LeftButton) Clipboard.choose((e.modifiers & Qt.ShiftModifier) !== 0);
+            // All the way down the unfolded entry: a second click may land lower, if it scrolled.
+            if (e.button === Qt.LeftButton && onArrow && Clipboard.canUnfold(Clipboard.current)) {
+                if (Clipboard.unfolded === Clipboard.selected) Clipboard.fold();
+                else Clipboard.unfold();
+            } else if (e.button === Qt.LeftButton) Clipboard.choose((e.modifiers & Qt.ShiftModifier) !== 0);
             else list.menuWanted(Clipboard.current, e.x, e.y);
+        }
+    }
+
+    Item {   // deletes all but what is pinned
+        id: clearAll
+        y: edge.value + Theme.sectionGap
+        width: parent.width
+        height: Theme.launcherRow
+        opacity: Math.max(0, Math.min(1, shown.value))
+        visible: opacity > 0
+        Spring { id: shown; target: list.canClear ? 1 : 0 }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.tileRadius
+            color: Theme.highlight
+            opacity: Math.max(0, Math.min(1, light.value))
+            Spring { id: light; target: clearMouse.containsMouse ? 1 : 0 }
+        }
+        Item {
+            x: 8
+            width: Theme.launcherIcon
+            height: parent.height
+            Icon { anchors.centerIn: parent; path: Icons.clear; color: Theme.dimmed }
+        }
+        Label {
+            x: Theme.launcherIndent - 8
+            height: parent.height
+            text: "Clear all"
+        }
+        MouseArea {
+            id: clearMouse
+            anchors.fill: parent
+            enabled: Clipboard.open && list.canClear
+            hoverEnabled: true
+            onClicked: Clipboard.clear()
         }
     }
 
@@ -211,7 +260,7 @@ Item {
         Label {
             id: title
             x: Theme.launcherIndent - 8
-            width: row.width - x - 8 - (detail.visible ? detail.implicitWidth + 12 : 0) - (pinned.visible ? 24 : 0) - (arrow.visible ? 20 : 0)
+            width: row.width - x - 8 - (detail.visible ? detail.implicitWidth + 12 : 0) - (pinned.visible ? 24 : 0) - (arrow.visible ? 24 : 0)
             height: Theme.launcherRow
             text: row.entry?.title ?? ""
             color: row.entry?.kind === "none" ? Theme.dimmed : Theme.text
@@ -220,7 +269,7 @@ Item {
         Label {
             id: detail
             visible: text !== ""
-            anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 20 : 0) + (pinned.visible ? 24 : 0) }
+            anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 24 : 0) + (pinned.visible ? 24 : 0) }
             height: Theme.launcherRow
             text: row.entry?.detail ?? ""
             color: Theme.dimmed
@@ -228,20 +277,34 @@ Item {
         Icon {   // an image or a colour keeps its own on the left
             id: pinned
             visible: row.entry?.pinned === true && row.entry.kind !== "text"
-            anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 20 : 0) }
+            anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 24 : 0) }
             y: (Theme.launcherRow - height) / 2
             path: Icons.pin
             color: Theme.dimmed
         }
-        Label {   // it unfolds
+        Item {   // it unfolds
             id: arrow
-            visible: Clipboard.selected === row.at && Clipboard.canUnfold(row.entry)
-            anchors { right: parent.right; rightMargin: 10 }
+            visible: (Clipboard.selected === row.at || mouse.over === row.at) && Clipboard.canUnfold(row.entry)
+            readonly property bool hovered: mouse.over === row.at && mouse.onArrow
+            anchors { right: parent.right; rightMargin: 4 }
+            width: 24
             height: Theme.launcherRow
-            text: "›"
-            color: Theme.dimmed
-            rotation: turn.value
-            Spring { id: turn; target: Clipboard.unfolded === row.at ? 90 : 0 }
+            Rectangle {
+                anchors.centerIn: parent
+                width: 24
+                height: 24
+                radius: 7
+                color: Theme.highlight
+                opacity: Math.max(0, Math.min(1, glow.value))
+                Spring { id: glow; target: arrow.hovered ? 1 : 0 }
+            }
+            Label {
+                anchors.centerIn: parent
+                text: "›"
+                color: arrow.hovered ? Theme.text : Theme.dimmed
+                rotation: turn.value
+                Spring { id: turn; target: Clipboard.unfolded === row.at ? 90 : 0 }
+            }
         }
 
         Loader {   // all of it
@@ -253,6 +316,7 @@ Item {
         Component {
             id: wholeImage
             ClippingRectangle {
+                id: frame
                 readonly property real room: row.width - title.x - 8
                 readonly property real imageWidth: row.entry?.width || image.implicitWidth
                 readonly property real imageHeight: row.entry?.height || image.implicitHeight
@@ -268,7 +332,7 @@ Item {
                     id: image
                     anchors.fill: parent
                     source: row.picture
-                    sourceSize: Qt.size(parent.room * 2, Theme.clipboardUnfolded * 2)
+                    sourceSize: Qt.size(frame.room * 2, Theme.clipboardUnfolded * 2)
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     cache: false

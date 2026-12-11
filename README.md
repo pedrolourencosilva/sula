@@ -58,7 +58,7 @@ Needs [cliphist](https://github.com/sentriz/cliphist) and wl-clipboard. kyma rec
 hl.bind("SUPER + H", hl.dsp.global("kyma:clipboard"))
 ```
 
-Enter copies, Shift+Enter also pastes, the right arrow shows the whole text or image, and Shift+Delete deletes. A right click offers to pin an entry, delete it or clear everything that is not pinned.
+Enter copies, Shift+Enter also pastes, the right arrow (or the arrow of the row) shows the whole text or image, and Shift+Delete deletes. A right click offers to pin an entry or delete it. Clear all, at the bottom, deletes everything that is not pinned.
 
 It keeps the last 200 entries in `~/.local/state/kyma`. What a password manager marks as secret is left out, but not all of them mark it: browser extensions usually do not.
 
