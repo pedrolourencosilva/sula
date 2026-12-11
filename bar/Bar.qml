@@ -55,7 +55,7 @@ PanelWindow {
         anchors { right: parent.right; rightMargin: 8; top: parent.top; bottom: parent.bottom }
         spacing: 0
 
-        SystemStats {}
+        SystemStats { menus: menuHost }
         Status { menus: menuHost }
     }
 

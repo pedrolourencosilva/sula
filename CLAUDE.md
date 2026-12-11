@@ -95,7 +95,7 @@ takes longer to build, and say so when a visual effect has a real cost.
 - `bar/MenuHost.qml`: the bar's own menus. Glass that flows down from the bar under the
   clicked item; owns opening, closing and the spring. Nothing exists while closed
 - `bar/SoundMenu.qml`, `bar/MediaMenu.qml`, `bar/CalendarMenu.qml`, `bar/NetworkMenu.qml`, `bar/BluetoothMenu.qml`,
-  `bar/BatteryMenu.qml`, `bar/ControlMenu.qml`, `bar/TrayMenu.qml`: the menus that use `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
+  `bar/BatteryMenu.qml`, `bar/SystemMenu.qml`, `bar/ControlMenu.qml`, `bar/TrayMenu.qml`: the menus that use `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
 - `bar/MenuRow.qml`, `bar/Switch.qml`, `bar/ContextMenu.qml`: pieces of those menus
 - `bar/Tile.qml`, `bar/VolumeRow.qml`, `bar/BrightnessRow.qml`: pieces of the control centre.
   Never run its actions to test it; use a copy with `run()` only logging
@@ -111,6 +111,10 @@ takes longer to build, and say so when a visual effect has a real cost.
 - `common/Agenda.qml`, `common/ics.js`: calendar events, from the secret iCal addresses in
   `~/.config/kyma/calendars` (one per line; never print or commit them). Loaded when the
   calendar menu opens, at most every 15 minutes
+- `common/Sensors.qml`: the one reading of memory and CPU temperature, for the bar (every 5 s)
+  and the system menu (every 2 s while open); also finds the sensor and the graphics card
+- `common/Processes.qml`: the user's processes joined by app, read from /proc by one shell that
+  lives only while the Apps list is open. Never test Quit on real apps: use a copy that only logs
 - `bar/Tray.qml`: left or right click on an icon opens its menu, middle click the app.
   `bar/TrayEntries.qml`: the entries; the app's separators become section gaps, and a
   submenu unfolds in place and scrolls when long
@@ -120,7 +124,7 @@ What the other items do on left click, all through Serpantinum's command line:
 
 | Item | Command |
 |---|---|
-| RAM, temperature | `serpantinum ipc call floating showSystemUsage` |
+| RAM, temperature | own menu, the same for both |
 | Media | own menu; middle click play/pause |
 | Network | own menu |
 | Bluetooth | own menu; middle click turns it on or off |

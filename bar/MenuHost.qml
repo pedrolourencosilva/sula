@@ -23,7 +23,7 @@ Scope {
 
     function toggle(item, component) {
         if (openItem === item) { close(); return; }
-        if (open) { appear.value = 0; appear.velocity = 0; appear.start(); }   // another menu: its content fades in
+        if (open && content !== component) { appear.value = 0; appear.velocity = 0; appear.start(); }   // another menu: its content fades in
         center = item.mapToItem(null, item.width / 2, 0).x;
         content = component;
         openItem = item;
