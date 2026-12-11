@@ -34,6 +34,21 @@ PanelWindow {
     Spring { id: grow; target: panel.grown ? 1 : 0 }
     Spring { id: extent; target: panel.length }
 
+    // The icons grow near the pointer, and make room: the point under the pointer stays where it is.
+    readonly property bool zooms: Theme.dockZoom > 1
+    property real pointer: 0   // from the middle
+    Spring { id: pull; target: panel.zooms && panel.grown && hover.hovered && panel.dragged === "" && !menu.open ? 1 : 0 }
+    readonly property real zoom: (Theme.dockZoom - 1) * Math.max(0, pull.value) * Math.max(0, spread)
+    function growth(x) {   // of an icon there: 0 is none
+        const far = Math.abs(x - pointer) / Theme.dockReach;
+        return zoom > 0 && far < 1 ? zoom * (1 + Math.cos(Math.PI * far)) / 2 : 0;
+    }
+    function moved(x) {   // where it goes: the sum of the growth from the pointer to it
+        if (zoom <= 0) return x;
+        const far = Math.max(-1, Math.min(1, (x - pointer) / Theme.dockReach));
+        return x + zoom * Theme.dockReach / 2 * (far + Math.sin(Math.PI * far) / Math.PI);
+    }
+
     function mix(a, b) { return a + (b - a) * panel.spread; }
     readonly property real squeeze: mix(Theme.dockMarkSlot / Theme.dockSlot, 1)
     readonly property real middle: width / 2
@@ -44,12 +59,12 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     // In steps, so that it hardly ever changes size. The rest of it is for the names.
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
-    implicitHeight: Theme.dockHeight + 48
+    implicitHeight: Theme.dockHeight + 72
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
     WlrLayershell.namespace: "kyma-dock"
     mask: Region { item: area }
     ClickGuard {}
-    HoverHandler { id: hover }   // of the whole window, but the mask leaves only the area
+    HoverHandler { id: hover; onPointChanged: if (hovered && panel.zooms) panel.pointer = point.position.x - panel.middle }   // of the whole window, but the mask leaves only the area
 
     // The apps that show, with the closed ones on their way out. Only ever added to at the end: where
     // each one goes is worked out apart, so that none is made again when the order changes.
@@ -63,8 +78,8 @@ PanelWindow {
         anchors.fill: parent
         transform: Scale { origin.y: panel.height / 2; yScale: -1 }   // stands on the edge
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
-        l: panel.middle - half
-        r: panel.middle + half
+        l: panel.middle + panel.moved(-half)
+        r: panel.middle + panel.moved(half)
         b: Math.max(0, Theme.dockHeight * panel.spread)
         c: Math.min(Theme.menuRadius, b / 2)
         shadow: false   // it would be as dense as the glass, and blurred with it
@@ -74,7 +89,8 @@ PanelWindow {
     Item {
         id: area
         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-        width: Math.max(160, panel.length * (panel.grown ? 1 : Theme.dockMarkSlot / Theme.dockSlot) + 2 * Theme.dockPadding)
+        width: Math.max(160, panel.length * (panel.grown ? 1 : Theme.dockMarkSlot / Theme.dockSlot) + 2 * Theme.dockPadding
+            + (panel.zooms && panel.grown ? (Theme.dockZoom - 1) * Theme.dockReach : 0))
         height: panel.grown ? Theme.dockHeight : Theme.dockEdge
     }
 
@@ -100,9 +116,12 @@ PanelWindow {
             readonly property real goal: index >= 0 ? panel.offset(index) - panel.length / 2 : spot.target
             onGoalChanged: spot.target = goal
 
-            x: panel.middle + (held ? hand : spot.value) * panel.squeeze - width / 2
+            readonly property real rest: (held ? hand : spot.value) * panel.squeeze
+            readonly property real bigger: panel.growth(rest)
+            readonly property real room: Theme.dockSlot * panel.squeeze / 2
+            x: panel.middle + panel.moved(rest - room)
             z: held ? 1 : 0
-            width: Theme.dockSlot * panel.squeeze
+            width: panel.middle + panel.moved(rest + room) - x   // up to the next one
             height: area.height
             anchors.bottom: parent.bottom
 
@@ -110,13 +129,14 @@ PanelWindow {
                 id: picture
                 readonly property real rise: up.value * Theme.dockLift
                 x: (parent.width - width) / 2
-                y: parent.height - panel.mix(Theme.dockEdge / 2 + height / 2, Theme.dockEdge + height) - rise
-                width: Theme.dockIcon
-                height: Theme.dockIcon
+                y: parent.height - panel.mix(Theme.dockEdge / 2 + height / 2, Theme.dockEdge + height / 2 + Theme.dockIcon * (1 + app.bigger) / 2) - rise
+                // As large as it gets, to be sharp there too
+                width: Math.round(Theme.dockIcon * Theme.dockZoom)
+                height: width
                 visible: panel.spread > 0.02
                 opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6)) * Math.max(0, Math.min(1, size.value))
-                scale: panel.mix(0.3, 1) * Math.max(0, size.value)
-                Spring { id: up; target: app.held || (panel.pointed === app.key && panel.grown) ? 1 : 0 }
+                scale: panel.mix(0.3, 1) * Math.max(0, size.value) * (1 + app.bigger) * Theme.dockIcon / width
+                Spring { id: up; target: app.held || (!panel.zooms && panel.pointed === app.key && panel.grown) ? 1 : 0 }
 
                 IconImage {
                     id: image
@@ -125,7 +145,7 @@ PanelWindow {
                     asynchronous: true
                     mipmap: true
                 }
-                Icon { visible: image.source.toString() === ""; anchors.centerIn: parent; path: Icons.apps; size: 30 }
+                Icon { visible: image.source.toString() === ""; anchors.centerIn: parent; path: Icons.apps; size: parent.width * 0.8 }
             }
 
             Rectangle {   // the mark
@@ -218,8 +238,8 @@ PanelWindow {
         Spring { id: slide; target: tip.goal }
         visible: fade.value > 0.005
         opacity: Math.max(0, Math.min(1, fade.value))
-        x: Math.round(slide.value - width / 2)
-        y: parent.height - Theme.dockHeight - height - 4 - 4 * fade.value
+        x: Math.round(panel.middle + panel.moved(slide.value - panel.middle) - width / 2)
+        y: parent.height - Theme.dockHeight - height - 4 - 4 * fade.value - panel.zoom * Theme.dockIcon * 0.6
         width: Math.ceil(label.implicitWidth) + 20
         height: label.implicitHeight + 12
         radius: 9
