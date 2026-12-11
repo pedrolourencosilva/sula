@@ -30,11 +30,8 @@ PopupWindow {
     implicitHeight: lines.implicitHeight + 12
 
     ClickGuard {}
-    Rectangle {
+    PopupGlass {
         anchors.fill: parent
-        radius: 12
-        color: Theme.menuPopup
-        border { width: 1; color: Theme.outline }
         opacity: Math.max(0, Math.min(1, reveal.value))
         scale: 0.96 + 0.04 * reveal.value
         transformOrigin: menu.up ? Item.BottomLeft : Item.TopLeft

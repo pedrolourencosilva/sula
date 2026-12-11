@@ -57,9 +57,9 @@ PanelWindow {
     color: "transparent"
     anchors.bottom: true
     exclusionMode: ExclusionMode.Ignore
-    // In steps, so that it hardly ever changes size. The rest of it is for the names.
+    // In steps, so that it hardly ever changes size.
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
-    implicitHeight: Theme.dockHeight + 72
+    implicitHeight: Theme.dockHeight + 24   // the icons grow out of it
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
     WlrLayershell.namespace: "kyma-dock"
     mask: Region { item: area }
@@ -221,31 +221,43 @@ PanelWindow {
         Dock.place(key, Math.max(0, Math.min(was < 0 ? fixed : fixed - 1, Math.floor(at / Theme.dockSlot))));
     }
 
-    Rectangle {   // the name of the one under the pointer
-        id: tip
-        readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.open && panel.dragged === ""
-        property string key: ""
-        readonly property real goal: panel.middle + panel.offset(Math.max(0, panel.keys.indexOf(key))) - panel.length / 2
-        Connections {
-            target: panel
-            function onPointedChanged() {
-                if (panel.pointed === "") return;
-                tip.key = panel.pointed;
-                if (fade.value < 0.05) slide.snap();
-            }
-        }
-        Spring { id: fade; target: tip.wanted ? 1 : 0 }
-        Spring { id: slide; target: tip.goal }
+    // The name of the one under the pointer. A window of its own, like the right click menus: in
+    // this one, it would have the colours of the wallpaper (xray).
+    PopupWindow {
+        id: names
         visible: fade.value > 0.005
-        opacity: Math.max(0, Math.min(1, fade.value))
-        x: Math.round(panel.middle + panel.moved(slide.value - panel.middle) - width / 2)
-        y: parent.height - Theme.dockHeight - height - 4 - 4 * fade.value - panel.zoom * Theme.dockIcon * 0.6
-        width: Math.ceil(label.implicitWidth) + 20
-        height: label.implicitHeight + 12
-        radius: 9
-        color: Theme.menuPopup
-        border { width: 1; color: Theme.outline }
-        Label { id: label; anchors.centerIn: parent; text: Dock.name(tip.key) }
+        color: "transparent"
+        mask: Region {}   // clicks go through
+        anchor.item: panel.contentItem
+        anchor.rect { x: 0; y: panel.height - Theme.dockHeight; width: 1; height: 1 }
+        anchor.edges: Edges.Top | Edges.Left
+        anchor.gravity: Edges.Top | Edges.Right
+        implicitWidth: panel.width
+        implicitHeight: 64
+
+        PopupGlass {
+            id: tip
+            readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.open && panel.dragged === ""
+            property string key: ""
+            readonly property real goal: panel.offset(Math.max(0, panel.keys.indexOf(key))) - panel.length / 2
+            function whole(v) { return Math.round(v * names.devicePixelRatio) / names.devicePixelRatio; }   // sharp edges
+            Connections {
+                target: panel
+                function onPointedChanged() {
+                    if (panel.pointed === "") return;
+                    tip.key = panel.pointed;
+                    if (fade.value < 0.05) slide.snap();
+                }
+            }
+            Spring { id: fade; target: tip.wanted ? 1 : 0 }
+            Spring { id: slide; target: tip.goal }
+            opacity: Math.max(0, Math.min(1, fade.value))
+            x: whole(panel.middle + panel.moved(slide.value) - width / 2)
+            y: whole(parent.height - height - 4 - 4 * fade.value - panel.zoom * Theme.dockIcon * 0.6)
+            width: Math.ceil(label.implicitWidth) + 24
+            height: 32
+            Label { id: label; anchors.centerIn: parent; text: Dock.name(tip.key) }
+        }
     }
 
     ContextMenu {
