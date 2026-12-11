@@ -8,12 +8,15 @@ import "calc.js" as Calc
 import "search.js" as Find
 
 // The launcher: where it is open, what it found and what is selected. It searches the apps;
-// "/" first searches files and "?" the web, and a sum shows its result.
+// "/" first searches files and "?" the web, and a sum shows its result. The clipboard history
+// (Clipboard) opens in the same place, with the same field.
 Singleton {
     id: launch
 
     property string screenName: ""   // "" = closed
     readonly property bool open: screenName !== ""
+    property string mode: "apps"     // or "clipboard"
+    readonly property var source: mode === "clipboard" ? Clipboard : launch   // what the field searches
 
     property string query: ""
     property var results: []
@@ -26,12 +29,19 @@ Singleton {
         && current.title.toLowerCase().startsWith(query.toLowerCase()) ? current.title.slice(query.length) : ""
 
     function toggle() {
-        if (open) { close(); return; }
+        if (open && mode === "apps") { close(); return; }
+        query = "";
+        update();
+        show("apps");
+    }
+    function show(what) {   // opens it, or turns one into the other
+        pause.stop();
+        finder.running = false;
+        mode = what;
+        if (open) return;
         const name = Hyprland.focusedMonitor?.name;
         const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
         if (!screen) return;
-        query = "";
-        update();
         Menus.opened(launch);
         screenName = screen.name;
     }
@@ -59,18 +69,18 @@ Singleton {
         const rest = query.slice(1).trim();
         if (query.startsWith("/")) {
             if (rest.length > 1) pause.restart();   // what was there stays until the files come
-            else show([...named(), { kind: "none", title: "Search files", glyph: Icons.file }]);
+            else list([...named(), { kind: "none", title: "Search files", glyph: Icons.file }]);
         } else if (query.startsWith("?")) {
-            show([...named(), { kind: rest ? "web" : "none", title: "Search the web", detail: rest, glyph: Icons.globe, text: rest }]);
+            list([...named(), { kind: rest ? "web" : "none", title: "Search the web", detail: rest, glyph: Icons.globe, text: rest }]);
         } else {
-            show(findApps());
+            list(findApps());
         }
     }
-    function show(list) {
+    function list(found) {
         unfolded = -1;
         action = -1;
         selected = 0;
-        results = list;
+        results = found;
     }
     function appResult(entry) {
         return {
@@ -125,7 +135,7 @@ Singleton {
                 const home = Quickshell.env("HOME");
                 const found = Find.sortFiles(text.split("\n").filter(p => p), finder.text).slice(0, Theme.launcherRows);
                 const own = launch.named();
-                launch.show(found.length + own.length === 0 ? [{ kind: "none", title: "No files", glyph: Icons.search }] : [...own, ...found.map(f => ({
+                launch.list(found.length + own.length === 0 ? [{ kind: "none", title: "No files", glyph: Icons.search }] : [...own, ...found.map(f => ({
                     kind: "file", title: f.name, path: f.path, glyph: f.path.endsWith("/") ? Icons.folder : Icons.file,
                     detail: f.path.replace(/\/[^/]*\/?$/, "").replace(home, "~")
                 }))].slice(0, Theme.launcherRows));

@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
 
-// The launcher, on one screen. The middle of the bar turns into the field to write in, and what
+// The launcher, on one screen, and the clipboard history, which shares its field and glass. The middle of the bar turns into the field to write in, and what
 // it finds flows down under it. Where the bar does not show (over a full screen window), the field is in the
 // glass. Nothing exists while closed.
 Scope {
@@ -34,6 +34,14 @@ Scope {
 
     Spring { id: reveal; target: launcher.open ? 1 : 0 }
 
+    // From the launcher (0) to the clipboard history (1).
+    readonly property real swapped: swap.value
+    Spring {
+        id: swap
+        target: Launch.mode === "clipboard" ? 1 : 0
+        onTargetChanged: if (reveal.value < 0.005) snap()
+    }
+
     LazyLoader {
         id: loader
         active: launcher.open || reveal.value > 0.005
@@ -43,7 +51,8 @@ Scope {
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
             readonly property int gap: 8   // around the rows
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
-            readonly property real listHeight: Launch.results.length === 0 ? 0
+            readonly property real listHeight: Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
+                : Launch.results.length === 0 ? 0
                 : Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded) + gap + (launcher.floating ? 0 : gap)
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.value)
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
@@ -74,7 +83,7 @@ Scope {
                 // written in. The others can be clicked.
                 property bool settled: false
                 readonly property var writer: launcher.floating ? panel : launcher.window
-                windows: settled ? [writer, ...[panel, ...Menus.bars].filter(w => w !== writer)] : [writer]
+                windows: settled ? [writer, ...[panel, ...Menus.bars, contextMenu].filter(w => w !== writer)] : [writer]
                 onActiveChanged: { settled = false; if (active) settle.restart(); }
                 Component.onCompleted: if (active) settle.restart()
                 active: launcher.open
@@ -107,66 +116,119 @@ Scope {
                         active: launcher.floating
                         width: parent.width
                         height: Theme.launcherField
-                        sourceComponent: LauncherField {}
+                        sourceComponent: LauncherField { swapped: launcher.swapped }
                     }
 
-                    Rectangle {   // what is selected
-                        visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
-                        x: panel.gap
-                        y: rows.y + place.value
-                        width: parent.width - 2 * panel.gap
-                        height: Math.max(0, tall.value)
-                        radius: Theme.tileRadius
-                        color: Theme.highlight
-                        Spring {
-                            id: place
-                            target: Launch.selected * Theme.launcherRow
-                                + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
-                                + (Launch.unfolded >= 0 && Launch.unfolded < Launch.selected ? panel.actionsHeight(Launch.unfolded) : 0)
+                    Item {
+                        id: apps
+                        anchors.fill: parent
+                        opacity: Math.max(0, Math.min(1, 1 - 2 * launcher.swapped))
+                        visible: opacity > 0
+
+                        Rectangle {   // what is selected
+                            visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
+                            x: panel.gap
+                            y: rows.y + place.value
+                            width: parent.width - 2 * panel.gap
+                            height: Math.max(0, tall.value)
+                            radius: Theme.tileRadius
+                            color: Theme.highlight
+                            Spring {
+                                id: place
+                                target: Launch.selected * Theme.launcherRow
+                                    + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
+                                    + (Launch.unfolded >= 0 && Launch.unfolded < Launch.selected ? panel.actionsHeight(Launch.unfolded) : 0)
+                            }
+                            Spring { id: tall; target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow }
                         }
-                        Spring { id: tall; target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow }
+
+                        Column {
+                            id: rows
+                            x: panel.gap
+                            y: launcher.floating ? panel.fieldHeight : panel.gap
+                            width: parent.width - 2 * panel.gap
+                            Repeater {
+                                model: Launch.results.length   // a number, so that the rows stay while typing
+                                Result {}
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: rows
+                            enabled: launcher.open && Launch.mode === "apps"
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            property point last: Qt.point(-1, -1)
+                            function pick(e) {   // selects what is under the pointer
+                                const row = rows.childAt(e.x, e.y);
+                                if (!row || row.index === undefined) return false;
+                                const below = e.y - row.y - Theme.launcherRow;
+                                Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
+                                    : Math.min(Math.floor(below / Theme.menuRowHeight), Launch.current.actions.length - 1));
+                                return true;
+                            }
+                            // Only when the pointer really moves, and not when the rows move under it.
+                            onPositionChanged: e => {
+                                const now = Qt.point(e.x, e.y);
+                                if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) pick(e);
+                                last = now;
+                            }
+                            onExited: last = Qt.point(-1, -1)
+                            onClicked: e => {
+                                if (!pick(e)) return;
+                                if (e.button === Qt.LeftButton) Launch.choose();
+                                else if (Launch.unfolded === Launch.selected) Launch.fold();
+                                else Launch.unfold();
+                            }
+                        }
                     }
 
-                    Column {
-                        id: rows
+                    Loader {
+                        id: clips
+                        active: Launch.mode === "clipboard" || launcher.swapped > 0.005
                         x: panel.gap
                         y: launcher.floating ? panel.fieldHeight : panel.gap
                         width: parent.width - 2 * panel.gap
-                        Repeater {
-                            model: Launch.results.length   // a number, so that the rows stay while typing
-                            Result {}
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: rows
-                        enabled: launcher.open
-                        hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        property point last: Qt.point(-1, -1)
-                        function pick(e) {   // selects what is under the pointer
-                            const row = rows.childAt(e.x, e.y);
-                            if (!row || row.index === undefined) return false;
-                            const below = e.y - row.y - Theme.launcherRow;
-                            Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
-                                : Math.min(Math.floor(below / Theme.menuRowHeight), Launch.current.actions.length - 1));
-                            return true;
-                        }
-                        // Only when the pointer really moves, and not when the rows move under it.
-                        onPositionChanged: e => {
-                            const now = Qt.point(e.x, e.y);
-                            if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) pick(e);
-                            last = now;
-                        }
-                        onExited: last = Qt.point(-1, -1)
-                        onClicked: e => {
-                            if (!pick(e)) return;
-                            if (e.button === Qt.LeftButton) Launch.choose();
-                            else if (Launch.unfolded === Launch.selected) Launch.fold();
-                            else Launch.unfold();
+                        height: Theme.launcherRows * Theme.launcherRow
+                        opacity: Math.max(0, Math.min(1, 2 * launcher.swapped - 1))
+                        sourceComponent: ClipboardList {
+                            height: clips.height
+                            onMenuWanted: (entry, x, y) => {
+                                contextMenu.entry = entry;
+                                contextMenu.commands = [entry.pinned ? "Unpin" : "Pin", "Delete", "Clear all"];
+                                contextMenu.show(x + panel.margin + panel.gap, y + clips.y);
+                            }
                         }
                     }
                 }
+            }
+
+            ContextMenu {   // of an entry of the clipboard history
+                id: contextMenu
+                property var entry: null
+                area: backdrop
+                onChosen: command => {
+                    if (command === "Delete") Clipboard.remove(entry);
+                    else if (command === "Clear all") Clipboard.clear();
+                    else Clipboard.pin(entry);
+                }
+            }
+            Connections {
+                target: launcher
+                function onOpenChanged() { contextMenu.open = false; }
+            }
+            Connections {
+                target: Launch.source
+                function onQueryChanged() { contextMenu.open = false; }
+            }
+            MouseArea {   // while it is open, a press anywhere else only closes it
+                id: backdrop
+                anchors.fill: parent
+                enabled: contextMenu.open
+                hoverEnabled: enabled
+                acceptedButtons: Qt.AllButtons
+                onPressed: contextMenu.open = false
+                onWheel: contextMenu.open = false
             }
 
             component Result: Item {

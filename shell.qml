@@ -20,6 +20,8 @@ ShellRoot {
         Bar {}
     }
 
+    readonly property var clipboard: Clipboard   // from the start, to record what is copied
+
     // The volume and brightness keys: Hyprland changes the level and calls these to show it.
     Shortcut { name: "volume" }
     Shortcut { name: "microphone" }
@@ -31,6 +33,7 @@ ShellRoot {
         onPressed: Levels.show(name)
     }
     GlobalShortcut { appid: "kyma"; name: "launcher"; onPressed: Launch.toggle() }
+    GlobalShortcut { appid: "kyma"; name: "clipboard"; onPressed: Clipboard.toggle() }
 
     Variants {   // where there is a bar, it has its own
         model: Quickshell.screens.filter(screen => names.length > 0 && !names.includes(screen.name))

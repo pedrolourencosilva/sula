@@ -137,7 +137,7 @@ PanelWindow {
             width: Theme.launcherWidth
             height: parent.height
             opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
-            sourceComponent: LauncherField {}
+            sourceComponent: LauncherField { swapped: launcher.swapped }
         }
 
         RowLayout {   // right

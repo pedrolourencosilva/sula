@@ -5,6 +5,8 @@ import qs.common
 // The text starts where "Search" does. Once longer, it grows to both sides, to stay in the middle.
 Item {
     id: field
+    property real swapped: 0   // from the launcher (0) to the clipboard history (1)
+    readonly property var source: Launch.source
     clip: true
 
     Component.onCompleted: input.forceActiveFocus()
@@ -13,7 +15,7 @@ Item {
     readonly property real total: input.contentWidth + (rest.text === "" ? 0 : rest.implicitWidth + 2)
     Spring {
         id: place
-        target: Math.max(field.edge, (field.width - Math.max(hint.implicitWidth, field.total)) / 2 - Theme.launcherNudge)
+        target: Math.max(field.edge, (field.width - Math.max(Launch.mode === "clipboard" ? clipboardHint.implicitWidth : hint.implicitWidth, field.total)) / 2 - Theme.launcherNudge)
         onTargetChanged: if (input.text === "") snap()
     }
 
@@ -59,22 +61,28 @@ Item {
             }
         }
 
-        onTextEdited: Launch.type(text)
+        onTextEdited: field.source.type(text)
+        Component.onCompleted: text = field.source.query
         Connections {
-            target: Launch
-            function onQueryChanged() { if (input.text !== Launch.query) input.text = Launch.query; }
+            target: field
+            function onSourceChanged() { input.text = field.source.query; }
+        }
+        Connections {
+            target: field.source
+            function onQueryChanged() { if (input.text !== field.source.query) input.text = field.source.query; }
         }
 
         Keys.onPressed: e => {
             const end = cursorPosition === text.length && selectedText === "";
             e.accepted = true;
             if (e.key === Qt.Key_Escape) Launch.close();
-            else if (e.key === Qt.Key_Down) Launch.move(1);
-            else if (e.key === Qt.Key_Up) Launch.move(-1);
-            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) Launch.choose();
-            else if (e.key === Qt.Key_Tab) { if (Launch.completion !== "") Launch.type(Launch.query + Launch.completion); }
-            else if (e.key === Qt.Key_Right && end && Launch.unfolded !== Launch.selected && Launch.canUnfold(Launch.current)) Launch.unfold();
-            else if (e.key === Qt.Key_Left && Launch.unfolded >= 0) Launch.fold();
+            else if (e.key === Qt.Key_Down) field.source.move(1);
+            else if (e.key === Qt.Key_Up) field.source.move(-1);
+            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) field.source.choose((e.modifiers & Qt.ShiftModifier) !== 0);
+            else if (e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier) && field.source === Clipboard && Clipboard.current) Clipboard.remove(Clipboard.current);
+            else if (e.key === Qt.Key_Tab) { if (field.source.completion !== "") field.source.type(field.source.query + field.source.completion); }
+            else if (e.key === Qt.Key_Right && end && field.source.unfolded !== field.source.selected && field.source.canUnfold(field.source.current)) field.source.unfold();
+            else if (e.key === Qt.Key_Left && field.source.unfolded >= 0) field.source.fold();
             else e.accepted = false;
         }
     }
@@ -83,7 +91,7 @@ Item {
         visible: input.text !== ""
         x: input.x + input.contentWidth + 2
         anchors.verticalCenter: parent.verticalCenter
-        text: Launch.completion
+        text: field.source.completion
         color: Theme.disabled
         font.weight: Theme.strongWeight
     }
@@ -91,7 +99,17 @@ Item {
         id: hint
         visible: input.text === ""
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
+        opacity: Math.max(0, Math.min(1, 1 - 2 * field.swapped))
         text: "Search"
+        color: Theme.dimmed
+        font.weight: Theme.strongWeight
+    }
+    Label {
+        id: clipboardHint
+        visible: input.text === ""
+        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
+        opacity: Math.max(0, Math.min(1, 2 * field.swapped - 1))
+        text: "Clipboard"
         color: Theme.dimmed
         font.weight: Theme.strongWeight
     }

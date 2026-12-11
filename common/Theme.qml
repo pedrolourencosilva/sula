@@ -53,6 +53,7 @@ Singleton {
     readonly property int launcherIcon: 24
     readonly property int launcherIndent: 8 + 8 + launcherIcon + 12   // where the text starts
     readonly property int launcherRows: 8   // at most
+    readonly property int clipboardUnfolded: 240   // an entry of the clipboard history, before it scrolls
     readonly property int sectionGap: 16   // between sections of a menu
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
