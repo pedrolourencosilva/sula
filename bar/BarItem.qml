@@ -9,6 +9,7 @@ Item {
     property string icon: ""   // a path from Icons
     property string iconSource: ""   // or an image, drawn in one colour
     property real iconTrim: 0   // see Icon.trim
+    property Component lead: null   // or something else, before the text
     property string text: ""
     property string tooltip: ""
     property color color: Theme.text
@@ -51,6 +52,12 @@ Item {
             visible: active
             anchors.verticalCenter: parent.verticalCenter
             sourceComponent: MonoIcon { source: content.image }
+        }
+        Loader {
+            active: item.lead !== null
+            visible: active
+            height: parent.height
+            sourceComponent: item.lead
         }
         Label {
             visible: item.text !== ""
