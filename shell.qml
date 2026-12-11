@@ -45,6 +45,10 @@ ShellRoot {
     MenuShortcut { name: "network" }
     MenuShortcut { name: "media" }
     MenuShortcut { name: "calendar" }
+    // The window switcher: Super+Tab and Super+Shift+Tab
+    GlobalShortcut { appid: "kyma"; name: "switcher"; onPressed: Switcher.next(1) }
+    GlobalShortcut { appid: "kyma"; name: "switcher-back"; onPressed: Switcher.next(-1) }
+    SwitcherWindow {}
     component MenuShortcut: GlobalShortcut {
         appid: "kyma"
         onPressed: Menus.asked(name)

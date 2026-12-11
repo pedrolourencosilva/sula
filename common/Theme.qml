@@ -84,6 +84,11 @@ Singleton {
     readonly property real dockKnock: 5   // how fast a clicked icon shrinks before springing back
     readonly property int dockBreath: 90   // the mark of an app opening rests this long, in ms, before turning
     readonly property int sectionGap: 16   // between sections of a menu
+    readonly property int switcherCell: 88    // the window switcher: one card per window
+    readonly property int switcherIcon: 52
+    readonly property int switcherGap: 6      // between cards
+    readonly property int switcherPadding: 12
+    readonly property int switcherTitle: 52   // the room under the cards, for the name of the chosen one
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
     readonly property real springStiffness: 247
