@@ -76,6 +76,9 @@ takes longer to build, and say so when a visual effect has a real cost.
 - Icons are filled Material Symbols: SVG paths in `common/Icons.qml`, drawn by `Icon`.
   Exceptions, by Pedro's choice: RAM and battery are SF Symbols typed as characters
   (private-use code points); editors may show them as blanks, do not strip them.
+- Tray icons are the apps' own, drawn in the bar's white by `common/MonoIcon.qml` and the
+  shader `common/mono.frag`. It runs from the compiled `mono.frag.qsb`: rebuild it after an
+  edit (command in the file), and keep both in git.
 - Text uses `Label`, with `CurveRendering`. `NativeRendering` came out bolder than
   intended and `QtRendering` showed coloured fringes.
 

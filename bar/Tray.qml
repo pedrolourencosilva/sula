@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell.Services.SystemTray
-import Quickshell.Widgets
 import qs.common
 
 // The tray. A click opens the menu; a middle click opens the app.
@@ -36,9 +35,8 @@ Row {
                 opacity: highlight.value
                 Spring { id: highlight; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
             }
-            IconImage {
+            MonoIcon {
                 anchors.centerIn: parent
-                implicitSize: 16
                 source: icon.modelData.icon
             }
             MouseArea {
