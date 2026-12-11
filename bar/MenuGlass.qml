@@ -10,6 +10,8 @@ Item {
     property real b: 0   // bottom edge
     property real c: 0   // radius of the corners
 
+    visible: b > 0   // with no height, its outline would still be a line
+
     ShaderEffect {
         readonly property real around: reach + drop
         x: root.l - around
