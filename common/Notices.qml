@@ -13,6 +13,10 @@ Singleton {
     property var all: []     // the newest first
     property var shown: []   // the groups on show, the oldest first
 
+    // The history is in view, so what arrives shows there.
+    property bool watching: false
+    onWatchingChanged: if (watching) shown.filter(g => !g.face.critical).forEach(leave)
+
     // Do not disturb: only the critical ones show.
     property bool quiet: false
     function setQuiet(on) {
@@ -61,7 +65,7 @@ Singleton {
         const name = Hyprland.focusedMonitor?.name;
         const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
         if (!screen) return;
-        if (!notice.critical && (quiet || fullscreenOn(screen))) {
+        if (!notice.critical && (quiet || watching || fullscreenOn(screen))) {
             if (notice.passing) notice.expire();
             return;
         }

@@ -9,6 +9,10 @@ ColumnLayout {
     property string unfolded: ""   // the app whose notifications show
     signal chosen()
 
+    // What is still moving, for what is below to follow.
+    readonly property var last: repeater.count > 0 ? repeater.itemAt(repeater.count - 1) : null
+    readonly property real offset: last ? last.shift + last.unfoldOffset : 0
+
     spacing: 0
 
     Repeater {
@@ -30,13 +34,27 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
 
-            MenuRow {
+            Item {
                 visible: app.mine.length > 1
-                text: app.mine[0]?.app ?? ""
-                status: app.mine.length
-                arrow: true
-                turned: lines.open
-                onChosen: list.unfolded = lines.open ? "" : app.modelData
+                Layout.fillWidth: true
+                implicitHeight: Theme.menuRowHeight
+                MenuRow {
+                    anchors.fill: parent
+                    status: app.mine.length
+                    arrow: true
+                    turned: lines.open
+                    onChosen: list.unfolded = lines.open ? "" : app.modelData
+                }
+                Badge {
+                    anchors.verticalCenter: parent.verticalCenter
+                    notice: app.mine[0] ?? null
+                }
+                Label {
+                    anchors { left: parent.left; leftMargin: Theme.menuIndent; right: parent.right; rightMargin: 50 }
+                    height: parent.height
+                    text: app.mine[0]?.app ?? ""
+                    elide: Text.ElideRight
+                }
             }
             Unfold {
                 id: lines
@@ -45,20 +63,40 @@ ColumnLayout {
 
                 ColumnLayout {
                     id: column
-                    x: 8 + (app.mine.length > 1 ? 12 : 0)
+                    x: 8
                     width: parent.width - x - 8
                     spacing: 0
                     Repeater {
                         model: ScriptModel { values: app.mine }
-                        Line {}
+                        Line { alone: app.mine.length === 1 }
                     }
                 }
             }
         }
     }
 
+    // The icon of the app.
+    component Badge: Loader {
+        id: badge
+        property var notice: null
+        readonly property string picture: notice?.icon ?? ""   // inside the Loader, these names are its own
+        readonly property bool critical: notice?.critical ?? false
+        width: Theme.iconSize
+        height: Theme.iconSize
+        sourceComponent: badge.critical || badge.picture === "" ? symbol : own
+        Component { id: own; MonoIcon { size: Theme.iconSize; source: badge.picture } }
+        Component {
+            id: symbol
+            Icon {
+                path: badge.critical ? Icons.warning : Icons.bell
+                color: badge.critical ? Theme.alert : Theme.text
+            }
+        }
+    }
+
     component Line: Item {
         id: line
+        property bool alone: false   // the only one of its app
         required property var modelData
         readonly property bool today: modelData.time.toDateString() === new Date().toDateString()
 
@@ -67,7 +105,7 @@ ColumnLayout {
 
         HoverHandler { id: hover; margin: 8 }
         Rectangle {
-            anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
+            anchors { fill: parent; leftMargin: line.alone ? -8 : Theme.menuIndent - 8; rightMargin: -8 }
             radius: 7
             color: Theme.highlight
             opacity: glow.value
@@ -78,12 +116,17 @@ ColumnLayout {
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             onClicked: e => {
                 if (e.button !== Qt.LeftButton) { line.modelData.dismiss(); return; }
+                list.chosen();   // first: opening takes the line away
                 line.modelData.open();
-                list.chosen();
             }
         }
+        Loader {
+            y: 6
+            active: line.alone
+            sourceComponent: Badge { notice: line.modelData }
+        }
         ColumnLayout {
-            anchors { fill: parent; rightMargin: 2; topMargin: 4; bottomMargin: 4 }
+            anchors { fill: parent; leftMargin: Theme.menuIndent; rightMargin: 2; topMargin: 4; bottomMargin: 4 }
             spacing: 0
             RowLayout {
                 spacing: 10

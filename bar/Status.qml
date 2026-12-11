@@ -6,7 +6,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.common
 
-// Network, Bluetooth, sound, battery and the control centre.
+// Network, Bluetooth, sound, battery, notifications and the control centre.
 Row {
     id: status
     required property MenuHost menus
@@ -85,6 +85,16 @@ Row {
         color: charge <= 15 && !charging ? Theme.alert : Theme.text
         active: status.menus.openItem === batteryItem
         onLeftClicked: status.menus.toggle(batteryItem, batteryMenu)
+    }
+
+    // --- notifications ---
+    Component { id: noticeMenu; NoticeMenu { onChosen: menus.close() } }
+    BarItem {
+        id: noticeItem
+        icon: Notices.quiet ? Icons.bellOff : Icons.bell
+        color: Notices.all.length > 0 ? Theme.text : Theme.dimmed
+        active: status.menus.openItem === noticeItem
+        onLeftClicked: status.menus.toggle(noticeItem, noticeMenu)
     }
 
     // --- control centre ---

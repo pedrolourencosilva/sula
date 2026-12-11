@@ -43,6 +43,7 @@ Singleton {
     readonly property int levelTime: 1500   // how long it stays, in ms
     readonly property int noticeWidth: 320   // the notifications that arrive
     readonly property int noticeGap: 16      // between them
+    readonly property int noticeListHeight: 420   // the history, before it scrolls
     readonly property int noticeTime: 5000   // how long they stay, in ms
     readonly property int sectionGap: 16   // between sections of a menu
 
