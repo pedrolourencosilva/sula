@@ -103,6 +103,22 @@ PanelWindow {
         height: panel.grown ? panel.reach : Theme.dockEdge   // down to the edge of the screen, which is easy to hit
     }
 
+    Rectangle {   // the line between the pinned apps and the others, in the middle of the gap
+        id: divider
+        readonly property bool wanted: panel.fixed > 0 && panel.keys.length > panel.fixed
+        Spring { id: dividerSize; target: divider.wanted ? 1 : 0 }
+        Spring { id: dividerSpot; target: panel.fixed * Theme.dockSlot + Theme.dockGap / 2 - panel.length / 2 }
+        x: panel.middle + panel.moved(dividerSpot.value * panel.squeeze) - width / 2
+        y: parent.height - panel.raised - Theme.dockEdge - Theme.dockIcon / 2 - height / 2   // level with the icons
+        width: 1
+        height: Theme.dockDivider * Math.max(0, dividerSize.value)
+        color: Theme.disabled
+        opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6))   // with the icons, not in the line of marks
+        visible: opacity > 0 && height > 0.5
+        layer.enabled: Dock.background === "none"
+        layer.effect: DockShadow {}
+    }
+
     Repeater {
         model: ScriptModel { values: panel.shown }
 

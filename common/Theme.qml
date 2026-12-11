@@ -72,6 +72,7 @@ Singleton {
     readonly property int dockIcon: 38
     readonly property int dockSlot: 52   // from one icon to the next
     readonly property int dockGap: 16    // between the pinned apps and the others
+    readonly property int dockDivider: 28   // the height of the line in that gap
     readonly property int dockPadding: 8
     readonly property real dockZoom: 1.46   // of the icon under the pointer. With 1, it only rises by dockLift
     readonly property int dockReach: 130   // how far from the pointer the others grow too
