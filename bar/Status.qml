@@ -42,7 +42,9 @@ Row {
 
     // --- sound ---
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+    Component { id: soundMenu; SoundMenu {} }
     BarItem {
+        id: sound
         readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
         readonly property int volume: Math.round((audio?.volume ?? 0) * 100)
         readonly property var icons: [Icons.volumeMute, Icons.volumeDown, Icons.volumeUp]
@@ -50,7 +52,9 @@ Row {
         icon: !audio || audio.muted ? Icons.volumeOff
             : icons[volume === 0 ? 0 : volume < 50 ? 1 : 2]
         tooltip: "Volume " + volume + "%"
-        onLeftClicked: status.run("volume", "mute-toggle")
+        active: status.menus.openItem === sound
+        onLeftClicked: status.menus.toggle(sound, soundMenu)
+        onMiddleClicked: status.run("volume", "mute-toggle")
         onRightClicked: status.run("msg", "toggle", "volume", "outputs")
         onScrolled: direction => status.run("volume", direction > 0 ? "raise" : "lower")
     }
