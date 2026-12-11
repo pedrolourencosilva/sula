@@ -76,7 +76,7 @@ PanelWindow {
         if (fresh.length > 0) shown = [...shown, ...fresh];
     }
 
-    Rectangle {   // the bar's glass, off the edge
+    Rectangle {   // the glass, off the edge
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
         x: panel.middle + panel.moved(-half)
         width: panel.middle + panel.moved(half) - x
@@ -84,7 +84,7 @@ PanelWindow {
         height: Math.max(0, Theme.dockHeight * panel.spread)
         visible: height > 0.5
         radius: Math.min(Theme.dockRadius, height / 2)
-        color: Theme.background
+        color: Theme.dockGlass
         Rectangle {   // the outline, on top of the glass: as its own border, it would have no glass under it
             anchors.fill: parent
             radius: parent.radius
