@@ -16,6 +16,7 @@ Singleton {
     readonly property color text: Qt.rgba(1, 1, 1, 0.92)
     readonly property color dimmed: Qt.rgba(1, 1, 1, 0.60)
     readonly property color disabled: Qt.rgba(1, 1, 1, 0.35)
+    readonly property color inverse: "#0c1012"   // text on something white
     readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
     readonly property color alert: "#ff6961"
 

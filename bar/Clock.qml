@@ -13,5 +13,7 @@ BarItem {
 
     fontWeight: Theme.strongWeight
     text: day + " " + Qt.formatDate(now, "dd") + " " + month + "   " + Qt.formatTime(now, "HH:mm")
-    onLeftClicked: Quickshell.execDetached(["serpantinum", "msg", "toggle", "calendar"])
+    active: menus.openItem === item
+    onLeftClicked: menus.toggle(item, calendar)
+    Component { id: calendar; CalendarMenu {} }
 }
