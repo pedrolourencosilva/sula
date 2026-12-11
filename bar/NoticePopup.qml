@@ -18,7 +18,7 @@ Scope {
     readonly property bool blocked: menus !== null && menus.joined && menus.joinRight + 2 * Theme.menuRadius > joinLeft
 
     // Where the glass meets the bar, for the bar's bottom line.
-    readonly property bool joined: loader.item !== null && loader.item.glassHeight > 0
+    readonly property bool joined: loader.item !== null && (!blocked || loader.item.glassHeight > 0)
     readonly property real joinLeft: joinRight - Theme.noticeWidth
     readonly property real joinRight: screen.width - Theme.menuRadius
     readonly property real joinCorner: loader.item?.corner ?? 0

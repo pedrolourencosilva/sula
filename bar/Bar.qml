@@ -40,6 +40,11 @@ PanelWindow {
         }
         return found.sort((a, b) => a.joinLeft - b.joinLeft);
     }
+    // Qt sometimes drops the redraw when one of those windows appears while nothing else moves
+    // in the bar, and the line stayed across the menu. So it is asked for again, a moment later.
+    readonly property real bends: joins.reduce((sum, glass) => sum + 1 + glass.joinCorner, 0)
+    onBendsChanged: redraw.start()
+    Timer { id: redraw; interval: 60; onTriggered: nudge.opacity = 1.5 - nudge.opacity }
     IdleInhibitor { window: bar; enabled: Awake.on }
 
     Rectangle {
@@ -47,6 +52,8 @@ PanelWindow {
         anchors { top: parent.top; left: parent.left; right: parent.right }
         height: Theme.barHeight
         color: Theme.background
+
+        Rectangle { id: nudge; color: "transparent" }   // changes only to redraw
 
         // Bottom line. Where a menu joins the bar, it bends into the outline of the menu.
         // A number as the model, and not the list: the pieces stay while the glass moves.
