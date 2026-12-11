@@ -10,7 +10,14 @@ Needs Quickshell 0.3, NetworkManager, PipeWire, UPower and the SF Pro fonts.
 
 ```sh
 ln -s "$PWD" ~/.config/quickshell/kyma
-qs -c kyma
+~/.config/quickshell/kyma/scripts/no-hugepages qs -c kyma
+```
+
+`scripts/no-hugepages` turns transparent huge pages off for kyma (with THP `always`, it measured 287 MB of
+anonymous memory against 154); plain `qs -c kyma` works too. Start it the same way from Hyprland:
+
+```lua
+hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/kyma/scripts/no-hugepages qs -c kyma") end)
 ```
 
 The blur is drawn by Hyprland:
