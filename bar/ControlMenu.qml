@@ -100,7 +100,7 @@ Item {
 
             ColumnLayout {
                 id: powerRows
-                x: 8 + Theme.iconSize + 10   // under the text of the line above
+                x: 8 + Theme.menuIndent
                 width: parent.width - x - 8
                 spacing: 0
                 Repeater {

@@ -76,6 +76,8 @@ takes longer to build, and say so when a visual effect has a real cost.
 - A bar menu has the same tone as the bar where they meet, and darkens very gradually.
   Both blur only the wallpaper (`xray`), so a window behind does not break that.
 - Tooltips are dark glass: `Theme.panel`, 1 px `Theme.outline`, with the blur drawn by Hyprland.
+- Menu lines have an icon; the lists they unfold do not, and line up under the text
+  (`Theme.menuIndent`). The tray keeps the icons of the apps.
 - Icons are filled Material Symbols: SVG paths in `common/Icons.qml`, drawn by `Icon`.
   Exceptions, by Pedro's choice: RAM and battery are SF Symbols typed as characters
   (private-use code points); editors may show them as blanks, do not strip them.

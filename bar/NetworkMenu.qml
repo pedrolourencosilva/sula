@@ -75,12 +75,19 @@ Item {
             visible: menu.wired !== null
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.menuRowHeight
+            spacing: 10
+            Icon {
+                path: Icons.ethernet
+                Layout.preferredWidth: width
+                Layout.preferredHeight: height
+            }
             Label { text: "Ethernet"; Layout.fillWidth: true }
             Label { text: menu.speed(menu.wired?.linkSpeed ?? 0); color: Theme.dimmed; Layout.rightMargin: 2 }
         }
 
         MenuRow {   // Wi-Fi
             visible: menu.wifi !== null
+            icon: Networking.wifiEnabled ? Icons.wifi : Icons.offline
             text: "Wi-Fi"
             onChosen: Networking.wifiEnabled = !Networking.wifiEnabled
             Switch {
@@ -98,6 +105,7 @@ Item {
                 y: Theme.sectionGap - 2
                 x: 8
                 width: parent.width - 16
+                icon: Icons.router
                 text: menu.current?.name ?? "Not connected"
                 color: menu.current ? Theme.text : Theme.dimmed
                 arrow: true
@@ -115,7 +123,7 @@ Item {
 
             Label {
                 visible: menu.others.length === 0
-                x: 8
+                x: 8 + Theme.menuIndent
                 height: Theme.menuRowHeight
                 text: "Looking for networks…"
                 color: Theme.dimmed
@@ -129,8 +137,8 @@ Item {
 
                 ColumnLayout {
                     id: rows
-                    x: 8
-                    width: parent.width - 16
+                    x: 8 + Theme.menuIndent
+                    width: parent.width - x - 8
                     spacing: 0
                     Repeater {
                         model: ScriptModel { values: menu.others }   // keeps the rows that stay
@@ -147,6 +155,7 @@ Item {
             transform: Translate { y: network.offset + wifiList.offset }
 
             MenuRow {
+                icon: Icons.vpn
                 text: "VPN"
                 status: Vpn.current?.name ?? ""
                 arrow: true
@@ -159,8 +168,8 @@ Item {
 
                 ColumnLayout {
                     id: vpnRows
-                    x: 8
-                    width: parent.width - 16
+                    x: 8 + Theme.menuIndent
+                    width: parent.width - x - 8
                     spacing: 0
                     Repeater {
                         model: Vpn.list

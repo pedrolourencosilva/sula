@@ -78,6 +78,7 @@ Item {
             DevicePicker {
                 id: output
                 key: "output"
+                icon: Icons.speaker
                 // Two names need telling apart; alone, the name of the output is enough.
                 title: menu.choosesSource ? "Output" : ""
                 current: menu.sinkName(menu.sink)
@@ -90,6 +91,7 @@ Item {
                 visible: menu.choosesSource
                 transform: Translate { y: output.offset }
                 key: "input"
+                icon: Icons.input
                 title: "Input"
                 current: menu.sourceName(menu.source)
                 others: menu.otherSources
@@ -120,6 +122,7 @@ Item {
     component DevicePicker: ColumnLayout {
         id: picker
         property string key: ""
+        property string icon: ""
         property string title: ""   // empty = only the name of the device
         property string current: ""
         property var others: []
@@ -131,6 +134,7 @@ Item {
         spacing: 0
 
         MenuRow {
+            icon: picker.icon
             text: picker.title || picker.current
             status: picker.title ? picker.current : ""
             arrow: picker.others.length > 0
@@ -144,8 +148,8 @@ Item {
 
             ColumnLayout {
                 id: rows
-                x: 8
-                width: parent.width - 16
+                x: 8 + Theme.menuIndent
+                width: parent.width - x - 8
                 spacing: 0
                 Repeater {
                     model: picker.others

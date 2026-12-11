@@ -76,6 +76,11 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.menuRowHeight
             spacing: 10
+            Icon {
+                path: menu.charging ? Icons.bolt : UPower.onBattery ? Icons.battery : Icons.plug
+                Layout.preferredWidth: width
+                Layout.preferredHeight: height
+            }
             Label { text: menu.stateName; Layout.fillWidth: true }
             Label {
                 color: Theme.dimmed
@@ -87,6 +92,7 @@ Item {
 
         MenuRow {
             visible: menu.limit > 0
+            icon: Icons.batteryLimit
             text: "Charge limit"
             status: menu.limit + "%"
             arrow: true
@@ -100,8 +106,8 @@ Item {
 
             ColumnLayout {
                 id: limitRows
-                x: 8
-                width: parent.width - 16
+                x: 8 + Theme.menuIndent
+                width: parent.width - x - 8
                 spacing: 0
                 Repeater {
                     model: menu.limits
@@ -119,6 +125,7 @@ Item {
         MenuRow {   // power mode
             Layout.topMargin: Theme.sectionGap - 2
             transform: Translate { y: limitList.offset }
+            icon: Icons.speed
             text: "Power mode"
             status: menu.modes.find(m => m.profile === PowerProfiles.profile)?.name ?? ""
             arrow: true
@@ -133,8 +140,8 @@ Item {
 
             ColumnLayout {
                 id: modeRows
-                x: 8
-                width: parent.width - 16
+                x: 8 + Theme.menuIndent
+                width: parent.width - x - 8
                 spacing: 0
                 Repeater {
                     model: menu.modes
