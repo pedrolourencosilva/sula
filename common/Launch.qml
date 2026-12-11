@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 import "calc.js" as Calc
 import "search.js" as Find
 
@@ -58,9 +59,9 @@ Singleton {
         const rest = query.slice(1).trim();
         if (query.startsWith("/")) {
             if (rest.length > 1) pause.restart();   // what was there stays until the files come
-            else show([]);
+            else show([...named(), { kind: "none", title: "Search files", glyph: Icons.file }]);
         } else if (query.startsWith("?")) {
-            show(rest ? [{ kind: "web", title: "Search the web", detail: rest, glyph: Icons.globe, text: rest }] : []);
+            show([...named(), { kind: rest ? "web" : "none", title: "Search the web", detail: rest, glyph: Icons.globe, text: rest }]);
         } else {
             show(findApps());
         }
@@ -71,11 +72,27 @@ Singleton {
         selected = 0;
         results = list;
     }
-    function findApps() {
-        const list = Find.find(apps, query, used, Date.now()).slice(0, query.trim() ? Theme.launcherRows : 6).map(entry => ({
+    function appResult(entry) {
+        return {
             kind: "app", title: entry.name, entry: entry, actions: entry.actions, glyph: Icons.apps,
             icon: entry.icon ? Quickshell.iconPath(entry.icon, true) : ""
-        }));
+        };
+    }
+    // The apps whose own name starts with "/" or "?", if any.
+    function named() {
+        const text = Find.plain(query);
+        return apps.filter(app => app.name.startsWith(text)).slice(0, 2).map(app => appResult(app.entry));
+    }
+    // Before anything is written: the most used, then those open now, then any, to make 6.
+    function suggested() {
+        const open = ToplevelManager.toplevels.values.map(w => DesktopEntries.heuristicLookup(w.appId)).filter(e => e && !e.noDisplay);
+        const rest = apps.map(app => app.entry).sort((a, b) => a.name.localeCompare(b.name));
+        const ids = new Set();
+        return [...Find.find(apps, "", used, Date.now()), ...open, ...rest]
+            .filter(entry => !ids.has(entry.id) && ids.add(entry.id)).slice(0, 6);
+    }
+    function findApps() {
+        const list = (query.trim() ? Find.find(apps, query, used, Date.now()).slice(0, Theme.launcherRows) : suggested()).map(appResult);
         const sum = Calc.calculate(query);
         if (sum !== null) {
             const text = String(sum).replace(".", query.includes(",") ? "," : ".");
@@ -107,10 +124,11 @@ Singleton {
                 if (!launch.open || launch.query.slice(1).trim() !== finder.text || !launch.query.startsWith("/")) return;
                 const home = Quickshell.env("HOME");
                 const found = Find.sortFiles(text.split("\n").filter(p => p), finder.text).slice(0, Theme.launcherRows);
-                launch.show(found.length === 0 ? [{ kind: "none", title: "No files", glyph: Icons.search }] : found.map(f => ({
+                const own = launch.named();
+                launch.show(found.length + own.length === 0 ? [{ kind: "none", title: "No files", glyph: Icons.search }] : [...own, ...found.map(f => ({
                     kind: "file", title: f.name, path: f.path, glyph: f.path.endsWith("/") ? Icons.folder : Icons.file,
                     detail: f.path.replace(/\/[^/]*\/?$/, "").replace(home, "~")
-                })));
+                }))].slice(0, Theme.launcherRows));
             }
         }
     }
