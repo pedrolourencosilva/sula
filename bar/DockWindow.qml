@@ -160,8 +160,9 @@ PanelWindow {
                 height: width
                 visible: panel.spread > 0.02
                 opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6)) * Math.max(0, Math.min(1, size.value))
-                scale: panel.mix(0.3, 1) * Math.max(0, size.value) * (1 + app.bigger) * Theme.dockIcon / width
+                scale: panel.mix(0.3, 1) * Math.max(0, size.value) * (1 + app.bigger) * (1 + knock.value) * Theme.dockIcon / width
                 Spring { id: up; target: app.held || (!panel.zooms && panel.pointed === app.key && panel.grown) ? 1 : 0 }
+                Spring { id: knock }   // a push inwards when it opens the app, and back
 
                 IconImage {
                     id: image
@@ -180,6 +181,7 @@ PanelWindow {
             }
 
             Rectangle {   // the mark
+                id: mark
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: (Theme.dockEdge - height) / 2 + panel.raised }
                 width: Theme.dockMark * Math.max(0, size.value)
                 height: 3
@@ -187,9 +189,15 @@ PanelWindow {
                 layer.enabled: Dock.background === "none"
                 layer.effect: DockShadow {}
                 color: Qt.rgba(1, 1, 1, Math.max(0, strength.value))
+                // While the app opens, it breathes: each time the spring arrives, it turns back.
+                readonly property bool starting: Dock.isStarting(app.key)
+                property bool beat: false
+                onStartingChanged: beat = true
                 Spring {
                     id: strength
-                    target: app.focused ? Theme.text.a : app.windows.length > 0 ? Theme.disabled.a + 0.1 : panel.grown ? 0 : 0.18
+                    target: mark.starting ? (mark.beat ? Theme.text.a : Theme.disabled.a)
+                        : app.focused ? Theme.text.a : app.windows.length > 0 ? Theme.disabled.a + 0.1 : panel.grown ? 0 : 0.18
+                    onRunningChanged: if (!running && mark.starting) mark.beat = !mark.beat
                 }
             }
 
@@ -232,6 +240,8 @@ PanelWindow {
                 onClicked: e => {
                     if (moved) return;
                     if (menu.open) { menu.open = false; return; }
+                    const opens = e.button === Qt.MiddleButton || (e.button === Qt.LeftButton && app.windows.length === 0);
+                    if (opens) { knock.velocity = -Theme.dockKnock; knock.start(); }
                     if (e.button === Qt.LeftButton) Dock.press(app.key);
                     else if (e.button === Qt.MiddleButton) Dock.launch(app.key);
                     else menu.offer(app.key, app.x + app.width / 2);

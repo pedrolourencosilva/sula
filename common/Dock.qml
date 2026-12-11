@@ -59,7 +59,27 @@ Singleton {
         function onActiveToplevelChanged() { dock.remember(); }
     }
 
-    function launch(key) { if (entry(key)) Launch.openApp(entry(key), null); }
+    function launch(key) {
+        if (!entry(key)) return;
+        starting = Object.assign({}, starting, { [key]: { windows: windows(key).length, since: Date.now() } });
+        settle();
+        Launch.openApp(entry(key), null);
+    }
+
+    // The apps opening: until one more window of theirs shows up, or for Theme.dockStarting.
+    property var starting: ({})   // { key: { windows, since } }
+    function isStarting(key) { return starting[key] !== undefined; }
+    function settle() {
+        const now = Date.now(), left = {};
+        for (const key in starting)
+            if (windows(key).length <= starting[key].windows && now - starting[key].since < Theme.dockStarting) left[key] = starting[key];
+        if (Object.keys(left).length !== Object.keys(starting).length) starting = left;
+        const ends = Object.keys(left).map(key => left[key].since + Theme.dockStarting - now);
+        if (ends.length > 0) { startLimit.interval = Math.max(50, Math.min(...ends)); startLimit.restart(); }
+        else startLimit.stop();
+    }
+    onRunningChanged: if (Object.keys(starting).length > 0) settle()
+    Timer { id: startLimit; onTriggered: dock.settle() }
     function press(key) { windows(key).length > 0 ? cycle(key, 1) : launch(key); }
     // To the window used last or, when already in one, to the next.
     function cycle(key, step) {
