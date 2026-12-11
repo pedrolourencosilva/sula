@@ -18,7 +18,7 @@ Item {
     property bool choosing: false        // the list of networks is open
     property bool choosingVpn: false
     property var asking: null            // network whose password is being typed
-    property var forgetting: null        // network whose right-click menu is open
+    property var clicked: null           // network whose right-click menu is open
     // Both read by MenuHost.
     readonly property bool wantsKeyboard: asking !== null
     readonly property var popup: contextMenu
@@ -48,9 +48,10 @@ Item {
         if (asking && !others.includes(asking)) asking = null;
     }
 
-    function offerForget(network, row, x, y) {
+    function offer(network, row, x, y) {
         if (!network?.known) return;
-        forgetting = network;
+        clicked = network;
+        contextMenu.commands = network.connected ? ["Disconnect", "Forget This Network"] : ["Forget This Network"];
         const p = row.mapToItem(menu, x, y);
         contextMenu.show(p.x, p.y);
     }
@@ -110,9 +111,9 @@ Item {
                 color: menu.current ? Theme.text : Theme.dimmed
                 arrow: true
                 turned: menu.choosing
-                active: menu.forgetting !== null && menu.forgetting === menu.current
+                active: menu.clicked !== null && menu.clicked === menu.current
                 onChosen: menu.choosing = !menu.choosing
-                onRightClicked: (x, y) => menu.offerForget(menu.current, currentRow, x, y)
+                onRightClicked: (x, y) => menu.offer(menu.current, currentRow, x, y)
             }
         }
         Unfold {
@@ -191,9 +192,11 @@ Item {
     ContextMenu {
         id: contextMenu
         area: menu
-        text: "Forget This Network"
-        onChosen: menu.forgetting?.forget()
-        onOpenChanged: if (!open) menu.forgetting = null
+        onChosen: command => {
+            if (command === "Disconnect") menu.clicked?.disconnect();
+            else menu.clicked?.forget();
+        }
+        onOpenChanged: if (!open) menu.clicked = null
     }
     MouseArea {   // while it is open, a press anywhere else only closes it
         anchors.fill: parent
@@ -246,7 +249,7 @@ Item {
             text: entry.network?.name ?? ""
             color: Theme.dimmed
             status: entry.network?.state === ConnectionState.Connecting ? "Connecting…" : entry.problem
-            active: menu.forgetting !== null && menu.forgetting === entry.network
+            active: menu.clicked !== null && menu.clicked === entry.network
             onChosen: {
                 entry.problem = "";
                 if (entry.network.known || menu.isOpen(entry.network)) {
@@ -255,7 +258,7 @@ Item {
                 } else if (menu.usesPassword(entry.network)) entry.ask();
                 else entry.problem = "Not supported";
             }
-            onRightClicked: (x, y) => menu.offerForget(entry.network, nameRow, x, y)
+            onRightClicked: (x, y) => menu.offer(entry.network, nameRow, x, y)
         }
 
         Rectangle {
