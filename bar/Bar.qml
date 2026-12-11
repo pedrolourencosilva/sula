@@ -30,15 +30,15 @@ PanelWindow {
 
     MenuHost { id: menuHost; window: bar }
     LevelPopup { id: levelPopup; screen: bar.modelData }
+    NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
 
     // The glass that hangs from the bar now, from left to right.
     readonly property var joins: {
-        const menu = menuHost, level = levelPopup;
-        if (!level.joined) return menu.joined ? [menu] : [];
-        if (!menu.joined) return [level];
-        if (menu.joinRight < level.joinLeft) return [menu, level];
-        if (level.joinRight < menu.joinLeft) return [level, menu];
-        return [menu];   // one over the other
+        const found = [];
+        for (const glass of [menuHost, levelPopup, noticePopup]) {   // of two over each other, the first
+            if (glass.joined && !found.some(g => g.joinLeft <= glass.joinRight && glass.joinLeft <= g.joinRight)) found.push(glass);
+        }
+        return found.sort((a, b) => a.joinLeft - b.joinLeft);
     }
     IdleInhibitor { window: bar; enabled: Awake.on }
 

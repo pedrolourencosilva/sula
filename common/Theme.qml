@@ -41,6 +41,9 @@ Singleton {
     readonly property int levelWidth: 256   // the popup of the volume and brightness keys
     readonly property int levelHeight: 48
     readonly property int levelTime: 1500   // how long it stays, in ms
+    readonly property int noticeWidth: 320   // the notifications that arrive
+    readonly property int noticeGap: 16      // between them
+    readonly property int noticeTime: 5000   // how long they stay, in ms
     readonly property int sectionGap: 16   // between sections of a menu
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.

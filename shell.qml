@@ -32,9 +32,11 @@ ShellRoot {
     }
     Variants {   // where there is a bar, it has its own
         model: Quickshell.screens.filter(screen => names.length > 0 && !names.includes(screen.name))
-        LevelPopup {
+        Scope {
+            id: bare
             required property var modelData
-            screen: modelData
+            LevelPopup { screen: bare.modelData }
+            NoticePopup { screen: bare.modelData }
         }
     }
 }
