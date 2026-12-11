@@ -149,6 +149,34 @@ Then set `Current=kyma` under `[Theme]` in a file of `/etc/sddm.conf.d/` (SDDM r
 sddm-greeter-qt6 --test-mode --theme sddm
 ```
 
+## Password prompts and Bluetooth pairing
+
+kyma shows neither itself, so a crash of kyma cannot take them down. Install hyprpolkitagent (asks for the password when an app needs root, such as mounting a disk) and bluez-tools (answers pairing requests of devices that need no code: headphones, speakers, mice):
+
+```sh
+systemctl --user enable --now hyprpolkitagent
+```
+
+and a user unit for the pairing agent, `~/.config/systemd/user/bt-agent.service`:
+
+```ini
+[Unit]
+Description=Bluetooth pairing agent (devices that need no code)
+PartOf=graphical-session.target
+After=graphical-session.target bluetooth.target
+
+[Service]
+ExecStart=/usr/bin/bt-agent --capability=NoInputNoOutput
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
+```
+
+```sh
+systemctl --user enable --now bt-agent
+```
+
 ## Notifications
 
 Only one program can show them: the first to start. Do not run another notification daemon (mako, dunst and so on) alongside kyma.
