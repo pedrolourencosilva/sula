@@ -101,6 +101,7 @@ Scope {
                 onCleared: if (!panel.regrabbing) host.close()
             }
 
+            ClickGuard {}
             MenuGlass {
                 anchors.fill: parent
                 l: panel.left + panel.curve

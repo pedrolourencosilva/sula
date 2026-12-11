@@ -28,6 +28,7 @@ PopupWindow {
     implicitWidth: Math.ceil(lines.implicitWidth) + 12
     implicitHeight: lines.implicitHeight + 12
 
+    ClickGuard {}
     Rectangle {
         anchors.fill: parent
         radius: 12

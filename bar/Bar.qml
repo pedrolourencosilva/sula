@@ -45,6 +45,7 @@ PanelWindow {
     readonly property real bends: joins.reduce((sum, glass) => sum + 1 + glass.joinCorner, 0)
     onBendsChanged: redraw.start()
     Timer { id: redraw; interval: 60; onTriggered: nudge.opacity = 1.5 - nudge.opacity }
+    ClickGuard {}
     IdleInhibitor { window: bar; enabled: Awake.on }
 
     Rectangle {

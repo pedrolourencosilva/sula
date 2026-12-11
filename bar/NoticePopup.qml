@@ -47,6 +47,7 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "kyma-menu"   // looks like one, so it shares the blur rule
             mask: Region { item: area }
+            ClickGuard {}
 
             MenuGlass {
                 anchors.fill: parent

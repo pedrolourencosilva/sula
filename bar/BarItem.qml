@@ -102,6 +102,7 @@ Item {
             implicitWidth: box.width
             implicitHeight: box.height + 6
 
+            ClickGuard {}
             Rectangle {
                 id: box
                 y: 6
