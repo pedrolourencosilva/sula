@@ -42,6 +42,28 @@ level("XF86MonBrightnessDown", "brightnessctl -q -c backlight set 5%-", "brightn
 hl.bind("code:66", hl.dsp.global("kyma:capslock"), { non_consuming = true, ignore_mods = true })
 ```
 
+## Menus of the bar
+
+Each opens from its item, on the bar of the focused screen, also with a shortcut:
+
+```lua
+hl.bind("SUPER + G", hl.dsp.global("kyma:control"))    -- control centre
+hl.bind("SUPER + N", hl.dsp.global("kyma:network"))
+hl.bind("SUPER + M", hl.dsp.global("kyma:media"))      -- only while something plays
+hl.bind("SUPER + K", hl.dsp.global("kyma:calendar"))
+```
+
+The same key again closes it.
+
+## Window switcher
+
+A card per window, most recent first, in the middle of the focused screen. Hold Super and press Tab to move; letting go of Super goes to the chosen window (Enter or a click do too, Escape closes).
+
+```lua
+hl.bind("SUPER + Tab", hl.dsp.global("kyma:switcher"))
+hl.bind("SUPER + SHIFT + Tab", hl.dsp.global("kyma:switcher-back"))
+```
+
 ## Launcher
 
 Opens with a shortcut of Hyprland, in Lua:
@@ -86,6 +108,15 @@ Type to search, move with the arrows or the wheel, and press Enter or click to s
 
 `transition` can also be `"none"`. With [matugen](https://github.com/InioX/matugen) installed and a `~/.config/matugen/config.toml` of your own, kyma runs it after each change, so the programs you gave it templates for follow the wallpaper. Turn that off with `"colors": false`.
 
+## Screenshots
+
+`scripts/screenshot` copies a shot to the clipboard: `region` to drag a selection (the screens freeze first, so menus stay in it), `screen` for the focused screen. Needs grim, slurp, wl-clipboard and jq; hyprpicker to freeze.
+
+```lua
+hl.bind("Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/screenshot region"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/screenshot screen"))
+```
+
 ## Notifications
 
 Only one program can show them: the first to start. Do not run another notification daemon (mako, dunst and so on) alongside kyma.
@@ -95,6 +126,7 @@ Only one program can show them: the first to start. Do not run another notificat
 - `shell.qml`: entry point
 - `common/`: the theme and shared pieces
 - `bar/`: the status bar, the dock and the other windows
+- `scripts/`: what runs outside the shell (screenshots)
 
 The bar shows up on every monitor. To limit it to some, put their names in `~/.config/kyma/screens`, one per line.
 

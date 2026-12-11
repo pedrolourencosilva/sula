@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# A screenshot to the clipboard, with no menu. Hyprland only.
+#   screenshot region  -> drag to select; on release it is copied
+#   screenshot screen  -> the focused screen, whole
+# Needs grim, slurp, wl-clipboard, jq; hyprpicker to freeze the screens (optional).
+set -u
+
+# The selection in the bar's look: outside darkened with the bar's tone, a thin white line,
+# the size in the bar's font. The same values as Theme.background and Theme.text (slurp
+# takes no rounded corners).
+shade="#0c101261"
+line="#ffffffeb"
+font="SF Pro Text"
+
+case "${1:-region}" in
+    region)
+        # Freeze the screens first, so that menus and tooltips stay in the shot: hyprpicker -r
+        # only freezes (picks no colour), -z without the magnifier. Without it, no freezing.
+        freeze=""
+        trap '[ -n "$freeze" ] && kill "$freeze" 2>/dev/null' EXIT
+        if command -v hyprpicker >/dev/null; then
+            hyprpicker -r -z >/dev/null 2>&1 &
+            freeze=$!
+            sleep 0.1
+        fi
+
+        # Empty when Escape is pressed or the click does not drag
+        geometry=$(slurp -d -b "$shade" -c "$line" -s "#00000000" -w 1 -F "$font" 2>/dev/null) || exit 0
+        [ -n "$geometry" ] || exit 0
+        grim -g "$geometry" - | wl-copy --type image/png
+        ;;
+    screen)
+        output=$(hyprctl -j monitors 2>/dev/null | jq -r '.[] | select(.focused) | .name')
+        [ -n "$output" ] || exit 1
+        grim -o "$output" - | wl-copy --type image/png
+        ;;
+    *)
+        echo "usage: screenshot [region|screen]" >&2
+        exit 2
+        ;;
+esac
