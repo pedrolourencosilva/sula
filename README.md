@@ -28,4 +28,4 @@ hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popup
 
 The monitors it shows up on are set in `common/Theme.qml`.
 
-Sound, media, calendar and network have their own menus. The other items still open panels from [Serpantinum](https://github.com/ilyamiro/serpantinum), as does right-clicking the sound icon; without it, those clicks do nothing.
+Sound, media, calendar, network and battery have their own menus. The other items still open panels from [Serpantinum](https://github.com/ilyamiro/serpantinum), as does right-clicking the sound or battery; without it, those clicks do nothing.

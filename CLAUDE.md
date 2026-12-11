@@ -90,11 +90,13 @@ takes longer to build, and say so when a visual effect has a real cost.
 - `bar/MenuHost.qml`: the bar's own menus. Glass that flows down from the bar under the
   clicked item; owns opening, closing and the spring. Nothing exists while closed
 - `bar/SoundMenu.qml`, `bar/MediaMenu.qml`, `bar/CalendarMenu.qml`, `bar/NetworkMenu.qml`,
-  `bar/TrayMenu.qml`: the menus that use `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
+  `bar/BatteryMenu.qml`, `bar/TrayMenu.qml`: the menus that use `MenuHost`. A menu with `wantsKeyboard` true gets the keyboard (Wi-Fi password)
 - `bar/MenuRow.qml`, `bar/Switch.qml`, `bar/ContextMenu.qml`: pieces of those menus
 - `common/Vpn.qml`: the saved VPNs, through `nmcli`
 - `common/Lyrics.qml`, `bar/LyricsView.qml`: lyrics from lrclib.net (word by word when it
   has them), fetched only when the media menu is showing them
+- Charge limit: the battery menu writes it to the firmware and to `~/.config/kyma/charge-limit`,
+  which `~/Scripts/bateria/limite-80.sh` applies again at boot and on waking
 - `common/Agenda.qml`, `common/ics.js`: calendar events, from the secret iCal addresses in
   `~/.config/kyma/calendars` (one per line; never print or commit them). Loaded when the
   calendar menu opens, at most every 15 minutes
@@ -112,7 +114,7 @@ What the other items do on left click, all through Serpantinum's command line:
 | Network | own menu |
 | Bluetooth | `serpantinum msg toggle network bt` |
 | Sound | own menu; middle click `serpantinum volume mute-toggle`; right click `serpantinum msg toggle volume outputs`; scroll changes the volume |
-| Battery | `serpantinum msg toggle system` |
+| Battery | own menu; right click `serpantinum msg toggle system` |
 | Clock | own menu |
 
 ## Running and testing

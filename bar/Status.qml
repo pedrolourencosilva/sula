@@ -63,7 +63,9 @@ Row {
     }
 
     // --- battery ---
+    Component { id: batteryMenu; BatteryMenu {} }
     BarItem {
+        id: batteryItem
         readonly property var battery: UPower.displayDevice
         readonly property int charge: Math.round((battery?.percentage ?? 0) * 100)
         readonly property bool charging: battery?.state === UPowerDeviceState.Charging
@@ -72,6 +74,8 @@ Row {
         text: !battery?.isPresent ? ""
              : (charging ? "􀢋" : icons[Math.min(4, Math.floor(charge / 20))]) + "  " + charge + "%"
         color: charge <= 15 && !charging ? Theme.alert : Theme.text
-        onLeftClicked: status.run("msg", "toggle", "system")
+        active: status.menus.openItem === batteryItem
+        onLeftClicked: status.menus.toggle(batteryItem, batteryMenu)
+        onRightClicked: status.run("msg", "toggle", "system")
     }
 }
