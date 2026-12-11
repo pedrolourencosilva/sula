@@ -46,7 +46,10 @@ Row {
         onLeftClicked: stats.openMonitor()
     }
     BarItem {
-        text: stats.degrees > 0 ? "􀇬  " + stats.degrees + "°" : ""
+        icon: Icons.temperature
+        iconTrim: 5
+        visible: stats.degrees > 0
+        text: stats.degrees + "°"
         color: stats.degrees >= 90 ? Theme.alert : Theme.dimmed
         onLeftClicked: stats.openMonitor()
     }

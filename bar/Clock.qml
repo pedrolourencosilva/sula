@@ -4,6 +4,8 @@ import qs.common
 
 // Date and time, in the system's language.
 BarItem {
+    id: item
+    required property MenuHost menus
     readonly property SystemClock clock: SystemClock { precision: SystemClock.Minutes }
     readonly property date now: clock.date
     readonly property string day: Qt.locale().dayName(now.getDay(), Locale.ShortFormat).slice(0, 3)

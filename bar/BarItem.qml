@@ -2,14 +2,16 @@ import QtQuick
 import Quickshell
 import qs.common
 
-// A piece of the bar: text, hover highlight, tooltip and clicks.
+// A piece of the bar: icon, text, hover highlight, tooltip and clicks.
 Item {
     id: item
 
+    property string icon: ""   // a path from Icons
+    property real iconTrim: 0   // see Icon.trim
     property string text: ""
     property string tooltip: ""
     property color color: Theme.text
-    property int fontSize: Theme.fontSize
+    property bool active: false   // its menu is open
     property int fontWeight: Theme.normalWeight
 
     signal leftClicked()
@@ -17,26 +19,38 @@ Item {
     signal middleClicked()
     signal scrolled(int direction)   // 1 = up, -1 = down
 
-    visible: text !== ""
-    implicitWidth: Math.ceil(label.implicitWidth) + 16
+    visible: text !== "" || icon !== ""
+    implicitWidth: Math.ceil(content.implicitWidth) + 16
     implicitHeight: Theme.barHeight
 
     Rectangle {
         anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
         radius: 7
         color: Theme.highlight
-        opacity: mouse.containsMouse ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        opacity: highlight.value
+        Spring { id: highlight; target: mouse.containsMouse || item.active ? 1 : 0 }
     }
 
-    Label {
-        id: label
+    Row {
+        id: content
         x: 8
         height: parent.height
-        text: item.text
-        color: item.color
-        font.pixelSize: item.fontSize
-        font.weight: item.fontWeight
+        spacing: 5
+
+        Icon {
+            visible: item.icon !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            path: item.icon
+            trim: item.iconTrim
+            color: item.color
+        }
+        Label {
+            visible: item.text !== ""
+            height: parent.height
+            text: item.text
+            color: item.color
+            font.weight: item.fontWeight
+        }
     }
 
     MouseArea {
@@ -62,7 +76,7 @@ Item {
             }
         }
         onContainsMouseChanged: {
-            if (containsMouse && item.tooltip !== "") tooltipDelay.restart();
+            if (containsMouse && item.tooltip !== "" && !item.active) tooltipDelay.restart();
             else { tooltipDelay.stop(); tooltipLoader.active = false; }
         }
     }

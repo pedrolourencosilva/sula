@@ -1,14 +1,26 @@
+import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
 import qs.common
 
-// Only shown while something is playing.
+// The track playing. While paused it stays, faded, until the app closes.
 BarItem {
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? null
+    id: media
+    required property MenuHost menus
+
+    // playerctld only repeats what another player says.
+    readonly property var players: Mpris.players.values.filter(p => !p.dbusName.endsWith("playerctld"))
+    readonly property var playing: players.find(p => p.isPlaying) ?? null
+    property var last: null
+    onPlayingChanged: if (playing) last = playing
+    readonly property var player: playing ?? (players.includes(last) ? last
+                                : players.find(p => p.trackTitle !== "") ?? null)
     readonly property string title: player?.trackTitle ?? ""
 
-    color: Theme.dimmed
-    text: title === "" ? "" : "􀑪  " + (title.length > 32 ? title.slice(0, 31) + "…" : title)
+    color: playing ? Theme.dimmed : Theme.disabled
+    visible: title !== ""
+    icon: Icons.music
+    text: title.length > 32 ? title.slice(0, 31) + "…" : title
     tooltip: [title, player?.trackArtist ?? ""].filter(t => t !== "").join("\n")
     onLeftClicked: Quickshell.execDetached(["serpantinum", "msg", "toggle", "music"])
     onMiddleClicked: player?.togglePlaying()

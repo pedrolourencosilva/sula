@@ -16,10 +16,10 @@ PopupWindow {
     property var submenus: []   // path into nested menus, outermost first
     onAnchorIconChanged: if (anchorIcon) { lastIcon = anchorIcon; submenus = []; }
 
-    property real reveal: anchorIcon ? 1 : 0   // 0 = hidden, 1 = open
-    Behavior on reveal { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+    readonly property real reveal: revealSpring.value   // 0 = hidden, 1 = open
+    Spring { id: revealSpring; target: menu.anchorIcon ? 1 : 0 }
 
-    visible: reveal > 0 && lastIcon !== null
+    visible: reveal > 0.005 && lastIcon !== null
     color: "transparent"
     anchor.item: lastIcon
     anchor.edges: Edges.Bottom

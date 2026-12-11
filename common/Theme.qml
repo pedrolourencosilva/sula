@@ -9,6 +9,7 @@ Singleton {
     readonly property int barHeight: 32
     readonly property color background: Qt.rgba(12/255, 16/255, 18/255, 0.38)
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
+    readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.46)   // bottom of a bar menu
     readonly property color hairline: Qt.rgba(1, 1, 1, 0.07)
     readonly property color outline: Qt.rgba(1, 1, 1, 0.12)
 
@@ -20,6 +21,15 @@ Singleton {
 
     readonly property string fontFamily: "SF Pro Text"
     readonly property int fontSize: 13
+    readonly property int iconSize: 17
+    readonly property int menuRadius: 16
+    readonly property int menuMaxHeight: 640
+    readonly property int sectionGap: 16   // between sections of a menu
+
+    // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
+    readonly property real springStiffness: 247
+    readonly property real springDamping: 28
+
     readonly property int normalWeight: Font.Medium      // 500
     readonly property int strongWeight: Font.DemiBold     // 600
 }

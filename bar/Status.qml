@@ -1,13 +1,15 @@
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.common
 
-// Network, sound and battery.
+// Network, Bluetooth, sound and battery.
 Row {
     id: status
+    required property MenuHost menus
 
     function run(...command) { Quickshell.execDetached(["serpantinum", ...command]); }
 
@@ -18,12 +20,24 @@ Row {
         readonly property var wifi: connectedDevices.find(d => d.type === DeviceType.Wifi) ?? null
         readonly property var network: wifi?.networks.values.find(n => n.connected) ?? null
 
-        fontSize: 14
-        text: wired ? "􀤆" : wifi ? "􀙇" : "􀙈"
+        icon: wired ? Icons.globe : wifi ? Icons.wifi : Icons.offline
         tooltip: wired ? "Wired"
             : network ? network.name + "  " + Math.round(network.signalStrength * 100) + "%"
             : wifi ? "Wi-Fi" : "Offline"
         onLeftClicked: status.run("msg", "toggle", "network")
+    }
+
+    // --- Bluetooth ---
+    BarItem {
+        readonly property var adapter: Bluetooth.defaultAdapter
+        readonly property var connected: Bluetooth.devices.values.filter(d => d.connected)
+
+        visible: adapter !== null
+        icon: !adapter?.enabled ? Icons.bluetoothOff
+            : connected.length > 0 ? Icons.bluetoothConnected : Icons.bluetooth
+        tooltip: !adapter?.enabled ? "Bluetooth off"
+            : connected.length > 0 ? connected.map(d => d.name).join("\n") : "Bluetooth"
+        onLeftClicked: status.run("msg", "toggle", "network", "bt")
     }
 
     // --- sound ---
@@ -31,10 +45,10 @@ Row {
     BarItem {
         readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
         readonly property int volume: Math.round((audio?.volume ?? 0) * 100)
-        readonly property var icons: ["􀊡", "􀊥", "􀊧", "􀊩"]
+        readonly property var icons: [Icons.volumeMute, Icons.volumeDown, Icons.volumeUp]
 
-        fontSize: 14
-        text: !audio || audio.muted ? "􀊣" : icons[Math.min(3, Math.floor(volume / 25))]
+        icon: !audio || audio.muted ? Icons.volumeOff
+            : icons[volume === 0 ? 0 : volume < 50 ? 1 : 2]
         tooltip: "Volume " + volume + "%"
         onLeftClicked: status.run("volume", "mute-toggle")
         onRightClicked: status.run("msg", "toggle", "volume", "outputs")

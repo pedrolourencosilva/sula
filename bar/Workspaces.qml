@@ -21,15 +21,18 @@ Row {
             Rectangle {
                 id: shape
                 anchors.centerIn: parent
-                width: dot.modelData.active ? 22 : 8
+                width: stretch.value
                 height: 8
                 radius: 4
                 color: dot.modelData.urgent ? Theme.alert
-                     : dot.modelData.active ? Theme.text
-                     : mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.60)
-                     : Qt.rgba(1, 1, 1, 0.32)
-                Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
-                Behavior on color { ColorAnimation { duration: 180 } }
+                     : Qt.rgba(1, 1, 1, strength.value)
+
+                Spring { id: stretch; target: dot.modelData.active ? 22 : 8 }
+                Spring {
+                    id: strength
+                    target: dot.modelData.active ? Theme.text.a
+                          : mouse.containsMouse ? Theme.dimmed.a : 0.32
+                }
             }
 
             MouseArea {
