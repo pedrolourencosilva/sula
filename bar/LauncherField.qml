@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 
 // Where the launcher is written in: in the bar, or in the launcher's own glass where there is none.
-// What is written stays in the middle, where the clock was, with the rest of the name faded after it.
+// The text starts where "Search" does. Once longer, it grows to both sides, to stay in the middle.
 Item {
     id: field
     clip: true
@@ -10,10 +10,11 @@ Item {
     Component.onCompleted: input.forceActiveFocus()
 
     readonly property int edge: 16
+    readonly property real total: input.contentWidth + (rest.text === "" ? 0 : rest.implicitWidth + 2)
     Spring {
         id: place
-        target: Math.max(field.edge, (field.width - input.contentWidth) / 2)
-        onTargetChanged: if (input.text.length < 2) snap()   // the first letter takes its place at once
+        target: Math.max(field.edge, (field.width - Math.max(hint.implicitWidth, field.total)) / 2 - Theme.launcherNudge)
+        onTargetChanged: if (input.text === "") snap()
     }
 
     TextInput {
@@ -77,7 +78,8 @@ Item {
             else e.accepted = false;
         }
     }
-    Label {   // the rest of the name
+    Label {   // the rest of the name, faded
+        id: rest
         visible: input.text !== ""
         x: input.x + input.contentWidth + 2
         anchors.verticalCenter: parent.verticalCenter
@@ -86,8 +88,9 @@ Item {
         font.weight: Theme.strongWeight
     }
     Label {
+        id: hint
         visible: input.text === ""
-        anchors.centerIn: parent
+        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         text: "Search"
         color: Theme.dimmed
         font.weight: Theme.strongWeight
