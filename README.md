@@ -16,7 +16,8 @@ qs -c kyma
 The blur is drawn by Hyprland:
 
 ```lua
-hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1 })
+hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
+hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
 ```
 
 ## Layout
@@ -27,4 +28,4 @@ hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups
 
 The monitors it shows up on are set in `common/Theme.qml`.
 
-Clicking most items still opens a panel from [Serpantinum](https://github.com/ilyamiro/serpantinum).
+Sound, media, calendar and network have their own menus. The other items still open panels from [Serpantinum](https://github.com/ilyamiro/serpantinum), as does right-clicking the sound icon; without it, those clicks do nothing.
