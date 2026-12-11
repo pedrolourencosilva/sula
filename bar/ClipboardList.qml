@@ -310,7 +310,7 @@ Item {
         Loader {   // all of it
             active: row.fold !== null && (row.fold.open || row.fold.value > 0.5)
             x: title.x
-            y: Theme.launcherRow
+            y: Theme.launcherRow + Theme.clipboardGap
             sourceComponent: row.entry?.kind === "image" ? wholeImage : wholeText
         }
         Component {
@@ -327,7 +327,7 @@ Item {
                 color: "transparent"
                 onHeightChanged: measure()
                 Component.onCompleted: measure()
-                function measure() { if (height > 0 && row.fold) row.fold.wanted = height + 8; }
+                function measure() { if (height > 0 && row.fold) row.fold.wanted = height + 8 + Theme.clipboardGap; }
                 Image {
                     id: image
                     anchors.fill: parent
@@ -362,7 +362,7 @@ Item {
                     stdout: StdioCollector {
                         onStreamFinished: {
                             whole.text = text.replace(/�+$/, "").replace(/\t/g, "    ").replace(/\s+$/, "");
-                            if (row.fold) row.fold.wanted = Math.min(whole.implicitHeight, Theme.clipboardUnfolded - 8) + 8;
+                            if (row.fold) row.fold.wanted = Math.min(whole.implicitHeight, Theme.clipboardUnfolded - 8) + 8 + Theme.clipboardGap;
                         }
                     }
                 }

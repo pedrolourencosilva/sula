@@ -65,6 +65,7 @@ Singleton {
     readonly property int stripName: 40     // the room under them, for the name
     readonly property int stripSmall: 640   // how wide the small images are kept
     readonly property int clipboardUnfolded: 240   // an entry of the clipboard history, before it scrolls
+    readonly property int clipboardGap: 10   // between an unfolded entry and all of it, under it
     readonly property int dockHeight: 62
     readonly property int dockFloat: 8    // from the edge of the screen
     readonly property int dockRadius: 20
