@@ -16,4 +16,5 @@ BarItem {
     active: menus.openItem === item
     onLeftClicked: menus.toggle(item, calendar)
     Component { id: calendar; CalendarMenu {} }
+    Connections { target: Menus; function onAsked(name) { item.menus.answer(name, "calendar", item, calendar) } }
 }

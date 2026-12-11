@@ -40,6 +40,15 @@ ShellRoot {
     GlobalShortcut { appid: "kyma"; name: "launcher"; onPressed: Launch.toggle() }
     GlobalShortcut { appid: "kyma"; name: "clipboard"; onPressed: Clipboard.toggle() }
     GlobalShortcut { appid: "kyma"; name: "wallpapers"; onPressed: Wallpapers.toggle() }
+    // The menus of the bar, on the focused screen.
+    MenuShortcut { name: "control" }
+    MenuShortcut { name: "network" }
+    MenuShortcut { name: "media" }
+    MenuShortcut { name: "calendar" }
+    component MenuShortcut: GlobalShortcut {
+        appid: "kyma"
+        onPressed: Menus.asked(name)
+    }
 
     Variants {   // where there is a bar, it has its own
         model: Quickshell.screens.filter(screen => names.length > 0 && !names.includes(screen.name))

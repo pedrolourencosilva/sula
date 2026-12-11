@@ -32,6 +32,13 @@ Scope {
     }
     function close() { openItem = null; }
 
+    // For the shortcuts: opens or closes the menu of `item` when it is called `name` and this
+    // bar is on the focused screen, as if it was clicked.
+    function answer(asked, name, item, component) {
+        if (asked !== name || !item.visible || Hyprland.focusedMonitor !== Hyprland.monitorFor(window.screen)) return;
+        toggle(item, component);
+    }
+
     Connections {   // the item may leave the bar with its menu open
         target: host.openItem
         function onVisibleChanged() { if (!host.openItem.visible) host.close(); }

@@ -113,4 +113,11 @@ Row {
         active: status.menus.openItem === control
         onLeftClicked: status.menus.toggle(control, controlMenu)
     }
+    Connections {   // the shortcuts
+        target: Menus
+        function onAsked(name) {
+            status.menus.answer(name, "network", networkItem, networkMenu);
+            status.menus.answer(name, "control", control, controlMenu);
+        }
+    }
 }

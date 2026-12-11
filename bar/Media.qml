@@ -26,4 +26,5 @@ BarItem {
     active: menus.openItem === media
     onLeftClicked: menus.toggle(media, mediaMenu)
     onMiddleClicked: player?.togglePlaying()
+    Connections { target: Menus; function onAsked(name) { media.menus.answer(name, "media", media, mediaMenu) } }
 }
