@@ -9,8 +9,6 @@ Item {
     property real r: 0   // right edge
     property real b: 0   // bottom edge
     property real c: 0   // radius of the corners
-    property bool shadow: true
-    property color tone: Theme.menuGlass   // what it gets to, away from the bar
 
     visible: b > 0   // with no height, its outline would still be a line
 
@@ -19,7 +17,7 @@ Item {
         x: root.l - around
         width: root.r - root.l + 2 * around
         height: root.b + around
-        visible: root.shadow && root.b > 0
+        visible: root.b > 0
         property real strength: Theme.shadowStrength
         property real reach: Theme.shadowReach
         property real drop: Theme.shadowDrop
@@ -40,7 +38,7 @@ Item {
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.b)
                 GradientStop { position: 0; color: Theme.background }
-                GradientStop { position: 1; color: root.tone }
+                GradientStop { position: 1; color: Theme.menuGlass }
             }
             startX: root.l - root.c; startY: 0
             PathQuad { controlX: root.l; controlY: 0; x: root.l; y: root.c }

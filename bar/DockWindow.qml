@@ -18,7 +18,8 @@ PanelWindow {
     readonly property real length: keys.length * Theme.dockSlot + (fixed > 0 && keys.length > fixed ? Theme.dockGap : 0)
     function offset(index) { return (index + 0.5) * Theme.dockSlot + (fixed > 0 && index >= fixed ? Theme.dockGap : 0); }
 
-    readonly property bool free: !Dock.covered(screen, length + 2 * Theme.dockPadding, Theme.dockHeight)
+    readonly property int reach: Theme.dockFloat + Theme.dockHeight   // how high it gets
+    readonly property bool free: !Dock.covered(screen, length + 2 * Theme.dockPadding, reach)
     readonly property bool wanted: free || hover.hovered || menu.open || dragged !== ""
     property bool grown: false
     property string dragged: ""   // the app in the hand
@@ -49,6 +50,7 @@ PanelWindow {
         return x + zoom * Theme.dockReach / 2 * (far + Math.sin(Math.PI * far) / Math.PI);
     }
 
+    readonly property real raised: Theme.dockFloat * Math.max(0, spread)
     function mix(a, b) { return a + (b - a) * panel.spread; }
     readonly property real squeeze: mix(Theme.dockMarkSlot / Theme.dockSlot, 1)
     readonly property real middle: width / 2
@@ -59,7 +61,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     // In steps, so that it hardly ever changes size.
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
-    implicitHeight: Theme.dockHeight + 24   // the icons grow out of it
+    implicitHeight: reach + 24   // the icons grow out of it
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
     WlrLayershell.namespace: "kyma-dock"
     mask: Region { item: area }
@@ -74,16 +76,21 @@ PanelWindow {
         if (fresh.length > 0) shown = [...shown, ...fresh];
     }
 
-    MenuGlass {
-        anchors.fill: parent
-        transform: Scale { origin.y: panel.height / 2; yScale: -1 }   // stands on the edge
+    Rectangle {   // the bar's glass, off the edge
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
-        l: panel.middle + panel.moved(-half)
-        r: panel.middle + panel.moved(half)
-        b: Math.max(0, Theme.dockHeight * panel.spread)
-        c: Math.min(Theme.menuRadius, b / 2)
-        shadow: false   // it would be as dense as the glass, and blurred with it
-        tone: Theme.background   // all of it like the bar
+        x: panel.middle + panel.moved(-half)
+        width: panel.middle + panel.moved(half) - x
+        y: parent.height - panel.raised - height
+        height: Math.max(0, Theme.dockHeight * panel.spread)
+        visible: height > 0.5
+        radius: Math.min(Theme.dockRadius, height / 2)
+        color: Theme.background
+        Rectangle {   // the outline, on top of the glass: as its own border, it would have no glass under it
+            anchors.fill: parent
+            radius: parent.radius
+            color: "transparent"
+            border { width: 1; color: Theme.hairline }
+        }
     }
 
     Item {
@@ -91,7 +98,7 @@ PanelWindow {
         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
         width: Math.max(160, panel.length * (panel.grown ? 1 : Theme.dockMarkSlot / Theme.dockSlot) + 2 * Theme.dockPadding
             + (panel.zooms && panel.grown ? (Theme.dockZoom - 1) * Theme.dockReach : 0))
-        height: panel.grown ? Theme.dockHeight : Theme.dockEdge
+        height: panel.grown ? panel.reach : Theme.dockEdge   // down to the edge of the screen, which is easy to hit
     }
 
     Repeater {
@@ -129,7 +136,7 @@ PanelWindow {
                 id: picture
                 readonly property real rise: up.value * Theme.dockLift
                 x: (parent.width - width) / 2
-                y: parent.height - panel.mix(Theme.dockEdge / 2 + height / 2, Theme.dockEdge + height / 2 + Theme.dockIcon * (1 + app.bigger) / 2) - rise
+                y: parent.height - panel.mix(Theme.dockEdge / 2 + height / 2, Theme.dockEdge + height / 2 + Theme.dockIcon * (1 + app.bigger) / 2) - rise - panel.raised
                 // As large as it gets, to be sharp there too
                 width: Math.round(Theme.dockIcon * Theme.dockZoom)
                 height: width
@@ -149,7 +156,7 @@ PanelWindow {
             }
 
             Rectangle {   // the mark
-                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: (Theme.dockEdge - height) / 2 }
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: (Theme.dockEdge - height) / 2 + panel.raised }
                 width: Theme.dockMark * Math.max(0, size.value)
                 height: 3
                 radius: 1.5
@@ -229,7 +236,7 @@ PanelWindow {
         color: "transparent"
         mask: Region {}   // clicks go through
         anchor.item: panel.contentItem
-        anchor.rect { x: 0; y: panel.height - Theme.dockHeight; width: 1; height: 1 }
+        anchor.rect { x: 0; y: panel.height - panel.reach; width: 1; height: 1 }
         anchor.edges: Edges.Top | Edges.Left
         anchor.gravity: Edges.Top | Edges.Right
         implicitWidth: panel.width
@@ -268,7 +275,7 @@ PanelWindow {
         function offer(app, x) {
             key = app;
             commands = Dock.commands(app);
-            show(x - width / 2, panel.height - Theme.dockHeight - 8);
+            show(x - width / 2, panel.height - panel.reach - 8);
         }
         onChosen: command => Dock.run(key, command)
     }

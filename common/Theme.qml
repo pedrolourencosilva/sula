@@ -55,6 +55,8 @@ Singleton {
     readonly property int launcherRows: 8   // at most
     readonly property int clipboardUnfolded: 240   // an entry of the clipboard history, before it scrolls
     readonly property int dockHeight: 62
+    readonly property int dockFloat: 8    // from the edge of the screen
+    readonly property int dockRadius: 20
     readonly property int dockEdge: 12   // the room under the windows, where the marks are
     readonly property int dockIcon: 38
     readonly property int dockSlot: 52   // from one icon to the next
