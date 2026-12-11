@@ -50,6 +50,7 @@ Singleton {
     readonly property int launcherText: 15
     readonly property int launcherRow: 40
     readonly property int launcherIcon: 24
+    readonly property int launcherIndent: 8 + 8 + launcherIcon + 12   // where the text starts
     readonly property int launcherRows: 8   // at most
     readonly property int sectionGap: 16   // between sections of a menu
 

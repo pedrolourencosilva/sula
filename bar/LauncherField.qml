@@ -2,24 +2,21 @@ import QtQuick
 import qs.common
 
 // Where the launcher is written in: in the bar, or in the launcher's own glass where there is none.
-// The text stays in the middle, with the rest of the name faded after it.
+// The text lines up with the names in the list, with the rest of the name faded after it.
 Item {
     id: field
     clip: true
 
     Component.onCompleted: input.forceActiveFocus()
 
-    readonly property real total: input.contentWidth + rest.implicitWidth
-    // The faded text starts 2 px later, after the cursor. "Search" is centred without the cursor.
-    readonly property real wanted: Math.max(0, (width - total) / 2 - (input.text === "" ? 2 : 1))
-    Spring { id: place; target: field.wanted }
+    readonly property real room: width - Theme.launcherIndent - 16
 
     TextInput {
         id: input
-        x: Math.min(place.value, field.width - width)
-        width: Math.min(field.width, contentWidth + 2)
+        x: Theme.launcherIndent
+        width: Math.min(field.room, contentWidth + 2)
         anchors.verticalCenter: parent.verticalCenter
-        clip: true
+        clip: contentWidth > field.room
         color: Theme.text
         selectionColor: Theme.highlight
         selectedTextColor: Theme.text
@@ -27,7 +24,9 @@ Item {
         font.family: Theme.fontFamily
         font.pixelSize: Theme.launcherText
         font.weight: Theme.normalWeight
-        cursorDelegate: Rectangle { width: 1.5; radius: 1; color: Theme.text }   // does not blink: nothing runs while idle
+        cursorDelegate: Item {   // does not blink: nothing runs while idle
+            Rectangle { x: input.text === "" ? -3 : 0; width: 1.5; height: parent.height; radius: 1; color: Theme.text }
+        }
 
         onTextEdited: Launch.type(text)
         Connections {
@@ -50,7 +49,7 @@ Item {
     }
     Label {
         id: rest
-        x: input.x + input.contentWidth + 2
+        x: input.x + (input.text === "" ? 0 : input.contentWidth + 2)
         anchors.verticalCenter: parent.verticalCenter
         text: input.text === "" ? "Search" : Launch.completion
         color: Theme.disabled

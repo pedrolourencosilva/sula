@@ -133,8 +133,8 @@ PanelWindow {
         }
         Loader {   // the launcher, in the place of the clock
             active: !launcher.floating && (launcher.open || launcher.shown > 0.005)
-            x: launcher.joinLeft + 16
-            width: Theme.launcherWidth - 32
+            x: launcher.joinLeft
+            width: Theme.launcherWidth
             height: parent.height
             opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
             sourceComponent: LauncherField {}

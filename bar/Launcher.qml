@@ -97,8 +97,7 @@ Scope {
 
                     Loader {
                         active: launcher.floating
-                        x: 16
-                        width: parent.width - 32
+                        width: parent.width
                         height: Theme.launcherField
                         sourceComponent: LauncherField {}
                     }
@@ -190,7 +189,7 @@ Scope {
                 }
                 Label {
                     id: title
-                    x: 8 + Theme.launcherIcon + 12
+                    x: Theme.launcherIndent - panel.gap
                     width: Math.min(implicitWidth, row.width - x - 8 - (detail.visible ? 12 + Math.min(detail.implicitWidth, row.width * 0.4) : 0) - (arrow.visible ? 20 : 0))
                     height: Theme.launcherRow
                     text: row.result?.title ?? ""
