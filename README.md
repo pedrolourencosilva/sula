@@ -117,6 +117,23 @@ hl.bind("Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/screenshot r
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/screenshot screen"))
 ```
 
+## Lock screen
+
+The lock is [hyprlock](https://wiki.hypr.land/Hypr-Ecosystem/hyprlock/), started by [hypridle](https://wiki.hypr.land/Hypr-Ecosystem/hypridle/). `lock/` has both configs, in kyma's look: the time in the middle, the wallpaper kyma has chosen, blurred, and the password field. A fingerprint works too, through fprintd; its icon, from a Nerd Font, shows only when there is a reader. Copy them in place:
+
+```sh
+cp lock/hyprlock.conf lock/hypridle.conf ~/.config/hypr/
+systemctl --user enable --now hypridle
+```
+
+hypridle dims the laptop's screen after 2.5 minutes, locks after 5, turns the screens off after 7.5 and suspends after 10. Video and games keep it awake by themselves; so does music, through kyma. Every lock goes through `loginctl lock-session`, so bind that to a key:
+
+```lua
+hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd("loginctl lock-session"))
+```
+
+So that a crash of hyprlock can be recovered by starting it again, set `misc.allow_session_lock_restore = true` in Hyprland.
+
 ## Notifications
 
 Only one program can show them: the first to start. Do not run another notification daemon (mako, dunst and so on) alongside kyma.
@@ -127,6 +144,7 @@ Only one program can show them: the first to start. Do not run another notificat
 - `common/`: the theme and shared pieces
 - `bar/`: the status bar, the dock and the other windows
 - `scripts/`: what runs outside the shell (screenshots)
+- `lock/`: the configs of hyprlock and hypridle
 
 The bar shows up on every monitor. To limit it to some, put their names in `~/.config/kyma/screens`, one per line.
 
