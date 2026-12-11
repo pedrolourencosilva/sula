@@ -34,6 +34,8 @@ Item {
         function onPositionChanged() { menu.readPosition(); }
     }
 
+    PlayerClock { id: heard; player: menu.player; active: Lyrics.shown && Lyrics.state === "ready" }
+
     // Wait for the whole description of a new track before asking for its lyrics.
     readonly property string track: (player?.trackArtist ?? "") + "\n" + (player?.trackTitle ?? "")
     readonly property bool wantsLyrics: Lyrics.shown
@@ -172,7 +174,7 @@ Item {
                     id: lyricsView
                     active: Lyrics.shown || unfold.value > 0.5
                     width: parent.width
-                    sourceComponent: LyricsView { player: menu.player; position: menu.position }
+                    sourceComponent: LyricsView { player: menu.player; position: menu.position + heard.error + Theme.lyricsLead }
                 }
             }
         }

@@ -37,6 +37,7 @@ Singleton {
     readonly property int menuListHeight: 210   // a long list scrolls; half a row hints at more
     readonly property int lyricsHeight: 132
     readonly property int lyricsSize: 16
+    readonly property real lyricsLead: 0.15   // a line starts to light up this early, in seconds
     readonly property int levelWidth: 256   // the popup of the volume and brightness keys
     readonly property int levelHeight: 48
     readonly property int levelTime: 1500   // how long it stays, in ms
