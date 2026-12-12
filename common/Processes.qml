@@ -29,6 +29,7 @@ Item {
         running: processes.running
         stdinEnabled: true
         command: ["sh", "-c", `
+            kyma=$(readlink -f "$1")
             while read -r what files; do
                 case $what in
                 scan) for d in /proc/[0-9]*; do
@@ -38,11 +39,18 @@ Item {
                     read -r m < $d/statm
                     echo "$s|$m"
                 done;;
-                names) ls -ld $files;;
+                names) ls -ld $files
+                    # Quickshell running one of kyma's configs (shell, wallpaper, password prompt) is kyma.
+                    for f in $files; do
+                        case $(readlink $f) in */quickshell|*/qs) ;; *) continue;; esac
+                        case " $(tr '\\0' ' ' < "\${f%exe}cmdline") " in
+                        *" -c kyma "*|*" --config kyma "*|*" $1/"*|*" $kyma/"*) echo "kyma \${f%/exe}";;
+                        esac
+                    done;;
                 esac
                 echo $what
             done 2>/dev/null
-        `]
+        `, "sh", Quickshell.shellDir]
         onStarted: processes.scan()
         stdout: SplitParser { onRead: line => processes.take(line) }
     }
@@ -51,6 +59,11 @@ Item {
         if (line === "scan") return finish();
         if (line === "names") return publish();
 
+        const ours = line.match(/^kyma \/proc\/(\d+)$/);
+        if (ours) {
+            if (known[ours[1]]) known[ours[1]].name = "kyma";
+            return;
+        }
         const link = line.match(/\/proc\/(\d+)\/exe -> (.+)$/);
         if (link) {
             const p = known[link[1]];
