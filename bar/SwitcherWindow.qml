@@ -113,7 +113,7 @@ Scope {
                                 width: Theme.switcherIcon * Theme.dockZoom
                                 height: width
                                 scale: grow.value / Theme.dockZoom
-                                sourceSize: Qt.size(2 * width, 2 * height)
+                                sourceSize: Qt.size(3 * width, 3 * height)   // above the pixels it is drawn with (scale 1.5)
                                 source: Switcher.iconOf(card.modelData)
                                 asynchronous: true
                                 smooth: true
@@ -134,8 +134,8 @@ Scope {
                 }
 
                 Column {   // the name of the chosen one, under the cards
-                    layer.enabled: Switcher.bare   // over the wallpaper, the shadow keeps it readable
-                    layer.effect: DockShadow {}
+                    layer.enabled: Switcher.bare   // over the wallpaper, the shadow keeps it readable, even a very light one
+                    layer.effect: DockShadow { shadowOpacity: 0.95; shadowBlur: 0.85; shadowVerticalOffset: 1 }
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; bottomMargin: 8 }
                     Label {
                         width: parent.width
