@@ -119,10 +119,7 @@ Item {
         const weight = name => all[name].cpu + all[name].mib / 1024 / Math.max(1, Sensors.totalGib) * 100;
         order = Object.keys(all).sort((a, b) => weight(b) - weight(a)).slice(0, listLength);
     }
-    function nameOf(app) {
-        const name = DesktopEntries.byId(app)?.name ?? app;
-        return name.charAt(0).toUpperCase() + name.slice(1);
-    }
+    function nameOf(app) { return AppNames.of(processes.apps[app]?.appId ?? "", app); }
     function end(name, force) {
         const app = processes.apps[name];
         if (!processes.ready || !app?.safe) return;

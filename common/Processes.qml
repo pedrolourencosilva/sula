@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 // The user's processes, joined by app. One shell stays open while `running` and reads
@@ -9,12 +10,15 @@ Item {
 
     property bool running: false
     property int cores: 1
-    property var apps: ({})      // name -> { cpu (% of the machine), mib, pids, roots, safe }
+    property var apps: ({})      // name -> { cpu (% of the machine), mib, pids, roots, safe, appId }
     property bool ready: false   // two scans done: CPU use is a difference
 
     function scan() { if (shell.running) shell.write("scan\n"); }
     // The last apps stay, for the list to fold away with, or open with until there are new ones.
-    onRunningChanged: { known = {}; found = {}; ready = false; scans = 0; }
+    onRunningChanged: {
+        known = {}; found = {}; ready = false; scans = 0;
+        if (running) Hyprland.refreshToplevels();   // for the process of each window
+    }
 
     property var known: ({})   // pid -> what the last scan saw
     property var found: ({})   // the scan under way
@@ -117,6 +121,11 @@ Item {
             app.mib += p.mib;
             app.pids.push(pid);
             if (own.has(pid)) app.safe = false;
+        }
+        // The appId of a window says which app a program is: it finds the desktop entry.
+        for (const window of Hyprland.toplevels.values) {
+            const ipc = window.lastIpcObject, owner = known[ipc?.pid];
+            if (owner && all[owner.name] && !all[owner.name].appId) all[owner.name].appId = window.wayland?.appId ?? ipc.class ?? "";
         }
         for (const name in all) {
             const inside = new Set(all[name].pids);

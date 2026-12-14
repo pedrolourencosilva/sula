@@ -31,20 +31,10 @@ Singleton {
     readonly property var fixed: pinned.filter(key => entries[key] || running[key])   // not the uninstalled ones
     readonly property var keys: [...fixed, ...Object.keys(running).filter(key => !fixed.includes(key))]
 
-    // "ski-trash" also belongs to "ski".
-    function entryOf(appId) {
-        const entry = DesktopEntries.heuristicLookup(appId);
-        if (entry) return entry;
-        const parts = appId.split("-");
-        while (parts.pop() && parts.length > 0) {
-            const shorter = DesktopEntries.byId(parts.join("-"));
-            if (shorter) return shorter;
-        }
-        return null;
-    }
+    function entryOf(appId) { return AppNames.entryOf(appId); }
     function entry(key) { return running[key]?.entry ?? entries[key] ?? null; }
     function windows(key) { return running[key]?.windows ?? []; }
-    function name(key) { return entry(key)?.name || key; }
+    function name(key) { return AppNames.of(key); }
     function icon(key) { return Launch.iconOf(entry(key)?.icon || key); }
 
     // Opening and going to windows
