@@ -25,11 +25,16 @@ Singleton {
     readonly property color alert: "#ff6961"
 
     readonly property string fontFamily: "SF Pro Text"
+    // The sizes, and no others (Pedro, 2026-12-14). Text: normal and large. Symbols: small, normal
+    // (beside normal text) and large (buttons of their own). App icons: launcherIcon, dockIcon, switcherIcon.
     readonly property int fontSize: 13
+    readonly property int largeFontSize: 16   // lyrics, the calendar's arrows
+    readonly property int smallIconSize: 15
     readonly property int iconSize: 17
+    readonly property int largeIconSize: 24   // the media controls
     // Drawn smaller, in the same box, for a symbol much fuller than its neighbours: at least 1.4×
     // their filled area in the 24-unit grid (lan: 33 % against 16–23 %). The list is `Icons.dense`.
-    readonly property int denseIconSize: 15
+    readonly property int denseIconSize: smallIconSize
     readonly property int menuRadius: 16
     // The shadow of the menus. With the outline on top it has to stay under 0.35 (the
     // ignore_alpha of the blur rule), or Hyprland would blur it: a bright line.
@@ -44,7 +49,6 @@ Singleton {
     readonly property int tileRadius: 10
     readonly property int menuListHeight: 210   // a long list scrolls; half a row hints at more
     readonly property int lyricsHeight: 132
-    readonly property int lyricsSize: 16
     readonly property real lyricsLead: 0.15   // a line starts to light up this early, in seconds
     readonly property int levelWidth: 256   // the popup of the volume and brightness keys
     readonly property int levelHeight: 48

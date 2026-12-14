@@ -6,7 +6,7 @@ import qs.common
 Item {
     id: icon
     property string source: ""
-    property int size: 16
+    property int size: Theme.iconSize
 
     width: size
     height: size

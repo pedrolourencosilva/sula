@@ -88,7 +88,7 @@ Item {
                 radius: 10
                 color: Theme.highlight
 
-                Icon { anchors.centerIn: parent; path: Icons.music; size: 26; color: Theme.dimmed }
+                Icon { anchors.centerIn: parent; path: Icons.music; size: Theme.largeIconSize; color: Theme.dimmed }
                 Image {
                     anchors.fill: parent
                     source: menu.player?.trackArtUrl ?? ""
@@ -161,7 +161,6 @@ Item {
                 }
                 IconButton {
                     path: menu.player?.isPlaying ? Icons.pause : Icons.play
-                    size: 30
                     enabled: menu.player?.canTogglePlaying ?? false
                     onClicked: menu.player.togglePlaying()
                 }
@@ -175,7 +174,7 @@ Item {
                 anchors { right: parent.right; rightMargin: -8; verticalCenter: parent.verticalCenter }
                 visible: menu.hasLyrics
                 path: Icons.lyrics
-                size: 19
+                size: Theme.iconSize
                 color: Lyrics.shown ? Theme.text : Theme.dimmed
                 onClicked: Lyrics.shown = !Lyrics.shown
             }
@@ -207,7 +206,7 @@ Item {
     component IconButton: Item {
         id: button
         property string path: ""
-        property int size: 24
+        property int size: Theme.largeIconSize
         property color color: Theme.text
         signal clicked()
 

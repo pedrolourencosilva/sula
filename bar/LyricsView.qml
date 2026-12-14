@@ -73,7 +73,7 @@ Item {
 
                     width: column.width
                     wrapMode: Text.WordWrap
-                    font.pixelSize: Theme.lyricsSize
+                    font.pixelSize: Theme.largeFontSize
                     font.weight: Theme.strongWeight
                     opacity: Math.max(0, Math.min(1, edge / 28))
                     transformOrigin: Item.Left

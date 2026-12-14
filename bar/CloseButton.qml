@@ -21,7 +21,7 @@ Item {
     }
     Icon {
         anchors.centerIn: parent
-        size: 15
+        size: Theme.smallIconSize
         path: Icons.close
         color: mouse.containsMouse ? Theme.text : Theme.dimmed
     }

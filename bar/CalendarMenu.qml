@@ -284,7 +284,7 @@ Item {
     component Arrow: Label {
         id: arrow
         signal clicked()
-        font.pixelSize: 18
+        font.pixelSize: Theme.largeFontSize
         color: arrowMouse.containsMouse ? Theme.text : Theme.dimmed
         horizontalAlignment: Text.AlignHCenter
         Layout.preferredWidth: 28
