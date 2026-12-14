@@ -37,7 +37,7 @@ Item {
             origin.y: pressHighlight.height / 2
             yScale: push.factor
         }
-        PressSpring { id: push; held: mouse.pressed && row.clickable }
+        PressSpring { id: push; held: mouse.pressed && row.clickable; heldScale: Theme.menuPressScale }
         Spring { id: highlight; target: hover.hovered && row.clickable || row.active ? 1 : 0 }
     }
     MouseArea {

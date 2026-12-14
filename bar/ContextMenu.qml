@@ -59,7 +59,7 @@ PopupWindow {
                             origin.y: pressHighlight.height / 2
                             yScale: push.factor
                         }
-                        PressSpring { id: push; held: mouse.pressed }
+                        PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
                         Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
                     }
                     Label { id: label; x: 10; height: parent.height; text: line.modelData }
