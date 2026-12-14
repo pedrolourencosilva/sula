@@ -10,10 +10,29 @@ import qs.common
 // out of their real places and go back into them. One picture of each window, taken when it opens.
 Scope {
     id: root
-    Spring { id: reveal; target: Overview.open && Overview.ready ? 1 : 0 }
+    // Start the shared spring once the first set of pictures is on hand. A missing
+    // capture must never hold the overview open or delay later workspace changes.
+    property int pending: 0
+    property bool prepared: false
+    readonly property bool requested: Overview.open && Overview.ready
+    function startIfReady() {
+        if (requested && pending === 0) prepared = true;
+    }
+    onRequestedChanged: {
+        if (!requested) prepared = false;
+        else if (reveal.value > 0) prepared = true;
+        else Qt.callLater(startIfReady);
+    }
+    onPendingChanged: if (!pending && !prepared) Qt.callLater(startIfReady)
+    Timer {
+        running: root.requested && !root.prepared
+        interval: 500
+        onTriggered: root.prepared = true
+    }
+    Spring { id: reveal; target: root.requested && root.prepared ? 1 : 0 }
 
     LazyLoader {
-        active: (Overview.open && Overview.ready) || reveal.value > 0.005
+        active: root.requested || reveal.value > 0.005
 
         Variants {
             model: Quickshell.screens
@@ -44,98 +63,87 @@ Scope {
                     return Qt.point(origin.x + point.x, origin.y + point.y);
                 }
 
-                // Keep tiles in place. If windows overlap, lay them out side by side
-                // in reading order so every window has a visible click and drag target.
-                function bounds(group) {
-                    const items = group.windows.map(client => ({
-                        client, x: client.at[0], y: client.at[1], w: client.size[0], h: client.size[1]
-                    }));
-                    const overlaps = items.some((a, i) => items.some((b, j) => j < i
-                        && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
-                    if (overlaps) {
-                        items.sort((a, b) => a.y - b.y || a.x - b.x);
-                        const limit = Math.sqrt(items.reduce((sum, item) => sum + item.w * item.h, 0)
-                                                * panel.width / Math.max(1, panel.height));
-                        let x = 0, y = 0, bottom = 0;
-                        for (const item of items) {
-                            if (x && x + item.w > limit) { x = 0; y = bottom; }
-                            item.x = x;
-                            item.y = y;
-                            x += item.w;
-                            bottom = Math.max(bottom, y + item.h);
-                        }
+                // Divide the free space locally, first between workspaces, then between
+                // their windows. Each branch can split in a different direction.
+                function distribute(items, area, gap, place) {
+                    if (!items.length) return;
+                    if (items.length === 1) {
+                        place(items[0], area);
+                        return;
                     }
-                    const left = Math.min(...items.map(item => item.x));
-                    const top = Math.min(...items.map(item => item.y));
-                    return { group, items, left, top,
-                             w: Math.max(...items.map(item => item.x + item.w)) - left,
-                             h: Math.max(...items.map(item => item.y + item.h)) - top };
+                    const weight = items.reduce((sum, item) => sum + item.weight, 0);
+                    let cut = 1, left = items[0].weight;
+                    while (cut < items.length - 1 && left + items[cut].weight / 2 < weight / 2)
+                        left += items[cut++].weight;
+
+                    const aspect = items.reduce((sum, item) => sum + item.aspect * item.weight, 0) / weight;
+                    const across = area.w / area.h >= aspect;
+                    const length = across ? area.w : area.h;
+                    const gutter = Math.min(gap, length / items.length);
+                    const first = (length - gutter) * left / weight;
+                    const second = length - gutter - first;
+                    const a = Object.assign({}, area), b = Object.assign({}, area);
+                    if (across) {
+                        a.w = first;
+                        b.x += first + gutter;
+                        b.w = second;
+                    } else {
+                        a.h = first;
+                        b.y += first + gutter;
+                        b.h = second;
+                    }
+                    distribute(items.slice(0, cut), a, gap, place);
+                    distribute(items.slice(cut), b, gap, place);
                 }
 
-                // A common zoom preserves relative sizes. Reserve the stagger before fitting
-                // the rows, so neighbouring groups and drop targets never run into each other.
                 function arrange(groups, empties) {
                     const gap = Theme.overviewGap;
-                    const label = Theme.menuRowHeight;
-                    const slot = Math.max(1, Math.min(Theme.tileHeight, (panel.width - 2 * gap) / Math.max(1, empties.length)));
-                    const top = Theme.barHeight + gap;
-                    const width = panel.width - 2 * gap;
-                    const height = panel.height - top - gap - (empties.length ? slot + gap : 0);
-                    const boxes = groups.map(group => bounds(group));
-                    const stagger = groups.length > 1 ? gap : 0;
-                    const rowSpace = label + 2 * stagger;
-                    const rowsAt = zoom => {
-                        const rows = [];
-                        for (const box of boxes) {
-                            const row = rows[rows.length - 1];
-                            if (row && row.w + gap + box.w * zoom <= width) {
-                                row.items.push(box); row.w += gap + box.w * zoom;
-                                row.h = Math.max(row.h, box.h * zoom);
-                            } else rows.push({ items: [box], w: box.w * zoom, h: box.h * zoom });
-                        }
-                        return rows;
-                    };
-                    const fits = zoom => {
-                        const rows = rowsAt(zoom);
-                        return rows.every(row => row.w <= width)
-                            && rows.reduce((sum, row) => sum + row.h + rowSpace, 0) + gap * (rows.length - 1) <= height;
-                    };
-                    let low = 0, high = Theme.overviewZoom;
-                    if (fits(high)) low = high;
-                    else for (let i = 0; i < 20; i++) {
-                        const mid = (low + high) / 2;
-                        if (fits(mid)) low = mid; else high = mid;
-                    }
-                    const zoom = low;
-                    const rows = rowsAt(zoom);
-                    const total = rows.reduce((sum, row) => sum + row.h + rowSpace, 0) + gap * (rows.length - 1);
                     const spread = Theme.overviewSpread;
+                    const label = Theme.menuRowHeight;
+                    const width = Math.max(1, panel.width - 2 * gap);
+                    const slot = Math.min(Theme.tileHeight, width / Math.max(1, empties.length));
+                    const top = Theme.barHeight + gap;
+                    const height = Math.max(1, panel.height - top - gap - (empties.length ? slot + gap : 0));
+                    const boxes = groups.map(group => {
+                        const items = group.windows.map(client => {
+                            const w = Math.max(1, client.size[0]), h = Math.max(1, client.size[1]);
+                            return { client, aspect: w / h, weight: Math.sqrt(w * h) };
+                        }).sort((a, b) => a.client.at[0] - b.client.at[0] || a.client.at[1] - b.client.at[1]);
+                        const weight = items.reduce((sum, item) => sum + item.weight, 0);
+                        const aspect = items.reduce((sum, item) => sum + item.aspect * item.weight, 0) / weight;
+                        return { group, items, weight, aspect };
+                    });
+                    const total = boxes.reduce((sum, box) => sum + box.weight, 0);
                     const clusters = [], windows = [];
-                    let y = top + (height - total) / 2;
-                    for (const row of rows) {
-                        let x = gap + (width - row.w) / 2;
-                        for (const box of row.items) {
-                            const bw = box.w * zoom, bh = box.h * zoom;
-                            const offset = row.items.length > 1 ? (box.group.id % 3 - 1) * stagger : 0;
-                            const by = y + stagger + offset + (row.h - bh) / 2;
-                            clusters.push({ id: box.group.id, label: box.group.label, active: box.group.id === panel.shown,
-                                            x, y: by, w: bw, h: bh + label });
-                            for (const item of box.items) {
-                                // Inset uniformly on both axes to preserve the capture's aspect ratio.
-                                const scale = Math.max(zoom / 2, zoom - 2 * spread / Math.max(item.w, item.h));
-                                windows.push({
-                                    client: item.client,
-                                    inView: box.group.id === panel.shown,
-                                    x: x + (item.x - box.left) * zoom + item.w * (zoom - scale) / 2,
-                                    y: by + (item.y - box.top) * zoom + item.h * (zoom - scale) / 2,
-                                    w: item.w * scale,
-                                    h: item.h * scale
-                                });
-                            }
-                            x += bw + gap;
-                        }
-                        y += row.h + rowSpace + gap;
-                    }
+                    const free = { x: gap, y: top, w: width, h: height };
+                    distribute(boxes, free, gap, (box, room) => {
+                        const group = box.group;
+                        const workspace = { x: room.x, y: room.y, w: room.w, h: Math.max(1, room.h - label) };
+                        const members = [];
+                        distribute(box.items, workspace, 2 * spread, (item, cell) => {
+                            const area = width * height * Theme.overviewCoverage * item.weight / total;
+                            const w = Math.min(cell.w, cell.h * item.aspect, Math.sqrt(area * item.aspect));
+                            const h = w / item.aspect;
+                            // Stable offsets in the unused space break up shared edges.
+                            const seed = group.id + members.length;
+                            const drift = boxes.length + box.items.length > 2;
+                            const dx = drift ? Math.sin(seed * Math.SQRT2) : 0;
+                            const dy = drift ? Math.cos(seed * Math.SQRT2) : 0;
+                            members.push({
+                                client: item.client, inView: group.id === panel.shown, w, h,
+                                x: cell.x + (cell.w - w) * (1 + dx) / 2,
+                                y: cell.y + (cell.h - h) * (1 + dy) / 2
+                            });
+                        });
+                        windows.push(...members);
+                        const x = Math.min(...members.map(item => item.x));
+                        const y = Math.min(...members.map(item => item.y));
+                        clusters.push({
+                            id: group.id, label: group.label, active: group.id === panel.shown, x, y,
+                            w: Math.max(...members.map(item => item.x + item.w)) - x,
+                            h: Math.max(...members.map(item => item.y + item.h)) - y + label
+                        });
+                    });
                     const slots = [];
                     const pitch = Math.min(slot + 2 * spread, (width - slot) / Math.max(1, empties.length - 1));
                     const across = slot + (empties.length - 1) * pitch;
@@ -292,6 +300,19 @@ Scope {
                     readonly property var client: modelData.client
                     readonly property bool moving: Overview.dragged?.address === client.address
                     readonly property real t: reveal.value
+                    property bool waiting: false
+                    function finishPicture() {
+                        if (!waiting) return;
+                        waiting = false;
+                        root.pending--;
+                    }
+                    Component.onCompleted: {
+                        if (!root.prepared && !capture.hasContent && capture.captureSource) {
+                            waiting = true;
+                            root.pending++;
+                        }
+                    }
+                    Component.onDestruction: finishPicture()
                     // Out of view: from a little smaller, in place. In view: from the real window.
                     readonly property real fromScale: modelData.inView
                         ? client.size[0] / Math.max(1, modelData.w) : Theme.pressScale
@@ -315,7 +336,7 @@ Scope {
                     transformOrigin: Item.TopLeft
                     scale: (fromScale + (1 - fromScale) * t) * growth
                     z: hovered ? 2 : client.floating ? 1 : 0
-                    opacity: (modelData.inView ? 1 : t) * (moving ? Theme.disabled.a : 1)
+                    opacity: (modelData.inView && capture.hasContent ? 1 : t) * (moving ? Theme.disabled.a : 1)
 
                     RectangularShadow {
                         anchors.fill: parent
@@ -348,6 +369,7 @@ Scope {
                         }
                         ScreencopyView {
                             id: capture
+                            onHasContentChanged: if (hasContent) thumb.finishPicture()
                             anchors.fill: parent
                             live: false
                             captureSource: Hyprland.toplevels.values.find(w => "0x" + w.address === thumb.client.address)?.wayland ?? null
