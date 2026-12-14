@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import Qt.labs.folderlistmodel
+import QtQuick.Effects
 
 // kyma's login screen: the same look as its lock screen (scripts/lock-screen), so logging in and
 // unlocking feel like one thing. A greeter cannot import Quickshell, so the values of
@@ -64,7 +65,7 @@ Rectangle {
     Repeater {
         id: people
         model: userModel
-        Item { readonly property string login: model.name }
+        Item { readonly property string login: model.name; readonly property string icon: model.icon }
     }
 
     // Moves `value` towards `target` like a spring (common/Spring.qml): 0.4 s, almost no bounce.
@@ -231,13 +232,43 @@ Rectangle {
             }
             T {
                 id: date
+                x: corner.textX
                 y: clock.y + Math.round(clock.em * 0.236) - root.px(30) - height
                 color: root.dimmed
                 font.pixelSize: root.px(17)
             }
+            // The person's picture, left of the name and the date, as on the lock screen. SDDM's own
+            // grey face stands for "none": then nothing, and the text starts at the edge.
+            readonly property bool hasPhoto: photo.status === Image.Ready
+            readonly property real textX: hasPhoto ? root.px(44 + 12) : 0
+            Item {
+                width: root.px(44)
+                height: width
+                y: Math.round(name.y + (date.y + date.height - name.y - height) / 2)
+                visible: corner.hasPhoto
+                Image {
+                    id: photo
+                    anchors.fill: parent
+                    source: root.person && !root.person.icon.endsWith("/.face.icon") ? root.person.icon : ""
+                    sourceSize: Qt.size(width * 2, height * 2)
+                    fillMode: Image.PreserveAspectCrop
+                    smooth: true
+                    mipmap: true
+                    visible: false
+                }
+                Rectangle { id: circle; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true; layer.smooth: true }
+                MultiEffect { anchors.fill: parent; source: photo; maskEnabled: true; maskSource: circle; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+                Rectangle {   // Theme.outline
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: "transparent"
+                    border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.12) }
+                }
+            }
             // The person. With more than one it changes to the next on a click (or Up/Down).
             T {
                 id: name
+                x: corner.textX
                 y: date.y - root.px(26) + root.px(6) * bump.value
                 opacity: 1 - 0.6 * bump.value
                 text: root.person ? root.person.login : ""
@@ -268,12 +299,13 @@ Rectangle {
             }
         }
 
-        // The other corner: turning the computer off or restarting it, on the bottom of the field
+        // The other corner: turning the computer off or restarting it, their bottoms on the bottom of
+        // the field (the symbols end 2 units above the bottom of their 24-unit grid)
         Row {
             anchors.right: parent.right
             anchors.rightMargin: root.edge
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: root.bottomGap + (root.fieldHeight - height) / 2
+            anchors.bottomMargin: root.bottomGap - Math.round(root.px(20) * 2 / 24)
             spacing: root.px(24)
             Repeater {
                 model: [
