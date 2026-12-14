@@ -10,14 +10,15 @@ Needs Quickshell 0.3, NetworkManager, PipeWire, UPower and the SF Pro fonts.
 
 ```sh
 ln -s "$PWD" ~/.config/quickshell/kyma
-~/.config/quickshell/kyma/scripts/no-hugepages qs -c kyma
+~/.config/quickshell/kyma/scripts/start
 ```
 
-`scripts/no-hugepages` turns transparent huge pages off for kyma (with THP `always`, it measured 287 MB of
-anonymous memory against 154); plain `qs -c kyma` works too. Start it the same way from Hyprland:
+`scripts/start` tunes jemalloc (about 12 MB less) and turns transparent huge pages off for kyma
+(`scripts/no-hugepages`: with THP `always`, it measured 287 MB of anonymous memory against 154); plain
+`qs -c kyma` works too. Start it the same way from Hyprland, and restart it with `scripts/restart`:
 
 ```lua
-hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/kyma/scripts/no-hugepages qs -c kyma") end)
+hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/kyma/scripts/start") end)
 ```
 
 The blur is drawn by Hyprland:

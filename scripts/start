@@ -1,0 +1,9 @@
+#!/bin/sh
+# Starts kyma's shell: Hyprland's autostart and scripts/restart call this.
+# MALLOC_CONF tunes jemalloc, which Quickshell is built with: 4 arenas instead of 4 per CPU, and memory
+# freed for 3 s goes back to the system (default 10 s). It must be set before the process starts, so it
+# cannot live in shell.qml. From DankMaterialShell; measured on 2026-12-14, 60 s after start, four runs
+# each: 229 to 217 MB of PSS on average, CPU within noise (0.1 %). Huge pages are turned off by no-hugepages.
+here=$(dirname "$(readlink -f "$0")")
+export MALLOC_CONF="${MALLOC_CONF:-narenas:4,dirty_decay_ms:3000}"
+exec "$here/no-hugepages" qs -c kyma "$@"
