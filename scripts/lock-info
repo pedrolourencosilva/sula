@@ -1,0 +1,38 @@
+#!/bin/sh
+# What kyma's lock screen shows in its other corner; hyprlock asks again every few seconds.
+#   lock-info title|artist  -> what is playing (nothing when paused or stopped)
+#   lock-info state         -> network, battery and notifications, the ones there are
+# Text goes into Pango markup, so & and < are escaped.
+escape() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+
+case "$1" in
+    title|artist)
+        playerctl -a metadata --format "{{status}}	{{$1}}" 2>/dev/null |
+            awk -F '\t' '$1 == "Playing" { print $2; exit }' | escape
+        ;;
+    state)
+        parts=""
+        add() { [ -n "$1" ] && parts="${parts:+$parts  ·  }$1"; }
+        if command -v nmcli >/dev/null; then
+            add "$(nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null | awk -F: '
+                $2 == "connected" && $1 == "ethernet" { wired = 1 }
+                $2 == "connected" && $1 == "wifi" && wifi == "" { wifi = $3 }
+                END { if (wired) print "Wired"; else if (wifi != "") print wifi }')"
+        fi
+        for b in /sys/class/power_supply/BAT*; do
+            [ -r "$b/capacity" ] || continue
+            pct="$(cat "$b/capacity") %"
+            [ "$(cat "$b/status" 2>/dev/null)" = Charging ] && pct="$pct, charging"
+            add "$pct"
+            break
+        done
+        # The notifications kyma keeps, not yet dismissed
+        n=$(qs ipc -c kyma call notices count 2>/dev/null)
+        case "$n" in
+            ''|0|*[!0-9]*) ;;
+            1) add "1 notification" ;;
+            *) add "$n notifications" ;;
+        esac
+        printf '%s\n' "$parts" | escape
+        ;;
+esac

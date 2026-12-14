@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+# kyma's lock screen: writes hyprlock's config for the screens there are now, then runs hyprlock.
+# hyprlock draws in device pixels and ignores each screen's scale, so the same numbers looked
+# small on a 1.5 or 1.8 screen and huge on a 1.0 one. Here every size is in kyma's units, as in
+# common/Theme.qml, times the scale of each screen, so the lock is as big as the bar everywhere.
+# hypridle runs it (lock_cmd); if anything here fails, plain hyprlock still locks.
+import json
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+
+# The values of Theme (hyprlock cannot read it)
+TEXT = "rgba(255, 255, 255, 0.92)"
+DIMMED = "rgba(255, 255, 255, 0.60)"
+DISABLED = "rgba(255, 255, 255, 0.35)"
+DIMMED_HEX = "##ffffff99"
+TEXT_HEX = "##ffffffeb"
+DISABLED_HEX = "##ffffff59"
+ALERT = "rgba(255, 105, 97, 1.0)"
+FONT = "SF Pro Text"
+BIG_FONT = "SF Pro Display"   # its optical size, for the time
+GLYPH_FONT = "JetBrainsMono Nerd Font Propo"
+FINGERPRINT = "\U000f0237"
+
+# The layout, in kyma's units: a corner at the bottom left, the state at the bottom right.
+EDGE = 96          # from the sides of the screen
+BOTTOM = 72        # from its bottom
+FIELD = 320        # the field, a tile as in the password prompt of polkit; the time is as wide
+FIELD_HEIGHT = 40  # Theme.tileHeight
+FIELD_RADIUS = 10  # Theme.tileRadius
+FIELD_INSET = 20   # its text from the left (the first dot is centred there); the fingerprint 12 from the right
+HIGHLIGHT = "rgba(255, 255, 255, 0.14)"
+NAME = 17
+DATE = 17
+FIELD_TEXT = 15
+SMALL = 13         # the media, the state and errors
+GLYPH = 20
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+INFO = os.path.join(HERE, "lock-info")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "kyma")
+
+
+def pt(px, scale):
+    """hyprlock's font sizes are points at 96 dpi, in device pixels."""
+    return max(1, round(px * scale * 0.75))
+
+
+def text_width(font, points, text):
+    """The width Pango gives this text, in device pixels: what hyprlock centres by."""
+    with tempfile.NamedTemporaryFile(suffix=".png") as f:
+        subprocess.run(["pango-view", "-q", "--dpi=96", "--margin=0", "--font", f"{font} {points}",
+                        "--text", text, "-o", f.name], check=True, capture_output=True)
+        return struct.unpack(">I", f.read()[16:20])[0]
+
+
+def padded(text, font, points, width, colour):
+    """hyprlock centres the placeholder; em spaces after it push it to the left edge."""
+    room = width - text_width(font, points, text)
+    em = text_width(font, points, "\u2003\u2003") - text_width(font, points, "\u2003")
+    ems = max(0, int(room // em))
+    rest = room - ems * em
+    pad = "\u2003" * ems
+    if rest >= 1:   # the remainder as one smaller em space, which does not change the line height
+        pad += f'<span size="{max(1, round(rest * 0.75 * 1024))}">\u2003</span>'
+    return f'<span size="{points * 1024}" foreground="{colour}">{text}{pad}</span>'
+
+
+def label(monitor, text, colour, font, points, x, y, halign="left"):
+    return f"""
+label {{
+    monitor = {monitor}
+    text = {text}
+    color = {colour}
+    font_family = {font}
+    font_size = {points}
+    position = {x}, {y}
+    halign = {halign}
+    valign = bottom
+}}
+"""
+
+
+def widgets(m):
+    name, s = m["name"], m["scale"]
+    u = lambda v: round(v * s)
+    field_pt = pt(FIELD_TEXT, s)
+    # The time, in tabular figures (the same width at every minute). Measured with Pango, SF Pro
+    # Display Semibold: "00:00" is 2.673 em wide in ink, starts 0.041 em right of its box, the box
+    # is 1.195 em tall and the digits end 0.23 em above its bottom. As wide as the field.
+    time_pt = max(1, round(FIELD / 2.673 * s * 0.75))
+    em = time_pt / 0.75
+    time_x = u(EDGE) - round(em * 0.041)
+    time_y = u(BOTTOM + FIELD_HEIGHT + 36) - round(em * 0.23)
+    date_y = time_y + round(em * (1.195 - 0.236)) + u(30)
+    name_y = date_y + u(26)
+    out = []
+    out.append(label(name, "$USER", TEXT, f"{FONT} Semibold", pt(NAME, s), u(EDGE), name_y))
+    out.append(label(name, 'cmd[update:60000] LC_TIME=C date +"%A, %-d %B"', DIMMED,
+                     f"{FONT} Medium", pt(DATE, s), u(EDGE), date_y))
+    out.append(label(name, '<span font_features="tnum">$TIME</span>', TEXT, f"{BIG_FONT} Semibold",
+                     time_pt, time_x, time_y))
+    # The field: hyprlock's own box cannot place its text, so the tile is a shape and the field
+    # over it is clear. hyprlock centres the placeholder in a field as wide as it plus the
+    # field's height, and starts the dots (height - dot) / 2 from its left: the field starts
+    # half its height before FIELD_INSET, so the text starts there and the first dot is centred there.
+    out.append(f"""
+shape {{
+    monitor = {name}
+    size = {u(FIELD)}, {u(FIELD_HEIGHT)}
+    color = {HIGHLIGHT}
+    rounding = {u(FIELD_RADIUS)}
+    border_size = 0
+    position = {u(EDGE)}, {u(BOTTOM)}
+    halign = left
+    valign = bottom
+}}
+""")
+    inset = u(FIELD_HEIGHT / 2)
+    room = u(FIELD - FIELD_INSET - 12 - GLYPH - 8)
+    hint = padded("Password", f"{FONT} Medium", field_pt, room, DISABLED_HEX)
+    # While PAM checks (seconds after a wrong one: it waits on purpose), the field says so
+    checking = padded("Checking…", f"{FONT} Medium", field_pt, room, DIMMED_HEX)
+    out.append(f"""
+input-field {{
+    monitor = {name}
+    size = {room + 2 * inset}, {u(FIELD_HEIGHT)}
+    rounding = 0
+    outline_thickness = 0
+    inner_color = rgba(0, 0, 0, 0)
+    font_color = {TEXT}
+    font_family = {FONT} Medium
+    placeholder_text = {hint}
+    fail_text = {hint}
+    check_text = {checking}
+    check_color = rgba(0, 0, 0, 0)
+    fail_color = rgba(0, 0, 0, 0)
+    capslock_color = rgba(0, 0, 0, 0)
+    dots_size = 0.2
+    dots_spacing = 0.6
+    dots_center = false
+    fade_on_empty = false
+    hide_input = false
+    shadow_passes = 0
+    position = {u(EDGE + FIELD_INSET) - inset}, {u(BOTTOM)}
+    halign = left
+    valign = bottom
+}}
+""")
+    # The fingerprint at the end of the tile, the errors under it
+    out.append(label(name, "$FPRINTPROMPT", DIMMED, FONT, pt(GLYPH, s),
+                     u(EDGE + FIELD - 12 - GLYPH), u(BOTTOM + (FIELD_HEIGHT - GLYPH * 1.2) / 2)))
+    out.append(label(name, "$FAIL", ALERT, f"{FONT} Medium", pt(SMALL, s), u(EDGE), u(BOTTOM - 30)))
+    # The other corner: what is playing, and the state of the machine
+    out.append(label(name, f"cmd[update:2000] {INFO} title", TEXT, f"{FONT} Medium",
+                     pt(FIELD_TEXT, s), -u(EDGE), u(BOTTOM + 43), "right"))
+    out.append(label(name, f"cmd[update:2000] {INFO} artist", DIMMED, f"{FONT} Medium",
+                     pt(SMALL, s), -u(EDGE), u(BOTTOM + 23), "right"))
+    out.append(label(name, f"cmd[update:30000] {INFO} state", DIMMED, f"{FONT} Medium",
+                     pt(SMALL, s), -u(EDGE), u(BOTTOM - 4), "right"))
+    return "".join(out)
+
+
+def config(monitors):
+    glyph = f'<span font_family="{GLYPH_FONT}" foreground="{{}}">{FINGERPRINT}</span>'
+    head = f"""# Written by kyma's scripts/lock-screen each time the screen locks: do not edit.
+general {{
+    hide_cursor = true
+    ignore_empty_input = true
+    compositor_fade = true
+}}
+
+auth {{
+    pam:enabled = true
+    fingerprint:enabled = true
+    fingerprint:ready_message = {glyph.format(DIMMED_HEX)}
+    fingerprint:present_message = {glyph.format(TEXT_HEX)}
+}}
+
+# Only a fade: hyprlock has no springs. Close to the ease-out of a spring with no bounce.
+animations {{
+    enabled = true
+    bezier = kyma, 0.22, 1, 0.36, 1
+    animation = fadeIn, 1, 4, kyma
+    animation = fadeOut, 1, 4, kyma
+    animation = inputFieldDots, 1, 2, kyma
+    animation = inputFieldColors, 1, 3, kyma
+}}
+
+background {{
+    monitor =
+    path = {os.path.join(CACHE, "lock-wallpaper")}
+    color = rgb(12, 16, 18)
+    blur_passes = 3
+    blur_size = 10
+    brightness = 0.55
+    vibrancy = 0.12
+    noise = 0.01
+}}
+"""
+    return head + "".join(widgets(m) for m in monitors)
+
+
+def main():
+    path = os.path.join(CACHE, "hyprlock.conf")
+    try:
+        out = subprocess.run(["hyprctl", "monitors", "-j"], check=True, capture_output=True, text=True)
+        monitors = [m for m in json.loads(out.stdout) if not m.get("disabled")]
+        os.makedirs(CACHE, exist_ok=True)
+        with open(path + ".new", "w") as f:
+            f.write(config(monitors))
+        os.replace(path + ".new", path)
+        args = ["hyprlock", "-c", path]
+    except Exception as e:   # never stay unlocked because of the looks
+        print(f"lock-screen: {e}; plain hyprlock", file=sys.stderr)
+        args = ["hyprlock"]
+    if "--print" in sys.argv:
+        print(path if args[1:] else "")
+        return
+    os.execvp(args[0], args + sys.argv[1:])
+
+
+main()
