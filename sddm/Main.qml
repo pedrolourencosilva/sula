@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Shapes
+import Qt.labs.folderlistmodel
 
-// kyma's login screen: the same look as its lock screen (lock/hyprlock.conf), so logging in and
+// kyma's login screen: the same look as its lock screen (scripts/lock-screen), so logging in and
 // unlocking feel like one thing. A greeter cannot import Quickshell, so the values of
-// common/Theme.qml and the spring of common/Spring.qml are copied here. Sizes are in physical
-// pixels, as in hyprlock.
+// common/Theme.qml and the spring of common/Spring.qml are copied here.
+// Sizes are in kyma's units times the scale Hyprland gives this screen: SDDM runs on X11, which
+// has no scales and other names for the screens, so lock-screen leaves them in /var/lib/kyma/scales
+// as names of empty files: "<width>x<height>@<scale>@<model>". Without them, scale 1.
 Rectangle {
     id: root
     width: 1920
@@ -14,8 +17,46 @@ Rectangle {
     readonly property color text: Qt.rgba(1, 1, 1, 0.92)
     readonly property color dimmed: Qt.rgba(1, 1, 1, 0.60)
     readonly property color disabled: Qt.rgba(1, 1, 1, 0.35)
+    readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
     readonly property color alert: "#ff6961"
     readonly property string font: "SF Pro Text"
+
+    // The layout, as in lock-screen
+    readonly property real edge: 96 * s        // from the sides
+    readonly property real bottomGap: 72 * s      // from the bottom
+    readonly property real fieldWidth: 320 * s
+    readonly property real fieldHeight: 40 * s   // Theme.tileHeight
+    readonly property real inset: 20 * s       // the text in the field; the first dot is centred there
+    readonly property real dot: 8 * s
+
+    // This screen's scale, in the units this greeter draws in. On X11 those are the screen's own
+    // pixels; in the test mode, under Hyprland, they are already scaled. So: the scale of the file
+    // times how many of these units one pixel of the screen is.
+    property real screenScale: 1
+    property real unitsPerPixel: 1
+    readonly property real s: screenScale * unitsPerPixel
+    function px(v) { return Math.round(v * s); }
+    FolderListModel {
+        id: scales
+        folder: "file:///var/lib/kyma/scales"
+        showDirs: false
+        onCountChanged: root.findScale()
+    }
+    // By model (the names of the screens differ between X11 and Wayland), else by size
+    function findScale() {
+        let found = null;
+        for (let i = 0; i < scales.count; i++) {
+            const [res, value, model] = scales.get(i, "fileName").split("@");
+            const [w, h] = res.split("x").map(Number);
+            if (!(Number(value) > 0) || !(w > 0)) continue;
+            const entry = { scale: Number(value), width: w };
+            if (model && model === Screen.model) { found = entry; break; }
+            if (!found && w === Screen.width && h === Screen.height) found = entry;
+        }
+        if (!found) return;
+        screenScale = found.scale;
+        unitsPerPixel = Screen.width / found.width;
+    }
 
     // Who logs in: the last one, and the others in turn when the name is clicked
     property int user: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
@@ -23,7 +64,7 @@ Rectangle {
     Repeater {
         id: people
         model: userModel
-        Item { readonly property string login: model.name; readonly property string shown: model.realName || model.name }
+        Item { readonly property string login: model.name }
     }
 
     // Moves `value` towards `target` like a spring (common/Spring.qml): 0.4 s, almost no bounce.
@@ -33,14 +74,15 @@ Rectangle {
         property real target: 0
         property real value: 0
         property real velocity: 0
-        onTargetChanged: start()
+        property real from: 0
+        onTargetChanged: { from = value; start(); }
         onTriggered: {
             const dt = Math.min(frameTime, 0.032) / 4;
             for (let i = 0; i < 4; i++) {
                 velocity += (247 * (target - value) - 28 * velocity) * dt;
                 value += velocity * dt;
             }
-            const tiny = 0.002 * Math.max(1, Math.abs(target));
+            const tiny = Math.min(0.5, 0.002 * Math.max(1, Math.abs(target - from)));
             if (Math.abs(target - value) < tiny && Math.abs(velocity) < tiny * 10) {
                 stop(); velocity = 0; value = target;
             }
@@ -49,6 +91,18 @@ Rectangle {
     Spring { id: shown; target: 1 }   // everything comes in together, and goes out on success
     Spring { id: shake }              // the field, after a wrong password: a push the spring brings back
     Spring { id: bump }               // the name, when it changes to another person
+    Spring { id: waiting; target: root.checking ? 1 : 0 }   // the wheel, while PAM checks
+
+    property bool checking: false
+    property bool failed: false
+
+    component T: Text {
+        color: root.text
+        renderType: Text.CurveRendering
+        font.family: root.font
+        font.weight: Font.Medium
+        font.features: { "tnum": 1 }
+    }
 
     Image {
         anchors.fill: parent
@@ -64,23 +118,142 @@ Rectangle {
         opacity: shown.value
         scale: 0.96 + 0.04 * shown.value
 
-        Text {
-            id: clock
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -120
-            color: root.text
-            font { family: "SF Pro Display"; weight: Font.Medium; pixelSize: 112 }
-            renderType: Text.CurveRendering
-        }
-        Text {
-            id: date
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -30
-            color: root.dimmed
-            font { family: root.font; weight: Font.Medium; pixelSize: 17 }
-            renderType: Text.CurveRendering
+        // The corner: the person, the date, the time, the field
+        Item {
+            id: corner
+            x: root.edge
+            width: root.fieldWidth
+            height: parent.height - root.bottomGap
+
+            Rectangle {
+                id: field
+                x: shake.value * root.s
+                anchors.bottom: parent.bottom
+                width: root.fieldWidth
+                height: root.fieldHeight
+                radius: root.px(10)   // Theme.tileRadius
+                color: root.highlight
+
+                TextInput {   // takes the keys; what it holds shows as the dots
+                    id: password
+                    anchors.fill: parent
+                    opacity: 0
+                    echoMode: TextInput.Password
+                    cursorVisible: false
+                    cursorDelegate: Item {}
+                    focus: true
+                    readOnly: root.checking
+                    onTextEdited: root.failed = false
+                    onAccepted: {
+                        if (text === "" || !root.person || root.checking) return;
+                        root.checking = true;
+                        sddm.login(root.person.login, text, sessionModel.lastIndex);
+                    }
+                    Keys.onUpPressed: root.next(-1)
+                    Keys.onDownPressed: root.next(1)
+                }
+                Row {   // as hyprlock draws them: 8 across, 4.8 apart, the first centred on the text
+                    x: root.inset - root.dot / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Math.floor(root.dot * 0.6)
+                    Repeater {
+                        model: password.length
+                        Rectangle {
+                            width: root.dot
+                            height: root.dot
+                            radius: width / 2
+                            color: root.text
+                            scale: grow.value
+                            Spring { id: grow; target: 1 }
+                        }
+                    }
+                }
+                T {
+                    x: root.inset
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: password.text === ""
+                    text: root.checking ? "Checking…" : "Password"
+                    color: root.checking ? root.dimmed : root.disabled
+                    font.pixelSize: root.px(15)
+                }
+                // The wheel, while PAM checks: it turns at an even pace (a state that lasts, not a
+                // change) and comes and goes with the spring.
+                Shape {
+                    id: wheel
+                    width: root.px(16)
+                    height: width
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.px(12)
+                    anchors.verticalCenter: parent.verticalCenter
+                    opacity: waiting.value
+                    scale: 0.6 + 0.4 * waiting.value
+                    visible: opacity > 0.01
+                    preferredRendererType: Shape.CurveRenderer
+                    FrameAnimation {
+                        running: wheel.visible
+                        onTriggered: wheel.rotation = (wheel.rotation + 360 * frameTime) % 360   // a turn a second
+                    }
+                    ShapePath {
+                        strokeColor: root.dimmed
+                        strokeWidth: Math.max(1, root.px(2))
+                        fillColor: "transparent"
+                        capStyle: ShapePath.RoundCap
+                        PathAngleArc {
+                            centerX: wheel.width / 2
+                            centerY: wheel.height / 2
+                            radiusX: wheel.width / 2 - root.px(1)
+                            radiusY: radiusX
+                            startAngle: 0
+                            sweepAngle: 270
+                        }
+                    }
+                }
+            }
+            T {   // under the field, as on the lock screen
+                y: field.y + field.height + root.px(30) - height
+                visible: root.failed
+                text: "Wrong password"
+                color: root.alert
+                font.pixelSize: root.px(13)
+            }
+
+            // The time, in tabular figures, as wide as the field (SF Pro Display Semibold: "00:00"
+            // is 2.673 em wide in ink, starts 0.041 em into its box, ends 0.23 em above its bottom)
+            T {
+                id: clock
+                readonly property real em: root.fieldWidth / 2.673
+                x: -Math.round(em * 0.041)
+                y: field.y - root.px(36) - Math.round(em * (1.195 - 0.23))
+                font.family: "SF Pro Display"
+                font.weight: Font.DemiBold
+                font.pixelSize: Math.round(em)
+                verticalAlignment: Text.AlignTop
+            }
+            T {
+                id: date
+                y: clock.y + Math.round(clock.em * 0.236) - root.px(30) - height
+                color: root.dimmed
+                font.pixelSize: root.px(17)
+            }
+            // The person. With more than one it changes to the next on a click (or Up/Down).
+            T {
+                id: name
+                y: date.y - root.px(26) + root.px(6) * bump.value
+                opacity: 1 - 0.6 * bump.value
+                text: root.person ? root.person.login : ""
+                color: people.count < 2 || pick.containsMouse ? root.text : root.dimmed   // dimmed only when it can be clicked
+                font.weight: Font.DemiBold
+                font.pixelSize: root.px(17)
+                MouseArea {
+                    id: pick
+                    anchors.fill: parent
+                    anchors.margins: -root.px(8)
+                    enabled: people.count > 1
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.next(1)
+                }
+            }
         }
         // Once a minute, on the minute
         Timer {
@@ -95,101 +268,38 @@ Rectangle {
             }
         }
 
-        // The person, dimmed. With more than one it changes to the next on a click.
-        Text {
-            id: name
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: 40 - 6 * bump.value
-            opacity: 1 - 0.6 * bump.value
-            text: root.person ? root.person.shown : ""
-            color: pick.containsMouse ? root.text : root.dimmed
-            font { family: root.font; weight: Font.DemiBold; pixelSize: 17 }
-            renderType: Text.CurveRendering
-            MouseArea {
-                id: pick
-                anchors.fill: parent
-                anchors.margins: -8
-                enabled: people.count > 1
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.next(1)
-            }
-        }
-
-        // Only an outline, as wide as the time, with the corners of kyma's tiles
-        Rectangle {
-            id: field
-            width: 416
-            height: 64
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.horizontalCenterOffset: shake.value
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: 100
-            radius: 10
-            color: "transparent"
-            border { width: 1; color: password.failed ? Qt.rgba(1, 0.41, 0.38, 0.9) : root.disabled }
-
-            TextInput {
-                id: password
-                property bool failed: false
-                anchors.fill: parent
-                anchors.margins: 16
-                horizontalAlignment: TextInput.AlignHCenter
-                verticalAlignment: TextInput.AlignVCenter
-                echoMode: TextInput.Password
-                passwordCharacter: "●"
-                color: root.text
-                font { family: root.font; weight: Font.Medium; pixelSize: 17; letterSpacing: 4 }
-                cursorVisible: false
-                cursorDelegate: Item {}
-                focus: true
-                clip: true
-                onTextEdited: failed = false
-                onAccepted: if (text !== "" && root.person) sddm.login(root.person.login, text, sessionModel.lastIndex)
-                Keys.onUpPressed: root.next(-1)
-                Keys.onDownPressed: root.next(1)
-            }
-            Text {
-                anchors.centerIn: parent
-                visible: password.text === ""
-                text: password.failed ? "Wrong password" : "Password"
-                color: password.failed ? root.alert : root.dimmed
-                font { family: root.font; weight: Font.Medium; pixelSize: 17 }
-                renderType: Text.CurveRendering
-            }
-        }
-
-        // Turning the computer off or restarting it, dimmed until the pointer is over them
+        // The other corner: turning the computer off or restarting it, on the bottom of the field
         Row {
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.right: parent.right
+            anchors.rightMargin: root.edge
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 64
-            spacing: 32
+            anchors.bottomMargin: root.bottomGap + (root.fieldHeight - height) / 2
+            spacing: root.px(24)
             Repeater {
                 model: [
-                    { can: sddm.canPowerOff, run: () => sddm.powerOff(), path: "M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12q0-1.825.613-3.463T4.3 5.6q.275-.35.663-.325t.662.275t.363.65t-.263.825q-.8 1.025-1.263 2.288T4 12q0 3.35 2.325 5.675T12 20t5.675-2.325T20 12q0-1.425-.462-2.687t-1.263-2.288q-.35-.425-.262-.825t.362-.65t.663-.275t.662.325q1.075 1.3 1.688 2.938T22 12q0 2.075-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m-.712-9.287Q11 12.425 11 12V3q0-.425.288-.712T12 2t.713.288T13 3v9q0 .425-.288.713T12 13t-.712-.288" },
-                    { can: sddm.canReboot, run: () => sddm.reboot(), path: "M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6 0 2.97-2.17 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93 0-4.42-3.58-8-8-8m-6 8c0-1.65.67-3.15 1.76-4.24L6.34 7.34C4.9 8.79 4 10.79 4 13c0 4.08 3.05 7.44 7 7.93v-2.02c-2.83-.48-5-2.94-5-5.91" }
+                    { can: sddm.canReboot, run: () => sddm.reboot(), path: "M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6 0 2.97-2.17 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93 0-4.42-3.58-8-8-8m-6 8c0-1.65.67-3.15 1.76-4.24L6.34 7.34C4.9 8.79 4 10.79 4 13c0 4.08 3.05 7.44 7 7.93v-2.02c-2.83-.48-5-2.94-5-5.91" },
+                    { can: sddm.canPowerOff, run: () => sddm.powerOff(), path: "M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12q0-1.825.613-3.463T4.3 5.6q.275-.35.663-.325t.662.275t.363.65t-.263.825q-.8 1.025-1.263 2.288T4 12q0 3.35 2.325 5.675T12 20t5.675-2.325T20 12q0-1.425-.462-2.687t-1.263-2.288q-.35-.425-.262-.825t.362-.65t.663-.275t.662.325q1.075 1.3 1.688 2.938T22 12q0 2.075-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m-.712-9.287Q11 12.425 11 12V3q0-.425.288-.712T12 2t.713.288T13 3v9q0 .425-.288.713T12 13t-.712-.288" }
                 ]
                 Shape {
+                    id: icon
                     required property var modelData
                     visible: modelData.can
-                    width: 28
-                    height: 28
+                    width: root.px(20)
+                    height: width
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        fillColor: press.containsMouse ? root.text : root.disabled
+                        fillColor: press.containsMouse ? root.text : root.dimmed
                         strokeWidth: -1
-                        scale: Qt.size(28 / 24, 28 / 24)
-                        PathSvg { path: modelData.path }
+                        scale: Qt.size(icon.width / 24, icon.width / 24)
+                        PathSvg { path: icon.modelData.path }
                     }
                     MouseArea {
                         id: press
                         anchors.fill: parent
-                        anchors.margins: -10
+                        anchors.margins: -root.px(10)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: modelData.run()
+                        onClicked: icon.modelData.run()
                     }
                 }
             }
@@ -197,7 +307,7 @@ Rectangle {
     }
 
     function next(step) {
-        if (people.count < 2) return;
+        if (people.count < 2 || checking) return;
         user = (user + step + people.count) % people.count;
         bump.value = 1;   // the new name rises into place
         bump.start();
@@ -207,12 +317,13 @@ Rectangle {
     Connections {
         target: sddm
         function onLoginFailed() {
+            root.checking = false;
             password.text = "";
-            password.failed = true;
+            root.failed = true;
             shake.velocity = 900;   // a push sideways; the spring brings it back with a little sway
             shake.start();
         }
-        function onLoginSucceeded() { shown.target = 0; }
+        function onLoginSucceeded() { root.checking = false; shown.target = 0; }
     }
 
     Component.onCompleted: { shown.value = 0; shown.start(); password.forceActiveFocus(); }

@@ -203,6 +203,22 @@ background {{
     return head + "".join(widgets(m) for m in monitors)
 
 
+def tell_login(monitors):
+    """The login screen (sddm/Main.qml) runs on X11, which knows no scales and names the screens
+    otherwise: it finds each one's scale here, by size and model, as names of empty files (data,
+    not code, in the folder kyma already writes the login wallpaper to). Only if it is writable."""
+    folder = "/var/lib/kyma/scales"
+    if not os.access(os.path.dirname(folder), os.W_OK):
+        return
+    os.makedirs(folder, exist_ok=True)
+    wanted = {f'{m["width"]}x{m["height"]}@{m["scale"]:g}@{m["model"].replace("/", " ")}' for m in monitors}
+    for old in os.listdir(folder):
+        if old not in wanted and "@" in old:
+            os.remove(os.path.join(folder, old))
+    for name in wanted:
+        open(os.path.join(folder, name), "a").close()
+
+
 def main():
     path = os.path.join(CACHE, "hyprlock.conf")
     try:
@@ -213,6 +229,10 @@ def main():
             f.write(config(monitors))
         os.replace(path + ".new", path)
         args = ["hyprlock", "-c", path]
+        try:
+            tell_login(monitors)
+        except OSError as e:
+            print(f"lock-screen: login scales: {e}", file=sys.stderr)
     except Exception as e:   # never stay unlocked because of the looks
         print(f"lock-screen: {e}; plain hyprlock", file=sys.stderr)
         args = ["hyprlock"]
