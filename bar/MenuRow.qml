@@ -65,11 +65,9 @@ Item {
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
-        Label {
-            visible: text !== ""
+        StatusText {
             text: row.status
-            color: Theme.dimmed
-            elide: Text.ElideRight
+            Layout.preferredWidth: implicitWidth
             Layout.maximumWidth: row.width * 0.6
         }
         Label {
