@@ -108,6 +108,12 @@ Singleton {
         }
     }
 
+    // The lock screen (scripts/lock-info) asks how many are kept, not yet dismissed.
+    IpcHandler {
+        target: "notices"
+        function count(): int { return notices.all.length; }
+    }
+
     Component { id: noticeComponent; Notice {} }
     Component {
         id: groupComponent
