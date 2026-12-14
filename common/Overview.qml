@@ -12,14 +12,13 @@ Singleton {
     property string keyboardScreen: ""
     property var rules: []
     property var clients: []
+    property var occupied: []
     property var targets: []
     property var dragged: null
     property point pointer
     property string sourceScreen: ""
     property rect home
     property point grip
-    property var nearby: null
-    property real proximity: 0
     property bool settling: false
     property string movedAddress: ""
     property bool returning: false
@@ -37,26 +36,23 @@ Singleton {
     Spring {
         id: shrink
         target: {
-            if (!overview.nearby || !overview.dragged) return 1;
-            const box = overview.nearby;
-            const fit = Math.min(1, (box.width - Theme.dockPadding) / overview.home.width,
-                                  (box.height - Theme.dockPadding) / overview.home.height);
-            return 1 - overview.proximity * (1 - Math.max(0, fit));
+            const target = overview.destination;
+            if (!target?.client || !overview.dragged) return 1;
+            return Math.min(Theme.menuPressScale, target.width / overview.home.width,
+                            target.height / overview.home.height);
         }
         onRunningChanged: if (!running) overview.finishDrop()
     }
-    // Smooth the offset from the pointer, not the pointer itself. Crossing
-    // between adjacent slots then redirects the same motion without a jump.
-    readonly property real attraction: nearby && (nearby.empty || settling) ? proximity : 0
+    readonly property real attraction: settling && destination?.client ? 1 : 0
     Spring {
         id: pullX
-        target: overview.attraction * ((overview.nearby?.center.x ?? 0) - overview.pointer.x
+        target: overview.attraction * ((overview.destination?.center?.x ?? 0) - overview.pointer.x
                 + (overview.grip.x - overview.home.width / 2) * shrink.target)
         onRunningChanged: if (!running) overview.finishDrop()
     }
     Spring {
         id: pullY
-        target: overview.attraction * ((overview.nearby?.center.y ?? 0) - overview.pointer.y
+        target: overview.attraction * ((overview.destination?.center?.y ?? 0) - overview.pointer.y
                 + (overview.grip.y - overview.home.height / 2) * shrink.target)
         onRunningChanged: if (!running) overview.finishDrop()
     }
@@ -173,7 +169,7 @@ Singleton {
     function addTarget(item) { targets = [...targets, item]; }
     function removeTarget(item) {
         targets = targets.filter(target => target !== item);
-        if (destination === item) destination = null;
+        if (dragged) cancelDrag();
     }
 
     function beginDrag(window, screen, bounds, offset) {
@@ -188,20 +184,14 @@ Singleton {
     function movePointer(position) {
         if (!dragged || settling || returning) return;
         pointer = position;
-        let hit = null;
-        let nearest = null, distance = Theme.overviewGap;
-        for (const target of targets) {
-            if (target.workspaceId === dragged.workspace.id || !target.onMonitor(position)) continue;
-            const d = target.distanceTo(position);
-            if (d === 0) hit = target;
-            if (d < distance) {
-                nearest = target;
-                distance = d;
-            }
+        for (const panel of targets) {
+            const hit = panel.dropAt(position);
+            if (!hit) continue;
+            // The vacant footprint of the dragged preview is its return target.
+            destination = hit.workspaceId && hit.client?.address !== dragged.address ? hit : null;
+            return;
         }
-        destination = hit;
-        if (nearest) nearby = nearest;
-        proximity = 1 - distance / Theme.overviewGap;
+        destination = null;
     }
 
     function cancelDrag() {
@@ -209,8 +199,6 @@ Singleton {
         returning = false;
         destination = null;
         dragged = null;
-        nearby = null;
-        proximity = 0;
         shrink.snap();
         pullX.snap();
         pullY.snap();
@@ -242,14 +230,22 @@ Singleton {
         if (!settling || shrink.running || pullX.running || pullY.running) return;
         const from = dragged;
         const to = destination?.workspaceId;
-        if (!from || !to || from.workspace.id === to) {
+        const other = destination?.client;
+        if (!from || !to) {
             cancelDrag();
             return;
         }
-        // Keep the source hidden until Hyprland publishes the new layout.
-        movedAddress = from.address;
+        if (from.workspace.id !== to) movedAddress = from.address;
         cancelDrag();
-        Hyprland.dispatch(`hl.dsp.window.move({ window = "address:${from.address}", workspace = ${to}, follow = false })`);
+        if (from.workspace.id !== to)
+            Hyprland.dispatch(`hl.dsp.window.move({ window = "address:${from.address}", workspace = ${to}, follow = false })`);
+        if (other) {
+            // Moving a floating window alone preserves its floating state.
+            for (const window of [other, from]) {
+                if (window.floating)
+                    Hyprland.dispatch(`hl.dsp.window.float({ window = "address:${window.address}", action = "unset" })`);
+            }
+        }
         reconcile.restart();
     }
 
@@ -287,7 +283,9 @@ Singleton {
                 overview.refreshPending = true;
                 return;
             }
-            overview.clients = overview.parseList(clientOutput.text)
+            const all = overview.parseList(clientOutput.text);
+            overview.occupied = all.filter(window => window.mapped).map(window => window.workspace?.id);
+            overview.clients = all
                 .filter(window => window.mapped && !window.hidden && window.workspace?.id > 0
                                   && /^0x[0-9a-f]+$/i.test(window.address)
                                   && window.at?.length === 2 && window.size?.length === 2);

@@ -45,8 +45,24 @@ Scope {
                 readonly property point origin: Qt.point(monitorData?.x ?? 0, monitorData?.y ?? 0)
                 readonly property int shown: monitor?.activeWorkspace?.id ?? -1
                 readonly property var workspaces: Overview.workspacesFor(monitor)
-                readonly property var plan: arrange(workspaces.filter(w => w.windows.length > 0),
-                                                    workspaces.filter(w => w.windows.length === 0))
+                readonly property var plan: arrange(workspaces.filter(w => w.windows.length > 0))
+                readonly property int firstFree: workspaces.find(w => !w.windows.length && !Overview.occupied.includes(w.id))?.id ?? 0
+
+                Component.onCompleted: Overview.addTarget(panel)
+                Component.onDestruction: Overview.removeTarget(panel)
+
+                function dropAt(point) {
+                    const x = point.x - origin.x, y = point.y - origin.y;
+                    if (x < 0 || y < Theme.barHeight || x >= width || y >= height) return null;
+                    const hit = plan.windows.find(item => x >= item.x && x < item.x + item.w
+                        && y >= item.y && y < item.y + item.h);
+                    if (!hit) return { workspaceId: firstFree, client: null };
+                    return {
+                        workspaceId: hit.client.workspace.id, client: hit.client,
+                        width: hit.w, height: hit.h,
+                        center: Qt.point(origin.x + hit.x + hit.w / 2, origin.y + hit.y + hit.h / 2)
+                    };
+                }
 
                 screen: modelData
                 visible: true
@@ -96,14 +112,13 @@ Scope {
                     distribute(items.slice(cut), b, gap, place);
                 }
 
-                function arrange(groups, empties) {
+                function arrange(groups) {
                     const gap = Theme.overviewGap;
                     const spread = Theme.overviewSpread;
                     const label = Theme.menuRowHeight;
                     const width = Math.max(1, panel.width - 2 * gap);
-                    const slot = Math.min(Theme.tileHeight, width / Math.max(1, empties.length));
                     const top = Theme.barHeight + gap;
-                    const height = Math.max(1, panel.height - top - gap - (empties.length ? slot + gap : 0));
+                    const height = Math.max(1, panel.height - top - gap);
                     const boxes = groups.map(group => {
                         const items = group.windows.map(client => {
                             const w = Math.max(1, client.size[0]), h = Math.max(1, client.size[1]);
@@ -144,15 +159,7 @@ Scope {
                             h: Math.max(...members.map(item => item.y + item.h)) - y + label
                         });
                     });
-                    const slots = [];
-                    const pitch = Math.min(slot + 2 * spread, (width - slot) / Math.max(1, empties.length - 1));
-                    const across = slot + (empties.length - 1) * pitch;
-                    empties.forEach((group, i) => slots.push({
-                        id: group.id, label: group.label,
-                        x: (panel.width - across) / 2 + i * pitch,
-                        y: panel.height - gap - slot, w: slot, h: slot
-                    }));
-                    return { clusters, windows, slots };
+                    return { clusters, windows };
                 }
 
                 ClickGuard {}
@@ -181,49 +188,23 @@ Scope {
                         else Overview.close();
                     }
 
-                    // A group is a place to drop a window and to click into its workspace
                     Repeater {
                         model: panel.plan.clusters
-                        Target {
+                        Label {
                             required property var modelData
-                            workspaceId: modelData.id
-                            x: modelData.x - Theme.overviewSpread
-                            y: modelData.y - Theme.overviewSpread
-                            width: modelData.w + 2 * Theme.overviewSpread
-                            height: modelData.h + Theme.overviewSpread
-                            radius: Theme.menuRadius
+                            x: modelData.x + (modelData.w - width) / 2
+                            y: modelData.y + modelData.h - height
+                            height: Theme.menuRowHeight
                             opacity: reveal.value
-
-                            Label {
-                                anchors.bottom: parent.bottom
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                height: Theme.menuRowHeight
-                                verticalAlignment: Text.AlignVCenter
-                                text: modelData.label
-                                font.weight: Theme.strongWeight
-                                color: modelData.active || parent.lit ? Theme.text : Theme.dimmed
-                            }
-                        }
-                    }
-
-                    Repeater {
-                        model: panel.plan.slots
-                        Target {
-                            required property var modelData
-                            workspaceId: modelData.id
-                            empty: true
-                            x: modelData.x; y: modelData.y
-                            width: modelData.w; height: modelData.h
-                            radius: Theme.tileRadius
-                            border.color: lit ? Theme.outline : Theme.hairline
-                            opacity: reveal.value
-                            scale: Theme.pressScale + (1 - Theme.pressScale) * reveal.value
-
-                            Label {
-                                anchors.centerIn: parent
-                                opacity: 1 - parent.fillProgress
-                                text: modelData.label
-                                color: parent.lit ? Theme.text : Theme.dimmed
+                            verticalAlignment: Text.AlignVCenter
+                            text: modelData.label
+                            font.weight: Theme.strongWeight
+                            color: modelData.active || hover.containsMouse ? Theme.text : Theme.dimmed
+                            MouseArea {
+                                id: hover
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: Overview.chooseWorkspace(modelData.id)
                             }
                         }
                     }
@@ -248,37 +229,6 @@ Scope {
                         client: Overview.dragged
                         width: Overview.home.width
                         height: Overview.home.height
-                    }
-                }
-
-                component Target: Rectangle {
-                    id: target
-                    property int workspaceId
-                    property bool empty: false
-                    readonly property bool lit: Overview.destination === target || (hover.containsMouse && !Overview.dragged)
-                    readonly property real fillProgress: glow.value
-                    Spring { id: glow; target: Overview.destination === target ? 1 : 0 }
-                    color: Qt.rgba(Theme.highlight.r, Theme.highlight.g, Theme.highlight.b, Theme.highlight.a * glow.value)
-
-                    readonly property point center: Qt.point(panel.origin.x + x + width / 2,
-                                                             panel.origin.y + y + height / 2)
-                    function onMonitor(point) {
-                        return point.x >= panel.origin.x && point.y >= panel.origin.y
-                            && point.x < panel.origin.x + panel.width && point.y < panel.origin.y + panel.height;
-                    }
-                    function distanceTo(point) {
-                        return Math.hypot(Math.max(0, Math.abs(point.x - center.x) - width / 2),
-                                          Math.max(0, Math.abs(point.y - center.y) - height / 2));
-                    }
-
-                    Component.onCompleted: Overview.addTarget(target)
-                    Component.onDestruction: Overview.removeTarget(target)
-
-                    MouseArea {
-                        id: hover
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: Overview.chooseWorkspace(target.workspaceId)
                     }
                 }
 
@@ -367,7 +317,8 @@ Scope {
                         : modelData.y + modelData.h * (1 - Theme.pressScale) / 2
 
                     readonly property bool hovered: windowMouse.containsMouse && !Overview.dragged && Overview.open
-                    Spring { id: lift; target: thumb.hovered ? 1 : 0 }
+                    readonly property bool receiving: Overview.destination?.client?.address === client.address
+                    Spring { id: lift; target: thumb.hovered || thumb.receiving ? 1 : 0 }
                     PressSpring {
                         id: push
                         held: windowMouse.pressed && !Overview.dragged
@@ -404,7 +355,7 @@ Scope {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: Math.min(appName.implicitWidth + 2 * Theme.dockPadding, thumb.width)
                             height: Theme.menuRowHeight
-                            opacity: lift.value
+                            opacity: Overview.dragged ? 0 : lift.value
                             visible: opacity > 0 && height + anchors.bottomMargin <= thumb.height && still.ready
                             Label {
                                 id: appName

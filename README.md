@@ -33,10 +33,11 @@ hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_
 
 ## Workspace overview
 
-The overview shows the windows and workspace slots on each monitor. Click a window to
-focus it, or drag it to another workspace, including on another monitor. Explicit
-numbered Hyprland workspace rules make slots available before any window is opened
-in them. Equal consecutive ranges starting at 1 are labelled locally on each
+The overview groups each monitor's windows by workspace. Click a window to focus
+it. Drop it on another window to tile them together, or on open space to move it
+to the lowest-numbered empty workspace on that monitor. If none is available,
+the window returns to its original position. Numbered Hyprland workspace rules
+make empty workspaces available before they are created. Equal consecutive ranges starting at 1 are labelled locally on each
 monitor. Interleaved assignments keep the global workspace numbers.
 
 ```lua
