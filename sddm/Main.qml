@@ -76,11 +76,13 @@ Rectangle {
         property real value: 0
         property real velocity: 0
         property real from: 0
+        property real stiffness: 247   // Theme.springStiffness
+        property real damping: 28      // Theme.springDamping
         onTargetChanged: { from = value; start(); }
         onTriggered: {
             const dt = Math.min(frameTime, 0.032) / 4;
             for (let i = 0; i < 4; i++) {
-                velocity += (247 * (target - value) - 28 * velocity) * dt;
+                velocity += (spring.stiffness * (target - value) - spring.damping * velocity) * dt;
                 value += velocity * dt;
             }
             const tiny = Math.min(0.5, 0.002 * Math.max(1, Math.abs(target - from)));
@@ -90,12 +92,12 @@ Rectangle {
         }
     }
     Spring { id: shown; target: 1 }   // everything comes in together, and goes out on success
-    Spring { id: shake }              // the field, after a wrong password: a push the spring brings back
+    // The field, after a wrong password: the shake people know, with its own spring (Theme.shake*)
+    Spring { id: shake; stiffness: 1936; damping: 17 }
     Spring { id: bump }               // the name, when it changes to another person
     Spring { id: waiting; target: root.checking ? 1 : 0 }   // the wheel, while PAM checks
 
     property bool checking: false
-    property bool failed: false
 
     component T: Text {
         color: root.text
@@ -144,7 +146,6 @@ Rectangle {
                     cursorDelegate: Item {}
                     focus: true
                     readOnly: root.checking
-                    onTextEdited: root.failed = false
                     onAccepted: {
                         if (text === "" || !root.person || root.checking) return;
                         root.checking = true;
@@ -172,9 +173,9 @@ Rectangle {
                 T {
                     x: root.inset
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: password.text === ""
-                    text: root.checking ? "Checking…" : "Password"
-                    color: root.checking ? root.dimmed : root.disabled
+                    visible: password.text === "" && !root.checking   // while PAM checks, only the wheel
+                    text: "Password"
+                    color: root.disabled
                     font.pixelSize: root.px(15)
                 }
                 // The wheel, while PAM checks: it turns at an even pace (a state that lasts, not a
@@ -209,13 +210,6 @@ Rectangle {
                         }
                     }
                 }
-            }
-            T {   // under the field, as on the lock screen
-                y: field.y + field.height + root.px(30) - height
-                visible: root.failed
-                text: "Wrong password"
-                color: root.alert
-                font.pixelSize: root.px(13)
             }
 
             // The time, in tabular figures, as wide as the field (SF Pro Display Semibold: "00:00"
@@ -351,8 +345,7 @@ Rectangle {
         function onLoginFailed() {
             root.checking = false;
             password.text = "";
-            root.failed = true;
-            shake.velocity = 900;   // a push sideways; the spring brings it back with a little sway
+            shake.velocity = -620;   // Theme.shakeSpeed: three swings in about 0.4 s
             shake.start();
         }
         function onLoginSucceeded() { root.checking = false; shown.target = 0; }
