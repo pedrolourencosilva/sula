@@ -26,6 +26,7 @@ The blur is drawn by Hyprland:
 ```lua
 hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
 hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
+hl.layer_rule({ match = { namespace = "^(kyma-overview)$" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "^(kyma-dock)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true, no_anim = true })
 hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = true, no_anim = true })
 ```
@@ -39,7 +40,7 @@ in them. Equal consecutive ranges starting at 1 are labelled locally on each
 monitor. Interleaved assignments keep the global workspace numbers.
 
 ```lua
-hl.bind("SUPER + CTRL + Tab", hl.dsp.global("kyma:overview"), { description = "Workspace overview" })
+hl.bind("SUPER + O", hl.dsp.global("kyma:overview"), { description = "Workspace overview" })
 ```
 
 The same view can be toggled with `qs -c kyma ipc call overview toggle`.

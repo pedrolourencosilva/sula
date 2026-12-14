@@ -5,13 +5,21 @@ import Quickshell.Wayland
 import qs.common
 
 Scope {
-    Spring { id: reveal; target: Overview.open && Overview.ready ? 1 : 0 }
+    id: root
+    property bool backdropReady: false
+    Spring { id: reveal; target: Overview.open && root.backdropReady ? 1 : 0 }
 
     LazyLoader {
         active: (Overview.open && Overview.ready) || reveal.value > 0.005
 
         Variants {
+            id: displays
             model: Quickshell.screens
+            readonly property bool ready: instances.length > 0 && instances.length === model.length
+                && instances.every(display => display.backdropReady)
+            onReadyChanged: root.backdropReady = ready
+            Component.onCompleted: root.backdropReady = ready
+            Component.onDestruction: root.backdropReady = false
 
             PanelWindow {
                 id: panel
@@ -24,15 +32,16 @@ Scope {
                 readonly property var empty: workspaces.filter(workspace => workspace.windows.length === 0)
                 readonly property int gap: Theme.dockPadding
                 readonly property int inset: Theme.stripPadding
+                readonly property bool backdropReady: wallpaper.status !== Image.Loading
 
                 screen: modelData
-                visible: true
+                visible: reveal.value > 0
                 anchors { top: true; bottom: true; left: true; right: true }
                 color: "transparent"
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "kyma-overview"
-                WlrLayershell.keyboardFocus: Overview.open && screen.name === Overview.keyboardScreen
+                WlrLayershell.keyboardFocus: Overview.open && root.backdropReady && screen.name === Overview.keyboardScreen
                     ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
                 function desktopPoint(item, x, y) {
@@ -42,11 +51,30 @@ Scope {
 
                 ClickGuard {}
 
-                Rectangle {
+                Item {
                     anchors.fill: parent
                     anchors.topMargin: Theme.barHeight
-                    color: Theme.inverse
                     opacity: reveal.value
+                    clip: true
+
+                    // Same framing as the desktop. Decode at logical size and release
+                    // the image with the overview, so no extra texture stays at idle.
+                    Image {
+                        id: wallpaper
+                        y: -Theme.barHeight
+                        width: parent.width
+                        height: panel.height
+                        source: WallpaperFile.path ? "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/") : ""
+                        sourceSize: Qt.size(panel.screen.width, panel.screen.height)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: false
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Theme.background
+                    }
                 }
 
                 MouseArea {
@@ -95,10 +123,11 @@ Scope {
 
                             Flow {
                                 id: maps
-                                width: parent.width
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: Math.min(parent.width, columns * (Theme.trayMenuWidth + Theme.trayMenuWidth + spacing) - spacing)
                                 spacing: panel.gap
                                 readonly property int columns: Math.max(1, Math.min(panel.occupied.length,
-                                    Math.floor((width + spacing) / (Theme.trayMenuWidth + spacing))))
+                                    Math.floor((parent.width + spacing) / (Theme.trayMenuWidth + spacing))))
                                 readonly property real cardWidth: (width - (columns - 1) * spacing) / columns
                                 readonly property int rows: Math.max(1, Math.ceil(panel.occupied.length / columns))
                                 readonly property real preferredBodyHeight: (viewport.height - emptySlots.height
@@ -117,13 +146,15 @@ Scope {
 
                             Flow {
                                 id: emptySlots
-                                width: parent.width
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: Math.max(0, Math.min(parent.width, panel.empty.length * (Theme.tileHeight + spacing) - spacing))
+                                visible: panel.empty.length > 0
                                 spacing: panel.gap
 
                                 Repeater {
                                     model: panel.empty
                                     WorkspaceCard {
-                                        width: Theme.switcherCell
+                                        width: Theme.tileHeight
                                         bodyHeight: 0
                                     }
                                 }
@@ -183,8 +214,9 @@ Scope {
                     Component.onDestruction: Overview.removeTarget(card)
                     height: Theme.menuRowHeight + (bodyHeight ? bodyHeight + panel.gap : 0)
                     radius: Theme.tileRadius
-                    color: dropTarget || (hover.containsMouse && !Overview.dragged) ? Theme.menuPopup : Theme.panel
-                    border.color: dropTarget || modelData.active ? Theme.text : Theme.outline
+                    color: dropTarget || (hover.containsMouse && !Overview.dragged) ? Theme.menuPopup
+                         : bodyHeight ? Theme.background : Theme.panel
+                    border.color: dropTarget ? Theme.text : modelData.active ? Theme.dimmed : Theme.hairline
 
                     MouseArea {
                         id: hover
@@ -194,7 +226,7 @@ Scope {
                     }
 
                     Label {
-                        x: panel.gap
+                        x: card.bodyHeight ? panel.gap : (card.width - width) / 2
                         height: Theme.menuRowHeight
                         verticalAlignment: Text.AlignVCenter
                         text: card.modelData.label
@@ -225,7 +257,7 @@ Scope {
                                 height: Math.max(1, modelData.size[1] * map.zoom)
                                 z: modelData.floating ? 1 : 0
                                 opacity: moving ? Theme.disabled.a : 1
-                                color: windowMouse.containsMouse ? Theme.menuPopup : Theme.menuGlass
+                                color: windowMouse.containsMouse ? Theme.menuPopup : Theme.panel
                                 radius: Theme.tileRadius
                                 border.color: Theme.outline
                                 clip: true
