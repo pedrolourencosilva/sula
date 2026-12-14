@@ -54,7 +54,7 @@ Row {
             readonly property string name: (icon.modelData.tooltipTitle || icon.modelData.title || "").toLowerCase()
             readonly property string symbol: name && (tray.sizes[name] ?? 64) <= 32
                 ? Quickshell.iconPath("indicator-" + name, true) : ""
-            PressSpring { id: push; held: mouse.pressed }
+            PressSpring { id: push; held: mouse.pressed; contentSize: Theme.iconSize }
             MonoIcon {
                 scale: push.factor
                 anchors.centerIn: parent

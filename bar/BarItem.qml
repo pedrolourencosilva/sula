@@ -33,10 +33,10 @@ Item {
         Spring { id: highlight; target: mouse.containsMouse || item.active ? 1 : 0 }
     }
 
-    PressSpring { id: push; held: mouse.pressed }
+    PressSpring { id: push; held: mouse.pressed; contentSize: content.implicitWidth }
     Row {
-        scale: push.factor
         id: content
+        scale: push.factor
         readonly property string image: item.iconSource   // inside a Loader, `item` is not this one
         x: 8
         height: parent.height

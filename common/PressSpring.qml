@@ -3,7 +3,11 @@ import QtQuick
 Spring {
     id: push
     required property bool held
-    readonly property real factor: 1 - (1 - Theme.pressScale) * value
+    property real contentSize: Theme.largeIconSize
+    // Keep the edge travel similar across sizes; cap the scale change for tiny marks.
+    readonly property real shrink: (1 - Theme.pressScale) * Theme.largeIconSize
+        / Math.max(Theme.smallIconSize, contentSize)
+    readonly property real factor: 1 - shrink * value
 
     target: held ? 1 : 0
     // Give even a press and release between frames an inward velocity.
