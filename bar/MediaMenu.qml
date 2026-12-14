@@ -26,7 +26,7 @@ Item {
     Timer {
         running: menu.player?.isPlaying ?? false
         repeat: true
-        interval: Lyrics.shown && Lyrics.state === "ready" ? 33 : 500
+        interval: menu.showingLyrics && Lyrics.state === "ready" ? 33 : 500
         onTriggered: menu.readPosition()
     }
     Connections {
@@ -34,19 +34,42 @@ Item {
         function onPositionChanged() { menu.readPosition(); }
     }
 
-    PlayerClock { id: heard; player: menu.player; active: Lyrics.shown && Lyrics.state === "ready" }
+    PlayerClock { id: heard; player: menu.player; active: menu.showingLyrics && Lyrics.state === "ready" }
 
     // Wait for the whole description of a new track before asking for its lyrics.
     readonly property string track: (player?.trackArtist ?? "") + "\n" + (player?.trackTitle ?? "")
-    readonly property bool wantsLyrics: Lyrics.shown
+    // They are fetched with the menu open, so the button can hide when there are none.
+    readonly property bool hasLyrics: Lyrics.state === "loading" || Lyrics.state === "ready"
+    readonly property bool showingLyrics: Lyrics.shown && hasLyrics
     onTrackChanged: { readPosition(); settle.restart(); }
-    onWantsLyricsChanged: settle.restart()
     Timer {
         id: settle
         interval: 300
         running: true
-        onTriggered: if (Lyrics.shown && menu.player)
+        onTriggered: if (menu.player)
             Lyrics.load(menu.player.trackArtist, menu.player.trackTitle, menu.player.trackAlbum, menu.length)
+    }
+
+    // Two fingers sideways on the touchpad: next track, or back (to the start first, as players do).
+    // One move per gesture: the touchpad keeps sending events for a while after the fingers stop.
+    property real sideways: 0
+    property bool moved: false
+    Timer { id: gestureEnd; interval: 250; onTriggered: { menu.sideways = 0; menu.moved = false; } }
+    WheelHandler {
+        acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
+        onWheel: e => {
+            if (Math.abs(e.angleDelta.x) <= Math.abs(e.angleDelta.y)) return;
+            gestureEnd.restart();
+            if (menu.moved) return;
+            menu.sideways += e.angleDelta.x;
+            if (Math.abs(menu.sideways) < 200) return;
+            menu.moved = true;
+            const p = menu.player;
+            if (!p) return;
+            if (menu.sideways < 0) { if (p.canGoNext) p.next(); }
+            else if (menu.position > 3 && p.canSeek) { p.position = 0; menu.position = 0; }
+            else if (p.canGoPrevious) p.previous();
+        }
     }
 
     ColumnLayout {
@@ -150,6 +173,7 @@ Item {
             }
             IconButton {
                 anchors { right: parent.right; rightMargin: -8; verticalCenter: parent.verticalCenter }
+                visible: menu.hasLyrics
                 path: Icons.lyrics
                 size: 19
                 color: Lyrics.shown ? Theme.text : Theme.dimmed
@@ -163,7 +187,7 @@ Item {
             id: slot
             visible: Layout.preferredHeight > 0 || unfold.value > 0.5
             Layout.fillWidth: true
-            Layout.preferredHeight: Lyrics.shown ? (lyricsView.item?.implicitHeight ?? 0) : 0
+            Layout.preferredHeight: menu.showingLyrics ? (lyricsView.item?.implicitHeight ?? 0) : 0
             Spring { id: unfold; target: slot.Layout.preferredHeight }
 
             Item {
@@ -172,7 +196,7 @@ Item {
                 clip: true
                 Loader {
                     id: lyricsView
-                    active: Lyrics.shown || unfold.value > 0.5
+                    active: menu.showingLyrics || unfold.value > 0.5
                     width: parent.width
                     sourceComponent: LyricsView { player: menu.player; position: menu.position + heard.error + Theme.lyricsLead }
                 }
