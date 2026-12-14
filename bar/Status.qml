@@ -109,7 +109,7 @@ Row {
     Component { id: controlMenu; ControlMenu { onChosen: menus.close() } }
     BarItem {
         id: control
-        icon: Icons.tune
+        icon: Icons.widgets
         active: status.menus.openItem === control
         onLeftClicked: status.menus.toggle(control, controlMenu)
     }
