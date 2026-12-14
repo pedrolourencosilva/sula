@@ -112,6 +112,12 @@ Item {
             onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
         }
         MenuRow {
+            icon: Icons.hibernate
+            text: "Hibernate"
+            visible: menu.canHibernate
+            onChosen: menu.run("systemctl", "hibernate")   // hypridle locks first, as for suspend
+        }
+        MenuRow {
             icon: Icons.power
             text: "Power"
             arrow: true
@@ -130,8 +136,6 @@ Item {
                 spacing: 0
                 Repeater {
                     model: [
-                        ...(menu.canHibernate
-                            ? [{ name: "Hibernate", command: ["systemctl", "hibernate"] }] : []),
                         // uwsm stops the session cleanly; without it, logind ends the session
                         { name: "Log out", command: ["sh", "-c",
                             "if uwsm check is-active 2>/dev/null; then uwsm stop; " +
