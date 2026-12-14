@@ -33,7 +33,12 @@ Item {
         Spring { id: highlight; target: mouse.containsMouse || item.active ? 1 : 0 }
     }
 
-    PressSpring { id: push; held: mouse.pressed; contentSize: content.implicitWidth }
+    PressSpring {
+        id: push
+        held: mouse.pressed
+        contentSize: content.implicitWidth
+        symbol: item.icon
+    }
     Row {
         id: content
         scale: push.factor

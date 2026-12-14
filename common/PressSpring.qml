@@ -4,9 +4,12 @@ Spring {
     id: push
     required property bool held
     property real contentSize: Theme.largeIconSize
+    property string symbol: ""
+    readonly property real inkWeight: symbol === "" ? 1
+        : Math.max(1 / Theme.pressInkLimit, Math.min(Theme.pressInkLimit, Icons.pressWeight(symbol)))
     // Keep the edge travel similar across sizes; cap the scale change for tiny marks.
     readonly property real shrink: (1 - Theme.pressScale) * Theme.largeIconSize
-        / Math.max(Theme.smallIconSize, contentSize)
+        * inkWeight / Math.max(Theme.smallIconSize, contentSize)
     readonly property real factor: 1 - shrink * value
 
     target: held ? 1 : 0

@@ -101,6 +101,7 @@ Singleton {
     readonly property int switcherTitle: 52   // the room under the cards, for the name of the chosen one
 
     readonly property real pressScale: 0.92   // held scale at largeIconSize
+    readonly property real pressInkLimit: 1.2   // largest multiplier from the symbol's fill
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
     readonly property real springStiffness: 247
