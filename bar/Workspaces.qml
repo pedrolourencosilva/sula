@@ -8,6 +8,7 @@ Row {
     required property var monitor   // this screen's HyprlandMonitor
 
     Repeater {
+        id: repeater
         model: Hyprland.workspaces.values
             .filter(w => w.id > 0 && w.monitor === row.monitor)
             .sort((a, b) => a.id - b.id)
@@ -15,6 +16,7 @@ Row {
         Item {
             id: dot
             required property var modelData
+            required property int index
             width: shape.width + 6
             height: Theme.barHeight
 
@@ -24,9 +26,16 @@ Row {
                 width: stretch.value
                 height: 8
                 radius: 4
+                scale: 1 + pulse.value
                 color: dot.modelData.urgent ? Theme.alert
                      : Qt.rgba(1, 1, 1, strength.value)
 
+                // Urgent is not only red: the dot swells once when it turns urgent.
+                Spring { id: pulse }
+                Connections {
+                    target: dot.modelData
+                    function onUrgentChanged() { if (dot.modelData.urgent) { pulse.velocity = 5; pulse.start(); } }
+                }
                 Spring { id: stretch; target: dot.modelData.active ? 22 : 8 }
                 Spring {
                     id: strength
@@ -37,7 +46,8 @@ Row {
 
             MouseArea {
                 id: mouse
-                anchors.fill: parent
+                // The dots touch, so only the first and the last can be wider to click: outwards.
+                anchors { fill: parent; leftMargin: dot.index === 0 ? -6 : 0; rightMargin: dot.index === repeater.count - 1 ? -6 : 0 }
                 hoverEnabled: true
                 onClicked: dot.modelData.activate()
             }
