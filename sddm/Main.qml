@@ -151,6 +151,12 @@ Rectangle {
                         root.checking = true;
                         sddm.login(root.person.login, text, sessionModel.lastIndex);
                     }
+                    // A count as the model would make every dot anew at each key: a list keeps the
+                    // ones there, so only the new dot grows in
+                    onLengthChanged: {
+                        while (dots.count < length) dots.append({});
+                        if (dots.count > length) dots.remove(length, dots.count - length);
+                    }
                     Keys.onUpPressed: root.next(-1)
                     Keys.onDownPressed: root.next(1)
                 }
@@ -159,7 +165,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Math.floor(root.dot * 0.6)
                     Repeater {
-                        model: password.length
+                        model: ListModel { id: dots }
                         Rectangle {
                             width: root.dot
                             height: root.dot
