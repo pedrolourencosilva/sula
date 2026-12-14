@@ -17,9 +17,9 @@ Item {
         return found;
     }
 
-    property bool browsing: false   // scrolled by hand
+    property bool browsing: false   // scrolled by hand, until the button or a click brings it back
     property real browseY: 0
-    Timer { id: backToMusic; interval: 4000; onTriggered: view.browsing = false }
+    readonly property bool away: browsing && Math.abs(browseY - followY) > 24
 
     // Where the column must be for the current line to sit a bit above the middle.
     readonly property real followY: {
@@ -35,8 +35,12 @@ Item {
         function onLinesChanged() { view.browsing = false; Qt.callLater(scroll.snap); }
     }
 
+    // The note and the lines trade places with one spring, so they move together.
+    Spring { id: shown; target: view.ready ? 1 : 0 }
+
     Label {
-        visible: !view.ready
+        visible: shown.value < 0.99
+        opacity: 1 - shown.value
         anchors.centerIn: parent
         color: Theme.dimmed
         text: Lyrics.state === "loading" ? "Looking for lyrics…" : "No lyrics"
@@ -44,7 +48,8 @@ Item {
 
     Item {
         anchors.fill: parent
-        visible: view.ready
+        visible: shown.value > 0.01
+        opacity: shown.value
         clip: true
 
         Column {
@@ -73,18 +78,22 @@ Item {
                     opacity: Math.max(0, Math.min(1, edge / 28))
                     transformOrigin: Item.Left
                     scale: 0.94 + 0.06 * highlight.value
+                    readonly property bool hovered: lineMouse.containsMouse
 
                     // With word times, the active line lights up word by word.
                     readonly property bool byWord: active && modelData.words.length > 0
                     textFormat: byWord ? Text.StyledText : Text.PlainText
                     text: byWord ? view.sung(modelData.words) : (modelData.text || "♪")
                     color: byWord ? Theme.text
-                         : view.mix(Theme.disabled, Theme.text, highlight.value)
+                         : view.mix(view.mix(Theme.disabled, Theme.dimmed, hover.value), Theme.text, highlight.value)
 
                     Spring { id: highlight; target: line.active ? 1 : 0 }
+                    Spring { id: hover; target: line.hovered ? 1 : 0 }
 
                     MouseArea {
+                        id: lineMouse
                         anchors.fill: parent
+                        hoverEnabled: true
                         onClicked: {
                             if (!view.player?.canSeek) return;
                             view.player.position = line.modelData.start;
@@ -98,13 +107,31 @@ Item {
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: e => {
+                if (Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y)) return;   // sideways skips tracks
                 const from = view.browsing ? view.browseY : view.followY;
                 view.browseY = Math.max(Theme.lyricsHeight * 0.4 - column.height,
                     Math.min(0, from + e.angleDelta.y * 0.6));
                 view.browsing = true;
-                backToMusic.restart();
             }
         }
+    }
+
+    // Back to the line that is playing, once the lyrics have been scrolled away from it.
+    Rectangle {
+        id: recentre
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
+        visible: pill.value > 0.01
+        opacity: pill.value
+        scale: 0.9 + 0.1 * pill.value
+        width: pillText.implicitWidth + 24
+        height: 28
+        radius: height / 2
+        color: Theme.menuPopup
+        border { width: 1; color: Theme.hairline }
+        Spring { id: pill; target: view.ready && view.away ? 1 : 0 }
+
+        Label { id: pillText; anchors.centerIn: parent; text: "Current line"; font.weight: Theme.strongWeight }
+        MouseArea { anchors.fill: parent; onClicked: view.browsing = false }
     }
 
     function mix(a, b, t) {
