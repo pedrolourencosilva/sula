@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import qs.common
@@ -17,6 +18,23 @@ Item {
     readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
 
     property bool choosingPower: false
+
+    // What this machine may do, from logind: "yes", or "challenge" when it asks for a password.
+    property bool canSuspend: true
+    property bool canHibernate: false
+
+    Process {
+        running: true   // the menu exists only while open, so this asks once per opening
+        command: ["sh", "-c", "for m in CanSuspend CanHibernate; do busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager $m; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const allowed = text.trim().split("\n").map(l => /"(yes|challenge)"/.test(l));
+                if (allowed.length !== 2) return;   // logind did not answer: keep the defaults
+                menu.canSuspend = allowed[0];
+                menu.canHibernate = allowed[1];
+            }
+        }
+    }
 
     implicitWidth: 320
     implicitHeight: column.implicitHeight + 26
@@ -90,6 +108,7 @@ Item {
         MenuRow {
             icon: Icons.sleep
             text: "Suspend"
+            visible: menu.canSuspend
             onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
         }
         MenuRow {
@@ -111,7 +130,12 @@ Item {
                 spacing: 0
                 Repeater {
                     model: [
-                        { name: "Log out", command: ["uwsm", "stop"] },
+                        ...(menu.canHibernate
+                            ? [{ name: "Hibernate", command: ["systemctl", "hibernate"] }] : []),
+                        // uwsm stops the session cleanly; without it, logind ends the session
+                        { name: "Log out", command: ["sh", "-c",
+                            "if uwsm check is-active 2>/dev/null; then uwsm stop; " +
+                            "else loginctl terminate-session \"${XDG_SESSION_ID:-auto}\"; fi"] },
                         { name: "Restart", command: ["systemctl", "reboot"] },
                         { name: "Shut down", command: ["systemctl", "poweroff"] }
                     ]
