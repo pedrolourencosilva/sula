@@ -121,7 +121,8 @@ PanelWindow {
             anchors { left: parent.left; leftMargin: 14; top: parent.top; bottom: parent.bottom }
             spacing: 0
 
-            Workspaces { monitor: bar.monitor }
+            Icon { path: Icons.kyma }   // the settings, once they exist; nothing on click until then
+            Workspaces { monitor: bar.monitor; Layout.leftMargin: 13 }
             AppName {
                 monitor: bar.monitor
                 Layout.leftMargin: 16
