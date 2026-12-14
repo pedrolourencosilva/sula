@@ -181,10 +181,17 @@ input-field {{
     valign = bottom
 }}
 """)
-    # The fingerprint at the end of the tile, the errors under it
-    out.append(label(name, "$FPRINTPROMPT", DIMMED, FONT, pt(GLYPH, s),
+    # The fingerprint at the end of the tile, the errors under it. hyprlock's prompt is only "ready" or
+    # "present" (see config()); its own retry texts draw the dimmed glyph, and a reader that is gone or
+    # gave up (its fail text) hides it, with no text: hyprlock puts the values in before sh runs it.
+    glyph = f'<span font_family="{GLYPH_FONT}" foreground="{{}}">{FINGERPRINT}</span>'
+    fingerprint = ("cmd[update:5000] case \"$FPRINTFAIL\" in *isconnected*|*isabled*) ;; *) "
+                   "if [ -z \"$FPRINTPROMPT\" ]; then :; "   # no reader, or not started yet
+                   f"elif [ \"$FPRINTPROMPT\" = present ]; then echo '{glyph.format(TEXT_HEX)}'; "
+                   f"else echo '{glyph.format(DIMMED_HEX)}'; fi ;; esac")
+    out.append(label(name, fingerprint, DIMMED, FONT, pt(GLYPH, s),
                      u(EDGE + FIELD - 12 - GLYPH), u(BOTTOM + (FIELD_HEIGHT - GLYPH * 1.2) / 2)))
-    out.append(label(name, "$FAIL", ALERT, f"{FONT} Medium", pt(SMALL, s), u(EDGE), u(BOTTOM - 30)))
+    out.append(label(name, "$PAMFAIL", ALERT, f"{FONT} Medium", pt(SMALL, s), u(EDGE), u(BOTTOM - 30)))
     # The other corner: what is playing, and the state of the machine
     out.append(label(name, f"cmd[update:2000] {INFO} title", TEXT, f"{FONT} Medium",
                      pt(FIELD_TEXT, s), -u(EDGE), u(BOTTOM + 43), "right"))
@@ -196,7 +203,6 @@ input-field {{
 
 
 def config(monitors):
-    glyph = f'<span font_family="{GLYPH_FONT}" foreground="{{}}">{FINGERPRINT}</span>'
     head = f"""# Written by kyma's scripts/lock-screen each time the screen locks: do not edit.
 general {{
     hide_cursor = true
@@ -207,8 +213,8 @@ general {{
 auth {{
     pam:enabled = true
     fingerprint:enabled = true
-    fingerprint:ready_message = {glyph.format(DIMMED_HEX)}
-    fingerprint:present_message = {glyph.format(TEXT_HEX)}
+    fingerprint:ready_message = ready
+    fingerprint:present_message = present
 }}
 
 # Only a fade: hyprlock has no springs. Close to the ease-out of a spring with no bounce.
