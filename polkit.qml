@@ -55,7 +55,7 @@ ShellRoot {
         function onAuthenticationFailed() {
             root.wrong = true;
             root.sent = false;
-            nudge.velocity = -900;   // the field pushes aside and springs back
+            nudge.velocity = -Theme.shakeSpeed;   // the field shakes, as everywhere
             nudge.start();
         }
         function onIsCompletedChanged() {
@@ -77,7 +77,7 @@ ShellRoot {
         call.running = true;
     }
     Component { id: teller; Process {} }
-    Spring { id: nudge; target: 0 }
+    Spring { id: nudge; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
 
     LazyLoader {
         active: root.open || reveal.value > 0.005

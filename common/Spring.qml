@@ -7,6 +7,8 @@ FrameAnimation {
     property real value: 0
     property real velocity: 0
     property real span: 1   // how far this move goes; the stop margin follows it
+    property real stiffness: Theme.springStiffness   // only the shake of a wrong password has others
+    property real damping: Theme.springDamping
 
     function snap() { stop(); velocity = 0; value = target; }
 
@@ -16,7 +18,7 @@ FrameAnimation {
         const steps = 4;   // small steps keep it stable when a frame is late
         const dt = Math.min(frameTime, 0.032) / steps;
         for (let i = 0; i < steps; i++) {
-            velocity += (Theme.springStiffness * (target - value) - Theme.springDamping * velocity) * dt;
+            velocity += (spring.stiffness * (target - value) - spring.damping * velocity) * dt;
             value += velocity * dt;
         }
         // Close enough to stop: 0.2 % of the move, never more than half a pixel.

@@ -103,6 +103,11 @@ Singleton {
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
     readonly property real springStiffness: 247
     readonly property real springDamping: 28
+    // The shake of a wrong password, as people know it from everywhere: about three swings in half a
+    // second, ~10 px (the only motion with another spring).
+    readonly property real shakeStiffness: 1936
+    readonly property real shakeDamping: 17
+    readonly property real shakeSpeed: 620
 
     readonly property int normalWeight: Font.Medium      // 500
     readonly property int strongWeight: Font.DemiBold     // 600
