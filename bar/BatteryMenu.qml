@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.common
 
-// Two sections: battery and charge limit, power mode.
+// Two sections: battery and charge limit, power mode (where there is a power-profiles service).
 Item {
     id: menu
 
@@ -21,14 +21,8 @@ Item {
         { percent: 80, note: "Everyday use" },
         { percent: 100, note: "Full charge" }
     ]
-    readonly property var modes: [
-        { profile: PowerProfile.PowerSaver, name: "Power saver" },
-        { profile: PowerProfile.Balanced, name: "Balanced" },
-        { profile: PowerProfile.Performance, name: "Performance" }
-    ]
 
     property bool choosingLimit: false
-    property bool choosingMode: false
 
     implicitWidth: 280
     implicitHeight: column.implicitHeight + 20
@@ -100,40 +94,10 @@ Item {
             }
         }
 
-        MenuRow {   // power mode
+        PowerMode {
             Layout.topMargin: Theme.sectionGap - 2
+            Layout.fillWidth: true
             transform: Translate { y: limitList.offset }
-            icon: Icons.speed
-            text: "Power mode"
-            status: menu.modes.find(m => m.profile === PowerProfiles.profile)?.name ?? ""
-            arrow: true
-            turned: menu.choosingMode
-            onChosen: menu.choosingMode = !menu.choosingMode
-        }
-        Unfold {
-            id: modeList
-            transform: Translate { y: limitList.offset }
-            open: menu.choosingMode
-            contentHeight: modeRows.implicitHeight
-
-            ColumnLayout {
-                id: modeRows
-                x: 8 + Theme.menuIndent
-                width: parent.width - x - 8
-                spacing: 0
-                Repeater {
-                    model: menu.modes
-                    MenuRow {
-                        required property var modelData
-                        text: modelData.name
-                        color: modelData.profile === PowerProfiles.profile ? Theme.text : Theme.dimmed
-                        onChosen: {
-                            PowerProfiles.profile = modelData.profile;
-                            menu.choosingMode = false;
-                        }
-                    }
-                }
-            }
         }
     }
 }

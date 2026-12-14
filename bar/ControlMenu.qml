@@ -5,6 +5,7 @@ import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 import qs.common
 
 // Three sections: switches, brightness and volume, locking and power.
@@ -98,26 +99,35 @@ Item {
             iconOn: Icons.volumeUp
             iconOff: Icons.volumeOff
         }
+        PowerMode {   // a laptop has it in the battery menu
+            id: powerMode
+            visible: available && !(UPower.displayDevice?.isPresent ?? false)
+            Layout.fillWidth: true
+        }
 
         MenuRow {
+            transform: Translate { y: powerMode.offset }
             Layout.topMargin: Theme.sectionGap - 2
             icon: Icons.lock
             text: "Lock"
             onChosen: menu.run("loginctl", "lock-session")   // hypridle decides what locks
         }
         MenuRow {
+            transform: Translate { y: powerMode.offset }
             icon: Icons.sleep
             text: "Suspend"
             visible: menu.canSuspend
             onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
         }
         MenuRow {
+            transform: Translate { y: powerMode.offset }
             icon: Icons.hibernate
             text: "Hibernate"
             visible: menu.canHibernate
             onChosen: menu.run("systemctl", "hibernate")   // hypridle locks first, as for suspend
         }
         MenuRow {
+            transform: Translate { y: powerMode.offset }
             icon: Icons.power
             text: "Power"
             arrow: true
@@ -126,6 +136,7 @@ Item {
         }
         Unfold {
             id: powerList
+            transform: Translate { y: powerMode.offset }
             open: menu.choosingPower
             contentHeight: powerRows.implicitHeight
 
