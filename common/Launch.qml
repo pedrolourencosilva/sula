@@ -98,13 +98,13 @@ Singleton {
         const text = Find.plain(query);
         return apps.filter(app => app.name.startsWith(text)).slice(0, 2).map(app => appResult(app.entry));
     }
-    // Before anything is written: the most used, then those open now, then any, to make 6.
+    // Before anything is written: the most used, then those open now, then all the others.
     function suggested() {
         const open = ToplevelManager.toplevels.values.map(w => DesktopEntries.heuristicLookup(w.appId)).filter(e => e && !e.noDisplay);
         const rest = apps.map(app => app.entry).sort((a, b) => a.name.localeCompare(b.name));
         const ids = new Set();
         return [...Find.find(apps, "", used, Date.now()), ...open, ...rest]
-            .filter(entry => !ids.has(entry.id) && ids.add(entry.id)).slice(0, 6);
+            .filter(entry => !ids.has(entry.id) && ids.add(entry.id));
     }
     function findApps() {
         const list = (query.trim() ? Find.find(apps, query, used, Date.now()) : suggested()).map(appResult);
