@@ -41,9 +41,11 @@ Item {
     function step(n) { show(month.getFullYear(), month.getMonth() + n); }
 
     function pick(day) {
+        const opening = !dayOpen;
         dayOpen = !(dayOpen && sameDay(day, selected));
         selected = startOf(day);
         show(day.getFullYear(), day.getMonth());
+        if (opening && dayOpen) pill.jump();   // comes out of the clicked day, not from where it was
     }
 
     // The new month slides in from the side it comes from.
@@ -87,10 +89,37 @@ Item {
             }
         }
 
-        Grid {
+        Item {
+          id: gridBox
+          implicitWidth: grid.implicitWidth
+          implicitHeight: grid.implicitHeight
+          opacity: Math.max(0, Math.min(1, turn.value))
+          transform: Translate { x: (1 - turn.value) * 24 * turn.direction }
+
+          Rectangle {   // the chosen day: one circle that slides from day to day, and grows out of / shrinks into it
+            id: pill
+            readonly property int index: Math.round((menu.selected.getTime() - menu.firstCell.getTime()) / 86400000)
+            readonly property bool inView: index >= 0 && index < 42
+            property real wantX: 4
+            property real wantY: 2
+            function place() { if (inView) { wantX = (index % 7) * 36 + 4; wantY = Math.floor(index / 7) * 32 + 2; } }
+            onIndexChanged: place()
+            Component.onCompleted: { place(); jump(); }
+            function jump() { slideX.snap(); slideY.snap(); }
+            x: slideX.value
+            y: slideY.value
+            width: 28; height: 28; radius: 14
+            color: Theme.highlight
+            visible: grow.value > 0.01
+            scale: Math.max(0, grow.value)
+            Spring { id: slideX; target: pill.wantX }
+            Spring { id: slideY; target: pill.wantY }
+            Spring { id: grow; target: menu.dayOpen && pill.inView ? 1 : 0 }
+          }
+
+          Grid {
+            id: grid
             columns: 7
-            opacity: Math.max(0, Math.min(1, turn.value))
-            transform: Translate { x: (1 - turn.value) * 24 * turn.direction }
 
             Repeater {
                 model: 42
@@ -114,7 +143,7 @@ Item {
                         width: 28; height: 28; radius: 14
                         color: cell.isToday ? Theme.text : Theme.highlight
                         opacity: cell.isToday ? 1 : glow.value
-                        Spring { id: glow; target: cell.isSelected || cellMouse.containsMouse ? 1 : 0 }
+                        Spring { id: glow; target: cellMouse.containsMouse && !cell.isSelected ? 1 : 0 }
                     }
                     Label {
                         anchors.centerIn: parent
@@ -147,6 +176,7 @@ Item {
                     accumulated = 0;
                 }
             }
+          }
         }
 
         // --- next event ---
