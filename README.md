@@ -144,11 +144,11 @@ So that a crash of hyprlock can be recovered by starting it again, set `misc.all
 
 ## Login screen
 
-`sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so kyma writes a small, blurred copy of the wallpaper to `/var/lib/kyma` when you choose one, if that folder exists and you can write to it. Once, as root:
+`sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so kyma writes a small, blurred copy of your wallpaper to `/var/lib/kyma/<your user>` when you choose one, if that folder exists and is yours. Each person has their own, and the login shows the wallpaper of the person chosen. Once, as root (`$USER` being you; for another person who uses kyma, their user name):
 
 ```sh
 cp -r sddm /usr/share/sddm/themes/kyma
-install -d -o "$USER" -m 755 /var/lib/kyma
+install -d -o "$USER" -m 755 "/var/lib/kyma/$USER"
 ```
 
 Then set `Current=kyma` under `[Theme]` in a file of `/etc/sddm.conf.d/` (SDDM reads every file there, backups too) and restart. Try it first without logging out:

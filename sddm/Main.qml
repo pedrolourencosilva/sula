@@ -7,8 +7,10 @@ import QtQuick.Effects
 // unlocking feel like one thing. A greeter cannot import Quickshell, so the values of
 // common/Theme.qml and the spring of common/Spring.qml are copied here.
 // Sizes are in kyma's units times the scale Hyprland gives this screen: SDDM runs on X11, which
-// has no scales and other names for the screens, so lock-screen leaves them in /var/lib/kyma/scales
-// as names of empty files: "<width>x<height>@<scale>@<model>". Without them, scale 1.
+// has no scales and other names for the screens, so lock-screen leaves them in /var/lib/kyma/<user>/scales
+// as names of empty files: "<width>x<height>@<scale>@<model>". Without them, scale 1. Each person has
+// their own folder (made by root for them), with their scales and their wallpaper: the login shows
+// those of the person chosen.
 Rectangle {
     id: root
     width: 1920
@@ -33,15 +35,18 @@ Rectangle {
     // This screen's scale, in the units this greeter draws in. On X11 those are the screen's own
     // pixels; in the test mode, under Hyprland, they are already scaled. So: the scale of the file
     // times how many of these units one pixel of the screen is.
-    property real screenScale: 1
     property real unitsPerPixel: 1
-    readonly property real s: screenScale * unitsPerPixel
+    readonly property real s: sized.value * unitsPerPixel
+    // Changing to a person with other scales resizes everything with the spring
+    Spring { id: sized; value: 1; target: 1 }
+    property bool scaled: false   // the first scale is taken as it is, not grown into
     function px(v) { return Math.round(v * s); }
     FolderListModel {
         id: scales
-        folder: "file:///var/lib/kyma/scales"
+        folder: root.person ? "file:///var/lib/kyma/" + root.person.login + "/scales" : ""
         showDirs: false
-        onCountChanged: root.findScale()
+        onStatusChanged: if (status === FolderListModel.Ready) root.findScale()
+        onCountChanged: if (status === FolderListModel.Ready) root.findScale()
     }
     // By model (the names of the screens differ between X11 and Wayland), else by size
     function findScale() {
@@ -54,9 +59,10 @@ Rectangle {
             if (model && model === Screen.model) { found = entry; break; }
             if (!found && w === Screen.width && h === Screen.height) found = entry;
         }
-        if (!found) return;
-        screenScale = found.scale;
-        unitsPerPixel = Screen.width / found.width;
+        const scale = found ? found.scale : 1;
+        if (found) unitsPerPixel = Screen.width / found.width;
+        if (!scaled) { sized.value = scale; scaled = true; }
+        sized.target = scale;
     }
 
     // Who logs in: the last one, and the others in turn when the name is clicked
@@ -110,13 +116,43 @@ Rectangle {
         font.features: { "tnum": 1 }
     }
 
-    Image {
+    // The chosen person's wallpaper, written by their kyma: small, blurred and darkened already.
+    // Two images, so that changing person fades the new one in over the old one; the old one stays
+    // under it until it is fully there, and goes if the new person has none (the colour shows).
+    readonly property string wallpaper: person ? "file:///var/lib/kyma/" + person.login + "/login-wallpaper.jpg" : ""
+    property int front: 0
+    onWallpaperChanged: {
+        front = 1 - front;
+        const wall = walls.itemAt(front);
+        if (wall) wall.source = wallpaper;   // else the image takes it when it is made
+    }
+    Item {   // its own, so that the images' z orders only them
         anchors.fill: parent
-        source: config.background
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        smooth: true   // the image is small and already blurred: scaling it up blurs it more, for free
-        opacity: status === Image.Ready ? 1 : 0
+        Repeater {
+            id: walls
+            model: 2
+            Image {
+                id: wall
+                required property int index
+                readonly property bool onTop: root.front === index
+                readonly property Item other: walls.count === 2 ? walls.itemAt(1 - index) : null
+                readonly property real level: fade.value   // not `shown`: that is the id of root's spring
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                smooth: true   // the image is small and already blurred: scaling it up blurs it more, for free
+                z: onTop ? 1 : 0
+                opacity: fade.value
+                Component.onCompleted: if (onTop) source = root.wallpaper
+                Spring {
+                    id: fade
+                    target: wall.status !== Image.Ready ? 0
+                        : wall.onTop ? 1
+                        : wall.other && (wall.other.status === Image.Loading
+                            || (wall.other.status === Image.Ready && wall.other.level < 1)) ? 1 : 0
+                }
+            }
+        }
     }
 
     Item {
