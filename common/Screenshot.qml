@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The region screenshot (Print). The screens freeze, so menus and tooltips stay in the shot; a drag
+// The region screenshot (Print). The screen freezes, so menus and tooltips stay in the shot; a drag
 // picks the region and on release grim copies it. The windows are bar/ScreenshotWindow.qml.
 // Escape, a right click or a click that does not drag gives up.
 Singleton {
@@ -12,13 +12,20 @@ Singleton {
     property bool open: false     // frozen, waiting for the drag
     property bool taking: false   // the shade is gone and grim reads the frozen screens
     property bool shown: false    // the windows exist: open, or the shade still going out
+    property string monitorName: ""   // where Print was pressed
     property string screenName: ""   // where the drag started
     property rect region: Qt.rect(0, 0, 0, 0)   // in that screen's coordinates, whole logical pixels
     property point start
 
-    function toggle() { open ? cancel() : show(); }
-    function show() {
+    function toggle() {
+        if (open || locate.running) cancel();
+        else if (!shown) locate.running = true;
+    }
+
+    function show(name) {
         if (shown) return;
+        if (!Quickshell.screens.some(screen => screen.name === name)) return;
+        monitorName = name;
         screenName = "";
         region = Qt.rect(0, 0, 0, 0);
         taking = false;
@@ -27,6 +34,7 @@ Singleton {
     }
     function cancel() {   // the shade goes out with the spring, over the live screens
         if (taking) return;
+        locate.running = false;
         open = false;
     }
     function gone() {   // from a window, when its shade is out
@@ -52,6 +60,31 @@ Singleton {
     }
 
     property string geometry: ""
+
+    Process {
+        id: locate
+        command: ["hyprctl", "cursorpos", "-j"]
+        stdout: StdioCollector {}
+        onExited: exitCode => {
+            if (exitCode !== 0) return;
+            let point;
+            try { point = JSON.parse(stdout.text); }
+            catch (error) { return; }
+            const screen = Quickshell.screens.find(screen =>
+                point.x >= screen.x && point.x < screen.x + screen.width &&
+                point.y >= screen.y && point.y < screen.y + screen.height);
+            if (screen) shot.show(screen.name);
+        }
+    }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (!Quickshell.screens.some(screen => screen.name === shot.monitorName)) {
+                shot.cancel();
+                shot.gone();
+            }
+        }
+    }
     // The shade has to be off the screen before grim reads it: a few frames, also on a slow one.
     Timer { id: later; interval: 100; onTriggered: grim.running = true }
     Process {

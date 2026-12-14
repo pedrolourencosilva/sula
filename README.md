@@ -118,7 +118,14 @@ Type to search, move with the arrows or the wheel, and press Enter or click to s
 
 ## Screenshots
 
-Print in kyma (`kyma:screenshot`) freezes the screens, so menus stay in the shot, and copies the region you drag; it needs grim and wl-clipboard. `scripts/screenshot` copies a shot too: `screen` for the focused screen, `region` the same as Print with slurp, for when kyma is not running (needs slurp and jq; hyprpicker to freeze).
+Print in kyma (`kyma:screenshot`) freezes the monitor under the pointer, so menus stay in the shot, and copies the region you drag. It needs grim and wl-clipboard. `scripts/screenshot` also copies a shot: `screen` for the focused screen, or `region` with slurp when kyma is not running (needs slurp and jq; hyprpicker to freeze).
+
+Build the optional Wayland module to keep the pointer inside that monitor until you finish or cancel. It needs a C/C++ toolchain, CMake, pkg-config, Qt 6.10 or later (Gui private headers, Qml and WaylandClient), Wayland client headers, wayland-scanner and wayland-protocols. Build it again when Qt updates. `scripts/start` loads it only when the selector opens.
+
+```sh
+cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build native/build
+```
 
 ```lua
 hl.bind("Print", hl.dsp.global("kyma:screenshot"))

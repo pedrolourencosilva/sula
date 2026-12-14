@@ -1,18 +1,17 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 
-// The region screenshot (common/Screenshot.qml): over every screen its frozen picture, and above it, around
-// the selection, the bar's tone, a thin white line and the size of the image. Drawn by the GPU, so only the
+// The region screenshot (common/Screenshot.qml): the screen where Print was pressed freezes, then the
+// shade, outline and dimensions are drawn over it. Drawn by the GPU, so only the
 // selection changes while dragging (slurp redrew a whole 4K screen in the CPU on every move).
 // Nothing exists while closed.
 LazyLoader {
     active: Screenshot.shown
 
     Variants {
-        model: Quickshell.screens
+        model: Quickshell.screens.filter(screen => screen.name === Screenshot.monitorName)
 
         Scope {
             id: place
@@ -59,7 +58,7 @@ LazyLoader {
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "kyma-shot"
-                WlrLayershell.keyboardFocus: Screenshot.open && Hyprland.focusedMonitor === Hyprland.monitorFor(modelData)
+                WlrLayershell.keyboardFocus: Screenshot.open && !Screenshot.taking
                     ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
                 mask: Region { item: Screenshot.open ? catcher : null }   // going out, it lets everything through
 
@@ -106,6 +105,10 @@ LazyLoader {
                 }
 
                 ClickGuard {}
+                Loader {
+                    active: win.visible && Screenshot.open && !Screenshot.taking
+                    source: "ScreenshotPointerFence.qml"
+                }
                 MouseArea {
                     id: catcher
                     anchors.fill: parent
@@ -116,7 +119,7 @@ LazyLoader {
                         if (mouse.button === Qt.RightButton) Screenshot.cancel();
                         else Screenshot.begin(win.modelData.name, mouse.x, mouse.y);
                     }
-                    // The pointer stays with this screen while pressed, even over another one.
+                    onCanceled: Screenshot.cancel()
                     onPositionChanged: mouse => { if (win.here) Screenshot.drag(mouse.x, mouse.y, win.width, win.height); }
                     onReleased: mouse => {
                         if (mouse.button !== Qt.LeftButton || !win.here) return;
