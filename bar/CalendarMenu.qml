@@ -143,7 +143,7 @@ Item {
                         width: 28; height: 28; radius: 14
                         color: cell.isToday ? Theme.text : Theme.highlight
                         opacity: cell.isToday ? 1 : glow.value
-                        Spring { id: glow; target: cellMouse.containsMouse && !cell.isSelected ? 1 : 0 }
+                        Spring { id: glow; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
                     }
                     Label {
                         anchors.centerIn: parent

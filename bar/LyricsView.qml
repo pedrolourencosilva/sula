@@ -78,7 +78,7 @@ Item {
                     opacity: Math.max(0, Math.min(1, edge / 28))
                     transformOrigin: Item.Left
                     scale: 0.94 + 0.06 * highlight.value
-                    readonly property bool hovered: lineMouse.containsMouse
+                    readonly property bool hovered: lineMouse.containsMouse && (view.player?.canSeek ?? false)
 
                     // With word times, the active line lights up word by word.
                     readonly property bool byWord: active && modelData.words.length > 0

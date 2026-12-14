@@ -15,6 +15,7 @@ Item {
     property bool arrow: false
     property bool turned: false
     property bool active: false   // its right-click menu is open
+    property bool clickable: enabled   // only then it lights up under the pointer
 
     signal chosen()
     signal rightClicked(real x, real y)
@@ -31,13 +32,13 @@ Item {
         radius: 7
         color: Theme.highlight
         opacity: highlight.value
-        Spring { id: highlight; target: hover.hovered || row.active ? 1 : 0 }
+        Spring { id: highlight; target: hover.hovered && row.clickable || row.active ? 1 : 0 }
     }
     MouseArea {
         anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: e => {
-            if (e.button === Qt.LeftButton) row.chosen();
+            if (e.button === Qt.LeftButton) { if (row.clickable) row.chosen(); }
             else row.rightClicked(e.x - 8, e.y);
         }
     }

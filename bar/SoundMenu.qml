@@ -154,6 +154,7 @@ Item {
             text: picker.title || picker.current
             status: picker.title ? picker.current : ""
             arrow: picker.others.length > 0
+            clickable: arrow   // with nothing else to choose, it only shows
             turned: list.open
             onChosen: menu.choosing = list.open ? "" : picker.key
         }
