@@ -6,10 +6,11 @@ FrameAnimation {
     property real target: 0
     property real value: 0
     property real velocity: 0
+    property real span: 1   // how far this move goes; the stop margin follows it
 
     function snap() { stop(); velocity = 0; value = target; }
 
-    onTargetChanged: start()
+    onTargetChanged: { span = Math.abs(target - value); start(); }
     Component.onCompleted: snap()   // no animation when created
     onTriggered: {
         const steps = 4;   // small steps keep it stable when a frame is late
@@ -18,7 +19,9 @@ FrameAnimation {
             velocity += (Theme.springStiffness * (target - value) - Theme.springDamping * velocity) * dt;
             value += velocity * dt;
         }
-        const tiny = 0.002 * Math.max(1, Math.abs(target));
+        // Close enough to stop: 0.2 % of the move, never more than half a pixel.
+        // From the move, not the target, so a far target does not end the move early.
+        const tiny = Math.min(0.002 * Math.max(1, span), 0.5);
         if (Math.abs(target - value) < tiny && Math.abs(velocity) < tiny * 10) snap();
     }
 }
