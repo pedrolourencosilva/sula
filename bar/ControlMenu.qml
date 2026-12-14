@@ -89,20 +89,23 @@ Item {
             }
         }
 
-        BrightnessRow {
+        PowerMode {   // a section of its own; a laptop has it in the battery menu
+            id: powerMode
+            visible: available && !(UPower.displayDevice?.isPresent ?? false)
             Layout.topMargin: Theme.sectionGap + 4   // tiles fill their height, rows do not
+            Layout.fillWidth: true
+        }
+        BrightnessRow {
+            transform: Translate { y: powerMode.offset }
+            Layout.topMargin: powerMode.visible ? Theme.sectionGap - 2 : Theme.sectionGap + 4
             Layout.preferredHeight: Theme.menuRowHeight
         }
         VolumeRow {
+            transform: Translate { y: powerMode.offset }
             Layout.preferredHeight: Theme.menuRowHeight
             nodes: menu.sink ? [menu.sink] : []
             iconOn: Icons.volumeUp
             iconOff: Icons.volumeOff
-        }
-        PowerMode {   // a laptop has it in the battery menu
-            id: powerMode
-            visible: available && !(UPower.displayDevice?.isPresent ?? false)
-            Layout.fillWidth: true
         }
 
         MenuRow {
