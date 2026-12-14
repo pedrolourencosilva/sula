@@ -37,7 +37,7 @@ Item {
             strokeWidth: -1
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.b)
-                GradientStop { position: 0; color: Theme.background }
+                GradientStop { position: 0; color: BarTone.color }
                 GradientStop { position: 1; color: Theme.menuGlass }
             }
             startX: root.l - root.c; startY: 0

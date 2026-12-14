@@ -62,7 +62,7 @@ PanelWindow {
         id: strip
         anchors { top: parent.top; left: parent.left; right: parent.right }
         height: Theme.barHeight
-        color: Theme.background
+        color: BarTone.color   // Theme.background, denser over a light wallpaper
 
         Rectangle { id: nudge; color: "transparent" }   // changes only to redraw
 
