@@ -140,7 +140,7 @@ ColumnLayout {
                 sourceComponent: Badge { notice: line.modelData }
             }
             ColumnLayout {
-                anchors { fill: parent; leftMargin: Theme.menuIndent; rightMargin: 2; topMargin: 4; bottomMargin: 4 }
+                anchors { fill: parent; leftMargin: Theme.menuIndent; rightMargin: 7; topMargin: 4; bottomMargin: 4 }
                 spacing: 0
                 RowLayout {
                     spacing: 10

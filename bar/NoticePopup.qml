@@ -176,7 +176,7 @@ Scope {
                                         color: Theme.dimmed
                                     }
                                     CloseButton {
-                                        Layout.rightMargin: -2
+                                        Layout.rightMargin: 5   // the circle ends 12 px inside the hover shade, as in the list
                                         shown: pointed.hovered && !swipe.out
                                         onClicked: swipe.throwOut()
                                     }
