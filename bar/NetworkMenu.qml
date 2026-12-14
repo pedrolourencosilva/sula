@@ -214,6 +214,9 @@ Item {
         readonly property var network: modelData
         readonly property bool typing: network !== null && menu.asking === network
         property string problem: ""
+        // A password was sent: the field stays, with the wheel, until the network answers. Joined,
+        // the network leaves this list and the line goes with it; refused, the field shakes.
+        property bool joining: false
 
         Layout.fillWidth: true
         implicitHeight: Theme.menuRowHeight
@@ -225,20 +228,35 @@ Item {
         function join() {
             if (field.text.length < 8) return;   // the shortest a Wi-Fi password can be
             problem = "";
-            menu.asking = null;
+            joining = true;
             network.connectWithPsk(field.text);
             field.text = "";
         }
 
         Connections {
             target: entry.network
+            function onStateChanged() {   // joined: the field closes back into the line
+                if (entry.joining && entry.network.state === ConnectionState.Connected) {
+                    entry.joining = false;
+                    menu.asking = null;
+                }
+            }
             function onConnectionFailed(reason) {
                 const refused = reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiAuthTimeout;
-                entry.problem = refused ? "Wrong password" : "Failed";
-                if (refused && menu.usesPassword(entry.network) && menu.asking === null) entry.ask();
+                const waited = entry.joining;
+                entry.joining = false;
+                if (refused && menu.usesPassword(entry.network)) {
+                    entry.problem = "";
+                    if (menu.asking !== entry.network) entry.ask();
+                    if (waited) { shake.velocity = -Theme.shakeSpeed; shake.start(); }   // as everywhere: no text
+                } else {
+                    entry.problem = "Failed";
+                    if (menu.asking === entry.network) menu.asking = null;
+                }
             }
         }
         Spring { id: turn; target: entry.typing ? 1 : 0 }   // 0 = name, 1 = password
+        Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
 
         MenuRow {
             id: nameRow
@@ -267,11 +285,13 @@ Item {
             opacity: Math.max(0, Math.min(1, turn.value))
             radius: 7
             color: Theme.highlight
+            transform: Translate { x: shake.value }
 
             TextInput {
                 id: field
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                 enabled: entry.typing
+                readOnly: entry.joining
                 focus: entry.typing
                 onFocusChanged: if (focus) forceActiveFocus()
                 clip: true
@@ -283,15 +303,18 @@ Item {
                 renderType: TextInput.CurveRendering
                 font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
                 onAccepted: entry.join()
-                Keys.onEscapePressed: menu.asking = null
+                Keys.onEscapePressed: { entry.joining = false; menu.asking = null; }
             }
             Label {
-                visible: field.text === ""
+                visible: field.text === "" && !entry.joining
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                 elide: Text.ElideRight
                 color: Theme.dimmed
-                text: entry.problem === "Wrong password" ? "Wrong password, try again"
-                    : "Password for " + (entry.network?.name ?? "")
+                text: "Password for " + (entry.network?.name ?? "")
+            }
+            Wheel {
+                anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                turning: entry.joining
             }
         }
     }
