@@ -47,9 +47,36 @@ Scope {
     Spring { id: reveal; target: host.open ? 1 : 0 }
     Spring { id: appear; target: 1 }
 
+    // A click anywhere else on this screen only closes the menu; the other screens go on as usual.
+    // Made before the menu, so that it lies under it (Hyprland stacks layers in the order they come).
+    LazyLoader {
+        id: catcher
+        active: host.open || reveal.value > 0.005
+
+        PanelWindow {
+            visible: true
+            color: "transparent"
+            screen: host.window.screen
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Normal   // not over the bar, which closes it by itself
+            exclusiveZone: 0
+            WlrLayershell.namespace: "kyma-catcher"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            mask: Region { item: host.open ? cover : null }   // closing, it lets everything through
+
+            ClickGuard {}
+            MouseArea {
+                id: cover
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onPressed: host.close()
+            }
+        }
+    }
+
     LazyLoader {
         id: loader
-        active: host.open || reveal.value > 0.005
+        active: catcher.active
 
         // A layer and not a popup: only layers can blur just the wallpaper, as the bar
         // does. Otherwise the tone would jump where a window is behind the menu.
@@ -92,23 +119,14 @@ Scope {
             WlrLayershell.namespace: "kyma-menu"
             mask: Region { item: area }
 
-            // Takes the keyboard while open, for Escape and for what the menu types in.
-            // Hyprland decides who gets it when the grab starts, so a change needs a new grab.
+            // Takes the keyboard while open (Hyprland gives it to the layer as it appears), for
+            // Escape and for what the menu types in.
             readonly property bool typing: body.item?.wantsKeyboard ?? false
-            property bool regrabbing: false
             WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             // While typing, the field has Escape for itself (the Wi-Fi password goes back).
             Shortcut { sequence: "Escape"; enabled: !panel.typing; onActivated: host.close() }
-            onTypingChanged: { regrabbing = true; regrab.restart(); }
-            Timer { id: regrab; interval: 60; onTriggered: panel.regrabbing = false }
 
             Spring { id: heightSpring; target: body.item?.implicitHeight ?? 0 }
-
-            HyprlandFocusGrab {
-                windows: [...Menus.bars, panel, body.item?.popup].filter(w => w)
-                active: host.open && !panel.regrabbing
-                onCleared: if (!panel.regrabbing) host.close()
-            }
 
             ClickGuard {}
             MenuGlass {

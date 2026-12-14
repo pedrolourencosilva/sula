@@ -167,7 +167,8 @@ PanelWindow {
                 property point pressed
                 onActiveChanged: {
                     if (active) { pressed = point.pressPosition; return; }
-                    if (Menus.host !== menuHost) { Menus.host?.close(); return; }   // on another screen
+                    // A menu of another screen stays: only clicks on its own screen close it.
+                    if (Menus.host !== menuHost) { if (!("openItem" in (Menus.host ?? {}))) Menus.host?.close(); return; }
                     if (!menuHost.open) return;
                     const p = menuHost.openItem.mapFromItem(cover, pressed.x, pressed.y);
                     if (!menuHost.openItem.contains(p)) menuHost.close();
