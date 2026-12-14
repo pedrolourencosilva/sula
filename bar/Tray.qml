@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Quickshell.Services.SystemTray
 import qs.common
 
@@ -10,6 +12,20 @@ Row {
     visible: SystemTray.items.values.length > 0
 
     property var shown: null   // tray item whose menu was last opened
+
+    // How large a picture each app sends (scripts/tray-icon-sizes). An app that sends only a small
+    // one (ChatGPT: 32 px) is drawn with the icon theme's tray symbol, if the theme has one.
+    property var sizes: ({})
+    Process {
+        id: sizer
+        running: true
+        command: [Quickshell.shellDir + "/scripts/tray-icon-sizes"]
+        stdout: StdioCollector { onStreamFinished: tray.sizes = JSON.parse(text || "{}") }
+    }
+    Connections {
+        target: SystemTray.items
+        function onObjectInsertedPost() { sizer.running = true; }
+    }
 
     Component {
         id: trayMenu
@@ -35,9 +51,12 @@ Row {
                 opacity: highlight.value
                 Spring { id: highlight; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
             }
+            readonly property string name: (icon.modelData.tooltipTitle || icon.modelData.title || "").toLowerCase()
+            readonly property string symbol: name && (tray.sizes[name] ?? 64) <= 32
+                ? Quickshell.iconPath("indicator-" + name, true) : ""
             MonoIcon {
                 anchors.centerIn: parent
-                source: icon.modelData.icon
+                source: icon.symbol || icon.modelData.icon
             }
             MouseArea {
                 id: mouse
