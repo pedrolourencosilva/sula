@@ -26,7 +26,8 @@ Row {
                 width: stretch.value
                 height: 8
                 radius: 4
-                scale: 1 + pulse.value
+                scale: (1 + pulse.value) * push.factor
+                PressSpring { id: push; held: mouse.pressed }
                 color: dot.modelData.urgent ? Theme.alert
                      : Qt.rgba(1, 1, 1, strength.value)
 

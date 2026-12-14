@@ -220,8 +220,10 @@ Item {
             opacity: hover.value
             Spring { id: hover; target: buttonMouse.containsMouse ? 1 : 0 }
         }
+        PressSpring { id: push; held: buttonMouse.pressed }
         Icon {
             anchors.centerIn: parent
+            scale: push.factor
             path: button.path
             size: button.size
             color: button.enabled ? button.color : Theme.disabled

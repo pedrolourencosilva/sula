@@ -19,7 +19,9 @@ Item {
         opacity: lit.value
         Spring { id: lit; target: mouse.containsMouse ? 1 : 0 }
     }
+    PressSpring { id: push; held: mouse.pressed }
     Icon {
+        scale: push.factor
         anchors.centerIn: parent
         size: Theme.smallIconSize
         path: Icons.close

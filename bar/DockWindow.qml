@@ -160,7 +160,8 @@ PanelWindow {
                 height: width
                 visible: panel.spread > 0.02
                 opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6)) * Math.max(0, Math.min(1, size.value))
-                scale: panel.mix(0.3, 1) * Math.max(0, size.value) * (1 + app.bigger) * (1 + knock.value) * Theme.dockIcon / width
+                scale: panel.mix(0.3, 1) * Math.max(0, size.value) * (1 + app.bigger) * (1 + knock.value) * Theme.dockIcon / width * push.factor
+                PressSpring { id: push; held: mouse.pressed }
                 Spring { id: up; target: app.held || (!panel.zooms && panel.pointed === app.key && panel.grown) ? 1 : 0 }
                 Spring { id: knock }   // a push inwards when it opens the app, and back
 

@@ -45,7 +45,8 @@ Item {
         x: 12
         height: parent.height
         spacing: 9
-        Icon { anchors.verticalCenter: parent.verticalCenter; path: tile.icon; color: tile.ink }
+        PressSpring { id: push; held: mouse.pressed }
+        Icon { anchors.verticalCenter: parent.verticalCenter; path: tile.icon; color: tile.ink; scale: push.factor }
         Label { height: parent.height; text: tile.text; color: tile.ink }
     }
     MouseArea {
