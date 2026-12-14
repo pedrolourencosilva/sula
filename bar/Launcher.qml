@@ -61,11 +61,15 @@ Scope {
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
             readonly property int gap: 8   // around the rows
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
+            // The rows of the apps: all of them, and as many in sight as fit (with the actions unfolded).
+            readonly property real fullHeight: Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded)
+            readonly property real viewHeight: Math.min(fullHeight, Theme.launcherRows * Theme.launcherRow + actionsHeight(Launch.unfolded))
             readonly property real listHeight: Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
                 : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
-                : Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded) + gap + (launcher.floating ? 0 : gap)
+                : viewHeight + gap + (launcher.floating ? 0 : gap)
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.value)
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
+            function rowTop(index) { return index * Theme.launcherRow + (Launch.unfolded >= 0 && Launch.unfolded < index ? actionsHeight(Launch.unfolded) : 0); }
             function actionsHeight(index) { return index < 0 ? 0 : (Launch.results[index]?.actions?.length ?? 0) * Theme.menuRowHeight; }
 
             Spring {
@@ -143,32 +147,64 @@ Scope {
                         opacity: Math.max(0, Math.min(1, 1 - 2 * launcher.swapped))
                         visible: opacity > 0
 
-                        Rectangle {   // what is selected
-                            visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
-                            x: panel.gap
-                            y: rows.y + place.value
-                            width: parent.width - 2 * panel.gap
-                            height: Math.max(0, tall.value)
-                            radius: Theme.tileRadius
-                            color: Theme.highlight
-                            Spring {
-                                id: place
-                                target: Launch.selected * Theme.launcherRow
-                                    + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
-                                    + (Launch.unfolded >= 0 && Launch.unfolded < Launch.selected ? panel.actionsHeight(Launch.unfolded) : 0)
-                            }
-                            Spring { id: tall; target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow }
-                        }
-
-                        Column {
+                        // Only the rows in sight exist (a ListView makes them as it scrolls), and the
+                        // rest is reached by scrolling or with the keyboard.
+                        ListView {
                             id: rows
                             x: panel.gap
                             y: launcher.floating ? panel.fieldHeight : panel.gap
                             width: parent.width - 2 * panel.gap
-                            Repeater {
-                                model: Launch.results.length   // a number, so that the rows stay while typing
-                                Result {}
+                            height: panel.viewHeight
+                            model: Launch.results.length   // a number, so that the rows stay while typing
+                            cacheBuffer: 0
+                            boundsBehavior: Flickable.StopAtBounds
+                            clip: true
+                            onMovementStarted: scroll.stop()
+                            delegate: Result {}
+
+                            Rectangle {   // what is selected
+                                visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
+                                y: place.value
+                                width: rows.width
+                                height: Math.max(0, tall.value)
+                                radius: Theme.tileRadius
+                                color: Theme.highlight
+                                Spring {
+                                    id: place
+                                    target: panel.rowTop(Launch.selected)
+                                        + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
+                                }
+                                Spring { id: tall; target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow }
                             }
+                        }
+
+                        // Brings what the keyboard selected into view; the mouse does not, or the rows would run from it.
+                        property bool byMouse: false
+                        function reveal() {
+                            if (byMouse) return;
+                            let start = panel.rowTop(Launch.selected);
+                            let end = start + Theme.launcherRow + (Launch.unfolded === Launch.selected ? panel.actionsHeight(Launch.selected) : 0);
+                            if (Launch.action >= 0) {
+                                start += Theme.launcherRow + Launch.action * Theme.menuRowHeight;
+                                end = start + Theme.menuRowHeight;
+                            }
+                            const now = scroll.running ? scroll.target : rows.contentY;
+                            const to = Math.max(0, Math.min(panel.fullHeight - panel.viewHeight, start < now ? start : end > now + panel.viewHeight ? end - panel.viewHeight : now));
+                            if (to === rows.contentY && !scroll.running) return;
+                            if (!scroll.running) { scroll.value = rows.contentY; scroll.velocity = 0; }
+                            scroll.target = to;
+                            scroll.start();
+                        }
+                        Spring {
+                            id: scroll
+                            onValueChanged: if (running) rows.contentY = value
+                        }
+                        Connections {
+                            target: Launch
+                            function onSelectedChanged() { apps.reveal(); }
+                            function onActionChanged() { apps.reveal(); }
+                            function onUnfoldedChanged() { apps.reveal(); }
+                            function onResultsChanged() { scroll.stop(); rows.contentY = 0; }   // other rows: from the top
                         }
 
                         MouseArea {
@@ -178,11 +214,13 @@ Scope {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             property point last: Qt.point(-1, -1)
                             function pick(e) {   // selects what is under the pointer
-                                const row = rows.childAt(e.x, e.y);
+                                const row = rows.itemAt(e.x, e.y + rows.contentY);
                                 if (!row || row.index === undefined) return false;
-                                const below = e.y - row.y - Theme.launcherRow;
+                                const below = e.y + rows.contentY - row.y - Theme.launcherRow;
+                                apps.byMouse = true;
                                 Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
                                     : Math.min(Math.floor(below / Theme.menuRowHeight), Launch.current.actions.length - 1));
+                                apps.byMouse = false;
                                 return true;
                             }
                             // Only when the pointer really moves, and not when the rows move under it.

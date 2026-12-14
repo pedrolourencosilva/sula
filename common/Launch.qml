@@ -107,11 +107,11 @@ Singleton {
             .filter(entry => !ids.has(entry.id) && ids.add(entry.id)).slice(0, 6);
     }
     function findApps() {
-        const list = (query.trim() ? Find.find(apps, query, used, Date.now()).slice(0, Theme.launcherRows) : suggested()).map(appResult);
+        const list = (query.trim() ? Find.find(apps, query, used, Date.now()) : suggested()).map(appResult);
         const sum = Calc.calculate(query);
         if (sum !== null) {
             const text = String(sum).replace(".", query.includes(",") ? "," : ".");
-            return [{ kind: "sum", title: text, detail: "Copy", glyph: Icons.calculate, text: text }, ...list].slice(0, Theme.launcherRows);
+            return [{ kind: "sum", title: text, detail: "Copy", glyph: Icons.calculate, text: text }, ...list];
         }
         if (list.length === 0 && query.trim())
             return [{ kind: "none", title: "No apps", detail: "?  web    /  files", glyph: Icons.search }];
@@ -138,12 +138,12 @@ Singleton {
             onStreamFinished: {
                 if (!launch.open || launch.query.slice(1).trim() !== finder.text || !launch.query.startsWith("/")) return;
                 const home = Quickshell.env("HOME");
-                const found = Find.sortFiles(text.split("\n").filter(p => p), finder.text).slice(0, Theme.launcherRows);
+                const found = Find.sortFiles(text.split("\n").filter(p => p), finder.text);
                 const own = launch.named();
                 launch.list(found.length + own.length === 0 ? [{ kind: "none", title: "No files", glyph: Icons.search }] : [...own, ...found.map(f => ({
                     kind: "file", title: f.name, path: f.path, glyph: f.path.endsWith("/") ? Icons.folder : Icons.file,
                     detail: f.path.replace(/\/[^/]*\/?$/, "").replace(home, "~")
-                }))].slice(0, Theme.launcherRows));
+                }))]);
             }
         }
     }
