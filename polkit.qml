@@ -33,16 +33,18 @@ ShellRoot {
     property bool wrong: false   // the last password was refused
     // A right password: the glass stays a moment while a check draws itself, then goes back up.
     // The app has its answer already; only the glass waits.
-    property bool accepted: false
-    readonly property bool open: (flow !== null && !flow.isCompleted) || accepted
+    property bool accepted: false   // stays until the next request, so the check goes up with the glass
+    property bool holding: false    // the moment the glass waits
+    readonly property bool open: (flow !== null && !flow.isCompleted) || holding
     readonly property bool asking: open && !accepted
-    Timer { id: hold; interval: Theme.authHold; onTriggered: root.accepted = false }
+    Timer { id: hold; interval: Theme.authHold; onTriggered: root.holding = false }
 
     onFlowChanged: {
         if (!flow) return;
         message = flow.message;
         wrong = false;
         accepted = false;
+        holding = false;
         hold.stop();
         if (reveal.value < 0.005) screenName = root.focused?.name ?? "";
     }
@@ -58,6 +60,8 @@ ShellRoot {
         function onIsSuccessfulChanged() {
             if (!root.flow?.isSuccessful) return;
             root.accepted = true;
+            root.wrong = false;
+            root.holding = true;
             hold.restart();
         }
     }
@@ -206,13 +210,13 @@ ShellRoot {
                             onAccepted: panel.submit()
                             Keys.onEscapePressed: root.flow?.cancelAuthenticationRequest()
                         }
-                        Item {   // the check, drawn from its short arm to its tip: a wipe from the left
-                            anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                            width: Theme.iconSize * drawn.value
-                            height: Theme.iconSize
-                            clip: true
+                        Icon {   // the check grows in, as icons change (a clip does not hold in a moving field here)
+                            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                            path: Icons.check
+                            visible: drawn.value > 0.01
+                            opacity: Math.min(1, drawn.value)
+                            scale: 0.5 + 0.5 * drawn.value
                             Spring { id: drawn; target: root.accepted ? 1 : 0 }
-                            Icon { path: Icons.check }
                         }
                         Label {
                             visible: field.text === "" && !root.accepted
