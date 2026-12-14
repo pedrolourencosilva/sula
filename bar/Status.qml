@@ -20,7 +20,7 @@ Row {
         readonly property var wifi: connectedDevices.find(d => d.type === DeviceType.Wifi) ?? null
         readonly property var network: wifi?.networks.values.find(n => n.connected) ?? null
 
-        icon: wired ? Icons.globe : wifi ? Icons.wifi : Icons.offline
+        icon: wired ? Icons.ethernet : wifi ? Icons.wifi : Icons.offline
         tooltip: wired ? "Wired"
             : network ? network.name + "  " + Math.round(network.signalStrength * 100) + "%"
             : wifi ? "Wi-Fi" : "Offline"
