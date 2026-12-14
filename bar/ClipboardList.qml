@@ -200,7 +200,7 @@ Item {
         // The image, taken out of the history only for the rows in sight.
         property string picture: ""
         readonly property bool wantsPicture: entry?.kind === "image" && near
-        onKeyChanged: { picture = ""; extract.restart(); }
+        onKeyChanged: { picture = ""; extract.restart(); Qt.callLater(slide.snap); }   // another entry took this row: no gliding
         onWantsPictureChanged: extract.restart()
         Timer {   // not while it scrolls past
             id: extract
@@ -257,10 +257,15 @@ Item {
                 }
             }
         }
+        // How far the text on the right stays from the edge: the arrow and the pin push it left, and it glides there.
+        Spring {
+            id: slide
+            target: 8 + (arrow.visible ? 24 : 0) + (pinned.visible ? 24 : 0)
+        }
         Label {
             id: title
             x: Theme.launcherIndent - 8
-            width: row.width - x - 8 - (detail.visible ? detail.implicitWidth + 12 : 0) - (pinned.visible ? 24 : 0) - (arrow.visible ? 24 : 0)
+            width: row.width - x - slide.value - (detail.visible ? detail.implicitWidth + 12 : 0)
             height: Theme.launcherRow
             text: row.entry?.title ?? ""
             color: row.entry?.kind === "none" ? Theme.dimmed : Theme.text
@@ -269,7 +274,7 @@ Item {
         Label {
             id: detail
             visible: text !== ""
-            anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 24 : 0) + (pinned.visible ? 24 : 0) }
+            anchors { right: parent.right; rightMargin: slide.value }
             height: Theme.launcherRow
             text: row.entry?.detail ?? ""
             color: Theme.dimmed
