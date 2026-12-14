@@ -28,13 +28,20 @@ Item {
         margin: 8
     }
     Rectangle {
+        id: pressHighlight
         anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
         radius: 7
         color: Theme.highlight
         opacity: highlight.value
+        transform: Scale {
+            origin.y: pressHighlight.height / 2
+            yScale: push.factor
+        }
+        PressSpring { id: push; held: mouse.pressed && row.clickable }
         Spring { id: highlight; target: hover.hovered && row.clickable || row.active ? 1 : 0 }
     }
     MouseArea {
+        id: mouse
         anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: e => {

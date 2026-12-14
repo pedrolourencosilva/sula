@@ -50,10 +50,16 @@ PopupWindow {
                     implicitHeight: modelData ? 26 : 8
 
                     Rectangle {
+                        id: pressHighlight
                         anchors.fill: parent
                         radius: 7
                         color: Theme.highlight
                         opacity: glow.value
+                        transform: Scale {
+                            origin.y: pressHighlight.height / 2
+                            yScale: push.factor
+                        }
+                        PressSpring { id: push; held: mouse.pressed }
                         Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
                     }
                     Label { id: label; x: 10; height: parent.height; text: line.modelData }
