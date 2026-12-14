@@ -250,3 +250,14 @@ SUBSYSTEM=="power_supply", KERNEL=="BAT*", RUN+="/bin/chgrp battery_ctl /sys$dev
 ```
 
 with your user in a `battery_ctl` group.
+
+## License
+
+Copyright (C) 2026 Pedro Lourenço Silva. The original kyma code is licensed
+under the [GNU General Public License, version 3 only](LICENSE).
+
+The [Material Symbols](https://developers.google.com/fonts/docs/material_symbols)
+from Google are included as SVG path data in `common/Icons.qml` and are
+licensed under the [Apache License 2.0](LICENSES/Apache-2.0.txt).
+The shell also references locally installed Apple SF Pro fonts and SF Symbols,
+which are governed by [Apple's terms](https://developer.apple.com/fonts/).
