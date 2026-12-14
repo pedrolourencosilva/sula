@@ -152,7 +152,7 @@ Singleton {
         enabled: overview.open
         function onRawEvent(event) {
             if (event.name === "configreloaded" && !ruleQuery.running) ruleQuery.running = true;
-            if (/^(openwindow|closewindow|movewindow|movewindowv2|windowtitlev2|changefloatingmode|fullscreen|workspace|workspacev2|moveworkspace|moveworkspacev2|monitoradded|monitorremoved)$/.test(event.name))
+            if (/^(openwindow|closewindow|movewindow|movewindowv2|changefloatingmode|fullscreen|workspace|workspacev2|moveworkspace|moveworkspacev2|monitoradded|monitorremoved)$/.test(event.name))
                 overview.refresh();
         }
     }
