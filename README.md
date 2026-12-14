@@ -118,10 +118,10 @@ Type to search, move with the arrows or the wheel, and press Enter or click to s
 
 ## Screenshots
 
-`scripts/screenshot` copies a shot to the clipboard: `region` to drag a selection (the screens freeze first, so menus stay in it), `screen` for the focused screen. Needs grim, slurp, wl-clipboard and jq; hyprpicker to freeze.
+Print in kyma (`kyma:screenshot`) freezes the screens, so menus stay in the shot, and copies the region you drag; it needs grim and wl-clipboard. `scripts/screenshot` copies a shot too: `screen` for the focused screen, `region` the same as Print with slurp, for when kyma is not running (needs slurp and jq; hyprpicker to freeze).
 
 ```lua
-hl.bind("Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/screenshot region"))
+hl.bind("Print", hl.dsp.global("kyma:screenshot"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/screenshot screen"))
 ```
 

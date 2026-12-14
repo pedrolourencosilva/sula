@@ -1,0 +1,131 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import qs.common
+
+// The region screenshot (common/Screenshot.qml): over every screen its frozen picture, and above it, around
+// the selection, the bar's tone, a thin white line and the size of the image. Drawn by the GPU, so only the
+// selection changes while dragging (slurp redrew a whole 4K screen in the CPU on every move).
+// Nothing exists while closed.
+LazyLoader {
+    active: Screenshot.shown
+
+    Variants {
+        model: Quickshell.screens
+
+        Scope {
+            id: place
+            required property var modelData
+
+            // The picture in a window of its own, under the selection's: drawn once, not on every move
+            // (in one window, the 4K picture was drawn again with each frame of the drag).
+            PanelWindow {
+                screen: place.modelData
+                visible: Screenshot.open   // given up, the live screen is back at once
+                color: "transparent"
+                anchors { top: true; bottom: true; left: true; right: true }
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.namespace: "kyma-shot"
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                mask: Region {}
+
+                ScreencopyView {   // one picture, taken when it opens
+                    id: frozen
+                    anchors.fill: parent
+                    captureSource: place.modelData
+                    live: false
+                }
+            }
+
+            PanelWindow {
+                id: win
+                readonly property var modelData: place.modelData
+                readonly property bool here: Screenshot.screenName === modelData.name
+                readonly property rect region: here ? Screenshot.region : Qt.rect(0, 0, 0, 0)
+
+                screen: modelData
+                visible: true
+                color: "transparent"
+                anchors { top: true; bottom: true; left: true; right: true }
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.namespace: "kyma-shot"
+                WlrLayershell.keyboardFocus: Screenshot.open && Hyprland.focusedMonitor === Hyprland.monitorFor(modelData)
+                    ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+                mask: Region { item: Screenshot.open ? catcher : null }   // going out, it lets everything through
+
+                // Only once the picture is there, or the shade would be in it.
+                Spring { id: reveal; target: Screenshot.open && frozen.hasContent ? 1 : 0 }
+                Connections {
+                    target: reveal
+                    function onValueChanged() { win.check(); }
+                }
+                Connections {   // given up before the picture came: there is no shade to wait for
+                    target: Screenshot
+                    function onOpenChanged() { win.check(); }
+                }
+                function check() { if (!Screenshot.open && reveal.value < 0.005) Screenshot.gone(); }
+
+                Item {
+                    anchors.fill: parent
+                    opacity: Screenshot.taking ? 0 : reveal.value
+
+                    Shade { width: parent.width; height: win.region.y }
+                    Shade { y: win.region.y + win.region.height; width: parent.width; height: parent.height - y }
+                    Shade { y: win.region.y; width: win.region.x; height: win.region.height }
+                    Shade {
+                        x: win.region.x + win.region.width; y: win.region.y
+                        width: parent.width - x; height: win.region.height
+                    }
+
+                    Rectangle {   // the line, just outside, so it never covers what is taken
+                        visible: win.region.width > 0 && win.region.height > 0
+                        x: win.region.x - 1; y: win.region.y - 1
+                        width: win.region.width + 2; height: win.region.height + 2
+                        color: "transparent"
+                        border { width: 1; color: Theme.text }
+                    }
+
+                    Label {   // the size of the image, in its own pixels; under the selection, or over it at the bottom
+                        visible: win.region.width > 0 && win.region.height > 0
+                        readonly property real ratio: win.modelData.devicePixelRatio
+                        text: Math.round(win.region.width * ratio) + " × " + Math.round(win.region.height * ratio)
+                        x: Math.max(0, Math.min(win.width - width, win.region.x))
+                        y: win.region.y + win.region.height + 8 + height <= win.height
+                            ? win.region.y + win.region.height + 8 : win.region.y - 8 - height
+                    }
+                }
+
+                ClickGuard {}
+                MouseArea {
+                    id: catcher
+                    anchors.fill: parent
+                    enabled: Screenshot.open && !Screenshot.taking
+                    cursorShape: Qt.CrossCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onPressed: mouse => {
+                        if (mouse.button === Qt.RightButton) Screenshot.cancel();
+                        else Screenshot.begin(win.modelData.name, mouse.x, mouse.y);
+                    }
+                    // The pointer stays with this screen while pressed, even over another one.
+                    onPositionChanged: mouse => { if (win.here) Screenshot.drag(mouse.x, mouse.y, win.width, win.height); }
+                    onReleased: mouse => {
+                        if (mouse.button !== Qt.LeftButton || !win.here) return;
+                        Screenshot.drag(mouse.x, mouse.y, win.width, win.height);   // a quick release can come before the last move
+                        Screenshot.end(win.modelData);
+                    }
+                }
+
+                Item {
+                    anchors.fill: parent
+                    focus: true
+                    Keys.onEscapePressed: Screenshot.cancel()
+                }
+            }
+        }
+    }
+
+    component Shade: Rectangle { color: Theme.background }
+}

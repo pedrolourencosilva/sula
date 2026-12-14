@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # A screenshot to the clipboard, with no menu. Hyprland only.
-#   screenshot region  -> drag to select; on release it is copied
+#   screenshot region  -> drag to select; on release it is copied. Print does this in kyma
+#                         (common/Screenshot.qml); this one, with slurp, is for when kyma is not running
 #   screenshot screen  -> the focused screen, whole
 # Needs grim, slurp, wl-clipboard, jq; hyprpicker to freeze the screens (optional).
 set -u
@@ -27,12 +28,13 @@ case "${1:-region}" in
         # Empty when Escape is pressed or the click does not drag
         geometry=$(slurp -d -b "$shade" -c "$line" -s "#00000000" -w 1 -F "$font" 2>/dev/null) || exit 0
         [ -n "$geometry" ] || exit 0
-        grim -g "$geometry" - | wl-copy --type image/png
+        grim -g "$geometry" -l 3 - | wl-copy --type image/png
         ;;
     screen)
+        # Compression 3: a 4K screen in ~0.3 s against ~0.8 s at grim's default, for a file 10 % bigger.
         output=$(hyprctl -j monitors 2>/dev/null | jq -r '.[] | select(.focused) | .name')
         [ -n "$output" ] || exit 1
-        grim -o "$output" - | wl-copy --type image/png
+        grim -o "$output" -l 3 - | wl-copy --type image/png
         ;;
     *)
         echo "usage: screenshot [region|screen]" >&2
