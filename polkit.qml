@@ -31,12 +31,19 @@ ShellRoot {
     property string message: ""
     property string screenName: ""
     property bool wrong: false   // the last password was refused
-    readonly property bool open: flow !== null && !flow.isCompleted
+    // A right password: the glass stays a moment while a check draws itself, then goes back up.
+    // The app has its answer already; only the glass waits.
+    property bool accepted: false
+    readonly property bool open: (flow !== null && !flow.isCompleted) || accepted
+    readonly property bool asking: open && !accepted
+    Timer { id: hold; interval: Theme.authHold; onTriggered: root.accepted = false }
 
     onFlowChanged: {
         if (!flow) return;
         message = flow.message;
         wrong = false;
+        accepted = false;
+        hold.stop();
         if (reveal.value < 0.005) screenName = root.focused?.name ?? "";
     }
     Connections {
@@ -45,6 +52,10 @@ ShellRoot {
             root.wrong = true;
             nudge.velocity = -900;   // the field pushes aside and springs back
             nudge.start();
+        }
+        function onAuthenticationSucceeded() {
+            root.accepted = true;
+            hold.restart();
         }
     }
 
@@ -88,7 +99,7 @@ ShellRoot {
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "kyma-menu"   // looks like one, so it shares the blur rule
-            WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: root.asking ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             mask: Region { item: area }
 
             // Its height follows the content (an error line), never in a jump.
@@ -116,7 +127,7 @@ ShellRoot {
                     // Comes down with the glass.
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 16 }
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
-                    enabled: root.open
+                    enabled: root.asking
                     spacing: 0
 
                     RowLayout {
@@ -192,8 +203,16 @@ ShellRoot {
                             onAccepted: panel.submit()
                             Keys.onEscapePressed: root.flow?.cancelAuthenticationRequest()
                         }
+                        Item {   // the check, drawn from its short arm to its tip: a wipe from the left
+                            anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                            width: Theme.iconSize * drawn.value
+                            height: Theme.iconSize
+                            clip: true
+                            Spring { id: drawn; target: root.accepted ? 1 : 0 }
+                            Icon { path: Icons.check }
+                        }
                         Label {
-                            visible: field.text === ""
+                            visible: field.text === "" && !root.accepted
                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                             elide: Text.ElideRight
                             color: Theme.disabled

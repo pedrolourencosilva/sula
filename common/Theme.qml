@@ -92,6 +92,7 @@ Singleton {
     readonly property real dockKnock: 5   // how fast a clicked icon shrinks before springing back
     readonly property int dockBreath: 90   // the mark of an app opening rests this long, in ms, before turning
     readonly property int authWidth: 360   // the password prompt of polkit
+    readonly property int authHold: 700    // how long it stays after a right password, for the check, in ms
     readonly property int sectionGap: 16   // between sections of a menu
     readonly property int switcherCell: 88    // the window switcher: one card per window
     readonly property int switcherIcon: 52
