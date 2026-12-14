@@ -15,6 +15,56 @@ Singleton {
     property var targets: []
     property var dragged: null
     property point pointer
+    property string sourceScreen: ""
+    property rect home
+    property point grip
+    property var nearby: null
+    property real proximity: 0
+    property bool settling: false
+    property string movedAddress: ""
+    property bool returning: false
+    readonly property rect flight: {
+        if (!dragged) return Qt.rect(0, 0, 0, 0);
+        const ratio = Math.max(0, shrink.value);
+        const w = home.width * ratio, h = home.height * ratio;
+        const x = pointer.x - grip.x * ratio, y = pointer.y - grip.y * ratio;
+        const left = x + pullX.value;
+        const top = y + pullY.value;
+        const back = retreat.value;
+        return Qt.rect(left + (home.x - left) * back, top + (home.y - top) * back,
+                       w + (home.width - w) * back, h + (home.height - h) * back);
+    }
+    Spring {
+        id: shrink
+        target: {
+            if (!overview.nearby || !overview.dragged) return 1;
+            const box = overview.nearby;
+            const fit = Math.min(1, (box.width - Theme.dockPadding) / overview.home.width,
+                                  (box.height - Theme.dockPadding) / overview.home.height);
+            return 1 - overview.proximity * (1 - Math.max(0, fit));
+        }
+        onRunningChanged: if (!running) overview.finishDrop()
+    }
+    // Smooth the offset from the pointer, not the pointer itself. Crossing
+    // between adjacent slots then redirects the same motion without a jump.
+    readonly property real attraction: nearby && (nearby.empty || settling) ? proximity : 0
+    Spring {
+        id: pullX
+        target: overview.attraction * ((overview.nearby?.center.x ?? 0) - overview.pointer.x
+                + (overview.grip.x - overview.home.width / 2) * shrink.target)
+        onRunningChanged: if (!running) overview.finishDrop()
+    }
+    Spring {
+        id: pullY
+        target: overview.attraction * ((overview.nearby?.center.y ?? 0) - overview.pointer.y
+                + (overview.grip.y - overview.home.height / 2) * shrink.target)
+        onRunningChanged: if (!running) overview.finishDrop()
+    }
+    Spring {
+        id: retreat
+        target: overview.returning ? 1 : 0
+        onRunningChanged: if (!running && overview.returning) overview.cancelDrag()
+    }
     property var destination: null
     property bool refreshPending: false
 
@@ -34,6 +84,8 @@ Singleton {
 
     function close() {
         open = false;
+        reconcile.stop();
+        movedAddress = "";
         cancelDrag();
     }
 
@@ -124,27 +176,88 @@ Singleton {
         if (destination === item) destination = null;
     }
 
-    function movePointer(window, position) {
+    function beginDrag(window, screen, bounds, offset) {
+        if (dragged) return;
+        sourceScreen = screen;
+        home = bounds;
+        grip = offset;
+        pointer = Qt.point(bounds.x + offset.x, bounds.y + offset.y);
         dragged = window;
+    }
+
+    function movePointer(position) {
+        if (!dragged || settling || returning) return;
         pointer = position;
-        destination = targets.find(target => target.containsDesktopPoint(position)) ?? null;
+        let hit = null;
+        let nearest = null, distance = Theme.overviewGap;
+        for (const target of targets) {
+            if (target.workspaceId === dragged.workspace.id || !target.onMonitor(position)) continue;
+            const d = target.distanceTo(position);
+            if (d === 0) hit = target;
+            if (d < distance) {
+                nearest = target;
+                distance = d;
+            }
+        }
+        destination = hit;
+        if (nearest) nearby = nearest;
+        proximity = 1 - distance / Theme.overviewGap;
     }
 
     function cancelDrag() {
+        settling = false;
+        returning = false;
         destination = null;
         dragged = null;
+        nearby = null;
+        proximity = 0;
+        shrink.snap();
+        pullX.snap();
+        pullY.snap();
+        retreat.snap();
         if (open && refreshPending && !clientQuery.running) {
             refreshPending = false;
             Qt.callLater(overview.refresh);
         }
     }
 
+    function returnHome() {
+        if (!dragged) return;
+        settling = false;
+        destination = null;
+        returning = true;
+    }
+
     function drop() {
+        if (!dragged || returning || settling) return;
+        if (!destination) {
+            returnHome();
+            return;
+        }
+        settling = true;
+        finishDrop();
+    }
+
+    function finishDrop() {
+        if (!settling || shrink.running || pullX.running || pullY.running) return;
         const from = dragged;
         const to = destination?.workspaceId;
+        if (!from || !to || from.workspace.id === to) {
+            cancelDrag();
+            return;
+        }
+        // Keep the source hidden until Hyprland publishes the new layout.
+        movedAddress = from.address;
         cancelDrag();
-        if (!from || !to || from.workspace.id === to) return;
         Hyprland.dispatch(`hl.dsp.window.move({ window = "address:${from.address}", workspace = ${to}, follow = false })`);
+        reconcile.restart();
+    }
+
+    // A refused move has no event. Restore the original preview in that case.
+    Timer {
+        id: reconcile
+        interval: 500
+        onTriggered: overview.refresh()
     }
 
     Connections {
@@ -170,10 +283,16 @@ Singleton {
         command: ["hyprctl", "-j", "clients"]
         stdout: StdioCollector { id: clientOutput }
         onExited: {
+            if (overview.dragged) {
+                overview.refreshPending = true;
+                return;
+            }
             overview.clients = overview.parseList(clientOutput.text)
                 .filter(window => window.mapped && !window.hidden && window.workspace?.id > 0
                                   && /^0x[0-9a-f]+$/i.test(window.address)
                                   && window.at?.length === 2 && window.size?.length === 2);
+            reconcile.stop();
+            overview.movedAddress = "";
             overview.ready = true;
             if (overview.refreshPending && !overview.dragged) {
                 overview.refreshPending = false;

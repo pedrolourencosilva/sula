@@ -177,7 +177,7 @@ Scope {
                     focus: true
                     enabled: Overview.open
                     Keys.onEscapePressed: {
-                        if (Overview.dragged) Overview.cancelDrag();
+                        if (Overview.dragged) Overview.returnHome();
                         else Overview.close();
                     }
 
@@ -211,6 +211,7 @@ Scope {
                         Target {
                             required property var modelData
                             workspaceId: modelData.id
+                            empty: true
                             x: modelData.x; y: modelData.y
                             width: modelData.w; height: modelData.h
                             radius: Theme.tileRadius
@@ -220,6 +221,7 @@ Scope {
 
                             Label {
                                 anchors.centerIn: parent
+                                opacity: 1 - parent.fillProgress
                                 text: modelData.label
                                 color: parent.lit ? Theme.text : Theme.dimmed
                             }
@@ -232,53 +234,41 @@ Scope {
                     }
                 }
 
-                // What is being dragged, by the pointer, on whichever monitor it is
-                Rectangle {
-                    readonly property real cursorX: Overview.pointer.x - panel.origin.x
-                    readonly property real cursorY: Overview.pointer.y - panel.origin.y
-                    visible: Overview.dragged !== null && cursorX >= 0 && cursorY >= 0
-                             && cursorX < panel.width && cursorY < panel.height
-                    x: Math.min(cursorX + Theme.dockPadding, panel.width - width)
-                    y: Math.min(cursorY + Theme.dockPadding, panel.height - height)
-                    width: Math.min(carriedName.implicitWidth + 2 * Theme.dockPadding + Theme.iconSize + Theme.dockPadding,
-                                    Theme.trayMenuWidth)
-                    height: Theme.menuRowHeight
-                    radius: Theme.tileRadius
-                    color: Theme.panel
-                    border.color: Theme.outline
-                    Row {
-                        anchors.fill: parent
-                        anchors.leftMargin: Theme.dockPadding
-                        anchors.rightMargin: Theme.dockPadding
-                        spacing: Theme.dockPadding
-                        Image {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.iconSize; height: width
-                            source: Overview.dragged ? Switcher.iconOf(Overview.dragged) : ""
-                        }
-                        Label {
-                            id: carriedName
-                            height: parent.height
-                            width: parent.width - Theme.iconSize - parent.spacing
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                            text: Overview.dragged ? Switcher.nameOf(Overview.dragged) : ""
-                        }
+                // A Wayland surface clips at its monitor. Only load a second still
+                // while the dragged window crosses onto another screen.
+                Loader {
+                    readonly property rect flight: Overview.flight
+                    x: flight.x - panel.origin.x
+                    y: flight.y - panel.origin.y
+                    active: Overview.dragged !== null && Overview.sourceScreen !== panel.screen.name
+                        && x < panel.width && y < panel.height && x + flight.width > 0 && y + flight.height > 0
+                    scale: flight.width / Math.max(1, Overview.home.width)
+                    transformOrigin: Item.TopLeft
+                    sourceComponent: Preview {
+                        client: Overview.dragged
+                        width: Overview.home.width
+                        height: Overview.home.height
                     }
                 }
 
                 component Target: Rectangle {
                     id: target
                     property int workspaceId
+                    property bool empty: false
                     readonly property bool lit: Overview.destination === target || (hover.containsMouse && !Overview.dragged)
+                    readonly property real fillProgress: glow.value
                     Spring { id: glow; target: Overview.destination === target ? 1 : 0 }
                     color: Qt.rgba(Theme.highlight.r, Theme.highlight.g, Theme.highlight.b, Theme.highlight.a * glow.value)
 
-                    function containsDesktopPoint(point) {
-                        const inside = mapFromItem(panel.contentItem, point.x - panel.origin.x, point.y - panel.origin.y);
+                    readonly property point center: Qt.point(panel.origin.x + x + width / 2,
+                                                             panel.origin.y + y + height / 2)
+                    function onMonitor(point) {
                         return point.x >= panel.origin.x && point.y >= panel.origin.y
-                            && point.x < panel.origin.x + panel.width && point.y < panel.origin.y + panel.height
-                            && contains(inside);
+                            && point.x < panel.origin.x + panel.width && point.y < panel.origin.y + panel.height;
+                    }
+                    function distanceTo(point) {
+                        return Math.hypot(Math.max(0, Math.abs(point.x - center.x) - width / 2),
+                                          Math.max(0, Math.abs(point.y - center.y) - height / 2));
                     }
 
                     Component.onCompleted: Overview.addTarget(target)
@@ -292,12 +282,67 @@ Scope {
                     }
                 }
 
+                component Preview: Item {
+                    id: preview
+                    required property var client
+                    property real light: 0
+                    property real strength: 1
+                    readonly property bool ready: capture.hasContent
+                    readonly property bool available: !!capture.captureSource
+                    RectangularShadow {
+                        anchors.fill: parent
+                        radius: Theme.tileRadius
+                        blur: Theme.shadowReach
+                        offset: Qt.vector2d(0, Theme.shadowDrop)
+                        color: Qt.rgba(Theme.inverse.r, Theme.inverse.g, Theme.inverse.b, Theme.shadowStrength)
+                        opacity: preview.strength
+                    }
+                    Item {
+                        id: picture
+                        anchors.fill: parent
+                        layer.enabled: true
+                        layer.effect: ShaderEffect {
+                            property var source
+                            property real radius: Math.min(Theme.tileRadius, width / 2, height / 2)
+                            property size size: Qt.size(width, height)
+                            fragmentShader: Qt.resolvedUrl("../common/overview.frag.qsb")
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: !capture.hasContent
+                            color: Theme.panel
+                            Label {
+                                anchors.centerIn: parent
+                                width: Math.min(implicitWidth, parent.width)
+                                elide: Text.ElideRight
+                                text: preview.client ? Switcher.nameOf(preview.client) : ""
+                            }
+                        }
+                        ScreencopyView {
+                            id: capture
+                            anchors.fill: parent
+                            live: false
+                            captureSource: Hyprland.toplevels.values.find(w => "0x" + w.address === preview.client?.address)?.wayland ?? null
+                            constraintSize: Qt.size(Math.ceil(preview.width * panel.screen.devicePixelRatio),
+                                                    Math.ceil(preview.height * panel.screen.devicePixelRatio))
+                        }
+                    }
+                    Rectangle {   // the edge, lit when it can be clicked
+                        anchors.fill: parent
+                        radius: Theme.tileRadius
+                        color: "transparent"
+                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Theme.outline.a + (Theme.dimmed.a - Theme.outline.a) * preview.light)
+                    }
+
+                }
+
                 // A window: a picture of it, with round corners, that flies between its real place
                 // (or, for a workspace out of view, its own place, small and clear) and the overview.
                 component Thumbnail: Item {
                     id: thumb
                     required property var modelData
                     readonly property var client: modelData.client
+                    visible: Overview.movedAddress !== client.address
                     readonly property bool moving: Overview.dragged?.address === client.address
                     readonly property real t: reveal.value
                     property bool waiting: false
@@ -307,7 +352,7 @@ Scope {
                         root.pending--;
                     }
                     Component.onCompleted: {
-                        if (!root.prepared && !capture.hasContent && capture.captureSource) {
+                        if (!root.prepared && !still.ready && still.available) {
                             waiting = true;
                             root.pending++;
                         }
@@ -329,82 +374,45 @@ Scope {
                         contentSize: Math.max(thumb.width, thumb.height)
                     }
                     readonly property real growth: (1 + Theme.dockLift * lift.value / Math.max(1, width, height)) * push.factor
-                    x: fromX + (modelData.x - fromX) * t - width * (growth - 1) / 2
-                    y: fromY + (modelData.y - fromY) * t - height * (growth - 1) / 2
+                    // Keep the grab in a stationary coordinate system as the picture shrinks.
+                    x: modelData.x
+                    y: modelData.y
                     width: modelData.w
                     height: modelData.h
-                    transformOrigin: Item.TopLeft
-                    scale: (fromScale + (1 - fromScale) * t) * growth
-                    z: hovered ? 2 : client.floating ? 1 : 0
-                    opacity: (modelData.inView && capture.hasContent ? 1 : t) * (moving ? Theme.disabled.a : 1)
-
-                    RectangularShadow {
-                        anchors.fill: parent
-                        radius: Theme.tileRadius
-                        blur: Theme.shadowReach
-                        offset: Qt.vector2d(0, Theme.shadowDrop)
-                        color: Qt.rgba(Theme.inverse.r, Theme.inverse.g, Theme.inverse.b, Theme.shadowStrength)
-                        opacity: thumb.t
-                    }
+                    z: moving ? 3 : hovered ? 2 : client.floating ? 1 : 0
                     Item {
-                        id: picture
-                        anchors.fill: parent
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            maskEnabled: true
-                            maskSource: corners
-                            maskThresholdMin: 0.5
-                            maskSpreadAtMin: 1
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: !capture.hasContent
-                            color: Theme.panel
-                            Label {
-                                anchors.centerIn: parent
-                                width: Math.min(implicitWidth, parent.width)
-                                elide: Text.ElideRight
-                                text: Switcher.nameOf(thumb.client)
-                            }
-                        }
-                        ScreencopyView {
-                            id: capture
-                            onHasContentChanged: if (hasContent) thumb.finishPicture()
-                            anchors.fill: parent
-                            live: false
-                            captureSource: Hyprland.toplevels.values.find(w => "0x" + w.address === thumb.client.address)?.wayland ?? null
-                            constraintSize: Qt.size(Math.ceil(thumb.width * panel.screen.devicePixelRatio),
-                                                    Math.ceil(thumb.height * panel.screen.devicePixelRatio))
-                        }
-                    }
-                    Rectangle {
-                        id: corners
-                        anchors.fill: parent
-                        radius: Theme.tileRadius
-                        visible: false
-                        layer.enabled: true
-                    }
-                    Rectangle {   // the edge, lit when it can be clicked
-                        anchors.fill: parent
-                        radius: Theme.tileRadius
-                        color: "transparent"
-                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Theme.outline.a + (Theme.dimmed.a - Theme.outline.a) * lift.value)
-                    }
+                        width: thumb.width
+                        height: thumb.height
+                        x: moving ? Overview.flight.x - panel.origin.x - thumb.x : (fromX - thumb.x) * (1 - t) - width * (growth - 1) / 2
+                        y: moving ? Overview.flight.y - panel.origin.y - thumb.y : (fromY - thumb.y) * (1 - t) - height * (growth - 1) / 2
+                        transformOrigin: Item.TopLeft
+                        scale: moving ? Overview.flight.width / width : (fromScale + (1 - fromScale) * t) * growth
+                        opacity: (modelData.inView && still.ready ? 1 : t)
 
-                    PopupGlass {
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: Theme.dockPadding
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.min(appName.implicitWidth + 2 * Theme.dockPadding, thumb.width)
-                        height: Theme.menuRowHeight
-                        opacity: lift.value
-                        visible: opacity > 0 && height + anchors.bottomMargin <= thumb.height && capture.hasContent
-                        Label {
-                            id: appName
-                            anchors.centerIn: parent
-                            width: Math.max(0, parent.width - 2 * Theme.dockPadding)
-                            elide: Text.ElideRight
-                            text: parent.visible ? Switcher.nameOf(thumb.client) : ""
+                        Preview {
+                            id: still
+                            anchors.fill: parent
+                            client: thumb.client
+                            light: lift.value
+                            strength: thumb.t
+                            onReadyChanged: if (ready) thumb.finishPicture()
+                        }
+
+                        PopupGlass {
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: Theme.dockPadding
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.min(appName.implicitWidth + 2 * Theme.dockPadding, thumb.width)
+                            height: Theme.menuRowHeight
+                            opacity: lift.value
+                            visible: opacity > 0 && height + anchors.bottomMargin <= thumb.height && still.ready
+                            Label {
+                                id: appName
+                                anchors.centerIn: parent
+                                width: Math.max(0, parent.width - 2 * Theme.dockPadding)
+                                elide: Text.ElideRight
+                                text: parent.visible ? Switcher.nameOf(thumb.client) : ""
+                            }
                         }
                     }
 
@@ -423,18 +431,24 @@ Scope {
                         onPositionChanged: mouse => {
                             if (!pressed) return;
                             if (!draggedOnce && Math.hypot(mouse.x - start.x, mouse.y - start.y) < drag.threshold) return;
-                            if (draggedOnce && !Overview.dragged) return;
-                            draggedOnce = true;
-                            Overview.movePointer(thumb.client, panel.desktopPoint(windowMouse, mouse.x, mouse.y));
+                            const point = panel.desktopPoint(windowMouse, mouse.x, mouse.y);
+                            if (!draggedOnce) {
+                                if (Overview.dragged) return;
+                                draggedOnce = true;
+                                Overview.beginDrag(thumb.client, panel.screen.name,
+                                    Qt.rect(panel.origin.x + thumb.modelData.x, panel.origin.y + thumb.modelData.y,
+                                            thumb.width, thumb.height), start);
+                            }
+                            if (thumb.moving) Overview.movePointer(point);
                         }
                         onReleased: mouse => {
-                            if (!Overview.dragged) return;
-                            Overview.movePointer(thumb.client, panel.desktopPoint(windowMouse, mouse.x, mouse.y));
+                            if (!draggedOnce || !thumb.moving) return;
+                            Overview.movePointer(panel.desktopPoint(windowMouse, mouse.x, mouse.y));
                             Overview.drop();
                         }
-                        onCanceled: Overview.cancelDrag()
+                        onCanceled: if (thumb.moving) Overview.returnHome()
                         onClicked: {
-                            if (!draggedOnce) Overview.chooseWindow(thumb.client.address);
+                            if (!draggedOnce && !Overview.dragged) Overview.chooseWindow(thumb.client.address);
                         }
                     }
                 }
