@@ -98,6 +98,9 @@ Rectangle {
     Spring { id: waiting; target: root.checking ? 1 : 0 }   // the wheel, while PAM checks
 
     property bool checking: false
+    property bool choosing: false   // the power choices are open
+    Spring { id: reveal; target: root.choosing ? 1 : 0 }
+    onChoosingChanged: if (!choosing) password.forceActiveFocus()
 
     component T: Text {
         color: root.text
@@ -157,6 +160,7 @@ Rectangle {
                         while (dots.count < length) dots.append({});
                         if (dots.count > length) dots.remove(length, dots.count - length);
                     }
+                    Keys.onEscapePressed: root.choosing = false
                     Keys.onUpPressed: root.next(-1)
                     Keys.onDownPressed: root.next(1)
                 }
@@ -299,39 +303,100 @@ Rectangle {
             }
         }
 
-        // The other corner: turning the computer off or restarting it, their bottoms on the bottom of
-        // the field (the symbols end 2 units above the bottom of their 24-unit grid)
-        Row {
+        // The other corner: the power symbol, its bottom on the bottom of the field (the symbol ends 2
+        // units above the bottom of its 24-unit grid). A click opens the choices above it: one click
+        // alone never turns the computer off.
+        Shape {
+            id: power
+            visible: sddm.canPowerOff || sddm.canReboot
             anchors.right: parent.right
             anchors.rightMargin: root.edge
             anchors.bottom: parent.bottom
             anchors.bottomMargin: root.bottomGap - Math.round(root.px(20) * 2 / 24)
-            spacing: root.px(24)
-            Repeater {
-                model: [
-                    { can: sddm.canReboot, run: () => sddm.reboot(), path: "M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6 0 2.97-2.17 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93 0-4.42-3.58-8-8-8m-6 8c0-1.65.67-3.15 1.76-4.24L6.34 7.34C4.9 8.79 4 10.79 4 13c0 4.08 3.05 7.44 7 7.93v-2.02c-2.83-.48-5-2.94-5-5.91" },
-                    { can: sddm.canPowerOff, run: () => sddm.powerOff(), path: "M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12q0-1.825.613-3.463T4.3 5.6q.275-.35.663-.325t.662.275t.363.65t-.263.825q-.8 1.025-1.263 2.288T4 12q0 3.35 2.325 5.675T12 20t5.675-2.325T20 12q0-1.425-.462-2.687t-1.263-2.288q-.35-.425-.262-.825t.362-.65t.663-.275t.662.325q1.075 1.3 1.688 2.938T22 12q0 2.075-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m-.712-9.287Q11 12.425 11 12V3q0-.425.288-.712T12 2t.713.288T13 3v9q0 .425-.288.713T12 13t-.712-.288" }
-                ]
-                Shape {
-                    id: icon
-                    required property var modelData
-                    visible: modelData.can
-                    width: root.px(20)
-                    height: width
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        fillColor: press.containsMouse ? root.text : root.dimmed
-                        strokeWidth: -1
-                        scale: Qt.size(icon.width / 24, icon.width / 24)
-                        PathSvg { path: icon.modelData.path }
-                    }
-                    MouseArea {
-                        id: press
-                        anchors.fill: parent
-                        anchors.margins: -root.px(10)
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: icon.modelData.run()
+            width: root.px(20)
+            height: width
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: press.containsMouse || root.choosing ? root.text : root.dimmed
+                strokeWidth: -1
+                scale: Qt.size(power.width / 24, power.width / 24)
+                PathSvg { path: "M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12q0-1.825.613-3.463T4.3 5.6q.275-.35.663-.325t.662.275t.363.65t-.263.825q-.8 1.025-1.263 2.288T4 12q0 3.35 2.325 5.675T12 20t5.675-2.325T20 12q0-1.425-.462-2.687t-1.263-2.288q-.35-.425-.262-.825t.362-.65t.663-.275t.662.325q1.075 1.3 1.688 2.938T22 12q0 2.075-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m-.712-9.287Q11 12.425 11 12V3q0-.425.288-.712T12 2t.713.288T13 3v9q0 .425-.288.713T12 13t-.712-.288" }
+            }
+            MouseArea {
+                id: press
+                anchors.fill: parent
+                anchors.margins: -root.px(10)
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.choosing = !root.choosing
+            }
+        }
+
+        MouseArea {   // while the choices are open, a click anywhere else only closes them
+            anchors.fill: parent
+            enabled: root.choosing
+            onClicked: root.choosing = false
+        }
+
+        // The choices, as kyma's right click menus (PopupGlass, ContextMenu): they grow out of the
+        // symbol, its right edge on the symbol's, and go back into it
+        Rectangle {
+            id: choices
+            anchors.right: power.right
+            anchors.rightMargin: -root.px(6)
+            anchors.bottom: power.top
+            anchors.bottomMargin: root.px(16)
+            width: Math.ceil(widest.advanceWidth) + root.px(20 + 12)
+            height: lines.implicitHeight + root.px(12)
+            radius: root.px(12)
+            color: root.highlight
+            border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.12) }   // Theme.outline
+            opacity: Math.max(0, Math.min(1, reveal.value))
+            scale: 0.96 + 0.04 * reveal.value
+            transformOrigin: Item.BottomRight
+            visible: opacity > 0.005
+
+            TextMetrics {   // the longer of the two lines
+                id: widest
+                text: "Shut Down"
+                font { family: root.font; weight: Font.Medium; pixelSize: root.px(15) }
+            }
+            Column {
+                id: lines
+                x: root.px(6); y: root.px(6)
+                Repeater {
+                    model: [
+                        { label: "Restart", can: sddm.canReboot, run: () => sddm.reboot() },
+                        { label: "Shut Down", can: sddm.canPowerOff, run: () => sddm.powerOff() }
+                    ]
+                    Item {
+                        id: line
+                        required property var modelData
+                        visible: modelData.can
+                        width: choices.width - root.px(12)
+                        height: root.px(30)
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: root.px(7)
+                            color: root.highlight
+                            opacity: glow.value
+                            Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
+                        }
+                        T {
+                            id: label
+                            x: root.px(10)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: line.modelData.label
+                            font.pixelSize: root.px(15)
+                        }
+                        MouseArea {
+                            id: mouse
+                            anchors.fill: parent
+                            enabled: root.choosing
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { root.choosing = false; line.modelData.run(); }
+                        }
                     }
                 }
             }
