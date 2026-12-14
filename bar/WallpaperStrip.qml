@@ -46,9 +46,23 @@ Scope {
             ClickGuard {}
             Component.onDestruction: Wallpapers.forget()
 
-            // Where the strip is: the number of the image in the middle
-            Spring { id: place; target: Wallpapers.selected; Component.onCompleted: panel.gather() }
-            readonly property int middle: Math.round(place.value)
+            // Where the strip is: the number of the image in the middle, as the chosen one plus `slide`,
+            // a spring that always settles at 0. (A spring aimed at the number itself stopped early
+            // far down the list: Spring ends within a margin that grows with its target, up to a whole
+            // image at the end of 500, so there the strip jumped instead of sliding.)
+            Spring { id: slide; target: 0 }
+            readonly property real place: Wallpapers.selected + slide.value
+            property int chosen: Wallpapers.selected
+            Connections {
+                target: Wallpapers
+                function onSelectedChanged() {   // the same place on screen, then it slides to the new one
+                    slide.value += panel.chosen - Wallpapers.selected;
+                    panel.chosen = Wallpapers.selected;
+                    slide.start();
+                }
+            }
+            Component.onCompleted: gather()
+            readonly property int middle: Math.round(place)
             readonly property real step: Theme.stripImage + Theme.stripGap
             readonly property int around: Math.ceil(width / 2 / step) + 1
             onMiddleChanged: gather()
@@ -63,13 +77,51 @@ Scope {
                 const fresh = all.slice(Math.max(0, middle - around), middle + around + 1).filter(e => !stay.includes(e));
                 if (fresh.length > 0 || stay.length !== kept.length) kept = [...stay, ...fresh];
             }
+            // Dragging
+            property bool dragging: false
+            property real dragX: 0
+            property real flick: 0      // images a second
+            property double lastMove: 0
+            function scrollTo(pos) {
+                const clamped = Math.max(0, Math.min(Math.max(0, Wallpapers.results.length - 1), pos));
+                const near = Math.round(clamped);
+                Wallpapers.selected = near;   // slides by the difference, so nothing moves yet
+                slide.value = clamped - near;
+            }
+            function grab(x) {
+                dragging = true;
+                dragX = x;
+                flick = 0;
+                lastMove = Date.now();
+                slide.stop();
+                slide.velocity = 0;
+            }
+            function follow(x) {
+                const now = Date.now();
+                const seconds = Math.max(0.001, (now - lastMove) / 1000);
+                flick = 0.6 * flick + 0.4 * (dragX - x) / step / seconds;
+                lastMove = now;
+                const pos = place + (dragX - x) / step;
+                dragX = x;
+                scrollTo(pos);
+            }
+            function release() {
+                if (!dragging) return;
+                dragging = false;
+                const speed = Date.now() - lastMove > 80 ? 0 : Math.max(-30, Math.min(30, flick));   // held still: no flick
+                const end = Math.max(0, Math.min(Math.max(0, Wallpapers.results.length - 1), Math.round(place + speed * 0.2)));
+                Wallpapers.selected = end;
+                slide.velocity = speed;
+                slide.start();
+            }
+
             signal jumped(real by)
             Connections {
                 target: Wallpapers
                 function onResultsChanged() {   // the strip goes there at once, and each image moves to its new place
-                    const was = place.value;
-                    place.snap();
-                    panel.jumped(place.value - was);
+                    const was = panel.place;
+                    slide.snap();
+                    panel.jumped(Wallpapers.selected - was);
                     panel.gather();
                 }
             }
@@ -111,13 +163,26 @@ Scope {
                         color: Theme.dimmed
                     }
 
+                    // Dragging: the strip follows the pointer; on release the speed carries it on and it
+                    // settles on the spring. A click that does not move still reaches the image.
+                    DragHandler {
+                        id: drag
+                        target: null
+                        yAxis.enabled: false
+                        enabled: strip.open
+                        onActiveChanged: active ? panel.grab(centroid.scenePosition.x) : panel.release()
+                        onCentroidChanged: if (active) panel.follow(centroid.scenePosition.x)
+                    }
+
                     MouseArea {
                         anchors.fill: parent
                         z: -1
                         enabled: strip.open
                         property int turned: 0
                         onWheel: e => {   // touchpads send many small steps
-                            turned += Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y;
+                            const delta = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? e.angleDelta.x : e.angleDelta.y;
+                            if (delta * turned < 0) turned = 0;   // a turn back does not first pay off the other way
+                            turned += delta;
                             const steps = Math.trunc(turned / 120);
                             turned -= steps * 120;
                             Wallpapers.move(-steps);
@@ -132,16 +197,19 @@ Scope {
                 readonly property var entry: modelData
                 readonly property int index: Wallpapers.results.indexOf(entry)   // -1: on its way out
 
-                Spring { id: at }
-                onIndexChanged: if (index >= 0) at.target = index
-                Component.onCompleted: { at.target = index; at.snap(); Qt.callLater(() => born = true); }
-                Connections { target: panel; function onJumped(by) { at.value += by; at.start(); } }
+                // Its place in the list plus `glide`, which settles at 0 (see `slide`)
+                property int last: 0
+                Spring { id: glide; target: 0 }
+                readonly property real at: last + glide.value
+                onIndexChanged: if (index >= 0) { glide.value += last - index; last = index; glide.start(); }
+                Component.onCompleted: { last = index; Qt.callLater(() => born = true); }
+                Connections { target: panel; function onJumped(by) { glide.value += by; glide.start(); } }
 
                 property bool born: false
                 Spring { id: size; target: picture.born && picture.index >= 0 ? 1 : 0; onRunningChanged: if (!running && picture.born && picture.index < 0) Qt.callLater(picture.leave) }
                 function leave() { if (index < 0) panel.kept = panel.kept.filter(e => e !== entry); }
 
-                readonly property real from: at.value - place.value   // how far from the middle
+                readonly property real from: at - panel.place   // how far from the middle
                 readonly property real near: Math.max(0, 1 - Math.abs(from))
                 width: Math.round(Theme.stripImage * Theme.stripZoom)   // as large as it gets, to be sharp there too
                 height: Math.round(width * 9 / 16)
@@ -173,7 +241,7 @@ Scope {
                         // With no small image yet, it is made from the whole one: only once the strip
                         // has stopped, and Qt reads them one at a time.
                         Timer {
-                            running: !image.made && image.source.toString() === "" && !place.running
+                            running: !image.made && image.source.toString() === "" && !slide.running && !panel.dragging
                             interval: 200
                             onTriggered: { image.waited = true; image.load(picture.entry.path); }
                         }
