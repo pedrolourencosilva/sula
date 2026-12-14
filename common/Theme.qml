@@ -27,6 +27,9 @@ Singleton {
     readonly property string fontFamily: "SF Pro Text"
     readonly property int fontSize: 13
     readonly property int iconSize: 17
+    // Drawn smaller, in the same box, for a symbol much fuller than its neighbours: at least 1.4×
+    // their filled area in the 24-unit grid (lan: 33 % against 16–23 %). The list is `Icons.dense`.
+    readonly property int denseIconSize: 15
     readonly property int menuRadius: 16
     // The shadow of the menus. With the outline on top it has to stay under 0.35 (the
     // ignore_alpha of the blur rule), or Hyprland would blur it: a bright line.
