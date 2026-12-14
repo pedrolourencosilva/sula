@@ -34,6 +34,9 @@ ShellRoot {
     // A right password: the glass stays a moment while a check draws itself, then goes back up.
     // The app has its answer already; only the glass waits.
     property bool accepted: false
+    // Quickshell sends no success: the flow ends (isSuccessful still false) and is gone. A flow that
+    // ends after a password was sent, with no failure since, was a right password (measured 2026-12-14).
+    property bool sent: false
     readonly property bool open: (flow !== null && !flow.isCompleted) || accepted
     readonly property bool asking: open && !accepted
     Timer { id: hold; interval: Theme.authHold; onTriggered: root.accepted = false }
@@ -43,6 +46,7 @@ ShellRoot {
         message = flow.message;
         wrong = false;
         accepted = false;
+        sent = false;
         hold.stop();
         if (reveal.value < 0.005) screenName = root.focused?.name ?? "";
     }
@@ -50,10 +54,13 @@ ShellRoot {
         target: root.flow
         function onAuthenticationFailed() {
             root.wrong = true;
+            root.sent = false;
             nudge.velocity = -900;   // the field pushes aside and springs back
             nudge.start();
         }
-        function onAuthenticationSucceeded() {
+        function onIsCompletedChanged() {
+            if (!root.flow?.isCompleted || !root.sent) return;
+            root.sent = false;
             root.accepted = true;
             hold.restart();
         }
@@ -201,7 +208,7 @@ ShellRoot {
                             Component.onCompleted: forceActiveFocus()
                             onTextEdited: root.wrong = false
                             onAccepted: panel.submit()
-                            Keys.onEscapePressed: root.flow?.cancelAuthenticationRequest()
+                            Keys.onEscapePressed: { root.sent = false; root.flow?.cancelAuthenticationRequest(); }
                         }
                         Item {   // the check, drawn from its short arm to its tip: a wipe from the left
                             anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
@@ -241,7 +248,7 @@ ShellRoot {
                         spacing: 4
                         Button {
                             text: "Cancel"
-                            onClicked: root.flow?.cancelAuthenticationRequest()
+                            onClicked: { root.sent = false; root.flow?.cancelAuthenticationRequest(); }
                         }
                         Button {
                             text: "Authenticate"
@@ -255,6 +262,7 @@ ShellRoot {
 
             function submit() {
                 if (field.text === "" || !root.flow?.isResponseRequired) return;
+                root.sent = true;
                 root.flow.submit(field.text);
                 field.text = "";
             }

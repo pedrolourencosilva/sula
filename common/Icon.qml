@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// One of the shapes in Icons. A new shape crosses the old one with the spring (mute, pause,
+// One of the shapes in Icons. A new shape replaces the old one with the spring (mute, pause,
 // offline): the change shows, it does not jump. The second shape exists only while they cross.
 Item {
     id: icon
@@ -27,10 +27,19 @@ Item {
     }
     Spring { id: cross; target: 1; onValueChanged: if (value >= 1) icon.leaving = "" }
 
-    Glyph { path: icon.shown; strength: Math.min(1, cross.value) }
+    // As Apple's symbols do: the old one shrinks away first, the new one grows in from half its size.
+    Glyph {
+        path: icon.shown
+        strength: Math.max(0, Math.min(1, (cross.value - 0.25) / 0.75))
+        scale: 0.5 + 0.5 * cross.value
+    }
     Loader {
         active: icon.leaving !== ""
-        sourceComponent: Glyph { path: icon.leaving; strength: Math.max(0, 1 - cross.value) }
+        sourceComponent: Glyph {
+            path: icon.leaving
+            strength: Math.max(0, 1 - cross.value / 0.6)
+            scale: Math.max(0, 1 - 0.5 * cross.value)
+        }
     }
 
     component Glyph: Shape {
