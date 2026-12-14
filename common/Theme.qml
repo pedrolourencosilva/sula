@@ -57,7 +57,8 @@ Singleton {
     readonly property int launcherRow: 40
     readonly property int launcherIcon: 24
     readonly property int launcherIndent: 8 + 8 + launcherIcon + 12   // where the text starts
-    readonly property int launcherRows: 8   // at most
+    readonly property int launcherRows: 8   // at most in the clipboard history
+    readonly property int launcherAppRows: 6   // in sight at once in the launcher, the rest scrolls
     readonly property int stripImage: 256   // the wallpaper picker: the width of its images
     readonly property real stripZoom: 1.4   // of the one in the middle
     readonly property int stripGap: 16

@@ -63,7 +63,7 @@ Scope {
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
             // The rows of the apps: all of them, and as many in sight as fit (with the actions unfolded).
             readonly property real fullHeight: Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded)
-            readonly property real viewHeight: Math.min(fullHeight, Theme.launcherRows * Theme.launcherRow + actionsHeight(Launch.unfolded))
+            readonly property real viewHeight: Math.min(fullHeight, Theme.launcherAppRows * Theme.launcherRow + actionsHeight(Launch.unfolded))
             readonly property real listHeight: Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
                 : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
                 : viewHeight + gap + (launcher.floating ? 0 : gap)
