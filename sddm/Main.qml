@@ -316,6 +316,10 @@ Rectangle {
             width: root.px(20)
             height: width
             preferredRendererType: Shape.CurveRenderer
+            // It grows under the pointer and gives a little when pressed, both on the spring
+            scale: 1 + 0.12 * hover.value - 0.1 * push.value
+            Spring { id: hover; target: press.containsMouse || root.choosing ? 1 : 0 }
+            Spring { id: push; target: press.pressed ? 1 : 0 }
             ShapePath {
                 fillColor: press.containsMouse || root.choosing ? root.text : root.dimmed
                 strokeWidth: -1
@@ -338,12 +342,11 @@ Rectangle {
             onClicked: root.choosing = false
         }
 
-        // The choices, as kyma's right click menus (PopupGlass, ContextMenu): they grow out of the
-        // symbol, its right edge on the symbol's, and go back into it
+        // The choices, as kyma's right click menus (PopupGlass, ContextMenu): centred over the symbol,
+        // they grow up out of it and go back into it
         Rectangle {
             id: choices
-            anchors.right: power.right
-            anchors.rightMargin: -root.px(6)
+            anchors.horizontalCenter: power.horizontalCenter
             anchors.bottom: power.top
             anchors.bottomMargin: root.px(16)
             width: Math.ceil(widest.advanceWidth) + root.px(20 + 12)
@@ -353,7 +356,7 @@ Rectangle {
             border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.12) }   // Theme.outline
             opacity: Math.max(0, Math.min(1, reveal.value))
             scale: 0.96 + 0.04 * reveal.value
-            transformOrigin: Item.BottomRight
+            transformOrigin: Item.Bottom
             visible: opacity > 0.005
 
             TextMetrics {   // the longer of the two lines
