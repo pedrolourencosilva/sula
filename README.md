@@ -30,6 +30,20 @@ hl.layer_rule({ match = { namespace = "^(kyma-dock)$" }, blur = true, blur_popup
 hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = true, no_anim = true })
 ```
 
+## Workspace overview
+
+The overview shows the windows and workspace slots on each monitor. Click a window to
+focus it, or drag it to another workspace, including on another monitor. Explicit
+numbered Hyprland workspace rules make slots available before any window is opened
+in them. Equal consecutive ranges starting at 1 are labelled locally on each
+monitor. Interleaved assignments keep the global workspace numbers.
+
+```lua
+hl.bind("SUPER + CTRL + Tab", hl.dsp.global("kyma:overview"), { description = "Workspace overview" })
+```
+
+The same view can be toggled with `qs -c kyma ipc call overview toggle`.
+
 ## Volume and brightness keys
 
 Hyprland changes the level and tells kyma to show it, so the keys also work without kyma. With brightnessctl installed, in Lua:

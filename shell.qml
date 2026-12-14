@@ -49,6 +49,12 @@ ShellRoot {
     GlobalShortcut { appid: "kyma"; name: "switcher"; onPressed: Switcher.next(1) }
     GlobalShortcut { appid: "kyma"; name: "switcher-back"; onPressed: Switcher.next(-1) }
     SwitcherWindow {}
+    GlobalShortcut { appid: "kyma"; name: "overview"; onPressed: Overview.toggle() }
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { Overview.toggle(); }
+    }
+    OverviewWindow {}
     // Print: a region of the frozen screens to the clipboard
     GlobalShortcut { appid: "kyma"; name: "screenshot"; onPressed: Screenshot.toggle() }
     ScreenshotWindow {}
