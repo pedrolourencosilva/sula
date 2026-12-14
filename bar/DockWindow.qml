@@ -187,7 +187,7 @@ PanelWindow {
                 height: 3
                 radius: 1.5
                 layer.enabled: Dock.background === "none"
-                layer.effect: DockShadow {}
+                layer.effect: DockShadow { shadowOpacity: 0.95; shadowBlur: 0.9; shadowVerticalOffset: 1 }   // a thin white line has to show on a white wallpaper
                 color: Qt.rgba(1, 1, 1, Math.max(0, strength.value))
                 // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
                 readonly property bool starting: Dock.isStarting(app.key)
