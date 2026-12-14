@@ -16,14 +16,17 @@ BarItem {
                                 : players.find(p => p.trackTitle !== "") ?? null)
     readonly property string title: player?.trackTitle ?? ""
     readonly property string artist: player?.trackArtist ?? ""
-    readonly property string line: MediaOptions.showArtist && artist !== "" ? title + " · " + artist : title
+    // Both are cut on their own, so a long title does not push the artist out.
+    function cut(text, n) { return text.length > n ? text.slice(0, n - 1) + "…" : text; }
+    readonly property string line: MediaOptions.showArtist && artist !== ""
+                                   ? cut(title, 28) + " · " + cut(artist, 16) : cut(title, 32)
 
     Component { id: mediaMenu; MediaMenu { player: media.player } }
 
     color: playing ? Theme.dimmed : Theme.disabled
     visible: title !== ""
     icon: Icons.music
-    text: line.length > 40 ? line.slice(0, 39) + "…" : line
+    text: line
     tooltip: [title, player?.trackArtist ?? ""].filter(t => t !== "").join("\n")
     active: menus.openItem === media
     onLeftClicked: menus.toggle(media, mediaMenu)
