@@ -27,7 +27,7 @@ LazyLoader {
                 anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "kyma-shot"
+                WlrLayershell.namespace: "kyma-shot-picture"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 mask: Region {}
 
@@ -39,6 +39,12 @@ LazyLoader {
                 }
             }
 
+            Timer {
+                interval: 2000
+                running: Screenshot.open && !frozen.hasContent
+                onTriggered: Screenshot.cancel()
+            }
+
             PanelWindow {
                 id: win
                 readonly property var modelData: place.modelData
@@ -46,7 +52,8 @@ LazyLoader {
                 readonly property rect region: here ? Screenshot.region : Qt.rect(0, 0, 0, 0)
 
                 screen: modelData
-                visible: true
+                // Map after the picture so Hyprland stacks the shade on top of it.
+                visible: (Screenshot.open && frozen.hasContent) || reveal.value > 0.005
                 color: "transparent"
                 anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
