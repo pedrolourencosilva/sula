@@ -8,12 +8,16 @@ import Quickshell.Io
 Singleton {
     readonly property alias dock: options.dock           // behind the dock's icons: "none" or "wallpaper"
     readonly property alias switcher: options.switcher   // behind the window switcher: "none" or "glass"
+    readonly property alias tone: options.tone           // the bar and menus: "graphite", "slate" or "wallpaper"
+    readonly property alias transparency: options.transparency   // theirs, from 0 (solid) to 1
+    readonly property alias blur: options.blur           // behind all of kyma's glass
     readonly property alias sounds: options.sounds       // Cove; scripts/cove reads it too
 
     function set(name, value) {
         options[name] = value;
         file.writeAdapter();
     }
+    function show(name, value) { options[name] = value; }   // while dragging; set() keeps it
 
     FileView {
         id: file
@@ -26,6 +30,9 @@ Singleton {
             id: options
             property string dock: "none"
             property string switcher: "none"
+            property string tone: "graphite"
+            property real transparency: 1
+            property bool blur: true
             property bool sounds: true
         }
     }

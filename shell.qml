@@ -32,6 +32,7 @@ ShellRoot {
 
     readonly property var cove: Cove   // listen for Bluetooth audio connections even with the menus closed
     readonly property var clipboard: Clipboard   // from the start, to record what is copied
+    readonly property var blur: Blur   // and to turn it off, if so chosen
     readonly property var wallpapers: Wallpapers   // and to draw the wallpaper
 
     // The volume and brightness keys: Hyprland changes the level and calls these to show it.

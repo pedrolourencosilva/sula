@@ -127,7 +127,7 @@ Item {
         width: pillText.implicitWidth + 24
         height: 28
         radius: height / 2
-        color: Theme.menuPopup
+        color: BarTone.popup
         border { width: 1; color: Theme.hairline }
         Spring { id: pill; target: view.ready && view.away ? 1 : 0 }
 

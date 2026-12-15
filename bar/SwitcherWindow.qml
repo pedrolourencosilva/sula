@@ -69,7 +69,7 @@ Scope {
                 width: panel.glassWidth
                 height: panel.glassHeight
                 radius: Theme.menuRadius
-                color: Switcher.bare ? "transparent" : Theme.panel
+                color: Switcher.bare ? "transparent" : BarTone.panel
                 border { width: Switcher.bare ? 0 : 1; color: Theme.outline }
                 // Grows out of the middle, and back into it.
                 scale: 0.94 + 0.06 * reveal.value

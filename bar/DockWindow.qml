@@ -137,7 +137,8 @@ PanelWindow {
             property real hand: 0   // where it is held
 
             property bool born: false
-            Component.onCompleted: Qt.callLater(() => born = true)
+            function begin() { born = true; }
+            Component.onCompleted: Qt.callLater(app.begin)   // not called if it is already gone
             Spring { id: size; target: app.born && app.index >= 0 ? 1 : 0; onRunningChanged: app.leave() }
             function leave() { if (index < 0 && !size.running && size.value < 0.01) panel.shown = panel.shown.filter(k => k !== key); }
 

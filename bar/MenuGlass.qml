@@ -40,7 +40,7 @@ Item {
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.fade)
                 GradientStop { position: 0; color: BarTone.color }
-                GradientStop { position: 1; color: Theme.menuGlass }
+                GradientStop { position: 1; color: BarTone.menu }
             }
             startX: root.l - root.c; startY: 0
             PathQuad { controlX: root.l; controlY: 0; x: root.l; y: root.c }

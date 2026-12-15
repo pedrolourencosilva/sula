@@ -3,29 +3,59 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The tone of the bar, and of the menus where they meet it. Theme.background, made denser only
-// over a light wallpaper, so that dimmed text keeps 4.5:1 against the brightest part behind the
-// bar, up to the density of the bottom of a menu. Read once per wallpaper from a small decode of
-// the top of the image: nothing runs at rest.
+// The glass of the bar, its menus and what opens over them, as chosen in the settings: a colour
+// (Options.tone) and how much shows through it (Options.transparency: 0 is solid, 1 the most that
+// stays readable). The glass gets denser over a light wallpaper, so that dimmed text keeps 4.5:1
+// against the brightest part behind the bar, and everywhere without blur. The wallpaper is
+// read once, from a small decode of the top of the image: nothing runs at rest.
 Singleton {
     id: tone
 
-    readonly property color color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, alpha.value)
-    Spring { id: alpha; target: Theme.background.a }
+    readonly property bool blurred: Options.blur
+    readonly property real through: Math.max(0, Math.min(1, clear.value))
+    Spring { id: clear; target: Math.max(0, Math.min(1, Options.transparency)) }
+
+    readonly property color color: glass(base.now, bar.value)                   // the bar, and the menus where they meet it
+    readonly property color menu: glass(base.now, Math.max(Theme.menuGlass.a, bar.value))   // the bottom of a menu
+    readonly property color panel: glass(mix(raised.now, shade.now, through), Math.max(Theme.panel.a, least))   // tooltips, the switcher
+    readonly property color popup: glass(mix(raised.now, light.now, through), Math.max(Theme.menuPopup.a, least))   // over a menu
+
+    function glass(c, alpha) { return Qt.rgba(c.r, c.g, c.b, 1 - through * (1 - alpha)); }
+    function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
+
+    // The colours: the base, what opens over it when solid and with glass, and the dark of the tooltips.
+    readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
+    readonly property bool slate: Options.tone === "slate"
+    function tint(lightness) { return Qt.hsla(WallpaperTint.hue, Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation), lightness, 1); }
+    Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : tone.slate ? Theme.slate : Theme.graphite }
+    Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : tone.slate ? Theme.slatePopup : Theme.graphitePopup }
+    Tint { id: light; to: tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }
+    Tint { id: shade; to: tone.tinted || tone.slate ? base.to : Theme.panel }
+
+    component Tint: Item {   // slides to a new colour
+        property color to
+        readonly property color now: Qt.rgba(red.value, green.value, blue.value, 1)
+        Spring { id: red; target: to.r }
+        Spring { id: green; target: to.g }
+        Spring { id: blue; target: to.b }
+    }
 
     function linear(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
     function luminance(r, g, b) { return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b); }
     // The least glass over `behind` (r, g, b, 0 to 1) that keeps Theme.dimmed readable.
-    function needed(behind) {
-        const glass = Theme.background, ink = Theme.dimmed;
-        for (let a = glass.a; a < Theme.menuGlass.a; a += 0.01) {
+    function needed(glass, behind) {
+        const ink = Theme.dimmed;
+        for (let a = Theme.background.a; a < 1; a += 0.01) {
             const under = [glass.r, glass.g, glass.b].map((c, i) => c * a + behind[i] * (1 - a));
             const over = under.map(c => ink.a + c * (1 - ink.a));   // the ink is white
             const ratio = (luminance(...over) + 0.05) / (luminance(...under) + 0.05);
             if (ratio >= 4.5) return a;
         }
-        return Theme.menuGlass.a;
+        return 1;
     }
+    property var cells: []   // the top of the wallpaper, along the bar
+    readonly property real least: blurred ? 0 : Theme.sharpAlpha
+    Spring { id: bar; target: Math.max(Theme.background.a, tone.least, ...tone.cells.map(c => tone.needed(base.to, c))) }
 
     Process {
         id: sample
@@ -39,8 +69,7 @@ Singleton {
             onStreamFinished: {
                 const cells = [], pixel = /#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})/gi;   // grey images have one channel; the hex has three
                 for (let m = pixel.exec(text); m; m = pixel.exec(text)) cells.push([1, 2, 3].map(i => parseInt(m[i], 16) / 255));   // no matchAll in this engine
-                if (cells.length === 0) return;
-                alpha.target = Math.max(...cells.map(c => tone.needed(c)));
+                if (cells.length > 0) tone.cells = cells;
             }
         }
     }

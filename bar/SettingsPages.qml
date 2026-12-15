@@ -139,6 +139,46 @@ Item {
         id: appearance
         Page {
             Choice {
+                text: "Colour"
+                options: [{ value: "graphite", name: "Graphite" }, { value: "slate", name: "Slate" }, { value: "wallpaper", name: "Wallpaper" }]
+                value: Options.tone
+                onChosen: value => Options.set("tone", value)
+            }
+            RowLayout {
+                spacing: 10
+                Layout.preferredHeight: Theme.menuRowHeight
+                Label { text: "Transparency"; Layout.rightMargin: 6 }
+                Slider {
+                    Layout.fillWidth: true
+                    function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
+                    value: Options.transparency
+                    onMoved: at => {
+                        const value = whole(at);
+                        if (value === Options.transparency) return;
+                        Options.show("transparency", value);
+                        Cove.level();
+                    }
+                    onSettled: at => Options.set("transparency", whole(at))
+                }
+                Label {
+                    text: Math.round(Options.transparency * 100)
+                    color: Theme.dimmed
+                    horizontalAlignment: Text.AlignRight
+                    Layout.preferredWidth: 26
+                }
+            }
+            Toggle {
+                text: "Blur"
+                enabled: Options.transparency > 0   // solid, there is nothing to blur
+                color: enabled ? Theme.text : Theme.disabled
+                on: Options.blur && enabled
+                onChosen: {
+                    Cove.toggle(!on);
+                    Options.set("blur", !on);
+                }
+            }
+            Choice {
+                Layout.topMargin: Theme.sectionGap
                 text: "Dock background"
                 options: [{ value: "none", name: "None" }, { value: "wallpaper", name: "Wallpaper" }]
                 value: Options.dock

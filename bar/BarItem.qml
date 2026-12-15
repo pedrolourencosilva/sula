@@ -123,7 +123,7 @@ Item {
                 width: tooltipText.implicitWidth + 20
                 height: tooltipText.implicitHeight + 12
                 radius: 9
-                color: Theme.panel
+                color: BarTone.panel
                 border { width: 1; color: Theme.outline }
                 Label { id: tooltipText; anchors.centerIn: parent; text: item.tooltip }
             }

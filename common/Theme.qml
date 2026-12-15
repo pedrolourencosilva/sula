@@ -14,6 +14,15 @@ Singleton {
     readonly property real dockTintSaturation: 1.3   // a little more saturated,
     readonly property real dockTintAlpha: 0.84       // and dense, so that it changes little with what is under it
     readonly property real dockShadowStrength: 0.55  // under each icon, when the dock has no glass
+    // Without transparency (Options.tone; BarTone gives them out): the bar and its menus, then what opens over them.
+    readonly property color graphite: "#0c1012"
+    readonly property color graphitePopup: "#1c2226"
+    readonly property color slate: "#232a31"
+    readonly property color slatePopup: "#343d46"
+    readonly property real tintLightness: 0.11        // the wallpaper's hue, this dark,
+    readonly property real tintPopupLightness: 0.19
+    readonly property real tintSaturation: 0.4        // and at most this strong: it covers large areas
+    readonly property real sharpAlpha: 0.94           // the least dense any glass gets without blur: the text behind must not read
     readonly property color hairline: Qt.rgba(1, 1, 1, 0.07)
     readonly property color outline: Qt.rgba(1, 1, 1, 0.12)
 
