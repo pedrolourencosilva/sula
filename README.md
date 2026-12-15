@@ -166,7 +166,7 @@ hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/scre
 
 ### Colour picker
 
-Super+P opens the Kyma eyedropper. Click a pixel to copy its HEX value and show a notification. Press Escape or right-click to cancel. The picker needs `grim`, Python 3, `wl-clipboard` and `notify-send`.
+Super+P opens the Kyma eyedropper. Scroll up to freeze the current screen and magnify the pixel under the tip up to 16×. Scroll back down to 1× to close the magnifier and resume the live view. Click to copy the pixel's HEX value and show a notification. Press Escape or right-click to cancel. The picker needs `grim`, Python 3, `wl-clipboard` and `notify-send`.
 
 ```lua
 hl.bind("SUPER + P", hl.dsp.global("kyma:color-picker"))
