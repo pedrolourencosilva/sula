@@ -19,10 +19,11 @@ LazyLoader {
 
         Shortcut { sequence: "Escape"; onActivated: Settings.open = false }
         ClickGuard {}
-        Rectangle { anchors.fill: parent; color: BarTone.menu }
+        Rectangle { anchors.fill: parent; color: BarTone.window }
         SettingsPages {
             anchors.fill: parent
             named: true
+            onClosed: Settings.open = false
         }
     }
 }

@@ -24,8 +24,9 @@ Scope {
 
     function toggle() {
         Cove.tap();
-        if (open) close();
-        else if (Settings.windowed) Settings.open = !Settings.open;
+        if (open) { close(); return; }
+        if (!Settings.open) Settings.page = -1;
+        if (Settings.windowed) Settings.open = !Settings.open;
         else show();
     }
     function show() {

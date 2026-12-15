@@ -1,0 +1,94 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.common
+
+// A choice of looks: each answer is a picture with its name in it. The outline slides to the chosen one.
+Item {
+    id: choice
+    property string text: ""
+    property var options: []   // { value, name } and either `color` or `art`, a component to draw
+    property string value: ""
+    property int pictureHeight: Theme.settingsPicture
+    signal chosen(string value)
+
+    readonly property int gap: 8
+    readonly property real cell: (width - gap * (options.length - 1)) / options.length
+
+    Layout.fillWidth: true
+    Layout.preferredWidth: 1
+    Layout.alignment: Qt.AlignTop
+    implicitHeight: title.height + 10 + pictureHeight
+
+    Label {
+        id: title
+        text: choice.text
+        font.pixelSize: Theme.largeFontSize
+        font.weight: Theme.strongWeight
+    }
+    Item {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: choice.pictureHeight
+
+        Repeater {
+            model: choice.options
+            Rectangle {
+                id: answer
+                required property var modelData
+                required property int index
+                readonly property bool on: modelData.value === choice.value
+                x: index * (choice.cell + choice.gap)
+                width: choice.cell
+                height: parent.height
+                radius: Theme.settingsRadius
+                color: modelData.color ?? Theme.hairline
+                border { width: 1; color: Theme.hairline }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: Theme.highlight
+                    opacity: glow.value * 0.6
+                    Spring { id: glow; target: mouse.containsMouse || answer.on && !answer.modelData.color ? 1 : 0 }
+                }
+                Item {
+                    anchors.fill: parent
+                    scale: push.factor
+                    Loader {
+                        width: parent.width
+                        height: name.y
+                        sourceComponent: answer.modelData.art ?? null
+                    }
+                    Label {
+                        id: name
+                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+                        text: answer.modelData.name
+                        color: answer.on || mouse.containsMouse ? Theme.text : Theme.dimmed
+                    }
+                }
+                PressSpring { id: push; held: mouse.pressed; contentSize: name.implicitWidth }
+                MouseArea {
+                    id: mouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: {
+                        if (answer.on) return;
+                        Cove.tap();
+                        choice.chosen(answer.modelData.value);
+                    }
+                }
+            }
+        }
+        Rectangle {
+            id: outline
+            readonly property int at: choice.options.findIndex(o => o.value === choice.value)
+            visible: at >= 0
+            x: slide.value * (choice.cell + choice.gap)
+            width: choice.cell
+            height: parent.height
+            radius: Theme.settingsRadius
+            color: "transparent"
+            border { width: 2; color: Theme.text }
+            Spring { id: slide; target: Math.max(0, outline.at) }
+        }
+    }
+}

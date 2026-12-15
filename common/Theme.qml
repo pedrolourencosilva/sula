@@ -105,10 +105,18 @@ Singleton {
     readonly property int authHold: 700    // how long it stays after a right password, for the check, in ms
     readonly property int sectionGap: 16   // between sections of a menu
     readonly property int settingsWidth: 384   // the settings, down the left of the screen
-    readonly property int settingsRail: 52     // the column of icons in it
-    readonly property int settingsWindowWidth: 640   // or in a window of their own
-    readonly property int settingsWindowHeight: 440
-    readonly property int settingsSidebar: 176       // its column, with room for the names
+    readonly property int settingsMargin: 20
+    readonly property int settingsHero: 220    // the picture at the top of a page
+    readonly property int settingsWindowWidth: 720   // or in a window of their own
+    readonly property int settingsWindowHeight: 560
+    readonly property int settingsWindowMargin: 32
+    readonly property int settingsWindowHero: 140
+    readonly property real settingsWindowGlass: 0.9  // the least dense it gets: a lot of text, over other windows
+    readonly property int settingsTile: 116    // the main menu: the height of a block
+    readonly property int settingsRadius: 8    // of the blocks and the pictures
+    readonly property int settingsGap: 34      // between sections: the space alone tells them apart
+    readonly property int settingsSwatch: 56   // the height of a colour to choose
+    readonly property int settingsPicture: 78  // and of a picture
     readonly property int switcherCell: 88    // the window switcher: one card per window
     readonly property int switcherIcon: 52
     readonly property int switcherGap: 6      // between cards

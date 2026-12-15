@@ -7,5 +7,5 @@ import Quickshell
 Singleton {
     readonly property bool windowed: Options.settings === "window"
     property bool open: false   // the window
-    property int page: 0        // the one last shown, in either
+    property int page: -1       // the one in sight, in either; -1 is the main menu, where they open
 }
