@@ -18,7 +18,9 @@ Item {
     function readPosition() { position = player?.position ?? 0; }
     function clock(seconds) {
         const s = Math.max(0, Math.floor(seconds));
-        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        const two = n => String(n).padStart(2, "0");
+        const hours = Math.floor(s / 3600), minutes = Math.floor(s / 60) % 60;
+        return (hours > 0 ? hours + ":" + two(minutes) : minutes) + ":" + two(s % 60);
     }
 
     Component.onCompleted: readPosition()
