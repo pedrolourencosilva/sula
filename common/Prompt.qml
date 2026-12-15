@@ -21,6 +21,7 @@ Singleton {
             prompt.height = height;
             prompt.open = true;
         }
+        function refused(): void { Cove.play("refused"); }
         function closed(): void { prompt.open = false; }
     }
 }

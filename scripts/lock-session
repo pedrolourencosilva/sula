@@ -1,9 +1,25 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # lock-screen execs hyprlock, so its PID stays the same through unlock.
 started=$(date +%s.%6N)
 "$(dirname "$0")/lock-screen" &
 locker=$!
-wait "$locker" && exit 0
+# Only follow this locker's failed-attempt counter. The listener is optional
+# and separate from the lock process and its exit status.
+listener=
+if [[ ${KYMA_SOUNDS:-1} != 0 && -n "$started" ]]; then
+    journalctl --user -b -q --since "@$started" "_PID=$locker" _COMM=hyprlock \
+        --follow --no-tail -g 'Failed attempts: [1-9]' -o cat > >(
+            while IFS= read -r _; do "$(dirname "$0")/cove" refused; done
+        ) &
+    listener=$!
+fi
+wait "$locker"
+result=$?
+if [[ -n "$listener" ]]; then
+    kill "$listener" 2>/dev/null
+    wait "$listener" 2>/dev/null
+fi
+[[ $result == 0 ]] && exit 0
 
 # hyprlock 0.9.8 can crash during teardown as a monitor reconnects.
 # An unlocked compositor alone could also mean the lock never started.

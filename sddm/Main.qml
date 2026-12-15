@@ -490,9 +490,20 @@ Rectangle {
         password.forceActiveFocus();
     }
 
+    // Keep multimedia optional. Only the screen that submitted the request plays.
+    Loader {
+        id: refusal
+        active: false
+        source: "Refusal.qml"
+        onLoaded: item.play()
+    }
     Connections {
         target: sddm
         function onLoginFailed() {
+            if (root.checking) {
+                if (refusal.item) refusal.item.play();
+                else refusal.active = true;
+            }
             root.checking = false;
             password.text = "";
             shake.velocity = -620;   // Theme.shakeSpeed: three swings in about 0.4 s

@@ -252,7 +252,11 @@ Item {
                 if (refused && menu.usesPassword(entry.network)) {
                     entry.problem = "";
                     if (menu.asking !== entry.network) entry.ask();
-                    if (waited) { shake.velocity = -Theme.shakeSpeed; shake.start(); }   // as everywhere: no text
+                    if (waited) {
+                        Cove.play("refused");
+                        shake.velocity = -Theme.shakeSpeed;
+                        shake.start();
+                    }
                 } else {
                     entry.problem = "Failed";
                     if (menu.asking === entry.network) menu.asking = null;

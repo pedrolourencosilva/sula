@@ -51,6 +51,7 @@ ShellRoot {
     Connections {
         target: root.flow
         function onAuthenticationFailed() {
+            root.tell(["refused"]);
             root.wrong = true;
             nudge.velocity = -Theme.shakeSpeed;   // the field shakes, as everywhere
             nudge.start();

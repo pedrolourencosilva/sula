@@ -21,11 +21,19 @@ ln -s "$PWD" ~/.config/quickshell/kyma
 hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/kyma/scripts/start") end)
 ```
 
-Cove is kyma's original sound set in `sounds/cove/`. It uses PipeWire's `pw-play` for
-button presses, sliders, volume and brightness keys, switches, Bluetooth audio
-connections and new notification popups. Do Not Disturb silences notification
-sounds, including critical ones.
-Set `KYMA_SOUNDS=0` in the shell's environment to disable all interface sounds.
+Cove is kyma's original sound set in `sounds/cove/`. It uses PipeWire's `pw-play`
+for controls, opening the launcher, expanding the dock with the pointer, screenshots
+copied to the clipboard, notifications and refused passwords. Do Not Disturb silences
+notification sounds, including critical notifications. The battery warning is separate:
+it sounds once at 5% or below on battery, and resets on AC or above 6%.
+
+Bluetooth and charger changes come from BlueZ and UPower. USB uses one
+`udevadm monitor` listener for physical devices. `scripts/start` plays the login cue
+once per Hyprland session. Log out in the control centre plays the matching cue
+before requesting logout. Set `KYMA_SOUNDS=0` in the session environment to
+disable Cove. The lock cue depends on hyprlock's failed-attempt message reaching
+the user journal. The login screen runs separately and needs Qt Multimedia and
+an audio output available to SDDM for its refusal sound.
 
 The blur is drawn by Hyprland:
 
@@ -178,7 +186,8 @@ So that a crash of hyprlock can be recovered by starting it again, set `misc.all
 `sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so kyma writes a small, blurred copy of your wallpaper to `/var/lib/kyma/<your user>` when you choose one, if that folder exists and is yours. Each person has their own, and the login shows the wallpaper of the person chosen. Once, as root (`$USER` being you; for another person who uses kyma, their user name):
 
 ```sh
-cp -r sddm /usr/share/sddm/themes/kyma
+install -d /usr/share/sddm/themes/kyma
+cp -r sddm/. /usr/share/sddm/themes/kyma/
 install -d -o "$USER" -m 755 "/var/lib/kyma/$USER"
 ```
 
