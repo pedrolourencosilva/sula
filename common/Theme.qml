@@ -107,10 +107,10 @@ Singleton {
     readonly property int settingsWidth: 384   // the settings, down the left of the screen
     readonly property int settingsMargin: 20
     readonly property int settingsHero: 220    // the picture at the top of a page
-    readonly property int settingsWindowWidth: 720   // or in a window of their own
-    readonly property int settingsWindowHeight: 560
+    readonly property int settingsWindowWidth: 840   // or in a window of their own
+    readonly property int settingsWindowHeight: 680  // all of Appearance, with no scrolling
     readonly property int settingsWindowMargin: 32
-    readonly property int settingsWindowHero: 140
+    readonly property int settingsWindowHero: 250
     readonly property real settingsWindowGlass: 0.9  // the least dense it gets: a lot of text, over other windows
     readonly property int settingsTile: 116    // the main menu: the height of a block
     readonly property int settingsTileGap: 12  // between blocks; their corners are menuRadius

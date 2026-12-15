@@ -7,6 +7,7 @@ Item {
     id: mini
     property real lift: 0    // of the dock, for what is written under it
     property real inset: 0   // of the menu, for what is at its right
+    property real start: 3 * unit   // of the bar's marks: further in where the corner is round
     readonly property real unit: Math.min(width / 100, height / 56)
 
     component Line: Rectangle { color: Theme.text; height: 1.7 * mini.unit; radius: height / 2 }
@@ -17,7 +18,7 @@ Item {
         height: 5 * mini.unit
         color: BarTone.color
         Row {
-            x: 3 * mini.unit
+            x: mini.start
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1.5 * mini.unit
             Repeater {

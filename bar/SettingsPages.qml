@@ -28,7 +28,7 @@ Item {
     readonly property int gap: Theme.settingsTileGap
     readonly property int titleY: 14
     readonly property int titleHeight: 34
-    readonly property real hero: Math.round(Math.min(named ? Theme.settingsWindowHero : Theme.settingsHero, height * 0.3))
+    readonly property real hero: Math.round(Math.min(named ? Theme.settingsWindowHero : Theme.settingsHero, height * 0.4))
 
     // The page in sight, kept while it goes back into its block.
     property int shown: Math.max(0, Settings.page)
@@ -82,6 +82,7 @@ Item {
             anchors.fill: parent
             lift: 62
             inset: settings.named ? parent.way * 48 : 0   // beside the cross
+            start: settings.named ? parent.to(18, settings.margin) : 3 * unit   // in line with the text under it
         }
     }
 
@@ -399,7 +400,8 @@ Item {
             ColumnLayout {
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
-                spacing: 20
+                Layout.fillHeight: settings.named   // beside pictures: the last line ends where they do
+                spacing: settings.named ? 0 : 20
                 Toggle {
                     text: "Blur"
                     note: "Softens what is behind the glass"
@@ -410,6 +412,7 @@ Item {
                         Options.set("blur", !on);
                     }
                 }
+                Item { visible: settings.named; Layout.fillHeight: true }
                 Toggle {
                     text: "Artist in the bar"
                     note: "After the name of the song"
