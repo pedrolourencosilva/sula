@@ -1,0 +1,81 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.common
+
+// The settings: glass that flows down from the bar, under kyma's mark, to the bottom of the
+// screen. Unlike a menu it stays while the rest of the desktop is used, so that a change can be
+// tried: the mark, Escape or another menu closes it. Nothing exists while closed.
+Scope {
+    id: host
+    required property var window   // the bar
+    required property Item opener  // kyma's mark
+
+    property bool open: false
+    property int page: 0   // the one last shown
+    readonly property Item openItem: open ? opener : null   // as in MenuHost: the bars leave it open
+
+    // Where the glass meets the bar. Its left edge is just outside the screen.
+    readonly property bool joined: loader.item !== null
+    readonly property real joinLeft: -2
+    readonly property real joinRight: Theme.settingsWidth
+    readonly property real joinCorner: loader.item?.corner ?? 0
+
+    function toggle() {
+        Cove.tap();
+        if (open) { close(); return; }
+        open = true;
+        Menus.opened(host);
+    }
+    function close() { open = false; }
+
+    Spring { id: reveal; target: host.open ? 1 : 0 }
+
+    LazyLoader {
+        id: loader
+        active: host.open || reveal.value > 0
+
+        PanelWindow {
+            id: panel
+            readonly property real bottom: Math.max(0, reveal.value * (height + Theme.menuRadius))   // the round corners end outside
+            readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
+
+            visible: true
+            color: "transparent"
+            screen: host.window.screen
+            anchors { top: true; bottom: true; left: true }
+            implicitWidth: Theme.settingsWidth + Theme.shadowReach + Theme.shadowDrop
+            exclusionMode: ExclusionMode.Normal   // starts where the bar ends
+            exclusiveZone: 0
+            WlrLayershell.namespace: "kyma-menu"   // to share its blur rule
+            WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            mask: Region { item: host.open ? area : null }
+
+            Shortcut { sequence: "Escape"; onActivated: host.close() }
+            ClickGuard {}
+
+            MenuGlass {
+                anchors.fill: parent
+                l: host.joinLeft
+                r: Theme.settingsWidth
+                b: panel.bottom
+                c: panel.corner
+                fade: Math.min(b, Theme.menuMaxHeight / 2)   // as dense as a menu where the text is
+            }
+            Item {
+                id: area
+                width: Theme.settingsWidth
+                height: Math.min(panel.height, panel.bottom)
+                clip: true
+
+                SettingsPages {
+                    width: parent.width
+                    height: panel.height
+                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
+                    page: host.page
+                    onPicked: index => host.page = index
+                }
+            }
+        }
+    }
+}

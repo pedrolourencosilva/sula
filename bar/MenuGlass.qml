@@ -9,6 +9,7 @@ Item {
     property real r: 0   // right edge
     property real b: 0   // bottom edge
     property real c: 0   // radius of the corners
+    property real fade: b   // how far down it reaches its full density
 
     visible: b > 0   // with no height, its outline would still be a line
 
@@ -37,7 +38,7 @@ Item {
         ShapePath {   // starts as the bar's glass, gets denser so text stays readable
             strokeWidth: -1
             fillGradient: LinearGradient {
-                x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.b)
+                x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.fade)
                 GradientStop { position: 0; color: BarTone.color }
                 GradientStop { position: 1; color: Theme.menuGlass }
             }

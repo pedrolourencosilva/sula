@@ -31,6 +31,7 @@ PanelWindow {
 
     MenuHost { id: menuHost; window: bar }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
+    SettingsPanel { id: settings; window: bar; opener: mark }
     LevelPopup { id: levelPopup; screen: bar.modelData }
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
     // The password prompt, drawn by a process of its own (polkit.qml), in the middle.
@@ -45,7 +46,7 @@ PanelWindow {
     // The glass that hangs from the bar now, from left to right.
     readonly property var joins: {
         const found = [];
-        for (const glass of [prompt, menuHost, launcher.strip, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
+        for (const glass of [prompt, menuHost, settings, launcher.strip, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
             if (glass.joined && !found.some(g => g.joinLeft <= glass.joinRight && glass.joinLeft <= g.joinRight)) found.push(glass);
         }
         return found.sort((a, b) => a.joinLeft - b.joinLeft);
@@ -118,11 +119,21 @@ PanelWindow {
         RowLayout {   // left
             id: left
             opacity: x + width > launcher.joinLeft ? clock.opacity : 1   // out of the way of the launcher
-            anchors { left: parent.left; leftMargin: 14; top: parent.top; bottom: parent.bottom }
+            anchors { left: parent.left; leftMargin: 6; top: parent.top; bottom: parent.bottom }
             spacing: 0
 
-            Icon { path: Icons.kyma }   // the settings, once they exist; nothing on click until then
-            Workspaces { monitor: bar.monitor; Layout.leftMargin: 13 }
+            BarItem {
+                id: mark
+                icon: Icons.kyma
+                tooltip: "Settings"
+                active: settings.open
+                onLeftClicked: settings.toggle()
+                Connections {
+                    target: Menus
+                    function onAsked(name) { if (name === "settings" && Hyprland.focusedMonitor === bar.monitor) settings.toggle(); }
+                }
+            }
+            Workspaces { monitor: bar.monitor; Layout.leftMargin: 5 }
             AppName {
                 monitor: bar.monitor
                 Layout.leftMargin: 16

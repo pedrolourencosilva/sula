@@ -3,6 +3,8 @@
 # silence. A missing or stalled audio server must never prevent logout or hold up a lock operation.
 #   scripts/cove <cue>
 [ "${KYMA_SOUNDS:-1}" != 0 ] || exit 0
+# Turned off in the settings (common/Options.qml)
+grep -qs '"sounds": *false' "$HOME/.config/kyma/options.json" && exit 0
 sounds="$(dirname "$(readlink -f "$0")")/../sounds/cove"
 case "$1" in ''|*/*) exit 2 ;; esac
 [ -f "$sounds/$1.wav" ] || exit 2

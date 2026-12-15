@@ -19,8 +19,14 @@ ShellRoot {
         model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
         Bar {}
     }
+    // The dock's layer takes its name, and so its blur rule, as it is made: another background is another window.
+    readonly property var docked: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
     Variants {
-        model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
+        model: Dock.background === "none" ? docked : []
+        DockWindow {}
+    }
+    Variants {
+        model: Dock.background !== "none" ? docked : []
         DockWindow {}
     }
 
@@ -46,6 +52,7 @@ ShellRoot {
     MenuShortcut { name: "network" }
     MenuShortcut { name: "media" }
     MenuShortcut { name: "calendar" }
+    MenuShortcut { name: "settings" }
     // The window switcher: Super+Tab and Super+Shift+Tab
     GlobalShortcut { appid: "kyma"; name: "switcher"; onPressed: Switcher.next(1) }
     GlobalShortcut { appid: "kyma"; name: "switcher-back"; onPressed: Switcher.next(-1) }

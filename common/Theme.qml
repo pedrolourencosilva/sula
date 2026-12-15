@@ -95,6 +95,8 @@ Singleton {
     readonly property int authWidth: 360   // the password prompt of polkit
     readonly property int authHold: 700    // how long it stays after a right password, for the check, in ms
     readonly property int sectionGap: 16   // between sections of a menu
+    readonly property int settingsWidth: 384   // the settings, down the left of the screen
+    readonly property int settingsRail: 52     // the column of icons in it
     readonly property int switcherCell: 88    // the window switcher: one card per window
     readonly property int switcherIcon: 52
     readonly property int switcherGap: 6      // between cards

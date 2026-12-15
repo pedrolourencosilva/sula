@@ -25,7 +25,13 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
     }
+    function setOption(name, value) {
+        options[name] = value;
+        saved.writeAdapter();
+    }
+
     FileView {
+        id: saved
         path: Quickshell.env("HOME") + "/.config/kyma/wallpaper.json"
         blockLoading: true
         watchChanges: true

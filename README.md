@@ -46,6 +46,16 @@ hl.layer_rule({ match = { namespace = "^(kyma-dock)$" }, blur = true, blur_popup
 hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = true, no_anim = true })
 ```
 
+## Settings
+
+A click on kyma's mark, at the left of the bar, opens the settings. They can also have a key:
+
+```lua
+hl.bind("SUPER + comma", hl.dsp.global("kyma:settings"), { description = "Settings" })
+```
+
+The choices are kept in `~/.config/kyma/` (`options.json`, `media.json`, `wallpaper.json`), which can be edited by hand.
+
 ## Workspace overview
 
 Postponed and turned off while unfinished: `shell.qml` does not load it, so the bind below does nothing.

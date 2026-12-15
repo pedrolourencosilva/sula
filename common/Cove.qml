@@ -10,7 +10,8 @@ import Quickshell.Services.Pipewire
 // a stream only for the length of a cue. scripts/cove and sddm/Refusal.qml share this gain.
 Singleton {
     id: cove
-    readonly property bool enabled: Quickshell.env("KYMA_SOUNDS") !== "0"
+    readonly property bool allowed: Quickshell.env("KYMA_SOUNDS") !== "0"   // in this session
+    readonly property bool enabled: allowed && Options.sounds
     readonly property string streamName: "kyma-cove"
 
     property real lastPlayed: 0

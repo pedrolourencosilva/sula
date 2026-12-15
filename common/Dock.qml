@@ -191,8 +191,8 @@ Singleton {
     }
 
     // What is behind the icons: "wallpaper", a glass in the colour of the wallpaper, or "none".
-    // For now chosen here; later, in the settings.
-    property string background: "none"
+    // Chosen in the settings.
+    readonly property string background: Options.dock
 
     // The tone of its glass: the colour of the bottom of the wallpaper, made dark, so that it always
     // belongs to it. Read once per wallpaper, from a small decode of the image; without ImageMagick,
