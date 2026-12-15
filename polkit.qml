@@ -34,6 +34,7 @@ ShellRoot {
     // The app has its answer already; only the glass waits.
     property bool accepted: false   // stays until the next request, so the check goes up with the glass
     property bool holding: false    // the moment the glass waits
+    signal refused()
     property bool sent: false       // a password went to PAM and has no answer yet
     readonly property bool checking: sent && open && !accepted
     readonly property bool open: (flow !== null && !flow.isCompleted) || holding
@@ -56,6 +57,7 @@ ShellRoot {
             root.sent = false;
             nudge.velocity = -Theme.shakeSpeed;   // the field shakes, as everywhere
             nudge.start();
+            root.refused();
         }
         // Measured 2026-12-14: on a right password the flow ends first and only then turns
         // isSuccessful, in the same moment, before it is gone; no authenticationSucceeded comes.
@@ -193,6 +195,11 @@ ShellRoot {
                         color: Theme.highlight
                         transform: Translate { x: nudge.value }
 
+                        RefusedGlow {
+                            id: glow
+                            Connections { target: root; function onRefused() { glow.flash(); } }
+                        }
+
                         TextInput {
                             id: field
                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -234,7 +241,7 @@ ShellRoot {
                         }
                     }
 
-                    Label {   // what PAM says (a locked account); a wrong password only shakes
+                    Label {   // what PAM says (a locked account); a wrong password only shakes and glows
                         readonly property string said: root.flow?.supplementaryMessage ?? ""
                         readonly property bool alert: root.flow?.supplementaryIsError ?? false
                         visible: text !== ""

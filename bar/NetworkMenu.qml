@@ -256,6 +256,7 @@ Item {
                         Cove.play("refused");
                         shake.velocity = -Theme.shakeSpeed;
                         shake.start();
+                        glow.flash();
                     }
                 } else {
                     entry.problem = "Failed";
@@ -294,6 +295,8 @@ Item {
             radius: 7
             color: Theme.highlight
             transform: Translate { x: shake.value }
+
+            RefusedGlow { id: glow }
 
             TextInput {
                 id: field
