@@ -53,8 +53,10 @@ ShellRoot {
     // The workspace overview (Super+O) is postponed, unfinished (2026-12-15): off until it is done.
     // To turn it back on, restore its GlobalShortcut, its IpcHandler ("overview") and OverviewWindow {}.
     // Print: a region of the frozen screens to the clipboard
-    GlobalShortcut { appid: "kyma"; name: "screenshot"; onPressed: Screenshot.toggle() }
+    GlobalShortcut { appid: "kyma"; name: "screenshot"; onPressed: if (!colorPicker.open) Screenshot.toggle() }
     ScreenshotWindow {}
+    GlobalShortcut { appid: "kyma"; name: "color-picker"; onPressed: if (!Screenshot.shown) colorPicker.toggle() }
+    ColorPicker { id: colorPicker }
     component MenuShortcut: GlobalShortcut {
         appid: "kyma"
         onPressed: Menus.asked(name)

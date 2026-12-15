@@ -166,10 +166,10 @@ hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/scre
 
 ### Colour picker
 
-With `hyprpicker`, `wl-clipboard` and `notify-send` installed, Super+P opens the picker. Click a pixel to copy its HEX value and show a notification, or press Escape to cancel.
+Super+P opens the Kyma eyedropper. Click a pixel to copy its HEX value and show a notification. Press Escape or right-click to cancel. The picker needs `grim`, Python 3, `wl-clipboard` and `notify-send`.
 
 ```lua
-hl.bind("SUPER + P", hl.dsp.exec_cmd("hyprpicker -a -n --format=hex"))
+hl.bind("SUPER + P", hl.dsp.global("kyma:color-picker"))
 ```
 
 ## Lock screen
