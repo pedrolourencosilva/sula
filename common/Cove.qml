@@ -13,8 +13,13 @@ Singleton {
     readonly property bool enabled: Quickshell.env("KYMA_SOUNDS") !== "0"
     readonly property string streamName: "kyma-cove"
 
+    property real lastPlayed: 0
     function play(cue) {
         if (!enabled || !Pipewire.defaultAudioSink) return;
+        // After a silence the output may be asleep; the script checks, and wakes it before the cue.
+        const now = Date.now(), rested = now - lastPlayed > 4500;
+        lastPlayed = now;
+        if (rested) { Quickshell.execDetached([Quickshell.shellDir + "/scripts/cove", cue]); return; }
         Quickshell.execDetached(["pw-play", "--media-role", "Notification",
             "--properties", "{ node.name = " + streamName + " }",
             "--latency", "10ms", "--volume", "0.6",
