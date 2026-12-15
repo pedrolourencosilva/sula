@@ -1,52 +1,49 @@
 #!/usr/bin/env python3
 """Draws Cove, kyma's sound set: every cue in sounds/cove/, and the copy SDDM plays. Needs numpy.
 
-Each note is a fundamental with soft harmonics that fade sooner than it does, as on a struck bar.
-Without them (the first version) the cues sounded muffled, as if under water. CLARITY is how much
-of them there is; nothing goes above CEILING, where a cue turns sharp."""
+The voice is an electric piano, chosen by Pedro among three on 2026-12-15: a warm note whose colour
+is all in the strike and melts away. Pure tones sounded as if under water, and harmonics that fade
+at once sounded like wood. It is one instrument played softer the more often a cue is heard:
+FULL for what is rare, SOFT for buttons and switches, FAINT for writing, which is also quieter."""
 from pathlib import Path
 import wave
 
 import numpy as np
 
 RATE = 48000
-CLARITY = 1.0
-PARTIALS = (1, 0.42, 0.24, 0.12, 0.06)
-CEILING = 2700   # Hz
+FULL, SOFT, FAINT = 1, 0.65, 0.4   # how much colour the strike has
 D4, E4, F4, G4, A4, AS4, C5 = 293.66, 329.63, 349.23, 392.0, 440.0, 466.16, 523.25
 
-# name: (length, loudness in dB, A-weighted energy, notes); times in ms.
+# name: (length, loudness in dB, A-weighted energy, colour, notes); times in ms.
 # A note: frequency, start, level, fade (time constant), attack
 CUES = {
-    "volume": (70, -72.5, [(G4, 0, 1, 13, 2), (C5, 0, 0.9, 12, 2)]),
-    "switch-on": (125, -68.8, [(G4, 0, 0.9, 17, 2), (C5, 9, 1, 24, 2)]),
-    "switch-off": (125, -69.5, [(C5, 0, 0.8, 16, 2), (G4, 9, 1, 24, 2)]),
-    "capture": (170, -68.1, [(C5, 0, 1, 17, 1.5), (G4, 42, 0.9, 22, 2)]),
-    "connect": (470, -64, [(G4, 0, 1, 55, 3), (C5, 0, 0.9, 72, 22)]),
-    "disconnect": (470, -66.1, [(C5, 0, 0.9, 38, 3), (G4, 0, 0.8, 62, 8)]),
-    "notification": (380, -58.1, [(G4, 0, 1, 48, 2.5), (C5, 28, 1, 58, 2.5)]),
-    "refused": (270, -64.4, [(F4, 0, 1, 38, 2.5), (AS4, 0, 0.6, 30, 2.5), (E4, 88, 0.7, 36, 3), (A4, 88, 0.4, 28, 3)]),
-    "critical": (650, -56.4, [(G4, 0, 0.9, 58, 2.5), (C5, 0, 1, 42, 2.5), (F4, 200, 0.9, 68, 2.5), (AS4, 200, 1, 44, 2.5)]),
-    "login": (1200, -57, [(D4, 0, 0.7, 85, 6), (G4, 125, 1, 110, 5), (C5, 150, 0.6, 150, 8), (C5, 300, 0.5, 210, 8), (A4, 300, 0.25, 110, 8)]),
-    "logout": (670, -58.8, [(C5, 0, 1, 50, 4), (G4, 60, 0.9, 75, 4), (D4, 130, 0.8, 100, 5)]),
-    "key-1": (45, -77.9, [(G4, 0, 1, 8.5, 1.5), (C5, 0, 0.8, 8, 1.5)]),
-    "key-2": (45, -78.6, [(G4 * 1.02, 0, 1, 8.5, 1.5), (C5 * 1.02, 0, 0.65, 8, 1.5)]),
-    "key-3": (45, -78.3, [(G4 * 0.98, 0, 0.9, 8.5, 1.5), (C5 * 0.98, 0, 0.95, 8, 1.5)]),
-    "key-delete": (50, -78.3, [(E4, 0, 1, 9.5, 1.5), (A4, 0, 0.7, 9, 1.5)]),
+    "volume": (180, -61.5, SOFT, [(G4, 0, 1, 29, 2.5), (C5, 0, 0.9, 26, 2.5)]),
+    "switch-on": (320, -57.8, SOFT, [(G4, 0, 0.9, 37, 2.5), (C5, 9, 1, 53, 2.5)]),
+    "switch-off": (320, -58.5, SOFT, [(C5, 0, 0.8, 35, 2.5), (G4, 9, 1, 53, 2.5)]),
+    "capture": (440, -57.1, FULL, [(C5, 0, 1, 37, 2.5), (G4, 42, 0.9, 48, 2.5)]),
+    "connect": (660, -53.0, FULL, [(G4, 0, 1, 74, 3), (C5, 0, 0.9, 97, 22)]),
+    "disconnect": (660, -55.1, FULL, [(C5, 0, 0.9, 51, 3), (G4, 0, 0.8, 84, 8)]),
+    "notification": (530, -47.1, FULL, [(G4, 0, 1, 65, 2.5), (C5, 28, 1, 78, 2.5)]),
+    "refused": (380, -53.4, FULL, [(F4, 0, 1, 51, 2.5), (AS4, 0, 0.6, 40, 2.5), (E4, 88, 0.7, 49, 3), (A4, 88, 0.4, 38, 3)]),
+    "critical": (910, -45.4, FULL, [(G4, 0, 0.9, 78, 2.5), (C5, 0, 1, 57, 2.5), (F4, 200, 0.9, 92, 2.5), (AS4, 200, 1, 59, 2.5)]),
+    "login": (1680, -46.0, FULL, [(D4, 0, 0.7, 115, 6), (G4, 125, 1, 148, 5), (C5, 150, 0.6, 202, 8), (C5, 300, 0.5, 284, 8), (A4, 300, 0.25, 148, 8)]),
+    "logout": (940, -47.8, FULL, [(C5, 0, 1, 68, 4), (G4, 60, 0.9, 101, 4), (D4, 130, 0.8, 135, 5)]),
+    "key-1": (120, -70.9, FAINT, [(G4, 0, 1, 17, 2.5), (C5, 0, 0.8, 16, 2.5)]),
+    "key-2": (120, -71.6, FAINT, [(G4 * 1.02, 0, 1, 17, 2.5), (C5 * 1.02, 0, 0.65, 16, 2.5)]),
+    "key-3": (120, -71.3, FAINT, [(G4 * 0.98, 0, 0.9, 17, 2.5), (C5 * 0.98, 0, 0.95, 16, 2.5)]),
+    "key-delete": (130, -71.3, FAINT, [(E4, 0, 1, 19, 2.5), (A4, 0, 0.7, 18, 2.5)]),
 }
 
 
-def note(t, pitch, start, level, fade, attack):
+def note(t, colour, pitch, start, level, fade, attack):
     t = t - start
-    out = np.zeros_like(t)
-    for n, share in enumerate(PARTIALS, 1):
-        if n * pitch > CEILING:
-            break
-        share *= CLARITY if n > 1 else 1
-        gone = np.exp(-np.maximum(t - attack, 0) / (fade / n ** 0.8))
-        rise = np.sin(np.pi / 2 * np.clip(t / attack, 0, 1)) ** 2
-        out += share * rise * gone * np.sin(2 * np.pi * n * pitch * t / 1000)
-    return level * np.where(t > 0, out, 0)
+    since = np.maximum(t - attack, 0)
+    turn = 2 * np.pi * pitch * t / 1000
+    out = np.sin(turn + 0.9 * colour * np.exp(-since / (fade * 0.6)) * np.sin(turn))   # the body
+    out += 0.35 * colour * np.exp(-since / (fade * 0.2 + 8)) * np.sin(2 * turn)
+    out += 0.16 * colour * np.exp(-since / (fade * 0.5)) * np.sin(4 * turn)   # the tine
+    rise = np.sin(np.pi / 2 * np.clip(t / attack, 0, 1)) ** 2
+    return level * np.where(t > 0, rise * np.exp(-since / fade) * out, 0)
 
 
 def loudness(sound):
@@ -57,13 +54,13 @@ def loudness(sound):
     return 10 * np.log10((power * (1.2589 * weight) ** 2).sum() / RATE)
 
 
-def draw(length, level, notes):
+def draw(length, level, colour, notes):
     t = np.arange(round(RATE * length / 1000)) * 1000 / RATE
     sound = np.zeros((len(t), 2))
     for pitch, *rest in notes:
-        pan = 0 if length < 60 else 0.12 * np.sign(pitch - 430)   # the low note a little left, the high one right
-        sound += note(t, pitch, *rest)[:, None] * np.array([1 - pan, 1 + pan])
-    end = min(len(t) // 5, RATE * 40 // 1000)
+        pan = 0 if colour == FAINT else 0.12 * np.sign(pitch - 430)   # the low note a little left, the high one right
+        sound += note(t, colour, pitch, *rest)[:, None] * np.array([1 - pan, 1 + pan])
+    end = len(t) // 3
     sound[-end:] *= np.cos(np.linspace(0, np.pi / 2, end))[:, None] ** 2
     return sound * 10 ** ((level - loudness(sound)) / 20)
 
