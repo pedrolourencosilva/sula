@@ -2,6 +2,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Io
+import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
 
 // One listener for the shell, regardless of the number of bars. PipeWire opens
@@ -43,9 +45,54 @@ Singleton {
         }
     }
 
+    // One udev event per physical device, not one per interface on a hub.
+    Process {
+        running: cove.enabled
+        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device"]
+        stdout: SplitParser {
+            onRead: line => {
+                const event = line.match(/^UDEV\s*\[[^\]]+\]\s+(add|remove)\s/);
+                if (event) cove.device(event[1] === "add");
+            }
+        }
+    }
+
+    // Collapse bursts from hubs and several devices going away together.
+    function device(added) {
+        if (startup.running || devices.running) return;
+        play(added ? "connect" : "disconnect");
+        devices.start();
+    }
+    Timer { id: devices; interval: 450 }
+
+    readonly property var battery: UPower.displayDevice
+    readonly property bool hasBattery: !!battery?.ready && battery.isPresent
+    readonly property bool unplugged: UPower.onBattery
+    readonly property int charge: Math.ceil((battery?.percentage ?? 0) * 100)
+    property var lastUnplugged: null
+    property bool warned: false
+    onHasBatteryChanged: powerChange.restart()
+    onUnpluggedChanged: powerChange.restart()
+    onChargeChanged: powerChange.restart()
+    Timer {
+        id: powerChange
+        interval: 350
+        onTriggered: if (!startup.running) cove.updatePower()
+    }
+    function updatePower() {
+        if (!enabled || !hasBattery) { lastUnplugged = null; warned = false; return; }
+        const changed = lastUnplugged !== null && lastUnplugged !== unplugged;
+        lastUnplugged = unplugged;
+        if (!unplugged || charge > 6) warned = false;
+        if (unplugged && charge <= 5 && !warned) {
+            warned = true;
+            play("critical");
+        } else if (changed) device(!unplugged);
+    }
+
     // Ignore initial discovery and transient profile changes during pairing.
     readonly property var connected: enabled ? Bluetooth.devices.values
-        .filter(d => d.paired && d.connected && d.icon.startsWith("audio"))
+        .filter(d => d.connected && !d.pairing)
         .map(d => d.dbusPath).sort() : []
     property var known: []
     onConnectedChanged: settle.restart()
@@ -53,7 +100,10 @@ Singleton {
     Timer {
         id: startup
         interval: 1500
-        onTriggered: cove.known = cove.connected
+        onTriggered: {
+            cove.known = cove.connected;
+            cove.updatePower();
+        }
     }
     Timer {
         id: settle
@@ -63,7 +113,7 @@ Singleton {
             const added = cove.connected.some(path => !cove.known.includes(path));
             const removed = cove.known.some(path => !cove.connected.includes(path));
             cove.known = cove.connected;
-            if (added || removed) cove.play(added ? "connect" : "disconnect");
+            if (added || removed) cove.device(added);
         }
     }
 }

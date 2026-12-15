@@ -38,10 +38,11 @@ Singleton {
         pause.stop();
         finder.running = false;
         mode = what;
-        if (open) return;
+        if (open) { Cove.tap(); return; }
         const name = Hyprland.focusedMonitor?.name;
         const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
         if (!screen) return;
+        Cove.toggle(true);
         Menus.opened(launch);
         screenName = screen.name;
     }

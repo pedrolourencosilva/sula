@@ -27,7 +27,11 @@ PanelWindow {
     readonly property real spread: grow.value   // 0 a line, 1 the icons
     onWantedChanged: {
         Dock.look();
-        if (wanted) { rest.stop(); grown = true; }
+        if (wanted) {
+            if (!grown && hover.hovered && !free) Cove.toggle(true);
+            rest.stop();
+            grown = true;
+        }
         else rest.restart();
     }
     Component.onCompleted: grown = wanted
