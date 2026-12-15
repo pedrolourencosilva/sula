@@ -18,7 +18,8 @@ Item {
         width: root.r - root.l + 2 * around
         height: root.b + around
         visible: root.b > 0
-        property real strength: Theme.shadowStrength
+        // Goes with the last of the glass, while the corners shrink: whole, it would vanish in one frame.
+        property real strength: Theme.shadowStrength * Math.min(1, root.b / (2 * Theme.menuRadius))
         property real reach: Theme.shadowReach
         property real drop: Theme.shadowDrop
         property real radius: root.c   // a circle, just inside the curve of the glass: no gap

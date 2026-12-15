@@ -52,7 +52,7 @@ Scope {
     // Made before the menu, so that it lies under it (Hyprland stacks layers in the order they come).
     LazyLoader {
         id: catcher
-        active: host.open || reveal.value > 0.005
+        active: host.open || reveal.value > 0   // down to nothing: a tall menu still shows at 0.005
 
         PanelWindow {
             visible: true
