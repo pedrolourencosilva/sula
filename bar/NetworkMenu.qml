@@ -243,6 +243,7 @@ Item {
             problem = "";
             joining = true;
             seen = false;
+            NewNetwork.trying(network);
             network.connectWithPsk(field.text);
             field.text = "";
         }
@@ -257,7 +258,7 @@ Item {
                 }
             }
             function onConnectionFailed(reason) {
-                const refused = reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiAuthTimeout;
+                const refused = NewNetwork.refused(reason);
                 const waited = entry.joining;
                 entry.joining = false;
                 if (refused && menu.usesPassword(entry.network)) {
