@@ -115,7 +115,7 @@ Singleton {
     readonly property int settingsTile: 116    // the main menu: the height of a block
     readonly property int settingsTileGap: 12  // between blocks; their corners are menuRadius
     readonly property color settingsTileColor: Qt.rgba(1, 1, 1, 0.09)   // with no outline: the tone alone draws them
-    readonly property int settingsRadius: 8    // of the pictures to choose
+    readonly property int settingsRadius: 12   // of the pictures to choose: smaller than a block, so less round
     readonly property int settingsGap: 34      // between sections: the space alone tells them apart
     readonly property int settingsSwatch: 56   // the height of a colour to choose
     readonly property int settingsPicture: 78  // and of a picture

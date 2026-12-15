@@ -40,8 +40,8 @@ Item {
                 width: choice.cell
                 height: parent.height
                 radius: Theme.settingsRadius
-                color: modelData.color ?? Theme.hairline
-                border { width: 1; color: Theme.hairline }
+                color: modelData.color ?? Theme.settingsTileColor
+                border { width: modelData.color ? 1 : 0; color: Theme.hairline }   // a colour can be that of the glass under it
 
                 Rectangle {
                     anchors.fill: parent

@@ -332,7 +332,7 @@ Item {
     }
     component Plate: Rectangle {
         anchors.centerIn: parent
-        radius: Theme.settingsRadius
+        radius: height * Theme.dockRadius / Theme.dockHeight   // as round as the dock
         color: Theme.highlight
         border { width: 1; color: Theme.outline }
     }
