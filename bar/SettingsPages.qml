@@ -20,12 +20,12 @@ Item {
     readonly property var states: [
         ({ graphite: "Graphite", slate: "Slate", wallpaper: "Wallpaper" }[Options.tone] ?? "Graphite")
             + (Options.transparency === 0 ? ", solid" : Options.blur ? " glass, with blur" : " glass, no blur"),
-        WallpaperFile.transition === "none" ? "Changes at once" : "Fades when it changes",
+        WallpaperFile.transition === "none" ? "No fade" : "With a fade",
         Cove.enabled ? "Interface sounds on" : "Interface sounds off"
     ]
 
     readonly property int margin: named ? Theme.settingsWindowMargin : Theme.settingsMargin
-    readonly property int gap: 8
+    readonly property int gap: Theme.settingsTileGap
     readonly property int titleY: 14
     readonly property int titleHeight: 34
     readonly property real hero: Math.round(Math.min(named ? Theme.settingsWindowHero : Theme.settingsHero, height * 0.3))
@@ -74,7 +74,7 @@ Item {
         y: to(block.y, 0)
         width: to(block.width, settings.width)
         height: to(block.height, settings.hero)
-        radius: to(Theme.settingsRadius, 0)
+        radius: to(Theme.menuRadius, 0)
         strength: way
         opacity: settings.shown === 0 ? 1 : home.opacity
         visible: opacity > 0
@@ -112,8 +112,8 @@ Item {
                 y: spot.y
                 width: spot.width
                 height: spot.height
-                radius: Theme.settingsRadius
-                color: pictured ? "transparent" : Theme.hairline
+                radius: Theme.menuRadius
+                color: pictured ? "transparent" : Theme.settingsTileColor
 
                 Rectangle {   // so that its name reads over the picture
                     visible: block.pictured
@@ -135,19 +135,18 @@ Item {
                 }
                 Icon {
                     visible: !block.pictured
-                    x: 16
-                    y: 16
+                    x: 18
+                    y: 18
                     path: block.modelData.icon
                     size: Theme.largeIconSize
                     scale: push.factor
                 }
                 Column {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 8; bottomMargin: 14 }
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 18; rightMargin: 8; bottomMargin: 16 }
                     spacing: 2
                     Label { width: parent.width; text: block.modelData.name; font.weight: Theme.strongWeight; elide: Text.ElideRight }
                     Label { width: parent.width; text: settings.states[block.index]; color: Theme.dimmed; elide: Text.ElideRight }
                 }
-                Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border { width: 1; color: block.pictured ? Theme.outline : Theme.hairline } }
                 PressSpring { id: push; held: mouse.pressed; symbol: block.modelData.icon }
                 MouseArea {
                     id: mouse
@@ -174,8 +173,8 @@ Item {
         Rectangle {
             visible: settings.shown !== 0
             anchors.fill: parent
-            radius: Theme.settingsRadius
-            color: Theme.hairline
+            radius: Theme.menuRadius
+            color: Theme.settingsTileColor
             opacity: 1 - settings.grown
         }
         Item {
