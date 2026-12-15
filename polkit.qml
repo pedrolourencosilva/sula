@@ -207,7 +207,9 @@ ShellRoot {
                             renderType: TextInput.CurveRendering
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
                             Component.onCompleted: forceActiveFocus()
-                            onTextEdited: root.wrong = false
+                            property int written: 0   // its length at the last edit, to tell deleting from writing
+                            onTextEdited: { root.wrong = false; root.tell(["typed", String(text === "" || text.length < written)]); written = text.length; }
+                            onTextChanged: if (text === "") written = 0
                             onAccepted: panel.submit()
                             Keys.onEscapePressed: root.flow?.cancelAuthenticationRequest()
                         }

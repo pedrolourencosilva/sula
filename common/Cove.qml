@@ -27,6 +27,18 @@ Singleton {
     // need the repeat limiter below.
     function tap() { play("volume"); }
 
+    // Writing in a field: softer than a tap, never the same cue twice in a row, and lower when
+    // deleting. A held key is thinned out; what is left over is dropped, not played late.
+    property int lastKey: 0
+    property real lastTyped: 0
+    function typed(deleted) {
+        const now = Date.now();
+        if (now - lastTyped < 60) return;
+        lastTyped = now;
+        lastKey = (lastKey + 1 + Math.floor(Math.random() * 2)) % 3;
+        play(deleted ? "key-delete" : "key-" + (lastKey + 1));
+    }
+
     // Coalesce dragging and key repeat, including the last change in a burst.
     function level() {
         if (!enabled) return;

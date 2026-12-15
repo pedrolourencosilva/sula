@@ -310,6 +310,9 @@ Item {
                 selectionColor: Theme.highlight
                 renderType: TextInput.CurveRendering
                 font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
+                property int written: 0   // its length at the last edit, to tell deleting from writing
+                onTextEdited: { Cove.typed(text === "" || text.length < written); written = text.length; }
+                onTextChanged: if (text === "") written = 0
                 onAccepted: entry.join()
                 Keys.onEscapePressed: { entry.joining = false; menu.asking = null; }
             }

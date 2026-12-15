@@ -64,7 +64,10 @@ Item {
             }
         }
 
-        onTextEdited: field.source.type(text)
+        onTextEdited: {
+            Cove.typed(text.length < field.source.query.length);
+            field.source.type(text);
+        }
         Component.onCompleted: text = field.source.query
         Connections {
             target: field
