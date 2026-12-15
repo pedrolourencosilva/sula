@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 
 // The apps of the dock: the pinned ones, in their order, then the others that are open. The same
@@ -87,6 +88,38 @@ Singleton {
     }
     function close(key) { windows(key).forEach(w => w.close()); }
 
+    // The apps with a tray icon go on running without windows: the menu offers to quit them.
+    property var trayApps: []   // as scripts/tray-apps tells them
+    readonly property var trayed: {   // { key: [pid] }
+        const found = {};
+        for (const app of trayApps) {
+            const key = keyOfTray(app);
+            if (key) found[key] = [...(found[key] ?? []), app.pid];
+        }
+        return found;
+    }
+    function keyOfTray(app) {
+        const program = AppNames.program(app.program).toLowerCase();
+        const generic = /^(electron\d*|python[\d.]*|java|node|xdg-dbus-proxy)$/.test(program);   // runs others: the name tells
+        const name = generic ? undefined : Object.keys(AppNames.byProgram).find(p => p.toLowerCase() === program);
+        const entry = app.flatpak ? AppNames.entryOf(app.flatpak)
+            : (generic ? null : DesktopEntries.heuristicLookup(program)) ?? AppNames.byProgram[name]   // several may run the same one
+            ?? app.names.map(n => DesktopEntries.heuristicLookup(n)).find(e => e);
+        return entry?.id ?? null;
+    }
+    function quit(key) { (trayed[key] ?? []).forEach(pid => Quickshell.execDetached([Quickshell.shellDir + "/scripts/tray-apps", "quit", String(pid)])); }
+    Process {
+        id: trayReader
+        running: true
+        command: [Quickshell.shellDir + "/scripts/tray-apps"]
+        stdout: StdioCollector { onStreamFinished: dock.trayApps = JSON.parse(text || "[]") }
+    }
+    Timer { id: trayChange; interval: 300; onTriggered: { if (trayReader.running) restart(); else trayReader.running = true; } }   // time for the icon to have a name
+    Connections {
+        target: SystemTray.items
+        function onValuesChanged() { trayChange.restart(); }
+    }
+
     // What the menu of an app offers
     function commands(key) {
         const own = windows(key);
@@ -94,7 +127,7 @@ Singleton {
         const sections = [
             own.length > 0 && actions.length === 0 && entry(key) ? ["New window"] : actions,
             pinned.includes(key) ? ["Unpin"] : entry(key) ? ["Pin"] : [],
-            own.length > 1 ? ["Close all"] : own.length > 0 ? ["Close"] : []
+            [...(own.length > 1 ? ["Close all"] : own.length > 0 ? ["Close"] : []), ...(trayed[key] ? ["Quit"] : [])]
         ];
         return sections.filter(list => list.length > 0).reduce((all, list) => all.length > 0 ? [...all, "", ...list] : list, []);
     }
@@ -104,6 +137,7 @@ Singleton {
         else if (command === "New window") launch(key);
         else if (command === "Pin") { pinned = [...pinned, key]; save(); }
         else if (command === "Unpin") { pinned = pinned.filter(k => k !== key); save(); }
+        else if (command === "Quit") quit(key);
         else close(key);
     }
 

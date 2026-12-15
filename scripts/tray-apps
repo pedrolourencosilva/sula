@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""The programs that own a tray icon, for the dock to offer Quit.
+
+tray-apps            print them as JSON: [{"pid", "program", "flatpak", "names"}]
+tray-apps quit PID   ask that one to quit (SIGTERM), if it still owns a tray icon
+"""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+
+
+def bus(*args):
+    out = subprocess.run(["busctl", "--user", "--json=short", *args], capture_output=True, text=True, timeout=2)
+    return json.loads(out.stdout)["data"] if out.returncode == 0 else None
+
+
+def get(service, path, prop, interface="org.kde.StatusNotifierItem"):
+    return bus("get-property", service, path, interface, prop)
+
+
+def apps():
+    found = []
+    for entry in get("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
+                     "RegisteredStatusNotifierItems", "org.kde.StatusNotifierWatcher") or []:
+        service, _, path = entry.partition("/")
+        path = "/" + (path or "StatusNotifierItem")
+        try:
+            pid = bus("call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                      "GetConnectionUnixProcessID", "s", service)[0]
+            program = os.path.basename(os.readlink(f"/proc/{pid}/exe").removesuffix(" (deleted)"))
+            with open(f"/proc/{pid}/cgroup") as file:
+                group = file.read().strip().rpartition(":")[2]
+            flatpak = re.search(r"/app-flatpak-(.+)-\d+\.scope$", group)
+            tooltip = get(service, path, "ToolTip")
+            names = [tooltip[2] if tooltip else "", get(service, path, "Title"), get(service, path, "Id")]
+            found.append({"pid": pid, "program": program, "flatpak": flatpak[1] if flatpak else "",
+                          "names": [name for name in names if name], "group": group})
+        except (subprocess.TimeoutExpired, OSError, ValueError, KeyError, TypeError, IndexError):
+            continue
+    return found
+
+
+def end(app):
+    """Asked to quit, an app closes its other processes itself."""
+    pids = [app["pid"]]
+    if app["flatpak"]:   # the one on the bus is only its proxy
+        with open(f"/sys/fs/cgroup{app['group']}/cgroup.procs") as file:
+            pids = [int(line) for line in file]
+    for pid in pids:
+        try:
+            if app["flatpak"] and os.path.basename(os.readlink(f"/proc/{pid}/exe")) in ("bwrap", "xdg-dbus-proxy"):
+                continue
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            continue
+
+
+if sys.argv[1:2] == ["quit"]:
+    for app in apps():
+        if str(app["pid"]) == sys.argv[2]:
+            end(app)
+            break
+else:
+    print(json.dumps([{key: value for key, value in app.items() if key != "group"} for app in apps()]))
