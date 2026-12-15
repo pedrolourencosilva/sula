@@ -162,6 +162,7 @@ Item {
                 }
                 IconButton {
                     path: menu.player?.isPlaying ? Icons.pause : Icons.play
+                    size: Theme.extraLargeIconSize
                     enabled: menu.player?.canTogglePlaying ?? false
                     onClicked: menu.player.togglePlaying()
                 }

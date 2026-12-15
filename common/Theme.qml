@@ -26,13 +26,13 @@ Singleton {
 
     // The system's font, through fontconfig (Pedro, 2026-12-15): kyma ships none of its own.
     readonly property string fontFamily: "sans-serif"
-    // The sizes, and no others (Pedro, 2026-12-14). Text: normal and large. Symbols: small, normal
-    // (beside normal text) and large (buttons of their own). App icons: launcherIcon, dockIcon, switcherIcon.
+    // Text and symbol sizes. App icons use launcherIcon, dockIcon and switcherIcon.
     readonly property int fontSize: 13
     readonly property int largeFontSize: 16   // lyrics, the calendar's arrows
     readonly property int smallIconSize: 15
     readonly property int iconSize: 17
-    readonly property int largeIconSize: 24   // the media controls
+    readonly property int largeIconSize: 24   // previous and next
+    readonly property int extraLargeIconSize: 30   // primary actions such as play/pause
     // Drawn smaller, in the same box, for a symbol much fuller than its neighbours: at least 1.4×
     // their filled area in the 24-unit grid (lan: 33 % against 16–23 %). The list is `Icons.dense`.
     readonly property int denseIconSize: smallIconSize
