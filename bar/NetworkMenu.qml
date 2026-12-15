@@ -229,8 +229,15 @@ Item {
             field.text = "";
             menu.asking = network;
         }
+        function refuse() {
+            Cove.play("refused");
+            shake.velocity = -Theme.shakeSpeed;
+            shake.start();
+            glow.flash();
+        }
         function join() {
-            if (field.text.length < 8) return;   // the shortest a Wi-Fi password can be
+            if (field.text === "") return;
+            if (field.text.length < 8) { refuse(); return; }   // the shortest a Wi-Fi password can be: it stays, to go on
             problem = "";
             joining = true;
             network.connectWithPsk(field.text);
@@ -253,12 +260,7 @@ Item {
                 if (refused && menu.usesPassword(entry.network)) {
                     entry.problem = "";
                     if (menu.asking !== entry.network) entry.ask();
-                    if (waited) {
-                        Cove.play("refused");
-                        shake.velocity = -Theme.shakeSpeed;
-                        shake.start();
-                        glow.flash();
-                    }
+                    if (waited) entry.refuse();
                 } else {
                     entry.problem = "Failed";
                     if (menu.asking === entry.network) menu.asking = null;
