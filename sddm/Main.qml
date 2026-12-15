@@ -10,7 +10,7 @@ import QtQuick.Effects
 // has no scales and other names for the screens, so lock-screen leaves them in /var/lib/kyma/<user>/scales
 // as names of empty files: "<width>x<height>@<scale>@<model>". Without them, scale 1. Each person has
 // their own folder (made by root for them), with their scales and their wallpaper: the login shows
-// those of the person chosen.
+// those of the person chosen, and their fonts (below).
 Rectangle {
     id: root
     width: 1920
@@ -22,7 +22,48 @@ Rectangle {
     readonly property color disabled: Qt.rgba(1, 1, 1, 0.35)
     readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
     readonly property color alert: "#ff6961"
-    readonly property string font: "SF Pro Text"
+    // The system's font (Pedro, 2026-12-15), as fontconfig gives it to the chosen person: the greeter runs
+    // as another user, who does not see their fontconfig, so lock-screen leaves the families in
+    // /var/lib/kyma/<user>/font as names of empty files: "text@<family>", and "display@<family>" for the
+    // time. Without them, this user's own.
+    property string font: "sans-serif"
+    property string timeFont: font
+    FolderListModel {
+        id: fonts
+        folder: root.person ? "file:///var/lib/kyma/" + root.person.login + "/font" : ""
+        showDirs: false
+        onFolderChanged: root.findFonts()
+        onStatusChanged: if (status === FolderListModel.Ready) root.findFonts()
+        onCountChanged: if (status === FolderListModel.Ready) root.findFonts()
+    }
+    function findFonts() {
+        let text = "", display = "";
+        for (let i = 0; i < fonts.count; i++) {
+            const name = fonts.get(i, "fileName");
+            const at = name.indexOf("@");
+            if (at < 0) continue;
+            if (name.slice(0, at) === "text") text = name.slice(at + 1);
+            if (name.slice(0, at) === "display") display = name.slice(at + 1);
+        }
+        font = text || "sans-serif";
+        timeFont = display || font;
+    }
+    // The ink of "00:00" in tabular figures, in em of its line, for the time's font: the time is as wide
+    // as the field in ink, whatever the font
+    TextMetrics {
+        id: timeInk
+        text: "00:00"
+        font { family: root.timeFont; weight: Font.DemiBold; pixelSize: 1000; features: { "tnum": 1 } }
+    }
+    FontMetrics {
+        id: timeLine
+        font { family: root.timeFont; weight: Font.DemiBold; pixelSize: 1000 }
+    }
+    // (measured at 1000 px: the ink rectangle comes in whole pixels)
+    readonly property real timeWidth: Math.max(1, timeInk.tightBoundingRect.width) / 1000
+    readonly property real timeLeft: timeInk.tightBoundingRect.x / 1000
+    readonly property real timeTop: (timeLine.ascent + timeInk.tightBoundingRect.y) / 1000
+    readonly property real timeBottom: (timeLine.ascent + timeInk.tightBoundingRect.y + timeInk.tightBoundingRect.height) / 1000
 
     // The layout, as in lock-screen
     readonly property real edge: 96 * s        // from the sides
@@ -258,14 +299,13 @@ Rectangle {
                 }
             }
 
-            // The time, in tabular figures, as wide as the field (SF Pro Display Semibold: "00:00"
-            // is 2.673 em wide in ink, starts 0.041 em into its box, ends 0.23 em above its bottom)
+            // The time, in tabular figures, its ink as wide as the field
             T {
                 id: clock
-                readonly property real em: root.fieldWidth / 2.673
-                x: -Math.round(em * 0.041)
-                y: field.y - root.px(36) - Math.round(em * (1.195 - 0.23))
-                font.family: "SF Pro Display"
+                readonly property real em: root.fieldWidth / root.timeWidth
+                x: -Math.round(em * root.timeLeft)
+                y: field.y - root.px(36) - Math.round(em * root.timeBottom)
+                font.family: root.timeFont
                 font.weight: Font.DemiBold
                 font.pixelSize: Math.round(em)
                 verticalAlignment: Text.AlignTop
@@ -273,7 +313,7 @@ Rectangle {
             T {
                 id: date
                 x: corner.textX
-                y: clock.y + Math.round(clock.em * 0.236) - root.px(30) - height
+                y: clock.y + Math.round(clock.em * root.timeTop) - root.px(30) - height
                 color: root.dimmed
                 font.pixelSize: root.px(17)
             }

@@ -20,8 +20,11 @@ DIMMED_HEX = "##ffffff99"
 TEXT_HEX = "##ffffffeb"
 DISABLED_HEX = "##ffffff59"
 ALERT = "rgba(255, 105, 97, 1.0)"
-FONT = "SF Pro Text"
-BIG_FONT = "SF Pro Display"   # its optical size, for the time
+# The system's font, through fontconfig (Pedro, 2026-12-15). hyprlock's sizes are in device pixels, so a
+# rule of fontconfig by size (Pedro's fonts.conf: SF Pro Display from 15 pt) would see the scale: main()
+# asks for the families at kyma's own sizes instead, text at 11 pt and the time at 100.
+FONT = "sans-serif"
+TIME_FONT = "sans-serif"
 GLYPH_FONT = "JetBrainsMono Nerd Font Propo"
 FINGERPRINT = "\U000f0237"
 
@@ -59,6 +62,50 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cac
 def pt(px, scale):
     """hyprlock's font sizes are points at 96 dpi, in device pixels."""
     return max(1, round(px * scale * 0.75))
+
+
+def family(points):
+    probe = ["fc-match", "-f", "%{family[0]}", f"sans-serif:size={points}:weight=medium"]
+    name = subprocess.run(probe, check=True, capture_output=True, text=True, timeout=5).stdout.strip()
+    return name if name and "/" not in name else "sans-serif"
+
+
+def time_metrics():
+    """The ink of "00:00" in tabular figures, in em of its own box (Pango's), for the font fontconfig
+    gives: its width, how far it starts into the box, its top below the box's top and its bottom above
+    the box's bottom. Measured once per font file, with pango-view and magick, and cached."""
+    probe = ["fc-match", "-f", "%{file}", f"{TIME_FONT}:size=100:weight=demibold"]
+    font = subprocess.run(probe, check=True, capture_output=True, text=True).stdout
+    path = os.path.join(CACHE, "lock-time.json")
+    try:
+        with open(path) as f:
+            cached = json.load(f)
+        if cached.get("font") == font:
+            return cached
+    except (OSError, ValueError):
+        pass
+    points = 800   # large, and half-covered pixels count as ink: as precise as measuring by hand
+    em = points / 0.75
+    with tempfile.NamedTemporaryFile(suffix=".png") as f:
+        subprocess.run(["pango-view", "-q", "--dpi=96", "--margin=0", "--font", f"{TIME_FONT} Semibold {points}",
+                        "--markup", "--text", '<span font_features="tnum">00:00</span>', "-o", f.name],
+                       check=True, capture_output=True)
+        out = subprocess.run(["magick", f.name, "-fuzz", "50%", "-format", "%@ %h", "info:"], check=True,
+                             capture_output=True, text=True).stdout
+    ink, height = out.split()
+    size, x, y = ink.split("+")
+    w, h = (int(v) for v in size.split("x"))
+    x, y, height = int(x), int(y), int(height)
+    metrics = {"font": font, "width": w / em, "left": x / em, "top": y / em,
+               "bottom": (height - y - h) / em, "height": height / em}
+    os.makedirs(CACHE, exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(metrics, f)
+    return metrics
+
+
+# SF Pro Display Semibold, for when the measuring fails
+TIME = {"width": 2.673, "left": 0.041, "top": 0.236, "bottom": 0.23, "height": 1.195}
 
 
 def text_width(font, points, text):
@@ -100,14 +147,13 @@ def widgets(m):
     name, s = m["name"], m["scale"]
     u = lambda v: round(v * s)
     field_pt = pt(FIELD_TEXT, s)
-    # The time, in tabular figures (the same width at every minute). Measured with Pango, SF Pro
-    # Display Semibold: "00:00" is 2.673 em wide in ink, starts 0.041 em right of its box, the box
-    # is 1.195 em tall and the digits end 0.23 em above its bottom. As wide as the field.
-    time_pt = max(1, round(FIELD / 2.673 * s * 0.75))
+    # The time, in tabular figures (the same width at every minute), its ink as wide as the field
+    t = TIME
+    time_pt = max(1, round(FIELD / t["width"] * s * 0.75))
     em = time_pt / 0.75
-    time_x = u(EDGE) - round(em * 0.041)
-    time_y = u(BOTTOM + FIELD_HEIGHT + 36) - round(em * 0.23)
-    date_y = time_y + round(em * (1.195 - 0.236)) + u(30)
+    time_x = u(EDGE) - round(em * t["left"])
+    time_y = u(BOTTOM + FIELD_HEIGHT + 36) - round(em * t["bottom"])
+    date_y = time_y + round(em * (t["height"] - t["top"])) + u(30)
     name_y = date_y + u(26)
     out = []
     # The picture, centred on the name and the date (their boxes are 1.3 em tall); they move right of it
@@ -133,7 +179,7 @@ image {{
     out.append(label(name, "$USER", TEXT, f"{FONT} Semibold", pt(NAME, s), text_x, name_y))
     out.append(label(name, 'cmd[update:60000] LC_TIME=C date +"%A, %-d %B"', DIMMED,
                      f"{FONT} Medium", pt(DATE, s), text_x, date_y))
-    out.append(label(name, '<span font_features="tnum">$TIME</span>', TEXT, f"{BIG_FONT} Semibold",
+    out.append(label(name, '<span font_features="tnum">$TIME</span>', TEXT, f"{TIME_FONT} Semibold",
                      time_pt, time_x, time_y))
     # The field: hyprlock's own box cannot place its text, so the tile is a shape and the field
     # over it is clear. hyprlock centres the placeholder in a field as wide as it plus the
@@ -261,10 +307,26 @@ def tell_login(monitors):
             os.remove(os.path.join(folder, old))
     for name in wanted:
         open(os.path.join(folder, name), "a").close()
+    # The login runs as another user, who does not see this person's fontconfig: the families it
+    # gives, as names of empty files ("text@<family>", "display@<family>" for the time), in the same way
+    folder = os.path.join(home, "font")
+    os.makedirs(folder, exist_ok=True)
+    wanted = {f"text@{FONT}", f"display@{TIME_FONT}"}
+    for old in os.listdir(folder):
+        if old not in wanted and "@" in old:
+            os.remove(os.path.join(folder, old))
+    for name in wanted:
+        open(os.path.join(folder, name), "a").close()
 
 
 def main():
+    global FONT, TIME_FONT, TIME
     path = os.path.join(CACHE, "hyprlock.conf")
+    try:
+        FONT, TIME_FONT = family(11), family(100)
+        TIME = time_metrics()
+    except Exception as e:
+        print(f"lock-screen: measuring the time: {e}", file=sys.stderr)
     try:
         out = subprocess.run(["hyprctl", "monitors", "-j"], check=True, capture_output=True, text=True)
         monitors = [m for m in json.loads(out.stdout) if not m.get("disabled")]
@@ -275,8 +337,8 @@ def main():
         args = ["hyprlock", "-c", path]
         try:
             tell_login(monitors)
-        except OSError as e:
-            print(f"lock-screen: login scales: {e}", file=sys.stderr)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(f"lock-screen: login scales and font: {e}", file=sys.stderr)
     except Exception as e:   # never stay unlocked because of the looks
         print(f"lock-screen: {e}; plain hyprlock", file=sys.stderr)
         args = ["hyprlock"]
