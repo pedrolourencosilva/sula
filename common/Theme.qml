@@ -111,7 +111,9 @@ Singleton {
     readonly property int settingsWindowHeight: 680  // all of Appearance, with no scrolling
     readonly property int settingsWindowMargin: 32
     readonly property int settingsWindowHero: 250
-    readonly property real settingsWindowGlass: 0.9  // the least dense it gets: a lot of text, over other windows
+    readonly property int settingsWindowBar: 56      // the bar in that picture: deeper, away from the window's edge
+    readonly property int settingsSearch: 200        // the width of the field to search in
+    readonly property int settingsFound: 1600        // how long what was searched for stays lit, in ms
     readonly property int settingsTile: 116    // the main menu: the height of a block
     readonly property int settingsTileGap: 12  // between blocks; their corners are menuRadius
     readonly property color settingsTileColor: Qt.rgba(1, 1, 1, 0.09)   // with no outline: the tone alone draws them

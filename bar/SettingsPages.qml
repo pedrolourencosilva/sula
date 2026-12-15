@@ -24,6 +24,46 @@ Item {
         Cove.enabled ? "Interface sounds on" : "Interface sounds off"
     ]
 
+    // What the search finds: the pages and what is in them, by the name written there.
+    readonly property var findable: {
+        const list = pages.map((p, i) => ({ id: p.name, name: p.name, page: i, icon: p.icon, genericName: "", keywords: [] }));
+        const add = (page, name, words) => list.push({ id: name, name: name, page: page, icon: pages[page].icon, genericName: pages[page].name, keywords: words.split(" ") });
+        add(0, "Glass colour", "color graphite slate tone theme tint bar menus");
+        add(0, "Transparency", "opacity solid clear see through glass");
+        add(0, "Dock", "icons glass background");
+        add(0, "Window switcher", "alt tab super windows icons glass background");
+        add(0, "Open settings as", "side panel window");
+        add(0, "Blur", "glass soft background");
+        add(0, "Artist in the bar", "music song media player");
+        add(1, "Change wallpaper", "background image picture");
+        add(1, "Fade", "transition animation background");
+        if (matugen.loaded) add(1, "Colours in the apps", "colors matugen theme follow");
+        add(2, "Interface sounds", "audio volume clicks mute cove");
+        return list;
+    }
+    FileView {   // without it, the apps have no colours to follow
+        id: matugen
+        path: Quickshell.env("HOME") + "/.config/matugen/config.toml"
+        blockLoading: true
+        printErrors: false
+    }
+    // What was searched for stays lit for a moment, in its page, and is brought into sight.
+    property string found: ""
+    Timer { id: forget; interval: Theme.settingsFound; onTriggered: settings.found = "" }
+    function go(entry) {
+        found = entry.genericName === "" ? "" : entry.name;
+        forget.restart();
+        Settings.page = entry.page;
+    }
+    component Found: Rectangle {   // behind what it is in
+        z: -1
+        anchors { fill: parent; margins: -12 }
+        radius: Theme.menuRadius
+        color: Theme.settingsTileColor
+        opacity: Math.max(0, Math.min(1, light.value))
+        Spring { id: light; target: settings.found !== "" && settings.found === parent.text ? 1 : 0 }
+    }
+
     readonly property int margin: named ? Theme.settingsWindowMargin : Theme.settingsMargin
     readonly property int gap: Theme.settingsTileGap
     readonly property int titleY: 14
@@ -76,12 +116,13 @@ Item {
         height: to(block.height, settings.hero)
         radius: to(Theme.menuRadius, 0)
         strength: way
-        opacity: settings.shown === 0 ? 1 : home.opacity
+        opacity: (settings.shown === 0 ? 1 : home.opacity) * (1 - search.shown)
         visible: opacity > 0
         Miniature {
             anchors.fill: parent
             lift: 62
             inset: settings.named ? parent.way * 48 : 0   // beside the cross
+            barHeight: settings.named ? parent.to(5 * unit, Theme.settingsWindowBar) : 5 * unit
             start: settings.named ? parent.to(18, settings.margin) : 3 * unit   // in line with the text under it
         }
     }
@@ -101,6 +142,16 @@ Item {
             font.pixelSize: Theme.largeFontSize
             font.weight: Theme.strongWeight
         }
+        SettingsSearch {
+            id: search
+            anchors.fill: parent
+            entries: settings.findable
+            active: Settings.page < 0
+            margin: settings.margin
+            listY: settings.blocksY
+            field { x: search.width - search.margin - search.field.width - (settings.named ? cross.width + 18 : 0); y: settings.titleY }
+            onChosen: entry => settings.go(entry)
+        }
         Repeater {
             model: settings.pages
             Rectangle {
@@ -115,6 +166,9 @@ Item {
                 height: spot.height
                 radius: Theme.menuRadius
                 color: pictured ? "transparent" : Theme.settingsTileColor
+                opacity: 1 - search.shown
+                visible: opacity > 0
+                enabled: !search.searching
 
                 Rectangle {   // so that its name reads over the picture
                     visible: block.pictured
@@ -124,7 +178,7 @@ Item {
                     bottomRightRadius: block.radius
                     gradient: Gradient {
                         GradientStop { position: 0; color: "transparent" }
-                        GradientStop { position: 0.75; color: Qt.alpha(BarTone.color, Theme.settingsWindowGlass) }
+                        GradientStop { position: 0.75; color: Qt.alpha(BarTone.color, Theme.menuGlass.a) }
                     }
                 }
                 Rectangle {
@@ -229,6 +283,19 @@ Item {
                 }
             }
             Flickable {
+                id: flick
+                // To what was searched for, if it is out of sight.
+                function reveal() {
+                    const item = settings.found === "" ? null : Array.from(content.item?.children ?? []).find(c => c.text === settings.found || Array.from(c.children).some(d => d.text === settings.found));
+                    if (!item || !interactive) return;
+                    const end = content.y + item.y + item.height + content.y;
+                    if (end <= contentY + height) return;
+                    scroll.value = contentY;
+                    scroll.target = Math.min(end, contentHeight) - height;
+                }
+                Spring { id: scroll; onValueChanged: if (running) flick.contentY = value }
+                onMovementStarted: scroll.stop()
+                Connections { target: settings; function onGrownChanged() { if (settings.grown === 1) flick.reveal(); } }
                 y: back.y + back.height + 10
                 width: parent.width
                 height: parent.height - y
@@ -257,7 +324,7 @@ Item {
     }
     CloseButton {
         id: cross
-        anchors { right: parent.right; top: parent.top; margins: 18 }
+        anchors { right: parent.right; rightMargin: settings.margin - 6; verticalCenter: parent.top; verticalCenterOffset: settings.titleY + settings.titleHeight / 2 }
         visible: settings.named
         shown: settings.named
         onClicked: settings.closed()
@@ -287,7 +354,7 @@ Item {
             color: Theme.highlight
             opacity: glow.value
             transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
-            Spring { id: glow; target: mouse.containsMouse && entry.enabled ? 1 : 0 }
+            Spring { id: glow; target: mouse.containsMouse && entry.enabled || settings.found === entry.text ? 1 : 0 }
             PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
         }
         Column {
@@ -343,6 +410,7 @@ Item {
         Page {
             PictureChoice {
                 text: "Glass colour"
+                Found {}
                 pictureHeight: Theme.settingsSwatch
                 options: [
                     { value: "graphite", name: "Graphite", color: Theme.graphite },
@@ -352,29 +420,38 @@ Item {
                 value: Options.tone
                 onChosen: value => Options.set("tone", value)
             }
-            ColumnLayout {
+            Item {
+                property string text: "Transparency"
+                Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
-                spacing: 10
-                RowLayout {
-                    Title { text: "Transparency"; Layout.fillWidth: true }
-                    Label { text: Math.round(Options.transparency * 100) + " %"; color: Theme.dimmed }
-                }
-                GlassSlider {
-                    Layout.fillWidth: true
-                    function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
-                    value: Options.transparency
-                    onMoved: at => {
-                        const value = whole(at);
-                        if (value === Options.transparency) return;
-                        Options.show("transparency", value);
-                        Cove.level();
+                implicitHeight: through.implicitHeight
+                Found {}
+                ColumnLayout {
+                    id: through
+                    width: parent.width
+                    spacing: 10
+                    RowLayout {
+                        Title { text: "Transparency"; Layout.fillWidth: true }
+                        Label { text: Math.round(Options.transparency * 100) + " %"; color: Theme.dimmed }
                     }
-                    onSettled: at => Options.set("transparency", whole(at))
+                    GlassSlider {
+                        Layout.fillWidth: true
+                        function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
+                        value: Options.transparency
+                        onMoved: at => {
+                            const value = whole(at);
+                            if (value === Options.transparency) return;
+                            Options.show("transparency", value);
+                            Cove.level();
+                        }
+                        onSettled: at => Options.set("transparency", whole(at))
+                    }
                 }
             }
             PictureChoice {
                 text: "Dock"
+                Found {}
                 options: [{ value: "none", name: "Only icons", art: bareDock }, { value: "wallpaper", name: "On glass", art: glassDock }]
                 value: Options.dock
                 onChosen: value => Options.set("dock", value)
@@ -383,6 +460,7 @@ Item {
             }
             PictureChoice {
                 text: "Window switcher"
+                Found {}
                 options: [{ value: "none", name: "Only icons", art: bareSwitcher }, { value: "glass", name: "On glass", art: glassSwitcher }]
                 value: Options.switcher
                 onChosen: value => Options.set("switcher", value)
@@ -391,6 +469,7 @@ Item {
             }
             PictureChoice {
                 text: "Open settings as"
+                Found {}
                 options: [{ value: "side", name: "Side panel", art: sidePanel }, { value: "window", name: "Window", art: ownWindow }]
                 value: Options.settings
                 onChosen: value => Options.set("settings", value)
@@ -428,12 +507,6 @@ Item {
     Component {
         id: wallpaper
         Page {
-            FileView {   // without it, no colours to follow
-                id: matugen
-                path: Quickshell.env("HOME") + "/.config/matugen/config.toml"
-                blockLoading: true
-                printErrors: false
-            }
             Entry {
                 text: "Change wallpaper"
                 note: WallpaperFile.path.split("/").pop()

@@ -1,0 +1,153 @@
+import QtQuick
+import qs.common
+import "../common/search.js" as Find
+
+// The search of the settings: a field beside their title, written in at once, and what it finds in
+// the place of the blocks. Same matching as the launcher's. The arrows and Enter work too.
+Item {
+    id: search
+    property var entries: []      // { id, name, page, icon, keywords }: what can be found
+    property bool active: false   // the main menu is in sight
+    property real listY: 0
+    property real margin: 0
+    property alias field: box     // to place it
+    signal chosen(var entry)
+
+    readonly property var prepared: entries.map(Find.prepare)
+    readonly property string query: input.text.trim()
+    readonly property var results: query === "" ? [] : Find.find(prepared, query, {}, Date.now())
+    property int selected: 0
+    onResultsChanged: selected = 0
+    readonly property bool searching: query !== ""
+    readonly property real shown: Math.max(0, Math.min(1, reveal.value))   // the results, over the blocks
+    Spring { id: reveal; target: search.searching ? 1 : 0 }
+
+    function listen() { if (active) input.forceActiveFocus(); else input.focus = false; }
+    onActiveChanged: listen()
+    Component.onCompleted: Qt.callLater(listen)   // after ClickGuard
+    function choose(entry) {
+        if (!entry) return;
+        Cove.tap();
+        input.text = "";
+        chosen(entry);
+    }
+
+    Rectangle {
+        id: box
+        width: Theme.settingsSearch
+        height: 34
+        radius: height / 2
+        color: Theme.settingsTileColor
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: Theme.hairline
+            opacity: glow.value
+            Spring { id: glow; target: over.hovered ? 1 : 0 }
+        }
+        HoverHandler { id: over; cursorShape: Qt.IBeamCursor }
+        TapHandler { onTapped: input.forceActiveFocus() }
+        Icon {
+            id: lens
+            x: 11
+            anchors.verticalCenter: parent.verticalCenter
+            size: Theme.smallIconSize
+            path: Icons.search
+            color: search.searching ? Theme.text : Theme.dimmed
+        }
+        TextInput {
+            id: input
+            anchors { left: lens.right; right: parent.right; leftMargin: 8; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            clip: true
+            color: Theme.text
+            selectionColor: Theme.highlight
+            selectedTextColor: Theme.text
+            renderType: TextInput.CurveRendering
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            font.weight: Theme.normalWeight
+            cursorDelegate: TextCursor { field: input }
+            property int length0: 0
+            onTextEdited: {
+                Cove.typed(text.length < length0);
+                length0 = text.length;
+            }
+            Keys.onPressed: e => {
+                const count = search.results.length;
+                e.accepted = true;
+                if (e.key === Qt.Key_Down && count > 0) search.selected = (search.selected + 1) % count;
+                else if (e.key === Qt.Key_Up && count > 0) search.selected = (search.selected + count - 1) % count;
+                else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) search.choose(search.results[search.selected]);
+                else e.accepted = false;
+            }
+            Label {
+                visible: input.text === ""
+                x: 4
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Search"
+                color: Theme.dimmed
+            }
+        }
+    }
+
+    Item {
+        x: search.margin
+        y: search.listY
+        width: parent.width - 2 * x
+        height: parent.height - y
+        opacity: search.shown
+        visible: opacity > 0
+        enabled: search.searching
+
+        Label {
+            visible: search.searching && search.results.length === 0
+            height: Theme.launcherRow
+            text: "Nothing found"
+            color: Theme.dimmed
+        }
+        Rectangle {
+            visible: search.results.length > 0
+            x: -10
+            y: place.value
+            width: parent.width + 20
+            height: Theme.launcherRow
+            radius: Theme.settingsRadius
+            color: Theme.highlight
+            Spring { id: place; target: search.selected * Theme.launcherRow }
+        }
+        Repeater {
+            model: search.results
+            Item {
+                id: row
+                required property var modelData
+                required property int index
+                y: index * Theme.launcherRow
+                width: parent.width
+                height: Theme.launcherRow
+                Item {
+                    anchors.fill: parent
+                    scale: push.factor
+                    Icon { id: mark; anchors.verticalCenter: parent.verticalCenter; path: row.modelData.icon }
+                    Label {
+                        anchors { left: mark.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                        text: row.modelData.name
+                        font.weight: Theme.strongWeight
+                    }
+                    Label {
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        text: row.modelData.genericName
+                        color: Theme.dimmed
+                    }
+                }
+                PressSpring { id: push; held: mouse.pressed; contentSize: row.width }
+                MouseArea {
+                    id: mouse
+                    anchors { fill: parent; leftMargin: -10; rightMargin: -10 }
+                    hoverEnabled: true
+                    onPositionChanged: search.selected = row.index
+                    onClicked: search.choose(row.modelData)
+                }
+            }
+        }
+    }
+}

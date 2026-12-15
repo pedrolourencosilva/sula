@@ -17,7 +17,7 @@ Singleton {
 
     readonly property color color: glass(base.now, bar.value)                   // the bar, and the menus where they meet it
     readonly property color menu: glass(base.now, Math.max(Theme.menuGlass.a, bar.value))   // the bottom of a menu
-    readonly property color window: glass(base.now, Math.max(Theme.settingsWindowGlass, bar.value))   // the settings, when a window
+    readonly property color window: glass(base.now, page.value)   // the settings, when a window: as the bar, wherever it is on the screen
     readonly property color panel: glass(mix(raised.now, shade.now, through), Math.max(Theme.panel.a, least))   // tooltips, the switcher
     readonly property color popup: glass(mix(raised.now, light.now, through), Math.max(Theme.menuPopup.a, least))   // over a menu
 
@@ -55,22 +55,26 @@ Singleton {
         return 1;
     }
     property var cells: []   // the top of the wallpaper, along the bar
+    property var all: []     // and all of it
     readonly property real least: blurred ? 0 : Theme.sharpAlpha
     Spring { id: bar; target: Math.max(Theme.background.a, tone.least, ...tone.cells.map(c => tone.needed(base.to, c))) }
+    Spring { id: page; target: Math.max(Theme.background.a, tone.least, ...tone.all.map(c => tone.needed(base.to, c))) }
 
     Process {
         id: sample
-        // The top of the image as the screens crop it (16:9), in 16 cells along the bar.
+        // The image as the screens crop it (16:9): its top, in 16 cells along the bar, then all of it, in 8 by 5.
         command: ["sh", "-c", `
             command -v magick >/dev/null || exit 0
-            exec nice -n 15 magick -define jpeg:size=480x270 "$1" -resize 480x270^ -gravity center -extent 480x270 \\
-                -gravity north -crop 100%x5%+0+0 +repage -scale '16x1!' -depth 8 txt:-
+            exec nice -n 15 magick -define jpeg:size=480x270 "$1" -resize 480x270^ -gravity center -extent 480x270 -write mpr:all +delete \\
+                '(' mpr:all -gravity north -crop 100%x5%+0+0 +repage -scale '16x1!' ')' '(' mpr:all -scale '8x5!' ')' -depth 8 txt:-
         `, "sh", WallpaperFile.path]
         stdout: StdioCollector {
             onStreamFinished: {
                 const cells = [], pixel = /#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})/gi;   // grey images have one channel; the hex has three
                 for (let m = pixel.exec(text); m; m = pixel.exec(text)) cells.push([1, 2, 3].map(i => parseInt(m[i], 16) / 255));   // no matchAll in this engine
-                if (cells.length > 0) tone.cells = cells;
+                if (cells.length === 0) return;
+                tone.cells = cells.slice(0, 16);
+                tone.all = cells.slice(16);
             }
         }
     }
