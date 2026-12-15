@@ -310,6 +310,7 @@ Item {
                 onFocusChanged: if (focus) forceActiveFocus()
                 clip: true
                 echoMode: TextInput.Password
+                passwordCharacter: "•"   // as in the password prompt
                 inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                 verticalAlignment: TextInput.AlignVCenter
                 color: Theme.text
