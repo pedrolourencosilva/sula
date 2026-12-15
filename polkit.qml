@@ -30,11 +30,12 @@ ShellRoot {
     // Kept while the glass goes back up, when the flow is already gone.
     property string message: ""
     property string screenName: ""
-    property bool wrong: false   // the last password was refused
     // A right password: the glass stays a moment while a check draws itself, then goes back up.
     // The app has its answer already; only the glass waits.
     property bool accepted: false   // stays until the next request, so the check goes up with the glass
     property bool holding: false    // the moment the glass waits
+    property bool sent: false       // a password went to PAM and has no answer yet
+    readonly property bool checking: sent && open && !accepted
     readonly property bool open: (flow !== null && !flow.isCompleted) || holding
     readonly property bool asking: open && !accepted
     Timer { id: hold; interval: Theme.authHold; onTriggered: root.holding = false }
@@ -42,9 +43,9 @@ ShellRoot {
     onFlowChanged: {
         if (!flow) return;
         message = flow.message;
-        wrong = false;
         accepted = false;
         holding = false;
+        sent = false;
         hold.stop();
         if (reveal.value < 0.005) screenName = root.focused?.name ?? "";
     }
@@ -52,7 +53,7 @@ ShellRoot {
         target: root.flow
         function onAuthenticationFailed() {
             root.tell(["refused"]);
-            root.wrong = true;
+            root.sent = false;
             nudge.velocity = -Theme.shakeSpeed;   // the field shakes, as everywhere
             nudge.start();
         }
@@ -61,7 +62,6 @@ ShellRoot {
         function onIsSuccessfulChanged() {
             if (!root.flow?.isSuccessful) return;
             root.accepted = true;
-            root.wrong = false;
             root.holding = true;
             hold.restart();
         }
@@ -208,7 +208,7 @@ ShellRoot {
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
                             Component.onCompleted: forceActiveFocus()
                             property int written: 0   // its length at the last edit, to tell deleting from writing
-                            onTextEdited: { root.wrong = false; root.tell(["typed", String(text === "" || text.length < written)]); written = text.length; }
+                            onTextEdited: { root.tell(["typed", String(text === "" || text.length < written)]); written = text.length; }
                             onTextChanged: if (text === "") written = 0
                             onAccepted: panel.submit()
                             Keys.onEscapePressed: root.flow?.cancelAuthenticationRequest()
@@ -221,22 +221,24 @@ ShellRoot {
                             scale: 0.5 + 0.5 * drawn.value
                             Spring { id: drawn; target: root.accepted ? 1 : 0 }
                         }
+                        Wheel {   // while PAM checks
+                            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                            turning: root.checking
+                        }
                         Label {
-                            visible: field.text === "" && !root.accepted
                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                             elide: Text.ElideRight
                             color: Theme.disabled
-                            text: (root.flow?.isResponseRequired ?? true)
-                                ? (root.flow?.inputPrompt ?? "").replace(/:\s*$/, "") || "Password"
-                                : "Checking…"
+                            visible: field.text === "" && !root.accepted && !root.checking
+                            text: (root.flow?.inputPrompt ?? "").replace(/:\s*$/, "") || "Password"
                         }
                     }
 
-                    Label {   // red only when something went wrong
+                    Label {   // what PAM says (a locked account); a wrong password only shakes
                         readonly property string said: root.flow?.supplementaryMessage ?? ""
-                        readonly property bool alert: said !== "" ? (root.flow?.supplementaryIsError ?? false) : root.wrong
+                        readonly property bool alert: root.flow?.supplementaryIsError ?? false
                         visible: text !== ""
-                        text: said !== "" ? said : root.wrong ? "Wrong password" : ""
+                        text: said
                         color: alert ? Theme.alert : Theme.dimmed
                         wrapMode: Text.Wrap
                         Layout.topMargin: 8
@@ -265,6 +267,7 @@ ShellRoot {
 
             function submit() {
                 if (field.text === "" || !root.flow?.isResponseRequired) return;
+                root.sent = true;
                 root.flow.submit(field.text);
                 field.text = "";
             }
