@@ -24,7 +24,8 @@ Singleton {
     readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
     readonly property color alert: "#ff6961"
 
-    readonly property string fontFamily: "SF Pro Text"
+    // The system's font, through fontconfig (Pedro, 2026-12-15): kyma ships none of its own.
+    readonly property string fontFamily: "sans-serif"
     // The sizes, and no others (Pedro, 2026-12-14). Text: normal and large. Symbols: small, normal
     // (beside normal text) and large (buttons of their own). App icons: launcherIcon, dockIcon, switcherIcon.
     readonly property int fontSize: 13
