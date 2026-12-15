@@ -21,7 +21,7 @@ ln -s "$PWD" ~/.config/quickshell/kyma
 hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/kyma/scripts/start") end)
 ```
 
-Cove is kyma's original sound set in `sounds/cove/`. It uses PipeWire's `pw-play`
+Cove is kyma's original sound set in `sounds/cove/`. `scripts/make-cove` draws it (needs numpy). It uses PipeWire's `pw-play`
 for controls, writing in a field (passwords included), opening the launcher,
 expanding the dock with the pointer, screenshots
 copied to the clipboard, notifications and refused passwords. Do Not Disturb silences

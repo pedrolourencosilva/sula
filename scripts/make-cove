@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Draws Cove, kyma's sound set: every cue in sounds/cove/, and the copy SDDM plays. Needs numpy.
+
+Each note is a fundamental with soft harmonics that fade sooner than it does, as on a struck bar.
+Without them (the first version) the cues sounded muffled, as if under water. CLARITY is how much
+of them there is; nothing goes above CEILING, where a cue turns sharp."""
+from pathlib import Path
+import wave
+
+import numpy as np
+
+RATE = 48000
+CLARITY = 1.0
+PARTIALS = (1, 0.42, 0.24, 0.12, 0.06)
+CEILING = 2700   # Hz
+D4, E4, F4, G4, A4, AS4, C5 = 293.66, 329.63, 349.23, 392.0, 440.0, 466.16, 523.25
+
+# name: (length, loudness in dB, A-weighted energy, notes); times in ms.
+# A note: frequency, start, level, fade (time constant), attack
+CUES = {
+    "volume": (70, -72.5, [(G4, 0, 1, 13, 2), (C5, 0, 0.9, 12, 2)]),
+    "switch-on": (125, -68.8, [(G4, 0, 0.9, 17, 2), (C5, 9, 1, 24, 2)]),
+    "switch-off": (125, -69.5, [(C5, 0, 0.8, 16, 2), (G4, 9, 1, 24, 2)]),
+    "capture": (170, -68.1, [(C5, 0, 1, 17, 1.5), (G4, 42, 0.9, 22, 2)]),
+    "connect": (470, -64, [(G4, 0, 1, 55, 3), (C5, 0, 0.9, 72, 22)]),
+    "disconnect": (470, -66.1, [(C5, 0, 0.9, 38, 3), (G4, 0, 0.8, 62, 8)]),
+    "notification": (380, -58.1, [(G4, 0, 1, 48, 2.5), (C5, 28, 1, 58, 2.5)]),
+    "refused": (270, -64.4, [(F4, 0, 1, 38, 2.5), (AS4, 0, 0.6, 30, 2.5), (E4, 88, 0.7, 36, 3), (A4, 88, 0.4, 28, 3)]),
+    "critical": (650, -56.4, [(G4, 0, 0.9, 58, 2.5), (C5, 0, 1, 42, 2.5), (F4, 200, 0.9, 68, 2.5), (AS4, 200, 1, 44, 2.5)]),
+    "login": (1200, -57, [(D4, 0, 0.7, 85, 6), (G4, 125, 1, 110, 5), (C5, 150, 0.6, 150, 8), (C5, 300, 0.5, 210, 8), (A4, 300, 0.25, 110, 8)]),
+    "logout": (670, -58.8, [(C5, 0, 1, 50, 4), (G4, 60, 0.9, 75, 4), (D4, 130, 0.8, 100, 5)]),
+    "key-1": (45, -77.9, [(G4, 0, 1, 8.5, 1.5), (C5, 0, 0.8, 8, 1.5)]),
+    "key-2": (45, -78.6, [(G4 * 1.02, 0, 1, 8.5, 1.5), (C5 * 1.02, 0, 0.65, 8, 1.5)]),
+    "key-3": (45, -78.3, [(G4 * 0.98, 0, 0.9, 8.5, 1.5), (C5 * 0.98, 0, 0.95, 8, 1.5)]),
+    "key-delete": (50, -78.3, [(E4, 0, 1, 9.5, 1.5), (A4, 0, 0.7, 9, 1.5)]),
+}
+
+
+def note(t, pitch, start, level, fade, attack):
+    t = t - start
+    out = np.zeros_like(t)
+    for n, share in enumerate(PARTIALS, 1):
+        if n * pitch > CEILING:
+            break
+        share *= CLARITY if n > 1 else 1
+        gone = np.exp(-np.maximum(t - attack, 0) / (fade / n ** 0.8))
+        rise = np.sin(np.pi / 2 * np.clip(t / attack, 0, 1)) ** 2
+        out += share * rise * gone * np.sin(2 * np.pi * n * pitch * t / 1000)
+    return level * np.where(t > 0, out, 0)
+
+
+def loudness(sound):
+    """A-weighted energy in dB, so that brighter cues do not come out louder."""
+    power = (np.abs(np.fft.rfft(sound, 1 << 17, axis=0)) ** 2).sum(axis=1) / (1 << 17)
+    f2 = np.fft.rfftfreq(1 << 17, 1 / RATE) ** 2
+    weight = 12194 ** 2 * f2 ** 2 / ((f2 + 20.6 ** 2) * (f2 + 12194 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)))
+    return 10 * np.log10((power * (1.2589 * weight) ** 2).sum() / RATE)
+
+
+def draw(length, level, notes):
+    t = np.arange(round(RATE * length / 1000)) * 1000 / RATE
+    sound = np.zeros((len(t), 2))
+    for pitch, *rest in notes:
+        pan = 0 if length < 60 else 0.12 * np.sign(pitch - 430)   # the low note a little left, the high one right
+        sound += note(t, pitch, *rest)[:, None] * np.array([1 - pan, 1 + pan])
+    end = min(len(t) // 5, RATE * 40 // 1000)
+    sound[-end:] *= np.cos(np.linspace(0, np.pi / 2, end))[:, None] ** 2
+    return sound * 10 ** ((level - loudness(sound)) / 20)
+
+
+def save(path, sound):
+    with wave.open(str(path), "wb") as out:
+        out.setparams((2, 2, RATE, 0, "NONE", ""))
+        out.writeframes(np.round(sound * 32767).astype("<i2").tobytes())
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parent.parent
+    for name, cue in CUES.items():
+        save(root / "sounds/cove" / f"{name}.wav", draw(*cue))
+    save(root / "sddm/refused.wav", draw(*CUES["refused"]))
