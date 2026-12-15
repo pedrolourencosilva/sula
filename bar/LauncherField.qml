@@ -36,32 +36,10 @@ Item {
         font.pixelSize: Theme.fontSize
         font.weight: Theme.strongWeight
 
-        cursorDelegate: Item {
-            id: cursor
-            width: 1.5
-            property bool lit: true
-            function stay() { lit = true; if (beat.running) beat.restart(); }
-            Rectangle {
-                width: parent.width
-                height: parent.height
-                radius: 1
-                color: Theme.text
-                visible: input.text !== ""   // alone beside "Search", it made the word look off centre
-                opacity: Math.max(0, Math.min(1, pulse.value))
-            }
-            Spring { id: pulse; target: cursor.lit ? 1 : 0 }
-            Timer {   // comes and goes slowly, and stays while something is written
-                id: beat
-                interval: Theme.launcherPulse
-                repeat: true
-                running: Launch.open && input.text !== ""
-                onTriggered: cursor.lit = !cursor.lit
-            }
-            Connections {
-                target: input
-                function onTextChanged() { cursor.stay(); }
-                function onCursorPositionChanged() { cursor.stay(); }
-            }
+        cursorDelegate: TextCursor {
+            field: input
+            visible: input.text !== ""   // alone beside "Search", it made the word look off centre
+            beating: Launch.open && input.text !== ""
         }
 
         onTextEdited: {
