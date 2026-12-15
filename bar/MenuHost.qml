@@ -129,6 +129,13 @@ Scope {
 
             Spring { id: heightSpring; target: body.item?.implicitHeight ?? 0 }
 
+            // The right click menu of what is shown goes with it: it is a window of its own.
+            Connections {
+                target: host
+                function onOpenChanged() { if (!host.open && body.item?.popup) body.item.popup.open = false; }
+            }
+            Binding { target: body.item?.popup ?? null; property: "fade"; value: body.opacity }
+
             ClickGuard {}
             MenuGlass {
                 anchors.fill: parent

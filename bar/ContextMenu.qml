@@ -12,6 +12,7 @@ PopupWindow {
     property var commands: [text]   // when there is more than one; an empty one is a gap
     property bool up: false   // opens upwards
     property bool open: false
+    property real fade: 1   // of the menu it belongs to, when there is one: they go together
     signal chosen(string command)
 
     property point at
@@ -32,7 +33,7 @@ PopupWindow {
     ClickGuard {}
     PopupGlass {
         anchors.fill: parent
-        opacity: Math.max(0, Math.min(1, reveal.value))
+        opacity: Math.max(0, Math.min(1, reveal.value)) * menu.fade
         scale: 0.96 + 0.04 * reveal.value
         transformOrigin: menu.up ? Item.BottomLeft : Item.TopLeft
 
