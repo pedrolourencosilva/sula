@@ -221,6 +221,8 @@ Item {
         // A password was sent: the field stays, with the wheel, until the network answers. Joined,
         // the network leaves this list and the line goes with it; refused, the field shakes.
         property bool joining: false
+        property bool seen: false   // the password, with the eye: hidden again each time the field opens
+        onTypingChanged: seen = false
 
         Layout.fillWidth: true
         implicitHeight: Theme.menuRowHeight
@@ -240,6 +242,7 @@ Item {
             if (field.text.length < 8) { refuse(); return; }   // the shortest a Wi-Fi password can be: it stays, to go on
             problem = "";
             joining = true;
+            seen = false;
             network.connectWithPsk(field.text);
             field.text = "";
         }
@@ -303,7 +306,8 @@ Item {
 
             PasswordInput {
                 id: field
-                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                anchors { fill: parent; leftMargin: 8; rightMargin: 8 + Theme.smallIconSize + 6 }
+                hidden: !entry.seen
                 enabled: entry.typing
                 readOnly: entry.joining
                 focus: entry.typing
@@ -324,6 +328,30 @@ Item {
             Wheel {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 turning: entry.joining
+            }
+            Item {   // the eye, in the wheel's place once there is something to see
+                id: eye
+                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                width: Theme.smallIconSize + 16
+                enabled: field.text !== "" && !entry.joining
+                visible: there.value > 0.01
+                opacity: Math.max(0, Math.min(1, there.value))
+                Spring { id: there; target: eye.enabled ? 1 : 0 }
+                Spring { id: lit; target: eyeMouse.containsMouse ? 1 : 0 }
+                PressSpring { id: push; held: eyeMouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.eye }
+                Icon {
+                    anchors.centerIn: parent
+                    size: Theme.smallIconSize
+                    scale: push.factor * (0.6 + 0.4 * there.value)
+                    path: entry.seen ? Icons.eyeOff : Icons.eye
+                    color: Qt.alpha(Theme.text, Theme.dimmed.a + (Theme.text.a - Theme.dimmed.a) * Math.max(0, Math.min(1, lit.value)))
+                }
+                MouseArea {
+                    id: eyeMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: { Cove.tap(); entry.seen = !entry.seen; }
+                }
             }
         }
     }

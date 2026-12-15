@@ -13,7 +13,9 @@ TextInput {
     passwordCharacter: "•"
     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
     verticalAlignment: TextInput.AlignVCenter
-    color: hidden ? "transparent" : Theme.text
+    // Shown, the text fades in while the dots shrink away; hidden, it is gone at once and they grow back.
+    color: hidden ? "transparent" : Qt.alpha(Theme.text, Math.max(0, Math.min(1, seen.value)))
+    Spring { id: seen; target: input.hidden ? 0 : 1 }
     selectedTextColor: color
     selectionColor: Theme.highlight
     renderType: TextInput.CurveRendering
@@ -54,7 +56,6 @@ TextInput {
     onLengthChanged: { while (dots.count < length) dots.append({}); }
     ListModel { id: dots }
     Item {
-        visible: input.hidden
         // Where the text starts: it moves back when a long password scrolls
         x: { input.cursorRectangle; input.length; return input.positionToRectangle(0).x; }
         height: parent.height
@@ -74,7 +75,7 @@ TextInput {
                 color: Theme.text
                 scale: Math.max(0, size.value)
                 visible: scale > 0.01
-                Spring { id: size; target: dot.born && dot.index < input.length ? 1 : 0 }
+                Spring { id: size; target: dot.born && input.hidden && dot.index < input.length ? 1 : 0 }
             }
         }
     }
