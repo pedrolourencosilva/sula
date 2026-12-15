@@ -8,8 +8,10 @@ import qs.common
 // A new category is one more entry in `pages`, with its component.
 Item {
     id: settings
-    property int page: 0
-    signal picked(int index)
+    readonly property int page: Settings.page
+    property bool named: false   // with room, the icons have their names beside them
+    readonly property int side: named ? Theme.settingsSidebar : Theme.settingsRail
+    readonly property int entryWidth: side - 2 * rail.x
 
     readonly property var pages: [
         { name: "Appearance", icon: Icons.palette, content: appearance },
@@ -21,7 +23,7 @@ Item {
     Rectangle {   // the chosen one; it slides from one to the next
         x: rail.x
         y: rail.y + spot.value
-        width: settings.button
+        width: settings.entryWidth
         height: settings.button
         radius: 7
         color: Theme.highlight
@@ -39,7 +41,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool chosen: index === settings.page
-                width: settings.button
+                width: settings.entryWidth
                 height: settings.button
 
                 Rectangle {
@@ -50,10 +52,18 @@ Item {
                     Spring { id: glow; target: mouse.containsMouse && !entry.chosen ? 1 : 0 }
                 }
                 Icon {
-                    anchors.centerIn: parent
+                    x: (settings.button - width) / 2
+                    anchors.verticalCenter: parent.verticalCenter
                     path: entry.modelData.icon
                     color: entry.chosen ? Theme.text : Theme.dimmed
                     scale: push.factor
+                }
+                Label {
+                    visible: settings.named
+                    x: settings.button
+                    height: parent.height
+                    text: entry.modelData.name
+                    color: entry.chosen ? Theme.text : Theme.dimmed
                 }
                 PressSpring { id: push; held: mouse.pressed; contentSize: Theme.iconSize; symbol: entry.modelData.icon }
                 MouseArea {
@@ -63,14 +73,14 @@ Item {
                     onClicked: {
                         if (entry.chosen) return;
                         Cove.tap();
-                        settings.picked(entry.index);
+                        Settings.page = entry.index;
                     }
                 }
             }
         }
     }
     Rectangle {
-        x: Theme.settingsRail
+        x: settings.side
         width: 1
         height: parent.height
         color: Theme.hairline
@@ -90,7 +100,7 @@ Item {
 
     Item {
         id: sheet
-        x: Theme.settingsRail + 1
+        x: settings.side + 1
         width: parent.width - x
         height: parent.height
         clip: true
@@ -189,6 +199,13 @@ Item {
                 options: [{ value: "none", name: "None" }, { value: "glass", name: "Glass" }]
                 value: Options.switcher
                 onChosen: value => Options.set("switcher", value)
+            }
+            Choice {
+                Layout.topMargin: Theme.sectionGap
+                text: "Settings"
+                options: [{ value: "side", name: "Side panel" }, { value: "window", name: "Window" }]
+                value: Options.settings
+                onChosen: value => Options.set("settings", value)
             }
             Toggle {
                 Layout.topMargin: Theme.sectionGap

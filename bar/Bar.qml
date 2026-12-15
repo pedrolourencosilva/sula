@@ -126,7 +126,7 @@ PanelWindow {
                 id: mark
                 icon: Icons.kyma
                 tooltip: "Settings"
-                active: settings.open
+                active: settings.open || Settings.open
                 onLeftClicked: settings.toggle()
                 Connections {
                     target: Menus

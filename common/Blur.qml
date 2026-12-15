@@ -15,7 +15,9 @@ Singleton {
         added = true;
         Quickshell.execDetached(["hyprctl", "eval", `
             kyma_sharp = kyma_sharp or hl.layer_rule({ name = "kyma-sharp", match = { namespace = "^kyma-(bar|menu|dock|dock-bare)$" }, blur = false, blur_popups = false })
-            kyma_sharp:set_enabled(${off})`]);
+            kyma_sharp:set_enabled(${off})
+            kyma_sharp_window = kyma_sharp_window or hl.window_rule({ name = "kyma-sharp-window", match = { class = "^(org\\\\.quickshell)$" }, no_blur = true })
+            kyma_sharp_window:set_enabled(${off})`]);
     }
     onOffChanged: apply()
     Component.onCompleted: { added = true; apply(); }   // also clears what a run before this one left

@@ -41,9 +41,11 @@ Singleton {
     }
 
     function iconOf(window) {
+        if (window.class === AppNames.own) return Dock.icon(window.class);
         return Launch.iconOf(Dock.entryOf(window.class)?.icon || window.class);
     }
     function nameOf(window) {
+        if (window.class === AppNames.own) return AppNames.of(window.class);
         return Dock.entryOf(window.class)?.name || window.class;
     }
 

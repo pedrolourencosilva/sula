@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 
@@ -13,7 +14,6 @@ Scope {
     required property Item opener  // kyma's mark
 
     property bool open: false
-    property int page: 0   // the one last shown
     readonly property Item openItem: open ? opener : null   // as in MenuHost: the bars leave it open
 
     // Where the glass meets the bar. Its left edge is just outside the screen.
@@ -24,9 +24,23 @@ Scope {
 
     function toggle() {
         Cove.tap();
-        if (open) { close(); return; }
+        if (open) close();
+        else if (Settings.windowed) Settings.open = !Settings.open;
+        else show();
+    }
+    function show() {
         open = true;
         Menus.opened(host);
+    }
+    Connections {   // the other shape was chosen, in the settings themselves: they change at once
+        target: Settings
+        function onWindowedChanged() {
+            if (Settings.windowed && host.open) { host.close(); Settings.open = true; }
+            else if (!Settings.windowed && Settings.open && Hyprland.focusedMonitor === Hyprland.monitorFor(host.window.screen)) {
+                Settings.open = false;
+                host.show();
+            }
+        }
     }
     function close() { open = false; }
 
@@ -79,8 +93,6 @@ Scope {
                     width: parent.width
                     height: panel.height
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
-                    page: host.page
-                    onPicked: index => host.page = index
                 }
             }
         }

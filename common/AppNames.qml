@@ -7,6 +7,8 @@ import Quickshell
 Singleton {
     id: names
 
+    readonly property string own: "org.quickshell"   // kyma's only window: the settings
+
     // Shorter names, by the id of the desktop entry or, for apps without one, the appId.
     readonly property var short: ({
         "zen": "Zen",
@@ -14,7 +16,8 @@ Singleton {
         "brave-origin": "Brave",
         "com.heroicgameslauncher.hgl": "Heroic",
         "com.microsoft.VSCode": "VS Code",
-        "ski": "Files"
+        "ski": "Files",
+        "org.quickshell": "Settings"
     })
 
     // Desktop entries by the program they run: "code" for "code %F", "zen" for ".../zen-bin %u".

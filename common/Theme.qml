@@ -106,6 +106,9 @@ Singleton {
     readonly property int sectionGap: 16   // between sections of a menu
     readonly property int settingsWidth: 384   // the settings, down the left of the screen
     readonly property int settingsRail: 52     // the column of icons in it
+    readonly property int settingsWindowWidth: 640   // or in a window of their own
+    readonly property int settingsWindowHeight: 440
+    readonly property int settingsSidebar: 176       // its column, with room for the names
     readonly property int switcherCell: 88    // the window switcher: one card per window
     readonly property int switcherIcon: 52
     readonly property int switcherGap: 6      // between cards

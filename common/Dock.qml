@@ -36,7 +36,7 @@ Singleton {
     function entry(key) { return running[key]?.entry ?? entries[key] ?? null; }
     function windows(key) { return running[key]?.windows ?? []; }
     function name(key) { return AppNames.of(key); }
-    function icon(key) { return Launch.iconOf(entry(key)?.icon || key); }
+    function icon(key) { return key === AppNames.own ? Launch.iconOf("preferences-system") : Launch.iconOf(entry(key)?.icon || key); }
 
     // Opening and going to windows
 
@@ -122,6 +122,7 @@ Singleton {
 
     // What the menu of an app offers
     function commands(key) {
+        if (key === AppNames.own) return ["Close"];   // not an app to start or to pin
         const own = windows(key);
         const actions = (entry(key)?.actions ?? []).map(a => a.name);
         const sections = [
