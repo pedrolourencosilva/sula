@@ -13,9 +13,23 @@ TextInput {
     passwordCharacter: "•"
     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
     verticalAlignment: TextInput.AlignVCenter
-    // Shown, the text fades in while the dots shrink away; hidden, it is gone at once and they grow back.
+    // Shown, the text fades in while the dots shrink away. Hidden, the field holds bullets at once, so
+    // a copy of the text fades out in its place while the dots grow; it is emptied as soon as it is gone.
     color: hidden ? "transparent" : Qt.alpha(Theme.text, Math.max(0, Math.min(1, seen.value)))
-    Spring { id: seen; target: input.hidden ? 0 : 1 }
+    Spring { id: seen; target: input.hidden ? 0 : 1; onValueChanged: if (input.hidden && value < 0.01) leaving.text = "" }
+    onHiddenChanged: leaving.text = hidden ? text : ""
+    onCursorRectangleChanged: if (!hidden) leaving.x = positionToRectangle(0).x
+    Text {
+        id: leaving
+        height: parent.height
+        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
+        renderType: Text.CurveRendering
+        color: Theme.text
+        opacity: Math.max(0, Math.min(1, seen.value))
+        visible: text !== ""
+        font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
+    }
     selectedTextColor: color
     selectionColor: Theme.highlight
     renderType: TextInput.CurveRendering
