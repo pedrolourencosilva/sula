@@ -6,6 +6,7 @@ import qs.common
 RowLayout {
     id: row
     property var nodes: []
+    property bool output: false
     property string iconOn: ""
     property string iconOff: ""
     property string appIcon: ""   // an image, instead of those two
@@ -51,7 +52,9 @@ RowLayout {
         value: row.audio?.volume ?? 0
         active: !row.muted
         onMoved: value => {
+            if (row.output && (!row.audio || row.audio.volume === value)) return;
             for (const node of row.nodes) if (node.audio) node.audio.volume = value;
+            if (row.output && !row.muted && value > 0) Cove.volume();
         }
     }
     Label {

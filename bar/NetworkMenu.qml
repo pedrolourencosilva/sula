@@ -90,7 +90,10 @@ Item {
             visible: menu.wifi !== null
             icon: Networking.wifiEnabled ? Icons.wifi : Icons.offline
             text: "Wi-Fi"
-            onChosen: Networking.wifiEnabled = !Networking.wifiEnabled
+            onChosen: {
+                Cove.toggle(!Networking.wifiEnabled);
+                Networking.wifiEnabled = !Networking.wifiEnabled;
+            }
             Switch {
                 anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
                 on: Networking.wifiEnabled

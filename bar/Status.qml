@@ -42,7 +42,10 @@ Row {
             : connected.length > 0 ? connected.map(d => d.name).join("\n") : "Bluetooth"
         active: status.menus.openItem === bluetoothItem
         onLeftClicked: status.menus.toggle(bluetoothItem, bluetoothMenu)
-        onMiddleClicked: adapter.enabled = !adapter.enabled
+        onMiddleClicked: {
+            Cove.toggle(!adapter.enabled);
+            adapter.enabled = !adapter.enabled;
+        }
     }
 
     // --- sound ---
@@ -68,6 +71,7 @@ Row {
             // Not cut down to 100% if it was already louder.
             audio.volume = direction > 0 ? Math.max(audio.volume, Math.min(1, audio.volume + 0.05)) : Math.max(0, audio.volume - 0.05);
             if (!active) Levels.show("volume");
+            else Cove.volume();
         }
     }
 

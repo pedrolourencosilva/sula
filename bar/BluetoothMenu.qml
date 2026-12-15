@@ -86,7 +86,10 @@ Item {
         MenuRow {
             icon: menu.on ? Icons.bluetooth : Icons.bluetoothOff
             text: "Bluetooth"
-            onChosen: if (menu.adapter) menu.adapter.enabled = !menu.adapter.enabled
+            onChosen: if (menu.adapter) {
+                Cove.toggle(!menu.on);
+                menu.adapter.enabled = !menu.adapter.enabled;
+            }
             Switch {
                 anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
                 on: menu.on

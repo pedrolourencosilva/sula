@@ -53,6 +53,6 @@ Item {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: tile.chosen()
+        onClicked: { Cove.toggle(!tile.on); tile.chosen(); }
     }
 }

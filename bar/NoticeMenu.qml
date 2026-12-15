@@ -22,7 +22,10 @@ Item {
         MenuRow {
             icon: Icons.bellOff
             text: "Do not disturb"
-            onChosen: Notices.setQuiet(!Notices.quiet)
+            onChosen: {
+                Cove.toggle(!Notices.quiet);
+                Notices.setQuiet(!Notices.quiet);
+            }
             Switch {
                 anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
                 on: Notices.quiet

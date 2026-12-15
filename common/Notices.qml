@@ -47,7 +47,7 @@ Singleton {
         notice.changed.connect(() => notices.show(notice));
         all = [notice, ...all];
         if (all.length > 50) all[all.length - 1].expire();   // they hold pictures
-        show(notice);
+        show(notice, true);
     }
     function remove(notice) {
         all = all.filter(n => n !== notice);
@@ -61,13 +61,19 @@ Singleton {
     }
     function clear() { [...all].forEach(n => n.dismiss()); }
 
-    function show(notice) {
+    function show(notice, fresh = false) {
         const name = Hyprland.focusedMonitor?.name;
         const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
         if (!screen) return;
         if (!notice.critical && (quiet || watching || fullscreenOn(screen))) {
             if (notice.passing) notice.expire();
             return;
+        }
+        // Replacements (such as progress updates) and silent requests stay quiet.
+        if (fresh && !quiet && notice.source.urgency !== NotificationUrgency.Low
+                && !notice.source.hints["suppress-sound"] && !chime.running) {
+            Cove.play("notification");
+            chime.start();
         }
         const same = shown.filter(g => g.key === notice.key && !g.leaving);
         const here = same.find(g => g.screenName === screen.name);
@@ -79,6 +85,8 @@ Singleton {
         const staying = shown.filter(g => !g.leaving);
         if (staying.length > 3) leave(staying.find(g => !g.face.critical && g !== group) ?? staying[0]);
     }
+    Timer { id: chime; interval: 800 }   // one sound for a burst
+
     function leave(group) {
         if (group.leaving) return;
         group.leaving = true;

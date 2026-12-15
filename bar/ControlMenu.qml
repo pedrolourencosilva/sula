@@ -103,6 +103,7 @@ Item {
         VolumeRow {
             transform: Translate { y: powerMode.offset }
             Layout.preferredHeight: Theme.menuRowHeight
+            output: true
             nodes: menu.sink ? [menu.sink] : []
             iconOn: Icons.volumeUp
             iconOff: Icons.volumeOff

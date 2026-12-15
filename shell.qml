@@ -24,6 +24,7 @@ ShellRoot {
         DockWindow {}
     }
 
+    readonly property var cove: Cove   // listen for Bluetooth audio connections even with the menus closed
     readonly property var clipboard: Clipboard   // from the start, to record what is copied
     readonly property var wallpapers: Wallpapers   // and to draw the wallpaper
 

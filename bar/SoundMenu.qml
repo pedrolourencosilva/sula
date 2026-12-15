@@ -21,7 +21,8 @@ Item {
     // With a single microphone there is nothing to choose.
     readonly property bool choosesSource: source !== null && otherSources.length > 0
 
-    readonly property var streams: Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioOutStream)
+    readonly property var streams: Pipewire.nodes.values.filter(n =>
+        n.type === PwNodeType.AudioOutStream && n.name !== Cove.streamName)
     // One entry per app, even if it plays several sounds: [{ name, icon, nodes }]
     readonly property var apps: {
         const found = [];
@@ -76,6 +77,7 @@ Item {
         spacing: 2
 
         VolumeRow {
+            output: true
             nodes: menu.sink ? [menu.sink] : []
             iconOn: Icons.volumeUp
             iconOff: Icons.volumeOff
