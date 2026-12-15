@@ -141,6 +141,7 @@ Rectangle {
     Spring { id: shown; target: 1 }   // everything comes in together, and goes out on success
     // The field, after a wrong password: the shake people know, with its own spring (Theme.shake*)
     Spring { id: shake; stiffness: 1936; damping: 17 }
+    Spring { id: blush }              // the red that passes through it with the shake (common/RefusedGlow.qml)
     Spring { id: bump }               // the name, when it changes to another person
     Spring { id: waiting; target: root.checking ? 1 : 0 }   // the wheel, while PAM checks
 
@@ -217,6 +218,13 @@ Rectangle {
                 radius: root.px(10)   // Theme.tileRadius
                 color: root.highlight
 
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: root.alert
+                    opacity: 0.4 * Math.max(0, Math.min(1, blush.value))   // Theme.refusedTint
+                    visible: opacity > 0.002
+                }
                 TextInput {   // takes the keys; what it holds shows as the dots
                     id: password
                     anchors.fill: parent
@@ -226,6 +234,9 @@ Rectangle {
                     cursorDelegate: Item {}
                     focus: true
                     readOnly: root.checking
+                    property int written: 0   // its length at the last edit, to tell deleting from writing
+                    onTextEdited: { if (typing.item) typing.item.play(text === "" || length < written); written = length; }
+                    onTextChanged: if (text === "") written = 0
                     onAccepted: {
                         if (text === "" || !root.person || root.checking) return;
                         root.checking = true;
@@ -497,6 +508,7 @@ Rectangle {
         source: "Refusal.qml"
         onLoaded: item.play()
     }
+    Loader { id: typing; source: "Typing.qml" }   // ready before the first key
     Connections {
         target: sddm
         function onLoginFailed() {
@@ -508,6 +520,8 @@ Rectangle {
             password.text = "";
             shake.velocity = -620;   // Theme.shakeSpeed: three swings in about 0.4 s
             shake.start();
+            blush.velocity = 40;   // Theme.refusedSpeed
+            blush.start();
         }
         function onLoginSucceeded() { root.checking = false; shown.target = 0; }
     }

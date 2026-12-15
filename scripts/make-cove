@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws Cove, kyma's sound set: every cue in sounds/cove/, and the copy SDDM plays. Needs numpy.
+"""Draws Cove, kyma's sound set: every cue in sounds/cove/, and the copies SDDM plays. Needs numpy.
 
 The voice is an electric piano, chosen by Pedro among three on 2026-12-15: a warm note whose colour
 is all in the strike and melts away. Pure tones sounded as if under water, and harmonics that fade
@@ -77,4 +77,5 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
     for name, cue in CUES.items():
         save(root / "sounds/cove" / f"{name}.wav", draw(*cue))
-    save(root / "sddm/refused.wav", draw(*CUES["refused"]))
+    for name in ("refused", "key-1", "key-2", "key-3", "key-delete"):   # what the login screen plays
+        save(root / "sddm" / f"{name}.wav", draw(*CUES[name]))
