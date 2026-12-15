@@ -121,6 +121,7 @@ Singleton {
     // The red that comes and goes with the shake (RefusedGlow), on the usual spring.
     readonly property real refusedTint: 0.4    // of `alert`, at its strongest
     readonly property real refusedSpeed: 40    // the push that takes it there, in about 70 ms
+    readonly property int passwordDot: 6       // what a password shows, each growing in (PasswordInput)
 
     readonly property int normalWeight: Font.Medium      // 500
     readonly property int strongWeight: Font.DemiBold     // 600

@@ -301,22 +301,13 @@ Item {
 
             RefusedGlow { id: glow }
 
-            TextInput {
+            PasswordInput {
                 id: field
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                 enabled: entry.typing
                 readOnly: entry.joining
                 focus: entry.typing
                 onFocusChanged: if (focus) forceActiveFocus()
-                clip: true
-                echoMode: TextInput.Password
-                passwordCharacter: "•"   // as in the password prompt
-                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
-                verticalAlignment: TextInput.AlignVCenter
-                color: Theme.text
-                selectionColor: Theme.highlight
-                renderType: TextInput.CurveRendering
-                font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
                 property int written: 0   // its length at the last edit, to tell deleting from writing
                 onTextEdited: { Cove.typed(text === "" || text.length < written); written = text.length; }
                 onTextChanged: if (text === "") written = 0

@@ -1,0 +1,81 @@
+import QtQuick
+
+// Where a password is written: a dot for each character, growing in as it is written and shrinking
+// as it goes. The text itself is there, unseen, spaced as the dots are, so that the cursor, the
+// selection, the clicks and the scrolling of a long one stay Qt's.
+TextInput {
+    id: input
+    property bool hidden: true   // false: what is asked may be seen, and shows as text
+    readonly property int pitch: Math.round(Theme.passwordDot * 1.6)
+
+    clip: true
+    echoMode: hidden ? TextInput.Password : TextInput.Normal
+    passwordCharacter: "•"
+    inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+    verticalAlignment: TextInput.AlignVCenter
+    color: hidden ? "transparent" : Theme.text
+    selectedTextColor: color
+    selectionColor: Theme.highlight
+    renderType: TextInput.CurveRendering
+    font {
+        family: Theme.fontFamily
+        pixelSize: Theme.fontSize
+        weight: Theme.normalWeight
+        letterSpacing: hidden ? pitch - bullet.advanceWidth : 0
+    }
+    TextMetrics {
+        id: bullet
+        text: input.passwordCharacter
+        font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
+    }
+
+    cursorDelegate: Rectangle {
+        id: cursor
+        property bool lit: true
+        width: 1.5
+        color: Theme.text
+        visible: input.cursorVisible
+        opacity: Math.max(0, Math.min(1, pulse.value))
+        Spring { id: pulse; target: cursor.lit ? 1 : 0 }
+        Timer {   // as in the launcher
+            id: beat
+            interval: Theme.launcherPulse
+            repeat: true
+            running: cursor.visible
+            onTriggered: cursor.lit = !cursor.lit
+        }
+        Connections {
+            target: input
+            function onCursorPositionChanged() { cursor.lit = true; if (beat.running) beat.restart(); }
+        }
+    }
+
+    // A count as the model would make every dot anew at each key. They stay once made, at no size.
+    onLengthChanged: { while (dots.count < length) dots.append({}); }
+    ListModel { id: dots }
+    Item {
+        visible: input.hidden
+        // Where the text starts: it moves back when a long password scrolls
+        x: { input.cursorRectangle; input.length; return input.positionToRectangle(0).x; }
+        height: parent.height
+        Repeater {
+            model: dots
+            Rectangle {
+                id: dot
+                required property int index
+                property bool born: false
+                function grow() { born = true; }
+                Component.onCompleted: Qt.callLater(dot.grow)   // a spring does not move when created
+                x: index * input.pitch + (input.pitch - width) / 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: Theme.passwordDot
+                height: width
+                radius: width / 2
+                color: Theme.text
+                scale: Math.max(0, size.value)
+                visible: scale > 0.01
+                Spring { id: size; target: dot.born && dot.index < input.length ? 1 : 0 }
+            }
+        }
+    }
+}

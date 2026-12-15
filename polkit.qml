@@ -201,19 +201,11 @@ ShellRoot {
                             Connections { target: root; function onRefused() { glow.flash(); } }
                         }
 
-                        TextInput {
+                        PasswordInput {
                             id: field
                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                             focus: true
-                            clip: true
-                            echoMode: root.flow?.responseVisible ? TextInput.Normal : TextInput.Password
-                            passwordCharacter: "•"
-                            inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.text
-                            selectionColor: Theme.highlight
-                            renderType: TextInput.CurveRendering
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
+                            hidden: !(root.flow?.responseVisible ?? false)
                             Component.onCompleted: forceActiveFocus()
                             property int written: 0   // its length at the last edit, to tell deleting from writing
                             onTextEdited: { root.tell(["typed", String(text === "" || text.length < written)]); written = text.length; }
