@@ -50,7 +50,7 @@ Row {
                 // The dots touch, so only the first and the last can be wider to click: outwards.
                 anchors { fill: parent; leftMargin: dot.index === 0 ? -6 : 0; rightMargin: dot.index === repeater.count - 1 ? -6 : 0 }
                 hoverEnabled: true
-                onClicked: dot.modelData.activate()
+                onClicked: { Cove.tap(); dot.modelData.activate(); }
             }
         }
     }

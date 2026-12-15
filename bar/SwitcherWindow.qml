@@ -127,7 +127,7 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 onEntered: Switcher.selected = card.index
-                                onClicked: Switcher.choose()
+                                onClicked: { Cove.tap(); Switcher.choose(); }
                             }
                         }
                     }

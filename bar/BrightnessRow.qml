@@ -20,7 +20,11 @@ RowLayout {
         property bool dragging: false
         Layout.fillWidth: true
         value: backlight.value
-        onMoved: value => { dragging = true; backlight.set(value); }
+        onMoved: value => {
+            dragging = true;
+            if (Math.max(0.01, value) !== backlight.value) Cove.level();
+            backlight.set(value);
+        }
         onSettled: dragging = false
     }
     Label {

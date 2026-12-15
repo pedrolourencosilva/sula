@@ -90,6 +90,7 @@ Item {
             visible: menu.wifi !== null
             icon: Networking.wifiEnabled ? Icons.wifi : Icons.offline
             text: "Wi-Fi"
+            tapSound: false
             onChosen: {
                 Cove.toggle(!Networking.wifiEnabled);
                 Networking.wifiEnabled = !Networking.wifiEnabled;

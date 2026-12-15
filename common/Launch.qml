@@ -181,6 +181,7 @@ Singleton {
     function choose() {
         const result = current;
         if (!result || result.kind === "none") return;
+        Cove.tap();
         if (result.kind === "app") {
             openApp(result.entry, action >= 0 ? result.actions[action] : null);
         } else if (result.kind === "file") {

@@ -144,6 +144,7 @@ Singleton {
     function choose(paste) {
         const entry = current;
         if (!entry || entry.kind === "none") return;
+        Cove.tap();
         Launch.close();
         copier.paste = paste === true;
         copier.exec(["sh", "-c", `cliphist -db-path "$1" decode "$2" | wl-copy --type "$3" >/dev/null 2>&1`,

@@ -68,7 +68,7 @@ Item {
                 Layout.fillWidth: true
                 MouseArea {   // back to today
                     anchors.fill: parent
-                    onClicked: menu.show(menu.now.getFullYear(), menu.now.getMonth())
+                    onClicked: { Cove.tap(); menu.show(menu.now.getFullYear(), menu.now.getMonth()); }
                 }
             }
             Arrow { text: "‹"; onClicked: menu.step(-1) }
@@ -162,7 +162,7 @@ Item {
                         id: cellMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: if (Agenda.configured) menu.pick(cell.day)
+                        onClicked: if (Agenda.configured) { Cove.tap(); menu.pick(cell.day); }
                     }
                 }
             }
@@ -221,6 +221,7 @@ Item {
                 anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
                 hoverEnabled: true
                 onClicked: {
+                    if (menu.dayOpen || menu.next) Cove.tap();
                     if (menu.dayOpen) menu.dayOpen = false;
                     else if (menu.next) menu.pick(menu.next.start);
                 }
@@ -289,6 +290,6 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         Layout.preferredWidth: 28
         Layout.preferredHeight: 28
-        MouseArea { id: arrowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: arrow.clicked() }
+        MouseArea { id: arrowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { Cove.tap(); arrow.clicked(); } }
     }
 }

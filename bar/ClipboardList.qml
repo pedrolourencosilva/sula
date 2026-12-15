@@ -139,6 +139,7 @@ Item {
             if (!pick(e) || Clipboard.current.kind === "none") return;
             // All the way down the unfolded entry: a second click may land lower, if it scrolled.
             if (e.button === Qt.LeftButton && onArrow && Clipboard.canUnfold(Clipboard.current)) {
+                Cove.tap();
                 if (Clipboard.unfolded === Clipboard.selected) Clipboard.fold();
                 else Clipboard.unfold();
             } else if (e.button === Qt.LeftButton) Clipboard.choose((e.modifiers & Qt.ShiftModifier) !== 0);
@@ -178,7 +179,7 @@ Item {
             anchors.fill: parent
             enabled: Clipboard.open && list.canClear
             hoverEnabled: true
-            onClicked: Clipboard.clear()
+            onClicked: { Cove.tap(); Clipboard.clear(); }
         }
     }
 

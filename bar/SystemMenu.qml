@@ -273,6 +273,7 @@ Item {
         required property string modelData
         readonly property var app: processes.apps[modelData] ?? null   // null = it has ended
 
+        tapSound: false
         active: menu.clicked === modelData
         onRightClicked: (x, y) => {
             if (!app?.safe) return;

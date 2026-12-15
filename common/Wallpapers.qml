@@ -104,6 +104,7 @@ Singleton {
 
     function choose() {
         if (!current) return;
+        Cove.tap();
         WallpaperFile.set(current.path);
         draw();
         const image = small[current.key] ? smallPath(current.key) : current.path;

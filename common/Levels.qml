@@ -12,7 +12,7 @@ Singleton {
     property string screenName: ""   // "" = nothing on show
 
     function show(what) {
-        if (what === "volume") Cove.volume();
+        if (what === "volume" || what === "brightness" || what === "microphone") Cove.level();
         kind = what;
         screenName = Hyprland.focusedMonitor?.name ?? "";
         hide.restart();

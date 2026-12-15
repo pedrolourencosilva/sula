@@ -21,11 +21,15 @@ Singleton {
 
     function toggle(on) { play(on ? "switch-on" : "switch-off"); }
 
+    // Reuse the short volume cue for a single action. Only continuous controls
+    // need the repeat limiter below.
+    function tap() { play("volume"); }
+
     // Coalesce dragging and key repeat, including the last change in a burst.
-    function volume() {
+    function level() {
         if (!enabled) return;
         if (spacing.running) { spacing.pending = true; return; }
-        play("volume");
+        tap();
         spacing.start();
     }
     Timer {
@@ -35,7 +39,7 @@ Singleton {
         onTriggered: {
             if (!pending) return;
             pending = false;
-            cove.volume();
+            cove.level();
         }
     }
 

@@ -128,6 +128,7 @@ Scope {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         onClicked: e => {
                             if (e.button !== Qt.LeftButton) { swipe.throwOut(); return; }
+                            Cove.tap();
                             row.notice.open();
                             Notices.dismiss(row.modelData);
                         }
@@ -264,7 +265,7 @@ Scope {
                     anchors.fill: parent
                     enabled: !button.group.leaving
                     hoverEnabled: true
-                    onClicked: { button.modelData.invoke(); Notices.dismiss(button.group); }
+                    onClicked: { Cove.tap(); button.modelData.invoke(); Notices.dismiss(button.group); }
                 }
             }
         }

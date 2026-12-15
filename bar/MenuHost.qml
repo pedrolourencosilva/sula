@@ -23,6 +23,7 @@ Scope {
     property real center: 0
 
     function toggle(item, component) {
+        Cove.tap();
         if (openItem === item) { close(); return; }
         if (open && content !== component) { appear.value = 0; appear.velocity = 0; appear.start(); }   // another menu: its content fades in
         center = item.mapToItem(null, item.width / 2, 0).x;

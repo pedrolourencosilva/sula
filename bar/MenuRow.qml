@@ -17,6 +17,8 @@ Item {
     property bool active: false   // its right-click menu is open
     property bool clickable: enabled   // only then it lights up under the pointer
 
+    property bool tapSound: true   // off for switches and rows with only a right-click action
+
     signal chosen()
     signal rightClicked(real x, real y)
 
@@ -45,8 +47,10 @@ Item {
         anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: e => {
-            if (e.button === Qt.LeftButton) { if (row.clickable) row.chosen(); }
-            else row.rightClicked(e.x - 8, e.y);
+            if (e.button === Qt.RightButton) { row.rightClicked(e.x - 8, e.y); return; }
+            if (!row.clickable) return;
+            if (row.tapSound) Cove.tap();
+            row.chosen();
         }
     }
 

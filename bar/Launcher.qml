@@ -232,6 +232,7 @@ Scope {
                             onExited: last = Qt.point(-1, -1)
                             onClicked: e => {
                                 if (!pick(e)) return;
+                                if (e.button === Qt.RightButton && Launch.canUnfold(Launch.current)) Cove.tap();
                                 if (e.button === Qt.LeftButton) Launch.choose();
                                 else if (Launch.unfolded === Launch.selected) Launch.fold();
                                 else Launch.unfold();

@@ -242,6 +242,7 @@ PanelWindow {
                 onClicked: e => {
                     if (moved) return;
                     if (menu.open) { menu.open = false; return; }
+                    if (e.button !== Qt.RightButton) Cove.tap();
                     const opens = e.button === Qt.MiddleButton || (e.button === Qt.LeftButton && app.windows.length === 0);
                     if (opens) { knock.velocity = -Theme.dockKnock; knock.start(); }
                     if (e.button === Qt.LeftButton) Dock.press(app.key);

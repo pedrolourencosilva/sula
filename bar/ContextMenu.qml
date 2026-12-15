@@ -15,7 +15,7 @@ PopupWindow {
     signal chosen(string command)
 
     property point at
-    function show(x, y) { at = Qt.point(Math.round(x), Math.round(y)); open = true; }
+    function show(x, y) { Cove.tap(); at = Qt.point(Math.round(x), Math.round(y)); open = true; }
 
     Spring { id: reveal; target: menu.open ? 1 : 0 }
 
@@ -68,7 +68,7 @@ PopupWindow {
                         anchors.fill: parent
                         enabled: menu.open && line.modelData !== ""
                         hoverEnabled: true
-                        onClicked: { menu.chosen(line.modelData); menu.open = false; }
+                        onClicked: { Cove.tap(); menu.chosen(line.modelData); menu.open = false; }
                     }
                 }
             }

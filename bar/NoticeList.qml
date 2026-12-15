@@ -130,6 +130,7 @@ ColumnLayout {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onClicked: e => {
                     if (e.button !== Qt.LeftButton) { swipe.throwOut(); return; }
+                    Cove.tap();
                     list.chosen();   // first: opening takes the line away
                     line.modelData.open();
                 }

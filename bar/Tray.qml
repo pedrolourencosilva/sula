@@ -67,6 +67,7 @@ Row {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onClicked: e => {
                     if (e.button === Qt.MiddleButton || !icon.modelData.hasMenu) {
+                        Cove.tap();
                         tray.menus.close();
                         icon.modelData.activate();
                     } else {

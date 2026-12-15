@@ -96,6 +96,7 @@ Item {
                         hoverEnabled: true
                         onClicked: {
                             if (!view.player?.canSeek) return;
+                            Cove.tap();
                             view.player.position = line.modelData.start;
                             view.browsing = false;
                         }
@@ -131,7 +132,7 @@ Item {
         Spring { id: pill; target: view.ready && view.away ? 1 : 0 }
 
         Label { id: pillText; anchors.centerIn: parent; text: "Current line"; font.weight: Theme.strongWeight }
-        MouseArea { anchors.fill: parent; onClicked: view.browsing = false }
+        MouseArea { anchors.fill: parent; onClicked: { Cove.tap(); view.browsing = false; } }
     }
 
     function mix(a, b, t) {

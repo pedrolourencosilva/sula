@@ -86,6 +86,7 @@ Item {
         MenuRow {
             icon: menu.on ? Icons.bluetooth : Icons.bluetoothOff
             text: "Bluetooth"
+            tapSound: false
             onChosen: if (menu.adapter) {
                 Cove.toggle(!menu.on);
                 menu.adapter.enabled = !menu.adapter.enabled;
@@ -198,6 +199,7 @@ Item {
             : !device.connected ? ""
             : device.batteryAvailable ? Math.round(device.battery * 100) + "%" : inUse
         active: menu.clicked !== null && menu.clicked === device
+        tapSound: !!device && !device.connected
         onChosen: if (!device.connected) BluetoothLink.open(device)
         onRightClicked: (x, y) => menu.offer(device, entry, x, y)
     }

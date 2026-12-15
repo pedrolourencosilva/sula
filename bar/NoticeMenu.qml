@@ -22,6 +22,7 @@ Item {
         MenuRow {
             icon: Icons.bellOff
             text: "Do not disturb"
+            tapSound: false
             onChosen: {
                 Cove.toggle(!Notices.quiet);
                 Notices.setQuiet(!Notices.quiet);

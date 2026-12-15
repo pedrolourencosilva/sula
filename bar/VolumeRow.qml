@@ -18,8 +18,10 @@ RowLayout {
     Layout.fillWidth: true
 
     function toggleMute() {
+        if (!audio) return;
         const mute = !muted;
         for (const node of nodes) if (node.audio) node.audio.muted = mute;
+        Cove.toggle(!mute);
     }
 
     Icon {
@@ -52,9 +54,9 @@ RowLayout {
         value: row.audio?.volume ?? 0
         active: !row.muted
         onMoved: value => {
-            if (row.output && (!row.audio || row.audio.volume === value)) return;
+            const changed = row.nodes.some(node => node.audio && node.audio.volume !== value);
             for (const node of row.nodes) if (node.audio) node.audio.volume = value;
-            if (row.output && !row.muted && value > 0) Cove.volume();
+            if (changed && (!row.output || (!row.muted && value > 0))) Cove.level();
         }
     }
     Label {

@@ -133,6 +133,7 @@ Item {
                 onMoved: value => menu.dragging = value * menu.length
                 onSettled: value => {
                     if (menu.player?.canSeek) {
+                        Cove.level();
                         menu.player.position = value * menu.length;
                         menu.position = value * menu.length;
                     }
@@ -232,7 +233,7 @@ Item {
             id: buttonMouse
             anchors.fill: parent
             hoverEnabled: true
-            onClicked: button.clicked()
+            onClicked: { Cove.tap(); button.clicked(); }
         }
     }
 }

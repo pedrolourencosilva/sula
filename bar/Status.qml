@@ -64,6 +64,7 @@ Row {
             if (!audio) return;
             audio.muted = !audio.muted;
             if (!active) Levels.show("volume");   // its menu already shows it
+            else if (!audio.muted) Cove.tap();
         }
         onScrolled: direction => {
             if (!audio) return;
@@ -71,7 +72,7 @@ Row {
             // Not cut down to 100% if it was already louder.
             audio.volume = direction > 0 ? Math.max(audio.volume, Math.min(1, audio.volume + 0.05)) : Math.max(0, audio.volume - 0.05);
             if (!active) Levels.show("volume");
-            else Cove.volume();
+            else Cove.level();
         }
     }
 

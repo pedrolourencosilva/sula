@@ -10,6 +10,7 @@ Item {
     readonly property real fade: width > 0 ? Math.max(0, 1 - offset / width) : 1
     signal thrown()   // nearly out
 
+    onOutChanged: if (out) Cove.tap()
     function throwOut() { out = true; }
     function hold(value) {   // follows the hand
         spring.stop();

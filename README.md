@@ -22,8 +22,9 @@ hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/kyma/script
 ```
 
 Cove is kyma's original sound set in `sounds/cove/`. It uses PipeWire's `pw-play` for
-output volume changes, switches, Bluetooth audio connections and new notification
-popups. Do Not Disturb silences notification sounds, including critical ones.
+button presses, sliders, volume and brightness keys, switches, Bluetooth audio
+connections and new notification popups. Do Not Disturb silences notification
+sounds, including critical ones.
 Set `KYMA_SOUNDS=0` in the shell's environment to disable all interface sounds.
 
 The blur is drawn by Hyprland:
