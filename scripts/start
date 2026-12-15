@@ -5,6 +5,13 @@
 # cannot live in shell.qml. From DankMaterialShell; measured on 2026-12-14, 60 s after start, four runs
 # each: 229 to 217 MB of PSS on average, CPU within noise (0.1 %). Huge pages are turned off by no-hugepages.
 here=$(dirname "$(readlink -f "$0")")
+# Only the first start in this compositor session, never a QML reload or scripts/restart.
+if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && [ -n "$XDG_RUNTIME_DIR" ]; then
+    if mkdir "$XDG_RUNTIME_DIR/kyma-login-$HYPRLAND_INSTANCE_SIGNATURE" 2>/dev/null && [ "$1" != --restart ]; then
+        "$here/cove" login &
+    fi
+fi
+if [ "$1" = --restart ]; then shift; fi
 export MALLOC_CONF="${MALLOC_CONF:-narenas:4,dirty_decay_ms:3000}"
 export QML_IMPORT_PATH="$here/../native/build${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 exec "$here/no-hugepages" qs -c kyma "$@"

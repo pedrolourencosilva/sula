@@ -1,0 +1,11 @@
+#!/bin/sh
+# One-shot sounds outside the shell. A missing or stalled audio server must
+# never prevent logout or hold up a clipboard or lock operation.
+[ "${KYMA_SOUNDS:-1}" != 0 ] || exit 0
+case "$1" in
+    login|logout|capture|refused) ;;
+    *) exit 2 ;;
+esac
+here=$(dirname "$(readlink -f "$0")")
+exec timeout 2s pw-play --media-role Notification --properties '{ node.name = kyma-cove }' \
+    --latency 10ms --volume 0.45 "$here/../sounds/cove/$1.wav"

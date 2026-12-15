@@ -90,8 +90,9 @@ Singleton {
     Process {
         id: grim
         // Compression 3: a 4K screen in ~0.3 s against ~0.8 s at grim's default 6, for a file 10 % bigger.
-        command: ["sh", "-c", 'grim -g "$1" -l 3 - | wl-copy --type image/png', "sh", shot.geometry]
-        onExited: {
+        command: ["bash", "-o", "pipefail", "-c", 'grim -g "$1" -l 3 - | wl-copy --type image/png', "sh", shot.geometry]
+        onExited: code => {
+            if (code === 0) Cove.play("capture");
             shot.open = false;
             shot.taking = false;
             shot.shown = false;

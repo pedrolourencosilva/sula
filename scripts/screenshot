@@ -4,7 +4,7 @@
 #                         (common/Screenshot.qml); this one, with slurp, is for when kyma is not running
 #   screenshot screen  -> the focused screen, whole
 # Needs grim, slurp, wl-clipboard, jq; hyprpicker to freeze the screens (optional).
-set -u
+set -uo pipefail
 
 # The selection in the bar's look: outside darkened with the bar's tone, a thin white line,
 # the size in the bar's font. The same values as Theme.background and Theme.text (slurp
@@ -18,7 +18,7 @@ case "${1:-region}" in
         # Freeze the screens first, so that menus and tooltips stay in the shot: hyprpicker -r
         # only freezes (picks no colour), -z without the magnifier. Without it, no freezing.
         freeze=""
-        trap '[ -n "$freeze" ] && kill "$freeze" 2>/dev/null' EXIT
+        trap '[ -z "$freeze" ] || kill "$freeze" 2>/dev/null || :' EXIT
         if command -v hyprpicker >/dev/null; then
             hyprpicker -r -z >/dev/null 2>&1 &
             freeze=$!
@@ -40,4 +40,5 @@ case "${1:-region}" in
         echo "usage: screenshot [region|screen]" >&2
         exit 2
         ;;
-esac
+esac || exit 1
+"$(dirname "$(readlink -f "$0")")/cove" capture &

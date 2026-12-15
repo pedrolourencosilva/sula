@@ -27,4 +27,4 @@ while [ -n "$(pids)" ]; do
 done
 
 # Through Hyprland, so the shell is its child (as at login) and not the caller's.
-hyprctl eval 'hl.exec_cmd("~/.config/quickshell/kyma/scripts/start")' >/dev/null
+hyprctl eval 'hl.exec_cmd("~/.config/quickshell/kyma/scripts/start --restart")' >/dev/null

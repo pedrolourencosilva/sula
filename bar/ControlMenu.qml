@@ -151,16 +151,14 @@ Item {
                 spacing: 0
                 Repeater {
                     model: [
-                        // uwsm stops the session cleanly; without it, logind ends the session
-                        { name: "Log out", command: ["sh", "-c",
-                            "if uwsm check is-active 2>/dev/null; then uwsm stop; " +
-                            "else loginctl terminate-session \"${XDG_SESSION_ID:-auto}\"; fi"] },
+                        { name: "Log out", command: [Quickshell.shellDir + "/scripts/logout"], logout: true },
                         { name: "Restart", command: ["systemctl", "reboot"] },
                         { name: "Shut down", command: ["systemctl", "poweroff"] }
                     ]
                     MenuRow {
                         required property var modelData
                         text: modelData.name
+                        tapSound: !modelData.logout
                         onChosen: if (powerList.open) menu.run(...modelData.command)
                     }
                 }

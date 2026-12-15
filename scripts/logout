@@ -1,0 +1,8 @@
+#!/bin/sh
+# Let the cue finish before the session takes PipeWire away.
+"$(dirname "$0")/cove" logout
+if uwsm check is-active 2>/dev/null; then
+    exec uwsm stop
+else
+    exec loginctl terminate-session "${XDG_SESSION_ID:-auto}"
+fi
