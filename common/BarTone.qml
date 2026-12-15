@@ -17,7 +17,7 @@ Singleton {
 
     readonly property color color: glass(base.now, bar.value)                   // the bar, and the menus where they meet it
     readonly property color menu: glass(base.now, Math.max(Theme.menuGlass.a, bar.value))   // the bottom of a menu
-    readonly property color window: glass(base.now, page.value)   // the settings, when a window: as the bar, wherever it is on the screen
+    readonly property color window: glass(base.now, Math.max(Theme.menuGlass.a, page.value))   // the settings, when a window: as a menu, or the tone would not show
     readonly property color panel: glass(mix(raised.now, shade.now, through), Math.max(Theme.panel.a, least))   // tooltips, the switcher
     readonly property color popup: glass(mix(raised.now, light.now, through), Math.max(Theme.menuPopup.a, least))   // over a menu
 

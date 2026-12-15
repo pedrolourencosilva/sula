@@ -51,7 +51,7 @@ hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_
 A click on kyma's mark, at the left of the bar, opens the settings. They can also have a key:
 
 ```lua
-hl.bind("SUPER + comma", hl.dsp.global("kyma:settings"), { description = "Settings" })
+hl.bind("SUPER + I", hl.dsp.global("kyma:settings"), { description = "Settings" })
 ```
 
 The choices are kept in `~/.config/kyma/` (`options.json`, `media.json`, `wallpaper.json`), which can be edited by hand.
