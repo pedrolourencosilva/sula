@@ -164,6 +164,14 @@ hl.bind("Print", hl.dsp.global("kyma:screenshot"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/screenshot screen"))
 ```
 
+### Colour picker
+
+With `hyprpicker`, `wl-clipboard` and `notify-send` installed, Super+P opens the picker. Click a pixel to copy its HEX value and show a notification, or press Escape to cancel.
+
+```lua
+hl.bind("SUPER + P", hl.dsp.exec_cmd("hyprpicker -a -n --format=hex"))
+```
+
 ## Lock screen
 
 The lock is [hyprlock](https://wiki.hypr.land/Hypr-Ecosystem/hyprlock/), started by [hypridle](https://wiki.hypr.land/Hypr-Ecosystem/hypridle/). `lock/` has both configs, in kyma's look: the time in the middle, the wallpaper kyma has chosen, blurred, and the password field. A fingerprint works too, through fprintd; its icon, from a Nerd Font, shows only when there is a reader. Copy them in place:
