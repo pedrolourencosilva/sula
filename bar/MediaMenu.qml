@@ -118,14 +118,17 @@ Item {
         }
 
         RowLayout {
+            id: times
             visible: menu.length > 0
+            // Both as wide as the whole length, which the position never passes: the bar stays in the middle.
+            readonly property real timeWidth: Math.max(34, Math.ceil(total.implicitWidth))
             spacing: 10
             Layout.fillWidth: true
 
             Label {
                 text: menu.clock(menu.dragging >= 0 ? menu.dragging : menu.position)
                 color: Theme.dimmed
-                Layout.preferredWidth: 34
+                Layout.preferredWidth: times.timeWidth
             }
             Slider {
                 Layout.fillWidth: true
@@ -141,10 +144,11 @@ Item {
                 }
             }
             Label {
+                id: total
                 text: menu.clock(menu.length)
                 color: Theme.dimmed
                 horizontalAlignment: Text.AlignRight
-                Layout.preferredWidth: 34
+                Layout.preferredWidth: times.timeWidth
             }
         }
 
