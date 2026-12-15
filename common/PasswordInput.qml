@@ -17,8 +17,26 @@ TextInput {
     // a copy of the text fades out in its place while the dots grow; it is emptied as soon as it is gone.
     color: hidden ? "transparent" : Qt.alpha(Theme.text, Math.max(0, Math.min(1, seen.value)))
     Spring { id: seen; target: input.hidden ? 0 : 1; onValueChanged: if (input.hidden && value < 0.01) leaving.text = "" }
-    onHiddenChanged: leaving.text = hidden ? text : ""
-    onCursorRectangleChanged: if (!hidden) leaving.x = positionToRectangle(0).x
+    onHiddenChanged: { leaving.text = hidden ? text : ""; Qt.callLater(input.slideCursor); }
+    onCursorRectangleChanged: {
+        if (!hidden) leaving.x = positionToRectangle(0).x;
+        if (hidden === settled) cursorX = cursorRectangle.x;
+    }
+
+    // Dots and letters have other widths: the cursor slides between its two places. Only then, as
+    // one that slides after what is written feels late. Until the new place is known it keeps the old.
+    property bool settled: true    // the `hidden` that cursorX belongs to
+    property real cursorX: 0
+    readonly property real cursorShift: (hidden === settled ? 0 : cursorX - cursorRectangle.x) + slide.value
+    Spring { id: slide; target: 0 }
+    function slideCursor() {
+        if (hidden === settled) return;
+        slide.value = cursorShift;
+        slide.span = Math.abs(slide.value);
+        settled = hidden;
+        cursorX = cursorRectangle.x;
+        slide.start();
+    }
     Text {
         id: leaving
         height: parent.height
@@ -45,13 +63,13 @@ TextInput {
         font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
     }
 
-    cursorDelegate: Rectangle {
+    cursorDelegate: Item {
         id: cursor
         property bool lit: true
         width: 1.5
-        color: Theme.text
         visible: input.cursorVisible
         opacity: Math.max(0, Math.min(1, pulse.value))
+        Rectangle { x: input.cursorShift; width: parent.width; height: parent.height; color: Theme.text }
         Spring { id: pulse; target: cursor.lit ? 1 : 0 }
         Timer {   // as in the launcher
             id: beat
