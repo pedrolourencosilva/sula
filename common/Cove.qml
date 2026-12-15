@@ -7,7 +7,7 @@ import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
 
 // One listener for the shell, regardless of the number of bars. PipeWire opens
-// a stream only for the length of a cue, at the gain used in the sound lab.
+// a stream only for the length of a cue. scripts/cove and sddm/Refusal.qml share this gain.
 Singleton {
     id: cove
     readonly property bool enabled: Quickshell.env("KYMA_SOUNDS") !== "0"
@@ -17,7 +17,7 @@ Singleton {
         if (!enabled || !Pipewire.defaultAudioSink) return;
         Quickshell.execDetached(["pw-play", "--media-role", "Notification",
             "--properties", "{ node.name = " + streamName + " }",
-            "--latency", "10ms", "--volume", "0.45",
+            "--latency", "10ms", "--volume", "0.6",
             Quickshell.shellDir + "/sounds/cove/" + cue + ".wav"]);
     }
 

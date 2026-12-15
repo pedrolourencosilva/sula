@@ -8,4 +8,4 @@ case "$1" in
 esac
 here=$(dirname "$(readlink -f "$0")")
 exec timeout 2s pw-play --media-role Notification --properties '{ node.name = kyma-cove }' \
-    --latency 10ms --volume 0.45 "$here/../sounds/cove/$1.wav"
+    --latency 10ms --volume 0.6 "$here/../sounds/cove/$1.wav"
