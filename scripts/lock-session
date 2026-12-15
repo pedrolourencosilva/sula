@@ -1,0 +1,14 @@
+#!/bin/sh
+# lock-screen execs hyprlock, so its PID stays the same through unlock.
+started=$(date +%s.%6N)
+"$(dirname "$0")/lock-screen" &
+locker=$!
+wait "$locker" && exit 0
+
+# hyprlock 0.9.8 can crash during teardown as a monitor reconnects.
+# An unlocked compositor alone could also mean the lock never started.
+# Require this run's unlock message as well. If unsure, let hypridle retry.
+[ -n "$started" ] &&
+    journalctl --user -b -q --since "@$started" "_PID=$locker" _COMM=hyprlock \
+        -g '^(\x1b\[[0-9;]*m)?DEBUG (\x1b\[0m)?\]: Unlocked, exiting!$' -n 1 -o cat >/dev/null &&
+    hyprctl -j locked | grep -Eq '^[[:space:]]*"locked":[[:space:]]*false[[:space:]]*$'
