@@ -4,10 +4,11 @@ import Quickshell.Wayland
 import qs.common
 
 // The settings: glass that flows down from the bar, under kyma's mark, to the bottom of the
-// screen. Unlike a menu it stays while the rest of the desktop is used, so that a change can be
-// tried: the mark, Escape or another menu closes it. Nothing exists while closed.
+// screen. It closes as a menu does: a click outside, the mark, Escape or another menu. Nothing exists
+// while closed.
 Scope {
     id: host
+    readonly property var panelHost: host   // inside the catcher, `host` is its own
     required property var window   // the bar
     required property Item opener  // kyma's mark
 
@@ -32,8 +33,14 @@ Scope {
     Spring { id: reveal; target: host.open ? 1 : 0 }
 
     LazyLoader {
-        id: loader
+        id: catcher
         active: host.open || reveal.value > 0
+        MenuCatcher { host: panelHost }
+    }
+
+    LazyLoader {
+        id: loader
+        active: catcher.active
 
         PanelWindow {
             id: panel

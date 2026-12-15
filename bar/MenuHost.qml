@@ -8,6 +8,7 @@ import qs.common
 // Nothing exists while closed.
 Scope {
     id: host
+    readonly property var menus: host   // inside the catcher, `host` is its own
     required property var window   // the bar
 
     property Item openItem: null       // item whose menu is open (null = closed)
@@ -48,31 +49,10 @@ Scope {
     Spring { id: reveal; target: host.open ? 1 : 0 }
     Spring { id: appear; target: 1 }
 
-    // A click anywhere else on this screen only closes the menu; the other screens go on as usual.
-    // Made before the menu, so that it lies under it (Hyprland stacks layers in the order they come).
     LazyLoader {
         id: catcher
         active: host.open || reveal.value > 0   // down to nothing: a tall menu still shows at 0.005
-
-        PanelWindow {
-            visible: true
-            color: "transparent"
-            screen: host.window.screen
-            anchors { top: true; bottom: true; left: true; right: true }
-            exclusionMode: ExclusionMode.Normal   // not over the bar, which closes it by itself
-            exclusiveZone: 0
-            WlrLayershell.namespace: "kyma-catcher"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            mask: Region { item: host.open ? cover : null }   // closing, it lets everything through
-
-            ClickGuard {}
-            MouseArea {
-                id: cover
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-                onPressed: host.close()
-            }
-        }
+        MenuCatcher { host: menus }
     }
 
     LazyLoader {
