@@ -19,16 +19,15 @@ Singleton {
     property string sourceScreen: ""
     property rect home
     property point grip
-    property bool settling: false
-    property string movedAddress: ""
+    property bool committed: false
     property bool returning: false
+    property real monitorScale: 1
     readonly property rect flight: {
         if (!dragged) return Qt.rect(0, 0, 0, 0);
         const ratio = Math.max(0, shrink.value);
         const w = home.width * ratio, h = home.height * ratio;
-        const x = pointer.x - grip.x * ratio, y = pointer.y - grip.y * ratio;
-        const left = x + pullX.value;
-        const top = y + pullY.value;
+        const left = pointer.x - grip.x * ratio;
+        const top = pointer.y - grip.y * ratio;
         const back = retreat.value;
         return Qt.rect(left + (home.x - left) * back, top + (home.y - top) * back,
                        w + (home.width - w) * back, h + (home.height - h) * back);
@@ -37,24 +36,10 @@ Singleton {
         id: shrink
         target: {
             const target = overview.destination;
-            if (!target?.client || !overview.dragged) return 1;
-            return Math.min(Theme.menuPressScale, target.width / overview.home.width,
-                            target.height / overview.home.height);
+            if (!target?.client || !overview.dragged) return overview.monitorScale;
+            return Math.min(Theme.menuPressScale * overview.monitorScale,
+                            target.width / overview.home.width, target.height / overview.home.height);
         }
-        onRunningChanged: if (!running) overview.finishDrop()
-    }
-    readonly property real attraction: settling && destination?.client ? 1 : 0
-    Spring {
-        id: pullX
-        target: overview.attraction * ((overview.destination?.center?.x ?? 0) - overview.pointer.x
-                + (overview.grip.x - overview.home.width / 2) * shrink.target)
-        onRunningChanged: if (!running) overview.finishDrop()
-    }
-    Spring {
-        id: pullY
-        target: overview.attraction * ((overview.destination?.center?.y ?? 0) - overview.pointer.y
-                + (overview.grip.y - overview.home.height / 2) * shrink.target)
-        onRunningChanged: if (!running) overview.finishDrop()
     }
     Spring {
         id: retreat
@@ -81,13 +66,12 @@ Singleton {
     function close() {
         open = false;
         reconcile.stop();
-        movedAddress = "";
         cancelDrag();
     }
 
     function refresh() {
         if (!open) return;
-        if (clientQuery.running || dragged) refreshPending = true;
+        if (clientQuery.running || (dragged && !committed)) refreshPending = true;
         else clientQuery.running = true;
     }
 
@@ -182,26 +166,29 @@ Singleton {
     }
 
     function movePointer(position) {
-        if (!dragged || settling || returning) return;
+        if (!dragged || committed || returning) return;
         pointer = position;
         for (const panel of targets) {
             const hit = panel.dropAt(position);
             if (!hit) continue;
-            // The vacant footprint of the dragged preview is its return target.
-            destination = hit.workspaceId && hit.client?.address !== dragged.address ? hit : null;
+            const source = targets.find(item => item.screen.name === sourceScreen);
+            monitorScale = source && panel !== source
+                ? Math.min(panel.width / source.width, panel.height / source.height,
+                           panel.width * Theme.overviewCoverage / home.width,
+                           panel.height * Theme.overviewCoverage / home.height) : 1;
+            destination = hit.workspaceId ? hit : null;
             return;
         }
         destination = null;
     }
 
     function cancelDrag() {
-        settling = false;
+        committed = false;
         returning = false;
         destination = null;
         dragged = null;
+        monitorScale = 1;
         shrink.snap();
-        pullX.snap();
-        pullY.snap();
         retreat.snap();
         if (open && refreshPending && !clientQuery.running) {
             refreshPending = false;
@@ -210,33 +197,29 @@ Singleton {
     }
 
     function returnHome() {
-        if (!dragged) return;
-        settling = false;
+        if (!dragged || committed) return;
         destination = null;
         returning = true;
     }
 
+    function separate(window, workspaceId) {
+        if (!workspaceId || dragged) return;
+        moveWindow(window, workspaceId, null);
+    }
+
     function drop() {
-        if (!dragged || returning || settling) return;
+        if (!dragged || returning || committed) return;
         if (!destination) {
             returnHome();
             return;
         }
-        settling = true;
-        finishDrop();
+        // Keep the picture at the release point until the compositor reports
+        // the new geometry. The receiving panel then takes over the motion.
+        committed = true;
+        moveWindow(dragged, destination.workspaceId, destination.client);
     }
 
-    function finishDrop() {
-        if (!settling || shrink.running || pullX.running || pullY.running) return;
-        const from = dragged;
-        const to = destination?.workspaceId;
-        const other = destination?.client;
-        if (!from || !to) {
-            cancelDrag();
-            return;
-        }
-        if (from.workspace.id !== to) movedAddress = from.address;
-        cancelDrag();
+    function moveWindow(from, to, other) {
         if (from.workspace.id !== to)
             Hyprland.dispatch(`hl.dsp.window.move({ window = "address:${from.address}", workspace = ${to}, follow = false })`);
         if (other) {
@@ -279,7 +262,7 @@ Singleton {
         command: ["hyprctl", "-j", "clients"]
         stdout: StdioCollector { id: clientOutput }
         onExited: {
-            if (overview.dragged) {
+            if (overview.dragged && !overview.committed) {
                 overview.refreshPending = true;
                 return;
             }
@@ -290,7 +273,10 @@ Singleton {
                                   && /^0x[0-9a-f]+$/i.test(window.address)
                                   && window.at?.length === 2 && window.size?.length === 2);
             reconcile.stop();
-            overview.movedAddress = "";
+            if (overview.committed) {
+                for (const panel of overview.targets) panel.land(overview.dragged.address, overview.flight);
+                overview.cancelDrag();
+            }
             overview.ready = true;
             if (overview.refreshPending && !overview.dragged) {
                 overview.refreshPending = false;

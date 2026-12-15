@@ -51,17 +51,31 @@ Scope {
                 Component.onCompleted: Overview.addTarget(panel)
                 Component.onDestruction: Overview.removeTarget(panel)
 
+                function land(address, rect) {
+                    for (let i = 0; i < thumbnails.count; i++) {
+                        const item = thumbnails.itemAt(i);
+                        if (item?.client.address === address) {
+                            item.land(rect);
+                            return;
+                        }
+                    }
+                }
+
                 function dropAt(point) {
                     const x = point.x - origin.x, y = point.y - origin.y;
                     if (x < 0 || y < Theme.barHeight || x >= width || y >= height) return null;
                     const hit = plan.windows.find(item => x >= item.x && x < item.x + item.w
                         && y >= item.y && y < item.y + item.h);
                     if (!hit) return { workspaceId: firstFree, client: null };
-                    return {
-                        workspaceId: hit.client.workspace.id, client: hit.client,
-                        width: hit.w, height: hit.h,
-                        center: Qt.point(origin.x + hit.x + hit.w / 2, origin.y + hit.y + hit.h / 2)
-                    };
+                    if (hit.address === Overview.dragged.address) {
+                        // Pulling a tile clear of its neighbours can still leave the
+                        // pointer over its old footprint, especially on a small screen.
+                        const dx = point.x - Overview.home.x - Overview.grip.x;
+                        const dy = point.y - Overview.home.y - Overview.grip.y;
+                        const detach = hit.grouped && Math.hypot(dx, dy) >= Theme.overviewGap;
+                        return { workspaceId: detach ? firstFree : 0, client: null };
+                    }
+                    return { workspaceId: hit.client.workspace.id, client: hit.client, width: hit.w, height: hit.h };
                 }
 
                 screen: modelData
@@ -145,6 +159,7 @@ Scope {
                             const dx = drift ? Math.sin(seed * Math.SQRT2) : 0;
                             const dy = drift ? Math.cos(seed * Math.SQRT2) : 0;
                             members.push({
+                                address: item.client.address, grouped: box.items.length > 1,
                                 client: item.client, inView: group.id === panel.shown, w, h,
                                 x: cell.x + (cell.w - w) * (1 + dx) / 2,
                                 y: cell.y + (cell.h - h) * (1 + dy) / 2
@@ -189,11 +204,13 @@ Scope {
                     }
 
                     Repeater {
-                        model: panel.plan.clusters
+                        model: ScriptModel { values: panel.plan.clusters; objectProp: "id" }
                         Label {
                             required property var modelData
-                            x: modelData.x + (modelData.w - width) / 2
-                            y: modelData.y + modelData.h - height
+                            Spring { id: labelX; target: modelData.x + (modelData.w - width) / 2 }
+                            Spring { id: labelY; target: modelData.y + modelData.h - height }
+                            x: labelX.value
+                            y: labelY.value
                             height: Theme.menuRowHeight
                             opacity: reveal.value
                             verticalAlignment: Text.AlignVCenter
@@ -210,7 +227,8 @@ Scope {
                     }
 
                     Repeater {
-                        model: panel.plan.windows
+                        id: thumbnails
+                        model: ScriptModel { values: panel.plan.windows; objectProp: "address" }
                         Thumbnail {}
                     }
                 }
@@ -292,7 +310,6 @@ Scope {
                     id: thumb
                     required property var modelData
                     readonly property var client: modelData.client
-                    visible: Overview.movedAddress !== client.address
                     readonly property bool moving: Overview.dragged?.address === client.address
                     readonly property real t: reveal.value
                     property bool waiting: false
@@ -316,7 +333,8 @@ Scope {
                     readonly property real fromY: modelData.inView ? client.at[1] - panel.origin.y
                         : modelData.y + modelData.h * (1 - Theme.pressScale) / 2
 
-                    readonly property bool hovered: windowMouse.containsMouse && !Overview.dragged && Overview.open
+                    HoverHandler { id: hoverWindow }
+                    readonly property bool hovered: hoverWindow.hovered && !Overview.dragged && Overview.open
                     readonly property bool receiving: Overview.destination?.client?.address === client.address
                     Spring { id: lift; target: thumb.hovered || thumb.receiving ? 1 : 0 }
                     PressSpring {
@@ -325,9 +343,28 @@ Scope {
                         contentSize: Math.max(thumb.width, thumb.height)
                     }
                     readonly property real growth: (1 + Theme.dockLift * lift.value / Math.max(1, width, height)) * push.factor
-                    // Keep the grab in a stationary coordinate system as the picture shrinks.
-                    x: modelData.x
-                    y: modelData.y
+                    // Keep the capture at its final resolution throughout the spring.
+                    // Only the transform changes each frame, never the texture size.
+                    Spring { id: left; target: thumb.modelData.x }
+                    Spring { id: top; target: thumb.modelData.y }
+                    Spring { id: wide; target: thumb.modelData.w }
+                    Spring { id: tall; target: thumb.modelData.h }
+
+                    function land(rect) {
+                        function resume(spring, value) {
+                            spring.value = value;
+                            spring.velocity = 0;
+                            spring.span = Math.abs(spring.target - value);
+                            spring.start();
+                        }
+                        resume(left, rect.x - panel.origin.x);
+                        resume(top, rect.y - panel.origin.y);
+                        resume(wide, rect.width);
+                        resume(tall, rect.height);
+                    }
+
+                    x: left.value
+                    y: top.value
                     width: modelData.w
                     height: modelData.h
                     z: moving ? 3 : hovered ? 2 : client.floating ? 1 : 0
@@ -336,9 +373,13 @@ Scope {
                         height: thumb.height
                         x: moving ? Overview.flight.x - panel.origin.x - thumb.x : (fromX - thumb.x) * (1 - t) - width * (growth - 1) / 2
                         y: moving ? Overview.flight.y - panel.origin.y - thumb.y : (fromY - thumb.y) * (1 - t) - height * (growth - 1) / 2
-                        transformOrigin: Item.TopLeft
-                        scale: moving ? Overview.flight.width / width : (fromScale + (1 - fromScale) * t) * growth
-                        opacity: (modelData.inView && still.ready ? 1 : t)
+                        transform: Scale {
+                            xScale: moving ? Overview.flight.width / thumb.width
+                                : (fromScale * (1 - t) + wide.value / thumb.width * t) * growth
+                            yScale: moving ? Overview.flight.height / thumb.height
+                                : (fromScale * (1 - t) + tall.value / thumb.height * t) * growth
+                        }
+                        opacity: modelData.inView && still.ready ? 1 : t
 
                         Preview {
                             id: still
@@ -355,7 +396,7 @@ Scope {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: Math.min(appName.implicitWidth + 2 * Theme.dockPadding, thumb.width)
                             height: Theme.menuRowHeight
-                            opacity: Overview.dragged ? 0 : lift.value
+                            opacity: Overview.dragged || thumb.canSeparate ? 0 : lift.value
                             visible: opacity > 0 && height + anchors.bottomMargin <= thumb.height && still.ready
                             Label {
                                 id: appName
@@ -364,6 +405,33 @@ Scope {
                                 elide: Text.ElideRight
                                 text: parent.visible ? Switcher.nameOf(thumb.client) : ""
                             }
+                        }
+                    }
+
+                    readonly property bool canSeparate: modelData.grouped && panel.firstFree > 0
+                    PopupGlass {
+                        id: separate
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Theme.dockPadding
+                        width: separateLabel.implicitWidth + 2 * Theme.dockPadding
+                        height: Theme.menuRowHeight
+                        opacity: thumb.canSeparate && !Overview.dragged ? lift.value : 0
+                        visible: opacity > 0 && width <= thumb.width && height + anchors.bottomMargin <= thumb.height
+                        z: 1
+                        scale: press.factor
+                        PressSpring { id: press; held: splitMouse.pressed; contentSize: separate.width }
+                        Label {
+                            id: separateLabel
+                            anchors.centerIn: parent
+                            text: "Separate"
+                            color: splitMouse.containsMouse ? Theme.text : Theme.dimmed
+                        }
+                        MouseArea {
+                            id: splitMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: Overview.separate(thumb.client, panel.firstFree)
                         }
                     }
 
