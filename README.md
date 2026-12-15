@@ -33,6 +33,8 @@ hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_
 
 ## Workspace overview
 
+Postponed and turned off while unfinished: `shell.qml` does not load it, so the bind below does nothing.
+
 The overview groups each monitor's windows by workspace. Click a window to focus
 it. Drop it on another window to tile them together, or on open space to move it
 to the lowest-numbered empty workspace on that monitor. If none is available,
