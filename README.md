@@ -32,9 +32,9 @@ Bluetooth and charger changes come from BlueZ and UPower. USB uses one
 `udevadm monitor` listener for physical devices. `scripts/start` plays the login cue
 once per Hyprland session. Log out in the control centre plays the matching cue
 before requesting logout. Set `KYMA_SOUNDS=0` in the session environment to
-disable Cove. The lock cue depends on hyprlock's failed-attempt message reaching
+disable Cove. The lock cues depend on hyprlock's log reaching
 the user journal. The login screen runs separately and needs Qt Multimedia and
-an audio output available to SDDM for its refusal sound.
+an audio output available to SDDM for its sounds.
 
 The blur is drawn by Hyprland:
 

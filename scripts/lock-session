@@ -3,14 +3,26 @@
 started=$(date +%s.%6N)
 "$(dirname "$0")/lock-screen" &
 locker=$!
-# Only follow this locker's failed-attempt counter. The listener is optional
-# and separate from the lock process and its exit status.
+# Follow only this locker's log, for the sounds of a password or finger refused or accepted. The
+# listener is optional and separate from the lock process and its exit status.
+# After 3 minutes the fingerprint reader gives up (verify-disconnected) and hyprlock counts that as
+# a failed attempt, with nobody there: that one is silent.
+sounds() {
+    local line gave_up=
+    while IFS= read -r line; do
+        case $line in
+            *verify-disconnected*) gave_up=1 ;;
+            *'Failed attempts: '*) [[ $gave_up ]] || "$1" refused; gave_up= ;;
+            *) "$1" accepted ;;
+        esac
+    done
+}
 listener=
 if [[ ${KYMA_SOUNDS:-1} != 0 && -n "$started" ]]; then
     journalctl --user -b -q --since "@$started" "_PID=$locker" _COMM=hyprlock \
-        --follow --no-tail -g 'Failed attempts: [1-9]' -o cat > >(
-            while IFS= read -r _; do "$(dirname "$0")/cove" refused; done
-        ) &
+        --follow --no-tail -o cat \
+        -g 'Failed attempts: [1-9]|status verify-(disconnected|match)|auth: authenticated for' \
+        > >(sounds "$(dirname "$0")/cove") &
     listener=$!
 fi
 wait "$locker"
