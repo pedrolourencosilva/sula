@@ -22,6 +22,7 @@ Singleton {
             prompt.open = true;
         }
         function refused(): void { Cove.play("refused"); }
+        function accepted(): void { Cove.play("accepted"); }
         function typed(deleted: bool): void { Cove.typed(deleted); }
         function closed(): void { prompt.open = false; }
     }

@@ -12,7 +12,7 @@ import numpy as np
 
 RATE = 48000
 FULL, SOFT, FAINT = 1, 0.65, 0.4   # how much colour the strike has
-D4, E4, F4, G4, A4, AS4, C5 = 293.66, 329.63, 349.23, 392.0, 440.0, 466.16, 523.25
+D4, E4, F4, G4, A4, AS4, C5, E5 = 293.66, 329.63, 349.23, 392.0, 440.0, 466.16, 523.25, 659.26
 
 # name: (length, loudness in dB, A-weighted energy, colour, notes); times in ms.
 # A note: frequency, start, level, fade (time constant), attack
@@ -25,6 +25,8 @@ CUES = {
     "disconnect": (660, -55.1, FULL, [(C5, 0, 0.9, 51, 3), (G4, 0, 0.8, 84, 8)]),
     "notification": (530, -47.1, FULL, [(G4, 0, 1, 65, 2.5), (C5, 28, 1, 78, 2.5)]),
     "refused": (380, -53.4, FULL, [(F4, 0, 1, 51, 2.5), (AS4, 0, 0.6, 40, 2.5), (E4, 88, 0.7, 49, 3), (A4, 88, 0.4, 38, 3)]),
+    # The pair of the refusal: two notes, then two higher ones that ring.
+    "accepted": (440, -54.4, FULL, [(G4, 0, 0.8, 42, 2.5), (C5, 0, 0.5, 36, 2.5), (C5, 88, 0.8, 66, 3), (E5, 88, 0.6, 72, 3)]),
     "critical": (910, -45.4, FULL, [(G4, 0, 0.9, 78, 2.5), (C5, 0, 1, 57, 2.5), (F4, 200, 0.9, 92, 2.5), (AS4, 200, 1, 59, 2.5)]),
     "login": (1680, -46.0, FULL, [(D4, 0, 0.7, 115, 6), (G4, 125, 1, 148, 5), (C5, 150, 0.6, 202, 8), (C5, 300, 0.5, 284, 8), (A4, 300, 0.25, 148, 8)]),
     "logout": (940, -47.8, FULL, [(C5, 0, 1, 68, 4), (G4, 60, 0.9, 101, 4), (D4, 130, 0.8, 135, 5)]),

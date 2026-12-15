@@ -63,6 +63,7 @@ ShellRoot {
         // isSuccessful, in the same moment, before it is gone; no authenticationSucceeded comes.
         function onIsSuccessfulChanged() {
             if (!root.flow?.isSuccessful) return;
+            root.tell(["accepted"]);
             root.accepted = true;
             root.holding = true;
             hold.restart();

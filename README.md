@@ -24,7 +24,7 @@ hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/kyma/script
 Cove is kyma's original sound set in `sounds/cove/`. `scripts/make-cove` draws it (needs numpy). It uses PipeWire's `pw-play`
 for controls, writing in a field (passwords included), opening the launcher,
 expanding the dock with the pointer, screenshots
-copied to the clipboard, notifications and refused passwords. Do Not Disturb silences
+copied to the clipboard, notifications, and passwords refused or accepted. Do Not Disturb silences
 notification sounds, including critical notifications. The battery warning is separate:
 it sounds once at 5% or below on battery, and resets on AC or above 6%.
 

@@ -241,6 +241,7 @@ Item {
             target: entry.network
             function onStateChanged() {   // joined: the field closes back into the line
                 if (entry.joining && entry.network.state === ConnectionState.Connected) {
+                    Cove.play("accepted");
                     entry.joining = false;
                     menu.asking = null;
                 }
