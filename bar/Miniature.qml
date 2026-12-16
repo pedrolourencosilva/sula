@@ -19,6 +19,10 @@ Item {
     readonly property real there: photo.arrived * furnished
     readonly property real unit: Math.min(width / 100, height / 56)
 
+    function place(owner, x, y, w, h) {   // of a part of the switcher or the dock, on the desktop
+        const s = owner.scale;
+        return Qt.rect(owner.x + owner.width / 2 + (x - owner.width / 2) * s, owner.y + owner.height / 2 + (y - owner.height / 2) * s, w * s, h * s);
+    }
     component Line: Rectangle { color: Theme.text; height: 1.7 * mini.unit; radius: height / 2 }
 
     WallpaperPicture {
@@ -125,48 +129,14 @@ Item {
             }
         }
     }
-    MultiEffect {
-        anchors.fill: parent
-        source: photo
-        visible: Options.blur && BarTone.through > 0 && mini.there > 0 && appSilhouette.hasGlass
-        opacity: mini.there
-        autoPaddingEnabled: false
-        blurEnabled: true
-        blur: Theme.settingsAppGlassBlur
-        maskEnabled: true
-        maskSource: appSilhouette
-    }
-    Item {
-        id: appSilhouette
-        readonly property bool hasGlass: switcherGlass.opacity > 0 || switcherShelf.opacity > 0
-            || dockGlass.opacity > 0 || dockShelf.opacity > 0
+    ShaderEffectSource {   // what the liquid glass bends, as in the real ones
+        id: picture
+        readonly property bool on: BarTone.flows && mini.there > 0
         anchors.fill: parent
         visible: false
-        layer.enabled: Options.blur && BarTone.through > 0 && mini.there > 0 && hasGlass
-
-        Repeater {
-            model: [switcherGlass, switcherShelf, dockGlass, dockShelf]
-            Item {
-                id: mask
-                required property var modelData
-                readonly property Item owner: modelData.parent
-                x: owner.x
-                y: owner.y
-                width: owner.width
-                height: owner.height
-                scale: owner.scale
-                opacity: Math.max(0, Math.min(1, modelData.opacity))
-
-                Rectangle {
-                    x: mask.modelData.x
-                    y: mask.modelData.y
-                    width: mask.modelData.width
-                    height: mask.modelData.height
-                    radius: mask.modelData.radius
-                    color: "white"
-                }
-            }
-        }
+        sourceItem: on ? photo : null
+        mipmap: true
+        smooth: true
     }
 
     Item {   // the window switcher, open: the chosen one grows or, on glass, has a light under it
@@ -181,6 +151,9 @@ Item {
         height: cell + 6 * mini.unit
         AppGlass {
             id: switcherGlass
+            behind: picture.on ? picture : null
+            room: Qt.size(mini.width, mini.height)
+            place: mini.place(switcher, x, y, width, height)
             anchors.fill: parent
             radius: 3 * mini.unit
             opacity: 1 - switcher.clear
@@ -189,6 +162,9 @@ Item {
         Spring { id: shelf; target: Options.switcher === "shelf" ? 1 : 0 }
         AppShelf {
             id: switcherShelf
+            behind: picture.on ? picture : null
+            room: Qt.size(mini.width, mini.height)
+            place: mini.place(switcher, x, y, width, height)
             width: parent.width
             height: switcher.cell * Theme.shelfHeight / Theme.switcherCell
             y: 1.5 * mini.unit + switcher.cell - height
@@ -231,12 +207,18 @@ Item {
         height: 10 * mini.unit
         AppGlass {
             id: dockGlass
+            behind: picture.on ? picture : null
+            room: Qt.size(mini.width, mini.height)
+            place: mini.place(dock, x, y, width, height)
             anchors.fill: parent
             radius: 3 * mini.unit
             opacity: Dock.plate
         }
         AppShelf {
             id: dockShelf
+            behind: picture.on ? picture : null
+            room: Qt.size(mini.width, mini.height)
+            place: mini.place(dock, x, y, width, height)
             anchors.bottom: parent.bottom
             width: parent.width
             height: parent.height * Theme.shelfHeight / Theme.dockHeight

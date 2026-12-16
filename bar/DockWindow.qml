@@ -31,10 +31,18 @@ PanelWindow {
         if (wanted) {
             if (!grown && hover.hovered && !free) Cove.toggle(true);
             rest.stop();
-            grown = true;
+            rise();
         }
         else rest.restart();
     }
+    // Over a window, the liquid glass takes its picture first, while there is nothing of the dock in it: some
+    // milliseconds. If the picture does not come, the glass is plain.
+    function rise() {
+        if (grown || free || !backdrop.on || grow.value > 0.005) { grown = true; return; }
+        backdrop.shoot();
+        hold.restart();
+    }
+    Timer { id: hold; interval: Theme.liquidPatience; onTriggered: if (panel.wanted) panel.grown = true }
     Component.onCompleted: grown = wanted
     Timer { id: rest; interval: 250; onTriggered: panel.grown = false }
     Spring { id: grow; target: panel.grown ? 1 : 0 }
@@ -84,6 +92,20 @@ PanelWindow {
         if (fresh.length > 0) shown = [...shown, ...fresh];
     }
 
+    Backdrop {   // what the glass bends
+        id: backdrop
+        anchors.fill: parent
+        screen: panel.screen
+        across: (panel.screen.width - width) / 2
+        down: panel.screen.height - height
+        on: BarTone.flows && (Dock.plate > 0 || Dock.shelf > 0)
+        wanted: on && out
+        windows: !panel.free
+        readonly property bool out: panel.grown || panel.spread > 0.005
+        onOutChanged: if (!out) forget()
+        onShotChanged: if (shot && panel.wanted) { hold.stop(); panel.grown = true; }
+    }
+
     AppGlass {   // the glass, off the edge
         id: glass
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
@@ -93,6 +115,10 @@ PanelWindow {
         height: Math.max(0, Theme.dockHeight * panel.spread)
         visible: height > 0.5 && opacity > 0
         opacity: Dock.plate
+        behind: backdrop.on ? backdrop.texture : null
+        room: backdrop.room
+        place: Qt.rect(x, y, width, height)
+        ready: backdrop.ready
     }
 
     AppShelf {
@@ -101,6 +127,10 @@ PanelWindow {
         y: parent.height - panel.raised - height
         height: Theme.shelfHeight * Math.max(0, panel.spread)
         opacity: Dock.shelf
+        behind: glass.behind
+        room: backdrop.room
+        place: Qt.rect(x, y, width, height)
+        ready: backdrop.ready
     }
 
     Item {
