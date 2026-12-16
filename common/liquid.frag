@@ -22,6 +22,7 @@ layout(std140, binding = 0) uniform buf {
     float lift;       // how much of `veil`, over the dark
     float dim;        // how much of `tint`, over the light
     float shadow;
+    float keep;       // how much of the colour behind it comes through
     vec2 size;
     vec2 room;        // the size of the picture of what is behind
     vec4 place;       // where the plate is in it: x, y, width, height
@@ -74,7 +75,7 @@ void main() {
     vec3 c = behind(at - n * shift);
     if (shift > 0.5)   // the flat middle has no colours to part, and costs a third
         c = vec3(behind(at - n * shift * (1.0 - fringe)).r, c.g, behind(at - n * shift * (1.0 + fringe)).b);
-    c = mix(vec3(dot(c, LUMA)), c, 1.0 + 0.2 * bend);
+    c = mix(vec3(dot(c, LUMA)), c, mix(1.0, keep, bend));
     float bright = smoothstep(0.5, 0.9, light);
     c = mix(c, mix(veil.rgb, tint.rgb, bright), bend * mix(lift, dim, bright));
     c = mix(c, tint.rgb, tint.a);

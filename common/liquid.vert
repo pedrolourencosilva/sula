@@ -21,6 +21,7 @@ layout(std140, binding = 0) uniform buf {
     float lift;       // how much of `veil`, over the dark
     float dim;        // how much of `tint`, over the light
     float shadow;
+    float keep;       // how much of the colour behind it comes through
     vec2 size;
     vec2 room;        // the size of the picture of what is behind
     vec4 place;       // where the plate is in it: x, y, width, height

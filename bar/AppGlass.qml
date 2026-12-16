@@ -70,6 +70,7 @@ Item {
             readonly property real lift: Theme.liquidLift
             readonly property real dim: Theme.liquidDim
             readonly property real shadow: Theme.liquidShadow
+            readonly property real keep: Theme.liquidColour
             readonly property real bend: Math.max(0, Math.min(1, plate.bend))
             readonly property real density: Screen.devicePixelRatio
             readonly property size room: plate.room
