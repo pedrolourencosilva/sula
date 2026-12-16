@@ -14,14 +14,19 @@ Singleton {
     readonly property bool off: !Options.blur || Options.transparency <= 0
     readonly property bool dockGlass: Options.dockGlass
     readonly property bool liquid: Options.liquid   // the liquid glass blurs by itself
-    onLiquidChanged: apply()
+    onLiquidChanged: ask()
+    readonly property bool plates: dockGlass && !liquid   // a flat dock is blurred as the bar, with only the wallpaper
+    function ask() { Qt.callLater(apply); }   // once for all that changes together: two commands at once may end in any order
     function apply() {
         Quickshell.execDetached(["hyprctl", "eval", `
             kyma_app_backdrop = kyma_app_backdrop or hl.layer_rule({ name = "kyma-app-backdrop", match = { namespace = "^kyma-dock-bare$" }, xray = false, order = 1000 })
+            kyma_app_backdrop:set_enabled(${!plates})
             kyma_dock_clear = kyma_dock_clear or hl.layer_rule({ name = "kyma-dock-clear", match = { namespace = "^kyma-dock-bare$" }, blur = false, order = 1000 })
-            kyma_dock_clear:set_enabled(${dockGlass})
+            kyma_dock_clear:set_enabled(${dockGlass && liquid})
             if kyma_dock_glass then kyma_dock_glass:set_enabled(false) end
             kyma_switcher = kyma_switcher or hl.layer_rule({ name = "kyma-switcher", match = { namespace = "^kyma-switcher$" }, no_anim = true })
+            kyma_switcher_flat = kyma_switcher_flat or hl.layer_rule({ name = "kyma-switcher-flat", match = { namespace = "^kyma-switcher$" }, blur = true, ignore_alpha = 0.45, xray = true })
+            kyma_switcher_flat:set_enabled(${!liquid && !off})
             kyma_liquid_glass = kyma_liquid_glass or hl.layer_rule({ name = "kyma-liquid-glass", match = { namespace = "^kyma-(bar|menu)$" }, blur = false })
             kyma_liquid_glass:set_enabled(${liquid})
             kyma_sharp = kyma_sharp or hl.layer_rule({ name = "kyma-sharp", match = { namespace = "^kyma-(bar|menu|dock|dock-bare)$" }, blur = false, blur_popups = false })
@@ -30,8 +35,8 @@ Singleton {
             kyma_sharp_window:set_enabled(${off})
             kyma_window = kyma_window or hl.window_rule({ name = "kyma-window", match = { class = "^(org\\\\.quickshell)$" }, opacity = "1.0 override 1.0 override", xray = true })`]);
     }
-    onOffChanged: apply()
-    onDockGlassChanged: apply()
+    onOffChanged: ask()
+    onDockGlassChanged: ask()
     Component.onCompleted: apply()   // also clears what a run before this one left
     Connections {
         target: Hyprland

@@ -3,6 +3,7 @@ import qs.common
 
 // The glass of the dock and the window switcher (common/liquid.frag): its round edge bends what is behind, when there is a
 // picture of it. Without one (it did not come, or the glass is solid) it is the same glass, with no bending.
+// With the liquid glass off (Options.liquid) it is a flat plate, with the thin line and no light in the edge.
 Item {
     id: plate
     property real radius: Math.min(Theme.dockRadius, height / 2)
@@ -14,6 +15,7 @@ Item {
     property rect place                    // where the plate is in it
     property real ready: behind ? 1 : 0    // whether it came. Without it, the edge does not bend, and the rest is the same
     property bool hollow: false            // the middle is see-through: what is behind it is really there, live
+    property bool liquid: Options.liquid
     property color tint: BarTone.liquid    // the colour of the glass, and how solid it is
     property real shadow: Theme.liquidShadow
     property real bend: 1                  // it takes form by bending the light, more than by fading in
@@ -35,13 +37,13 @@ Item {
             readonly property real thick: bezel * Theme.liquidDepth
             readonly property real frost: Theme.liquidFrost * plate.unit * Math.pow(plate.size, 3)   // and scatters more
             readonly property real fringe: Theme.liquidFringe
-            readonly property real rim: Theme.liquidRim
-            readonly property real lift: Theme.liquidLift
+            readonly property real rim: plate.liquid ? Theme.liquidRim : Theme.liquidBarRim
+            readonly property real lift: plate.liquid ? Theme.liquidLift : 0
             readonly property real dim: Theme.liquidDim * (plate.hollow ? 0.5 : 1)   // whole only under names, which are white
             readonly property real shadow: plate.shadow
             readonly property real seen: Math.max(0, Math.min(1, plate.ready))
-            readonly property real glow: Theme.liquidGlow
-            readonly property real mirror: Theme.liquidMirror
+            readonly property real glow: plate.liquid ? Theme.liquidGlow : 0
+            readonly property real mirror: plate.liquid ? Theme.liquidMirror : 0
             readonly property real around: Theme.liquidAround * plate.unit
             readonly property real hollow: plate.hollow ? 1 : 0
             readonly property real bend: Math.max(0, Math.min(1, plate.bend))

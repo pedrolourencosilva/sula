@@ -6,7 +6,7 @@ import qs.common
 Item {
     id: choice
     property string text: ""
-    property var options: []   // { value, name } and either `color` or `art`, a component to draw
+    property var options: []   // { value, name } and either `color`, `art` (a component to draw) or `plate` (one that is the whole box)
     property string value: ""
     property int pictureHeight: Theme.settingsPicture
     signal chosen(string value)
@@ -40,9 +40,13 @@ Item {
                 width: choice.cell
                 height: parent.height
                 radius: Theme.settingsRadius
-                color: modelData.color ?? Theme.settingsTileColor
+                color: modelData.plate ? "transparent" : modelData.color ?? Theme.settingsTileColor
                 border { width: modelData.color ? 1 : 0; color: Theme.hairline }   // a colour can be that of the glass under it
 
+                Loader {
+                    anchors.fill: parent
+                    sourceComponent: answer.modelData.plate ?? null
+                }
                 Rectangle {
                     anchors.fill: parent
                     radius: parent.radius

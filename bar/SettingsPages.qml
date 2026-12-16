@@ -19,8 +19,8 @@ Item {
         { name: "Sound", icon: Icons.volumeUp, content: sound, picture: false }
     ]
     readonly property var states: [
-        ({ graphite: "Graphite", slate: "Slate", wallpaper: "Wallpaper" }[Options.tone] ?? "Graphite")
-            + (Options.transparency === 0 ? ", solid" : Options.blur ? " glass, with blur" : " glass, no blur"),
+        (Options.liquid ? "Liquid glass" : { graphite: "Graphite", slate: "Slate", wallpaper: "Wallpaper" }[Options.tone] ?? "Graphite")
+            + (Options.transparency === 0 ? ", solid" : Options.liquid ? "" : ", see-through"),
         WallpaperFile.transition === "none" ? "No fade" : "With a fade",
         Cove.enabled ? "Interface sounds on" : "Interface sounds off"
     ]
@@ -29,12 +29,11 @@ Item {
     readonly property var findable: {
         const list = pages.map((p, i) => ({ id: p.name, name: p.name, page: i, icon: p.icon, genericName: "", keywords: [] }));
         const add = (page, name, words) => list.push({ id: name, name: name, page: page, icon: pages[page].icon, genericName: pages[page].name, keywords: words.split(" ") });
-        add(0, "Glass colour", "color graphite slate tone theme tint bar menus");
+        add(0, "Material", "color colour liquid glass graphite slate solid tone theme tint bar menus dock");
         add(0, "Transparency", "opacity solid clear see through glass");
         add(0, "Dock", "icons glass tall shelf background");
         add(0, "Window switcher", "alt tab super windows icons glass tall shelf background");
         add(0, "Open settings as", "side panel window");
-        add(0, "Liquid bar and menus", "glass bend transparent");
         add(0, "Blur", "glass soft background");
         add(0, "Artist in the bar", "music song media player");
         add(1, "Change wallpaper", "background image picture");
@@ -413,16 +412,31 @@ Item {
         id: appearance
         Page {
             PictureChoice {
-                text: "Glass colour"
+                text: "Material"
                 Found {}
                 pictureHeight: Theme.settingsSwatch
                 options: [
                     { value: "graphite", name: "Graphite", color: Theme.graphite },
                     { value: "slate", name: "Slate", color: Theme.slate },
-                    { value: "wallpaper", name: "Wallpaper", color: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.graphitePopup }
+                    { value: "wallpaper", name: "Wallpaper", color: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.graphitePopup },
+                    { value: "liquid", name: "Liquid", plate: liquidPlate }
                 ]
-                value: Options.tone
-                onChosen: value => Options.set("tone", value)
+                value: Options.liquid ? "liquid" : Options.tone
+                onChosen: value => {   // the liquid glass keeps the colour of before, for when it is not all clear
+                    if (value === "liquid") { Options.set("liquid", true); return; }
+                    Options.show("liquid", false);
+                    Options.set("tone", value);
+                }
+                Component {   // a piece of it
+                    id: liquidPlate
+                    AppGlass {
+                        radius: Theme.settingsRadius
+                        liquid: true
+                        tint: Qt.alpha(BarTone.liquid, 0)
+                        shadow: 0
+                        hollow: true
+                    }
+                }
             }
             Item {
                 property string text: "Transparency"
@@ -481,17 +495,6 @@ Item {
                 Layout.alignment: Qt.AlignTop
                 Layout.fillHeight: settings.named   // beside pictures: the last line ends where they do
                 spacing: settings.named ? 0 : 20
-                Toggle {
-                    text: "Liquid bar and menus"
-                    note: settings.named ? "" : "Their glass bends what is behind"
-                    enabled: Options.transparency > 0
-                    on: Options.liquid && enabled
-                    onChosen: {
-                        Cove.toggle(!on);
-                        Options.set("liquid", !on);
-                    }
-                }
-                Item { visible: settings.named; Layout.fillHeight: true }
                 Toggle {
                     text: "Blur"
                     note: settings.named ? "" : "Softens what is behind the glass"

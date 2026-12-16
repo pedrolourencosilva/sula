@@ -6,8 +6,8 @@ PictureChoice {
     required property bool switcher
     options: [
         { value: "none", name: "Only icons", art: bare },
-        { value: "shelf", name: "Glass shelf", art: shelf },
-        { value: "glass", name: "Tall glass", art: glass }
+        { value: "shelf", name: "Shelf", art: shelf },
+        { value: "glass", name: "Full height", art: glass }
     ]
     Component { id: bare; AppPreview { switcher: choice.switcher } }
     Component { id: shelf; AppPreview { switcher: choice.switcher; style: "shelf" } }

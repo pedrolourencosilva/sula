@@ -11,29 +11,33 @@ Singleton {
     readonly property alias switcher: options.switcher
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
     readonly property alias tone: options.tone           // the bar and menus: "graphite", "slate" or "wallpaper"
-    readonly property alias transparency: options.transparency   // theirs, from 0 (solid) to 1
-    readonly property alias liquid: options.liquid       // liquid glass in the bar and menus, as in the dock
+    readonly property alias liquid: options.liquid       // what all of kyma is made of: liquid glass, or a solid colour
+    // From 0 (solid) to 1. Each keeps its own: the colour starts solid, the liquid glass clear.
+    readonly property real transparency: options.liquid ? options.transparency : options.solidTransparency
     readonly property alias blur: options.blur           // behind all of kyma's glass
     readonly property alias settings: options.settings   // themselves: "side" or "window"
     readonly property alias sounds: options.sounds       // Cove; scripts/cove reads it too
 
     function set(name, value) {
-        options[name] = value;
+        show(name, value);
         file.save();
     }
-    function show(name, value) { options[name] = value; }   // while dragging; set() keeps it
+    function show(name, value) {   // while dragging; set() keeps it
+        options[name === "transparency" && !options.liquid ? "solidTransparency" : name] = value;
+    }
 
     ChoicesFile {
         id: file
         path: Quickshell.env("HOME") + "/.config/kyma/options.json"
         values: () => ({ blur: options.blur, dock: options.dock, liquid: options.liquid, settings: options.settings, sounds: options.sounds,
-            switcher: options.switcher, tone: options.tone, transparency: options.transparency })
+            solidTransparency: options.solidTransparency, switcher: options.switcher, tone: options.tone, transparency: options.transparency })
         JsonAdapter {
             id: options
             property string dock: "none"
             property string switcher: "none"
             property string tone: "graphite"
-            property real transparency: 1
+            property real transparency: 1        // of the liquid glass
+            property real solidTransparency: 0   // and without it
             property bool blur: true
             property bool liquid: false
             property string settings: "side"
