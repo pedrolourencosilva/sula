@@ -9,8 +9,8 @@ import Quickshell.Io
 Singleton {
     id: switcher
 
-    property string screenName: ""   // "" = closed
-    readonly property bool open: screenName !== ""
+    property string screenName: ""
+    property bool open: false
     property var windows: []
     property int selected: 0
     readonly property var current: windows[selected] ?? null
@@ -31,16 +31,11 @@ Singleton {
         stepSound = audible;
         if (!clients.running) clients.running = true;
     }
-    function close() { screenName = ""; }
+    function close() { open = false; }
 
-    function choose() {
-        const window = current;
-        close();   // Hyprland ignores a change of focus while the switcher has the keyboard
-        if (!window) return;
-        Qt.callLater(() => {
-            Hyprland.dispatch(`hl.dsp.focus({ window = "address:${window.address}" })`);
-            Hyprland.dispatch("hl.dsp.window.bring_to_top()");
-        });
+    function focusWindow(address) {
+        Hyprland.dispatch(`hl.dsp.focus({ window = "address:${address}" })`);
+        Hyprland.dispatch("hl.dsp.window.bring_to_top()");
     }
 
     function iconOf(window) {
@@ -70,6 +65,7 @@ Singleton {
                 if (!screen) return;
                 Menus.opened(switcher);
                 switcher.screenName = screen.name;
+                switcher.open = true;
                 if (switcher.stepSound && switcher.selected !== 0) Cove.switcherStep();
             }
         }

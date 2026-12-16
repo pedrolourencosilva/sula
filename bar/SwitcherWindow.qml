@@ -7,11 +7,12 @@ import qs.common
 // to it. The switcher grows in with the spring. Nothing exists while closed.
 Scope {
     id: root
+    property string pendingAddress: ""
 
     Spring { id: reveal; target: Switcher.open ? 1 : 0 }
 
     LazyLoader {
-        active: Switcher.open || reveal.value > 0.005
+        active: Switcher.open || root.pendingAddress !== "" || reveal.value > 0.005
 
         PanelWindow {
             id: panel
@@ -25,6 +26,18 @@ Scope {
             readonly property real glassWidth: perRow * (cell + gap) - gap + 2 * pad
             readonly property real glassHeight: rows * (cell + gap) - gap + pad + Theme.switcherTitle
 
+            function choose() {
+                root.pendingAddress = Switcher.current?.address ?? "";
+                Switcher.close();
+                if (!keyboard.Window.active) focusChosenWindow();
+            }
+
+            function focusChosenWindow() {
+                const address = root.pendingAddress;
+                root.pendingAddress = "";
+                if (address && !Switcher.open) Switcher.focusWindow(address);
+            }
+
             visible: true
             color: "transparent"
             screen: Quickshell.screens.find(s => s.name === Switcher.screenName) ?? Quickshell.screens[0]
@@ -35,6 +48,8 @@ Scope {
             WlrLayershell.namespace: "kyma-switcher"
             // Exclusive: it has to see Super being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: Switcher.open ? null : emptyMask
+            Region { id: emptyMask }
 
             // Over a window the glass blurs, as the dock's
             BackgroundEffect.blurRegion: !Blur.off && Switcher.glass && reveal.value > 0.15
@@ -55,8 +70,11 @@ Scope {
             }
 
             Item {
+                id: keyboard
                 anchors.fill: parent
                 focus: true
+                // Wait for Wayland to acknowledge the release before asking Hyprland to focus a window.
+                Window.onActiveChanged: if (!Window.active) panel.focusChosenWindow()
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                         const backwards = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier);
@@ -65,13 +83,13 @@ Scope {
                     else if (event.key === Qt.Key_Left) Switcher.next(-1);
                     else if (event.key === Qt.Key_Down) Switcher.next(panel.perRow);
                     else if (event.key === Qt.Key_Up) Switcher.next(-panel.perRow);
-                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) Switcher.choose();
+                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) panel.choose();
                     else if (event.key === Qt.Key_Escape) Switcher.close();
                     event.accepted = true;
                 }
                 Keys.onReleased: event => {
                     if (Switcher.open && (event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R || event.key === Qt.Key_Meta))
-                        Switcher.choose();
+                        panel.choose();
                 }
             }
 
@@ -157,7 +175,7 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 onEntered: Switcher.selected = card.index
-                                onClicked: { Cove.tap(); Switcher.choose(); }
+                                onClicked: { Cove.tap(); Switcher.selected = card.index; panel.choose(); }
                             }
                         }
                     }
