@@ -15,7 +15,10 @@ Singleton {
     property var lines: []
 
     property string key: ""        // the track the lines belong to
-    property var cache: ({})       // { key: lines }
+    // Keep recent tracks available when the menu reopens, without retaining every track
+    // played while the shell has been running.
+    readonly property int cachedTracks: 16
+    readonly property var cache: new Map()
 
     function load(artist, title, album, seconds) {
         const wanted = title === "" ? "" : artist + "\n" + title;
@@ -23,7 +26,7 @@ Singleton {
         key = wanted;
         lines = [];
         if (key === "") { state = "idle"; return; }
-        if (cache[key]) { finish(key, cache[key]); return; }
+        if (cache.has(key)) { finish(key, cache.get(key)); return; }
 
         state = "loading";
         const exact = { artist_name: artist, track_name: title, album_name: album };
@@ -63,7 +66,11 @@ Singleton {
 
     function finish(wanted, parsed) {
         if (wanted !== key) return;
-        if (parsed.length > 0) cache[wanted] = parsed;
+        if (parsed.length > 0) {
+            cache.delete(wanted);
+            cache.set(wanted, parsed);
+            if (cache.size > cachedTracks) cache.delete(cache.keys().next().value);
+        }
         lines = parsed;
         state = parsed.length > 0 ? "ready" : "none";
     }
