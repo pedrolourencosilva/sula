@@ -181,12 +181,14 @@ Item {
             anchors.fill: parent
             radius: 3 * mini.unit
             opacity: Dock.plate
+            reflective: true
         }
         AppShelf {
             anchors.bottom: parent.bottom
             width: parent.width
             height: parent.height * Theme.shelfHeight / Theme.dockHeight
             opacity: Dock.shelf
+            reflective: true
         }
         Row {
             id: apps

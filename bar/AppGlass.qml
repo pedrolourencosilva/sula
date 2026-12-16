@@ -4,6 +4,7 @@ import qs.common
 
 Item {
     id: plate
+    property bool reflective: false
     property real radius: Math.min(Theme.dockRadius, height / 2)
     readonly property real unit: Math.min(1, height / Theme.dockHeight)
     visible: opacity > 0 && height > 0
@@ -19,5 +20,12 @@ Item {
         anchors.fill: parent
         radius: plate.radius
         color: BarTone.appGlass
+    }
+    Rectangle {
+        anchors.fill: parent
+        visible: plate.reflective
+        radius: plate.radius
+        border { width: 1; color: Theme.dockRim }
+        gradient: Theme.dockReflection
     }
 }

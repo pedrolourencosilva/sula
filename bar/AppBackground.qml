@@ -42,11 +42,13 @@ PictureChoice {
             width: preview.switcher ? 88 : 81
             height: preview.switcher ? 37 : 25
             AppGlass {
+                reflective: !preview.switcher
                 anchors.fill: parent
                 radius: height * Theme.dockRadius / Theme.dockHeight
                 visible: preview.style === "glass"
             }
             AppShelf {
+                reflective: !preview.switcher
                 visible: preview.style === "shelf"
                 anchors.bottom: parent.bottom
                 width: parent.width

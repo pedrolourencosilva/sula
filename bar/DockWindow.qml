@@ -84,6 +84,7 @@ PanelWindow {
 
     AppGlass {   // the glass, off the edge
         id: glass
+        reflective: true
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
         x: panel.middle + panel.moved(-half)
         width: panel.middle + panel.moved(half) - x
@@ -94,6 +95,7 @@ PanelWindow {
     }
 
     AppShelf {
+        reflective: true
         x: glass.x
         width: glass.width
         y: parent.height - panel.raised - height
