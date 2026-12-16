@@ -131,9 +131,16 @@ Item {
         width: 3 * cell + 4 * mini.unit
         height: cell + 6 * mini.unit
         radius: 3 * mini.unit
-        color: Qt.alpha(BarTone.panel, BarTone.panel.a * (1 - clear))
+        color: Qt.alpha(BarTone.appGlass, BarTone.appGlass.a * (1 - clear))
         border { width: 1; color: Qt.alpha(Theme.outline, Theme.outline.a * (1 - clear)) }
-        Spring { id: plate; target: Options.switcher === "none" ? 0 : 1 }
+        Spring { id: plate; target: Options.switcher === "glass" ? 1 : 0 }
+        Spring { id: shelf; target: Options.switcher === "shelf" ? 1 : 0 }
+        AppShelf {
+            width: parent.width
+            height: switcher.cell * Theme.shelfHeight / Theme.switcherCell
+            y: 1.5 * mini.unit + switcher.cell - height
+            opacity: shelf.value
+        }
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 1.5 * mini.unit
@@ -150,6 +157,7 @@ Item {
                 required property int index
                 x: 2 * mini.unit + index * switcher.cell + (switcher.cell - width) / 2
                 y: 1.5 * mini.unit + (switcher.cell - height) / 2
+                    + shelf.value * ((switcher.cell - height * scale) / 2 - switcher.cell * Theme.dockEdge / Theme.switcherCell)
                 width: 7 * mini.unit
                 height: width
                 scale: index === 1 ? 1 + (Theme.dockZoom - 1) * switcher.clear : 1
@@ -168,8 +176,13 @@ Item {
         width: apps.width + 4 * mini.unit
         height: 10 * mini.unit
         radius: 3 * mini.unit
-        color: Qt.alpha(Dock.glass, Dock.glass.a * Math.max(0, dockGlass.value))
-        Spring { id: dockGlass; target: Options.dock === "none" ? 0 : 1 }
+        color: Qt.alpha(BarTone.appGlass, BarTone.appGlass.a * Dock.plate)
+        AppShelf {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: parent.height * Theme.shelfHeight / Theme.dockHeight
+            opacity: Dock.shelf
+        }
         Row {
             id: apps
             anchors.centerIn: parent

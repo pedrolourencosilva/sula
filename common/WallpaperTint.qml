@@ -9,7 +9,7 @@ import Quickshell.Io
 Singleton {
     id: tint
 
-    readonly property bool wanted: Options.dock !== "none" || Options.tone === "wallpaper" || viewers > 0
+    readonly property bool wanted: Options.dock === "glass" || Options.switcher === "glass" || Options.tone === "wallpaper" || viewers > 0
     property int viewers: 0   // the settings, while they show it among the colours
     readonly property string wallpaper: WallpaperFile.path
     property bool known: false

@@ -30,8 +30,8 @@ Item {
         const add = (page, name, words) => list.push({ id: name, name: name, page: page, icon: pages[page].icon, genericName: pages[page].name, keywords: words.split(" ") });
         add(0, "Glass colour", "color graphite slate tone theme tint bar menus");
         add(0, "Transparency", "opacity solid clear see through glass");
-        add(0, "Dock", "icons glass background");
-        add(0, "Window switcher", "alt tab super windows icons glass background");
+        add(0, "Dock", "icons glass matte shelf background");
+        add(0, "Window switcher", "alt tab super windows icons glass matte shelf background");
         add(0, "Open settings as", "side panel window");
         add(0, "Blur", "glass soft background");
         add(0, "Artist in the bar", "music song media player");
@@ -391,22 +391,6 @@ Item {
         property bool on: false
         Switch { on: toggle.on }
     }
-    component Apps: Row {   // as icons of apps
-        property var widths: [13, 13, 13, 13]
-        anchors.centerIn: parent
-        spacing: 5
-        Repeater {
-            model: parent.widths
-            Rectangle {
-                required property int modelData
-                anchors.verticalCenter: parent.verticalCenter
-                width: modelData
-                height: modelData
-                radius: modelData * 0.28
-                color: Theme.text
-            }
-        }
-    }
     component Plate: Rectangle {
         anchors.centerIn: parent
         radius: height * Theme.dockRadius / Theme.dockHeight   // as round as the dock
@@ -458,23 +442,19 @@ Item {
                     }
                 }
             }
-            PictureChoice {
+            AppBackground {
                 text: "Dock"
                 Found {}
-                options: [{ value: "none", name: "Only icons", art: bareDock }, { value: "wallpaper", name: "On glass", art: glassDock }]
+                switcher: false
                 value: Options.dock
                 onChosen: value => Options.set("dock", value)
-                Component { id: bareDock; Item { Apps { anchors.verticalCenterOffset: 4 } } }
-                Component { id: glassDock; Item { Plate { anchors.verticalCenterOffset: 4; width: 81; height: 25; color: WallpaperTint.known ? Dock.wanted : Dock.glass; Apps {} } } }
             }
-            PictureChoice {
+            AppBackground {
                 text: "Window switcher"
                 Found {}
-                options: [{ value: "none", name: "Only icons", art: bareSwitcher }, { value: "glass", name: "On glass", art: glassSwitcher }]
+                switcher: true
                 value: Options.switcher
                 onChosen: value => Options.set("switcher", value)
-                Component { id: bareSwitcher; Item { Apps { anchors.verticalCenterOffset: 4; widths: [16, 25, 16] } } }
-                Component { id: glassSwitcher; Item { Plate { anchors.verticalCenterOffset: 4; width: 88; height: 37; Apps { widths: [16, 25, 16] } } } }
             }
             PictureChoice {
                 text: "Open settings as"

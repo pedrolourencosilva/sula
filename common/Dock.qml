@@ -160,7 +160,6 @@ Singleton {
         pinned = saved.text().split("\n").map(line => line.trim()).filter((key, i, all) => key && all.indexOf(key) === i);
         remember();
         Hyprland.refreshToplevels();
-        if (ready) tint(wanted);
     }
 
     // Whether a window is over the bottom of a screen. Hyprland does not tell when one that
@@ -191,37 +190,8 @@ Singleton {
         }
     }
 
-    // What is behind the icons: "wallpaper", a glass in the colour of the wallpaper, or "none".
-    // Chosen in the settings.
-    readonly property string background: Options.dock
-    readonly property real plate: Math.max(0, Math.min(1, cover.value))   // from only the icons (0) to the glass (1)
-    Spring { id: cover; target: dock.background === "none" ? 0 : 1 }
-
-    // The tone of its glass: the colour of the bottom of the wallpaper, made dark, so that it always
-    // belongs to it (WallpaperTint); a grey while that is not known.
-    readonly property color glass: Qt.rgba(from.r + (to.r - from.r) * blend.value, from.g + (to.g - from.g) * blend.value,
-        from.b + (to.b - from.b) * blend.value, from.a + (to.a - from.a) * blend.value)
-    property color from: Theme.dockGlass
-    property color to: Theme.dockGlass
-    Spring { id: blend }
-    property bool tinted: false
-    function tint(color) {
-        if (!tinted) {   // the first one, as kyma starts, shows at once
-            from = to = color;
-            tinted = true;
-            return;
-        }
-        const shown = glass, speed = blend.velocity;
-        from = shown;
-        to = color;
-        blend.target = 0;
-        blend.snap();
-        blend.target = 1;
-        blend.velocity = speed;   // carries on from a change still under way
-    }
-    readonly property color wanted: Qt.hsla(WallpaperTint.hue, Math.min(1, WallpaperTint.saturation * Theme.dockTintSaturation + 0.1),
-        Theme.dockTintLightness, 1 - Options.transparency * (1 - Math.max(Theme.dockTintAlpha, BarTone.least)))   // as solid as the bar
-    readonly property bool ready: WallpaperTint.known && background !== "none"
-    onWantedChanged: if (ready) tint(wanted)
-    onReadyChanged: if (ready) tint(wanted)
+    readonly property real plate: Math.max(0, Math.min(1, cover.value))
+    readonly property real shelf: Math.max(0, Math.min(1, matte.value))
+    Spring { id: cover; target: Options.dock === "glass" ? 1 : 0 }
+    Spring { id: matte; target: Options.dock === "shelf" ? 1 : 0 }
 }

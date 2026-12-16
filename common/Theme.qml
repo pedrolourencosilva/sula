@@ -9,10 +9,15 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    readonly property color dockGlass: Qt.rgba(72/255, 84/255, 98/255, 0.6)   // when the wallpaper's colour cannot be read
-    readonly property real dockTintLightness: 0.17   // the dock takes the hue of the wallpaper under it, this dark,
-    readonly property real dockTintSaturation: 1.3   // a little more saturated,
-    readonly property real dockTintAlpha: 0.84       // and dense, so that it changes little with what is under it
+    readonly property color dockGlass: Qt.rgba(151/255, 164/255, 179/255, 0.48)
+    readonly property real dockTintLightness: 0.66
+    readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours
+    readonly property real dockTintStrength: 0.62
+    readonly property color shelfTop: "#96999f"
+    readonly property color shelfFront: "#83868d"
+    readonly property int shelfHeight: 16
+    readonly property int shelfTopHeight: 11
+    readonly property int shelfRadius: 5
     readonly property real dockShadowStrength: 0.55  // under each icon, when the dock has no glass
     // Without transparency (Options.tone; BarTone gives them out): the bar and its menus, then what opens over them.
     readonly property color graphite: "#0c1012"

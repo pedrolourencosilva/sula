@@ -18,7 +18,7 @@ Singleton {
     readonly property color color: glass(base.now, bar.value)                   // the bar, and the menus where they meet it
     readonly property color menu: glass(base.now, Math.max(Theme.menuGlass.a, bar.value))   // the bottom of a menu
     readonly property color window: glass(base.now, Math.max(Theme.menuGlass.a, page.value))   // the settings, when a window: as a menu, or the tone would not show
-    readonly property color panel: glass(mix(raised.now, shade.now, through), Math.max(Theme.panel.a, least))   // tooltips, the switcher
+    readonly property color panel: glass(mix(raised.now, shade.now, through), Math.max(Theme.panel.a, least))   // tooltips
     readonly property color popup: glass(mix(raised.now, light.now, through), Math.max(Theme.menuPopup.a, least))   // over a menu
 
     function glass(c, alpha) { return Qt.rgba(c.r, c.g, c.b, 1 - through * (1 - alpha)); }
@@ -28,6 +28,13 @@ Singleton {
     readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
     readonly property bool slate: Options.tone === "slate"
     function tint(lightness) { return Qt.hsla(WallpaperTint.hue, Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation), lightness, 1); }
+    // A lighter, uniform glass behind app icons, independent of the menu colour.
+    Tint {
+        id: apps
+        to: WallpaperTint.known ? Qt.hsla(WallpaperTint.hue, WallpaperTint.saturation * Theme.dockTintStrength,
+                                          Theme.dockTintLightness, 1) : Theme.dockGlass
+    }
+    readonly property color appGlass: glass(apps.now, Math.max(Theme.dockGlass.a, least))
     Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : tone.slate ? Theme.slate : Theme.graphite }
     Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : tone.slate ? Theme.slatePopup : Theme.graphitePopup }
     Tint { id: light; to: tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }

@@ -68,7 +68,7 @@ PanelWindow {
     implicitHeight: reach + 24   // the icons grow out of it
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
     // A layer of its own, whose rule blurs only where it is almost solid: the glass, the names and
-    // the menu, not the shadows of the icons. One for both backgrounds, as a window keeps the name it
+    // the menu, not the shadows of the icons. One for all backgrounds, as a window keeps the name it
     // was made with: another name would mean another dock at each change.
     WlrLayershell.namespace: "kyma-dock-bare"
     mask: Region { item: area }
@@ -84,6 +84,7 @@ PanelWindow {
     }
 
     Rectangle {   // the glass, off the edge
+        id: glass
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
         x: panel.middle + panel.moved(-half)
         width: panel.middle + panel.moved(half) - x
@@ -92,13 +93,21 @@ PanelWindow {
         visible: height > 0.5 && opacity > 0
         opacity: Dock.plate
         radius: Math.min(Theme.dockRadius, height / 2)
-        color: Dock.glass
+        color: BarTone.appGlass
         Rectangle {   // the outline, on top of the glass: as its own border, it would have no glass under it
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"
             border { width: 1; color: Theme.hairline }
         }
+    }
+
+    AppShelf {
+        x: glass.x
+        width: glass.width
+        y: parent.height - panel.raised - height
+        height: Theme.shelfHeight * Math.max(0, panel.spread)
+        opacity: Dock.shelf
     }
 
     Item {
@@ -194,8 +203,8 @@ PanelWindow {
                 width: Theme.dockMark * Math.max(0, size.value)
                 height: 3
                 radius: 1.5
-                layer.enabled: Dock.plate < 1
-                layer.effect: DockShadow { shadowOpacity: 0.95 * (1 - Dock.plate); shadowBlur: 0.9; shadowVerticalOffset: 1 }   // a thin white line has to show on a white wallpaper
+                layer.enabled: true
+                layer.effect: DockShadow { shadowOpacity: 0.95; shadowBlur: 0.9; shadowVerticalOffset: 1 }   // a thin white line has to show on a white wallpaper
                 color: Qt.rgba(1, 1, 1, Math.max(0, strength.value))
                 // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
                 readonly property bool starting: Dock.isStarting(app.key)

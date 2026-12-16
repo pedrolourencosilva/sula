@@ -6,8 +6,9 @@ import Quickshell.Io
 // The choices made in the settings that have no file of their own, in ~/.config/kyma/options.json
 // (watched, so it can also be edited by hand).
 Singleton {
-    readonly property alias dock: options.dock           // behind the dock's icons: "none" or "wallpaper"
-    readonly property alias switcher: options.switcher   // behind the window switcher: "none" or "glass"
+    // Both accept "none", "shelf" and "glass". Older docks called their glass "wallpaper".
+    readonly property string dock: options.dock === "wallpaper" ? "glass" : options.dock
+    readonly property alias switcher: options.switcher
     readonly property alias tone: options.tone           // the bar and menus: "graphite", "slate" or "wallpaper"
     readonly property alias transparency: options.transparency   // theirs, from 0 (solid) to 1
     readonly property alias blur: options.blur           // behind all of kyma's glass

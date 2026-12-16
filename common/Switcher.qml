@@ -15,10 +15,8 @@ Singleton {
     property int selected: 0
     readonly property var current: windows[selected] ?? null
     property int step: 1   // where to move once the list arrives
-    // What is behind the icons: "none", only the icons with the dock's shadow, the chosen one grown
-    // as in the dock; or "glass", a dark glass with a highlight that slides. Chosen in the settings.
-    readonly property string background: Options.switcher
-    readonly property bool bare: background === "none"
+    readonly property bool glass: Options.switcher === "glass"
+    readonly property bool shelf: Options.switcher === "shelf"
 
     function next(delta) {
         if (open) {
