@@ -111,7 +111,6 @@ Singleton {
     readonly property int settingsWindowHeight: 680  // all of Appearance, with no scrolling
     readonly property int settingsWindowMargin: 32
     readonly property int settingsWindowHero: 250
-    readonly property int settingsWindowBar: 56      // the bar in that picture: deeper, away from the window's edge
     readonly property int settingsSearch: 200        // the width of the field to search in
     readonly property int settingsFound: 1600        // how long what was searched for stays lit, in ms
     readonly property int settingsTile: 116    // the main menu: the height of a block

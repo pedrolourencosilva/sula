@@ -127,7 +127,6 @@ Item {
             lift: 62
             furnished: settings.shown === 1 ? Math.max(0, 1 - 2 * settings.grown) : 1
             inset: settings.named ? parent.way * 48 : 0   // beside the cross
-            barHeight: settings.named ? parent.to(5 * unit, Theme.settingsWindowBar) : 5 * unit
             start: settings.named ? parent.to(18, settings.margin) : 3 * unit   // in line with the text under it
         }
     }
