@@ -3,7 +3,7 @@ import Quickshell
 import qs.common
 
 // The settings in a window of their own: it can be moved, stays while other apps are used and is in
-// the dock and the switcher. Its size is fixed, and that makes Hyprland float it, in the middle,
+// the dock and the switcher. Its normal size is fixed, and that makes Hyprland float it, in the middle,
 // with no rule in its config. Hyprland rounds it and draws its border and shadow.
 LazyLoader {
     active: Settings.open
@@ -32,9 +32,12 @@ LazyLoader {
             }
         }
         SettingsPages {
-            anchors.centerIn: parent
-            width: Math.min(parent.width, 2 * Theme.settingsWindowWidth)
-            height: Math.min(parent.height, Theme.settingsWindowHeight)
+            readonly property real fit: Math.min(Math.max(1, parent.width) / Theme.settingsWindowWidth,
+                Math.max(1, parent.height) / Theme.settingsWindowHeight)
+            transformOrigin: Item.TopLeft
+            scale: fit
+            width: parent.width / fit
+            height: parent.height / fit
             named: true
             onClosed: Settings.open = false
         }
