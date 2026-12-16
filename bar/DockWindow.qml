@@ -67,9 +67,10 @@ PanelWindow {
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
     implicitHeight: reach + 24   // the icons grow out of it
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
-    // With no glass, a layer of its own, whose rule blurs only where it is almost solid: the names
-    // and the menu, not the shadows of the icons. Read when the window is made.
-    WlrLayershell.namespace: Dock.background === "none" ? "kyma-dock-bare" : "kyma-dock"
+    // A layer of its own, whose rule blurs only where it is almost solid: the glass, the names and
+    // the menu, not the shadows of the icons. One for both backgrounds, as a window keeps the name it
+    // was made with: another name would mean another dock at each change.
+    WlrLayershell.namespace: "kyma-dock-bare"
     mask: Region { item: area }
     ClickGuard {}
     HoverHandler { id: hover; onPointChanged: if (hovered && panel.zooms) panel.pointer = point.position.x - panel.middle }   // of the whole window, but the mask leaves only the area
@@ -88,7 +89,8 @@ PanelWindow {
         width: panel.middle + panel.moved(half) - x
         y: parent.height - panel.raised - height
         height: Math.max(0, Theme.dockHeight * panel.spread)
-        visible: height > 0.5 && Dock.background !== "none"
+        visible: height > 0.5 && opacity > 0
+        opacity: Dock.plate
         radius: Math.min(Theme.dockRadius, height / 2)
         color: Dock.glass
         Rectangle {   // the outline, on top of the glass: as its own border, it would have no glass under it
@@ -119,8 +121,8 @@ PanelWindow {
         color: Theme.disabled
         opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6))   // with the icons, not in the line of marks
         visible: opacity > 0 && height > 0.5
-        layer.enabled: Dock.background === "none"
-        layer.effect: DockShadow {}
+        layer.enabled: Dock.plate < 1
+        layer.effect: DockShadow { strength: 1 - Dock.plate }
     }
 
     Repeater {
@@ -178,10 +180,10 @@ PanelWindow {
                     mipmap: true
                     // With no glass, a shadow keeps them apart from the wallpaper. Drawn once at this
                     // size: growing only scales it, so it costs nothing while they move.
-                    layer.enabled: Dock.background === "none"
+                    layer.enabled: Dock.plate < 1
                     layer.smooth: true
                     layer.mipmap: true
-                    layer.effect: DockShadow {}
+                    layer.effect: DockShadow { strength: 1 - Dock.plate }
                 }
                 Icon { visible: image.source.toString() === ""; anchors.centerIn: parent; path: Icons.apps; size: parent.width * 0.8 }
             }
@@ -192,8 +194,8 @@ PanelWindow {
                 width: Theme.dockMark * Math.max(0, size.value)
                 height: 3
                 radius: 1.5
-                layer.enabled: Dock.background === "none"
-                layer.effect: DockShadow { shadowOpacity: 0.95; shadowBlur: 0.9; shadowVerticalOffset: 1 }   // a thin white line has to show on a white wallpaper
+                layer.enabled: Dock.plate < 1
+                layer.effect: DockShadow { shadowOpacity: 0.95 * (1 - Dock.plate); shadowBlur: 0.9; shadowVerticalOffset: 1 }   // a thin white line has to show on a white wallpaper
                 color: Qt.rgba(1, 1, 1, Math.max(0, strength.value))
                 // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
                 readonly property bool starting: Dock.isStarting(app.key)

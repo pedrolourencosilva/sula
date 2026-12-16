@@ -19,14 +19,8 @@ ShellRoot {
         model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
         Bar {}
     }
-    // The dock's layer takes its name, and so its blur rule, as it is made: another background is another window.
-    readonly property var docked: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
     Variants {
-        model: Dock.background === "none" ? docked : []
-        DockWindow {}
-    }
-    Variants {
-        model: Dock.background !== "none" ? docked : []
+        model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
         DockWindow {}
     }
 

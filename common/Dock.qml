@@ -194,6 +194,8 @@ Singleton {
     // What is behind the icons: "wallpaper", a glass in the colour of the wallpaper, or "none".
     // Chosen in the settings.
     readonly property string background: Options.dock
+    readonly property real plate: Math.max(0, Math.min(1, cover.value))   // from only the icons (0) to the glass (1)
+    Spring { id: cover; target: dock.background === "none" ? 0 : 1 }
 
     // The tone of its glass: the colour of the bottom of the wallpaper, made dark, so that it always
     // belongs to it (WallpaperTint); a grey while that is not known.
