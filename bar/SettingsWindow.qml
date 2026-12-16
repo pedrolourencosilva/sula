@@ -10,7 +10,7 @@ LazyLoader {
 
     FloatingWindow {
         id: window
-        title: "Settings"
+        title: AppNames.settingsName
         color: "transparent"
         minimumSize: Qt.size(Theme.settingsWindowWidth, Theme.settingsWindowHeight)
         maximumSize: minimumSize
@@ -32,7 +32,9 @@ LazyLoader {
             }
         }
         SettingsPages {
-            anchors.fill: parent
+            anchors.centerIn: parent
+            width: Math.min(parent.width, 2 * Theme.settingsWindowWidth)
+            height: Math.min(parent.height, Theme.settingsWindowHeight)
             named: true
             onClosed: Settings.open = false
         }

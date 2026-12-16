@@ -9,7 +9,7 @@ import qs.common
 // A new page is one more entry in `pages` and in `states`, with its component.
 Item {
     id: settings
-    property bool named: false   // in a window: wider, so three blocks and two sections side by side
+    property bool named: false   // in a window: room for multiple columns
     signal closed()              // its cross; the panel has none
 
     readonly property var pages: [
@@ -90,20 +90,27 @@ Item {
     Component.onCompleted: WallpaperTint.viewers++   // to show its colour among the others
     Component.onDestruction: WallpaperTint.viewers--
 
-    // Where each block goes: the first is the picture, two blocks wide, with two at its side in a window.
+    // The picture takes two columns. In a window the other pages fill the space beside it first.
     readonly property int blocksY: titleY + titleHeight + 10
-    readonly property int columns: named ? 3 : 2
+    readonly property int pageColumns: named ? Math.max(2, Math.floor(2 * width / Theme.settingsWindowWidth)) : 1
+    readonly property int columns: named ? Math.min(pages.length + 1, pageColumns + 1) : 2
+    readonly property int besideColumns: named ? columns - 2 : 0
+    readonly property int besideCount: Math.min(pages.length - 1, 2 * besideColumns)
+    readonly property int extraRows: Math.ceil((pages.length - 1 - besideCount) / columns)
     readonly property real cell: (width - 2 * margin - gap * (columns - 1)) / columns
-    readonly property int rows: 2 + Math.ceil(Math.max(0, pages.length - 3) / 3)   // in a window, which they fill
-    readonly property real blockHeight: named ? (height - blocksY - margin - gap * (rows - 1)) / rows : Theme.settingsTile
+    readonly property real blockHeight: named ? Math.max(0, (height - blocksY - margin - gap * (1 + extraRows)) / (2 + extraRows)) : Theme.settingsTile
     readonly property real pictureHeight: named ? 2 * blockHeight + gap : Math.round((2 * cell + gap) * 0.6)
     function place(index) {
         if (index === 0) return Qt.rect(margin, blocksY, 2 * cell + gap, pictureHeight);
-        const beside = named && index < 3;
-        const n = named ? index - 3 : index - 1;
-        const column = beside ? 2 : n % columns;
-        const y = beside ? (index - 1) * (blockHeight + gap) : pictureHeight + gap + Math.floor(n / columns) * (blockHeight + gap);
-        return Qt.rect(margin + column * (cell + gap), blocksY + y, cell, blockHeight);
+        const n = index - 1;
+        if (n < besideCount) {
+            const column = 2 + n % besideColumns;
+            const y = Math.floor(n / besideColumns) * (blockHeight + gap);
+            return Qt.rect(margin + column * (cell + gap), blocksY + y, cell, besideCount <= besideColumns ? pictureHeight : blockHeight);
+        }
+        const below = n - besideCount;
+        const y = pictureHeight + gap + Math.floor(below / columns) * (blockHeight + gap);
+        return Qt.rect(margin + below % columns * (cell + gap), blocksY + y, cell, blockHeight);
     }
 
     // One picture for all: the block of Appearance becomes the top of its page, and of the one of the
@@ -142,7 +149,7 @@ Item {
             x: settings.margin
             y: settings.titleY
             height: settings.titleHeight
-            text: "Settings"
+            text: AppNames.settingsName
             font.pixelSize: Theme.largeFontSize
             font.weight: Theme.strongWeight
         }
@@ -340,7 +347,7 @@ Item {
     }
 
     component Page: GridLayout {
-        columns: settings.named ? 2 : 1
+        columns: settings.pageColumns
         columnSpacing: 2 * Theme.settingsMargin
         rowSpacing: Theme.settingsGap
     }

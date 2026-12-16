@@ -2,8 +2,8 @@ import QtQuick
 import Quickshell.Widgets
 import qs.common
 
-// How much shows through the glass, from 0 to 1, over the thing itself: the wallpaper under glass
-// that gets thinner to the right. Drag, click or scroll, as in Slider.
+// How much shows through the glass, from 0 to 1. Its tone gets thinner to the right.
+// Drag, click or scroll, as in Slider.
 ClippingRectangle {
     id: slider
     property real value: 0
@@ -14,7 +14,6 @@ ClippingRectangle {
     radius: Theme.settingsRadius
     color: "transparent"
 
-    WallpaperPicture { anchors.fill: parent }
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {

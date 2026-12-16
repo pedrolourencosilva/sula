@@ -8,6 +8,7 @@ Singleton {
     id: names
 
     readonly property string own: "org.quickshell"   // kyma's only window: the settings
+    readonly property string settingsName: "Kyma Settings"
 
     // Shorter names, by the id of the desktop entry or, for apps without one, the appId.
     readonly property var short: ({
@@ -17,7 +18,7 @@ Singleton {
         "com.heroicgameslauncher.hgl": "Heroic",
         "com.microsoft.VSCode": "VS Code",
         "ski": "Files",
-        "org.quickshell": "Settings"
+        [own]: settingsName
     })
 
     // Desktop entries by the program they run: "code" for "code %F", "zen" for ".../zen-bin %u".

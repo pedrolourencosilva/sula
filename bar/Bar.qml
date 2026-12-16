@@ -125,7 +125,7 @@ PanelWindow {
             BarItem {
                 id: mark
                 icon: Icons.kyma
-                tooltip: "Settings"
+                tooltip: AppNames.settingsName
                 active: settings.open || Settings.open
                 onLeftClicked: settings.toggle()
                 Connections {
