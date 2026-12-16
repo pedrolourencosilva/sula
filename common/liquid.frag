@@ -28,6 +28,8 @@ layout(std140, binding = 0) uniform buf {
     float glow;       // light that comes in through the edge
     float mirror;     // of the colours around, in the edge
     float around;     // how far from
+    float names;      // the height at the bottom with text on it, which must read over the light
+    float cap;        // the most light left behind it
     vec2 size;
     vec2 room;        // the size of the picture of what is behind
     vec4 place;       // where the plate is in it: x, y, width, height
@@ -87,6 +89,12 @@ void main() {
     tone = vec4(mix(tone.rgb * tone.a, tint.rgb, tint.a), mix(tone.a, 1.0, tint.a));   // premultiplied
     vec4 plate = vec4(c * seen, seen) * mix(1.0, smoothstep(0.0, 0.45, u), hollow);
     plate = tone + plate * (1.0 - tone.a);
+
+    if (names > 0.0) {   // only where it is light behind: over the dark there is nothing to see
+        float wide = dot(textureLod(source, (place.xy + at * place.zw / size) / room, 5.0).rgb, LUMA) * seen;
+        float over = mix(wide, dot(tint.rgb, LUMA), tone.a), veiled = clamp((over - cap) / max(over - dot(tint.rgb, LUMA), 0.02), 0.0, 1.0);
+        plate.rgb = mix(plate.rgb, tint.rgb * plate.a, veiled * smoothstep(size.y - 1.6 * names, size.y - 0.8 * names, at.y));
+    }
 
     const vec2 sun = normalize(vec2(-0.55, -0.83));
     float facing = dot(n, sun), edge = u * u;

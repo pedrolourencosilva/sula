@@ -13,8 +13,8 @@ Singleton {
     // Clear in the middle: the edge, its light and the shadow are what tell it from a window.
     readonly property real liquidLift: 0.04    // how much of a light tone of the bar's colour, over the dark
     readonly property real liquidLight: 0.6    // the lightness of that tone
-    readonly property real liquidDim: 0.4      // how much of the bar's colour, over the light
-    readonly property real liquidGrowth: 1.6   // how much thicker a large piece gets, at most
+    readonly property real liquidDim: 0.3      // how much of the bar's colour, over the light
+    readonly property real liquidGrowth: 1.3   // how much thicker the dock and the switcher are than a small piece
     readonly property real liquidShadow: 0.7   // over something plain and mid; more over text, less over light
     readonly property real liquidSpread: 22    // how far its shadow goes
     readonly property real liquidFrost: 2      // how soft what is behind gets, in pixels

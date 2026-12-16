@@ -101,6 +101,7 @@ Scope {
                     place: glass.place(0, 0, width, height)
                     ready: backdrop.ready
                     bend: reveal.value
+                    names: Theme.switcherTitle
                 }
                 // Grows out of the middle, and back into it.
                 scale: 0.94 + 0.06 * reveal.value
@@ -185,7 +186,10 @@ Scope {
                 Column {   // keep the names readable even over a white window
                     visible: Switcher.current !== null
                     layer.enabled: visible
-                    layer.effect: DockShadow { shadowOpacity: 1; shadowBlur: 0.65; shadowVerticalOffset: 1 }
+                    layer.effect: DockShadow {   // light on the glass, which darkens under them by itself
+                        shadowOpacity: Switcher.glass ? Theme.dockShadowStrength : 1
+                        shadowVerticalOffset: 1
+                    }
                     anchors {
                         left: parent.left; right: parent.right; bottom: parent.bottom
                         leftMargin: Theme.sectionGap; rightMargin: Theme.sectionGap; bottomMargin: Theme.dockPadding
@@ -193,7 +197,7 @@ Scope {
                     Label {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        style: Text.Outline
+                        style: Switcher.glass ? Text.Normal : Text.Outline
                         styleColor: Theme.menuGlass
                         elide: Text.ElideRight
                         font.weight: Theme.strongWeight
@@ -203,7 +207,7 @@ Scope {
                         width: parent.width
                         visible: text.length > 0
                         horizontalAlignment: Text.AlignHCenter
-                        style: Text.Outline
+                        style: Switcher.glass ? Text.Normal : Text.Outline
                         styleColor: Theme.menuGlass
                         elide: Text.ElideMiddle
                         text: Switcher.current?.title ?? ""

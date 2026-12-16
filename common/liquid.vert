@@ -26,6 +26,8 @@ layout(std140, binding = 0) uniform buf {
     float glow;       // light that comes in through the edge
     float mirror;     // of the colours around, in the edge
     float around;     // how far from
+    float names;      // the height at the bottom with text on it, which must read over the light
+    float cap;        // the most light left behind it
     vec2 size;
     vec2 room;        // the size of the picture of what is behind
     vec4 place;       // where the plate is in it: x, y, width, height

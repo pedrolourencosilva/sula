@@ -18,8 +18,9 @@ Item {
     property bool liquid: Options.liquid
     property color tint: BarTone.liquid    // the colour of the glass, and how solid it is
     property real shadow: Theme.liquidShadow
+    property real names: 0                 // the height at the bottom with text on it: darker, when it is light behind
     property real bend: 1                  // it takes form by bending the light, more than by fading in
-    readonly property real size: Math.max(1, Math.min(Theme.liquidGrowth, height / Theme.dockHeight))   // a larger piece is thicker
+    property real size: Math.max(1, Math.min(Theme.liquidGrowth, height / Theme.dockHeight))   // a larger piece is thicker
     visible: opacity > 0 && height > 0
 
     Loader {
@@ -39,12 +40,14 @@ Item {
             readonly property real fringe: Theme.liquidFringe
             readonly property real rim: plate.liquid ? Theme.liquidRim : Theme.liquidBarRim
             readonly property real lift: plate.liquid ? Theme.liquidLift : 0
-            readonly property real dim: Theme.liquidDim * (plate.hollow ? 0.5 : 1)   // whole only under names, which are white
+            readonly property real dim: Theme.liquidDim * (plate.hollow ? 0.67 : 1)
             readonly property real shadow: plate.shadow
             readonly property real seen: Math.max(0, Math.min(1, plate.ready))
             readonly property real glow: plate.liquid ? Theme.liquidGlow : 0
             readonly property real mirror: plate.liquid ? Theme.liquidMirror : 0
             readonly property real around: Theme.liquidAround * plate.unit
+            readonly property real names: plate.names
+            readonly property real cap: Theme.liquidCap
             readonly property real hollow: plate.hollow ? 1 : 0
             readonly property real bend: Math.max(0, Math.min(1, plate.bend))
             readonly property real density: Screen.devicePixelRatio

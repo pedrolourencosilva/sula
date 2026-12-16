@@ -119,7 +119,7 @@ PanelWindow {
         room: backdrop.room
         place: Qt.rect(x, y, width, height)
         ready: backdrop.ready
-        hollow: true
+        size: Theme.liquidGrowth   // the same glass as the switcher
     }
 
     AppShelf {
@@ -132,7 +132,6 @@ PanelWindow {
         room: backdrop.room
         place: Qt.rect(x, y, width, height)
         ready: backdrop.ready
-        hollow: true
     }
 
     Item {
