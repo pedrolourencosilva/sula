@@ -11,15 +11,14 @@ Singleton {
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
     readonly property color dockGlass: Qt.rgba(229/255, 234/255, 242/255, 0.24)
     readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
-    readonly property color dockRim: Qt.rgba(1, 1, 1, 0.10)
-    readonly property Gradient dockReflection: Gradient {
-        orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: "#04ffffff" }
-        GradientStop { position: 0.17; color: "#24ffffff" }
-        GradientStop { position: 0.35; color: "#00ffffff" }
-        GradientStop { position: 0.72; color: "#00ffffff" }
-        GradientStop { position: 0.92; color: "#1dffffff" }
-        GradientStop { position: 1; color: "#05ffffff" }
+    readonly property color dockRim: Qt.rgba(1, 1, 1, 0.045)
+    readonly property Gradient dockBevel: Gradient {
+        GradientStop { position: 0; color: "#52ffffff" }
+        GradientStop { position: 0.045; color: "#33ffffff" }
+        GradientStop { position: 0.14; color: "transparent" }
+        GradientStop { position: 0.80; color: "transparent" }
+        GradientStop { position: 0.95; color: "#1f000000" }
+        GradientStop { position: 1; color: "#38000000" }
     }
     readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 0.12)
     readonly property real appShadowBlur: 6

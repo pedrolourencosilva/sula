@@ -27,11 +27,11 @@ Item {
         color: "transparent"
         border { width: 1; color: Theme.dockOuterRim }
     }
-    Rectangle {
+    Rectangle {   // light and shade along the rounded edge leave the centre clear
         anchors.fill: parent
         anchors.margins: outerRim.border.width
         radius: Math.max(0, plate.radius - anchors.margins)
         border { width: outerRim.border.width; color: Theme.dockRim }
-        gradient: Theme.dockReflection
+        gradient: Theme.dockBevel
     }
 }
