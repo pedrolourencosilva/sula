@@ -28,16 +28,7 @@ Singleton {
     readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
     readonly property bool slate: Options.tone === "slate"
     function tint(lightness) { return Qt.hsla(WallpaperTint.hue, Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation), lightness, 1); }
-    // A light glass that fades upwards behind app icons, independent of the menu colour.
-    Tint {
-        id: apps
-        to: WallpaperTint.known ? Qt.hsla(WallpaperTint.hue, Math.max(Theme.appTintMinimum, WallpaperTint.saturation * Theme.dockTintStrength),
-                                          Theme.dockTintLightness, 1) : Theme.dockGlass
-    }
-    function appGlass(position) {
-        const alpha = Theme.dockGlass.a * Math.pow(position, Theme.appGlassPower);
-        return glass(apps.now, Math.max(alpha, least));
-    }
+    readonly property color appGlass: glass(Theme.dockGlass, Math.max(Theme.dockGlass.a, least))
     Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : tone.slate ? Theme.slate : Theme.graphite }
     Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : tone.slate ? Theme.slatePopup : Theme.graphitePopup }
     Tint { id: light; to: tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }

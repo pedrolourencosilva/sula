@@ -9,16 +9,12 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    readonly property color dockGlass: Qt.rgba(151/255, 164/255, 179/255, 0.69)
-    readonly property real appGlassPower: 1.25
-    readonly property real appTintMinimum: 0.26
-    readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 52/255)
+    readonly property color dockGlass: Qt.rgba(229/255, 234/255, 242/255, 0.12)
+    readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 0.05)
     readonly property real appShadowBlur: 6
     readonly property real appShadowDrop: 2.5
     readonly property real appGlassThreshold: 0.10   // Hyprland must blur even the light tint
-    readonly property real dockTintLightness: 0.66
     readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours
-    readonly property real dockTintStrength: 0.62
     readonly property int shelfHeight: 16
     readonly property int shelfRadius: 5
     readonly property real dockShadowStrength: 0.55  // under each icon, when the dock has no glass

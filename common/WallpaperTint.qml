@@ -3,13 +3,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The colour of the bottom of the wallpaper, for the dock's glass and for the bar and menus. Read
+// The colour of the bottom of the wallpaper, for the bar and menus. Read
 // once per wallpaper, only if something wants it, from a small decode of the image; without
 // ImageMagick it stays unknown. Every screen shows the same image, so one colour serves them all.
 Singleton {
     id: tint
 
-    readonly property bool wanted: Options.dockGlass || Options.switcherGlass || Options.tone === "wallpaper" || viewers > 0
+    readonly property bool wanted: Options.tone === "wallpaper" || viewers > 0
     property int viewers: 0   // the settings, while they show it among the colours
     readonly property string wallpaper: WallpaperFile.path
     property bool known: false
