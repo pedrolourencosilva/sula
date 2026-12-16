@@ -23,11 +23,23 @@ Scope {
 
     property real center: 0
 
+    Binding on center {
+        when: host.open
+        restoreMode: Binding.RestoreNone
+        value: {
+            const opener = host.openItem;
+            if (!opener) return 0;
+            // Read the layout positions so the anchor follows a resize or shift of the opener.
+            let x = opener.width / 2;
+            for (let item = opener; item; item = item.parent) x += item.x;
+            return x;
+        }
+    }
+
     function toggle(item, component) {
         Cove.tap();
         if (openItem === item) { close(); return; }
         if (open && content !== component) { appear.value = 0; appear.velocity = 0; appear.start(); }   // another menu: its content fades in
-        center = item.mapToItem(null, item.width / 2, 0).x;
         content = component;
         openItem = item;
         Menus.opened(host);
