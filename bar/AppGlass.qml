@@ -5,7 +5,8 @@ import qs.common
 Item {
     id: plate
     property real radius: Math.min(Theme.dockRadius, height / 2)
-    readonly property real unit: Math.min(1, height / Theme.dockHeight)
+    property real full: Theme.dockHeight   // the height at which the shadow is whole
+    readonly property real unit: Math.min(1, height / full)
     visible: opacity > 0 && height > 0
 
     RectangularShadow {

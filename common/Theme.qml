@@ -9,9 +9,9 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    readonly property color dockGlass: Qt.rgba(229/255, 234/255, 242/255, 0.36)
+    readonly property real dockGlass: 0.5   // how dense: the colour is BarTone's
     readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
-    readonly property color dockRim: Qt.rgba(1, 1, 1, 0.045)
+    readonly property color dockRim: Qt.rgba(1, 1, 1, 0.26)   // what tells it from a dark window
     readonly property Gradient dockBevel: Gradient {
         GradientStop { position: 0; color: "#0fffffff" }
         GradientStop { position: 0.045; color: "#08ffffff" }
@@ -20,9 +20,9 @@ Singleton {
         GradientStop { position: 0.95; color: "#1f000000" }
         GradientStop { position: 1; color: "#38000000" }
     }
-    readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 0.12)
-    readonly property real appShadowBlur: 6
-    readonly property real appShadowDrop: 2.5
+    readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 0.35)
+    readonly property real appShadowBlur: 14
+    readonly property real appShadowDrop: 4
     readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours
     readonly property int shelfHeight: 16
     readonly property int shelfRadius: 5
