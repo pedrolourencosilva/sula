@@ -68,6 +68,9 @@ Scope {
 
             MenuGlass {
                 anchors.fill: parent
+                screen: panel.screen
+                across: (panel.screen.width - panel.width) / 2
+                down: panel.overFullscreen ? 0 : Theme.barHeight
                 l: panel.margin
                 r: l + Theme.levelWidth
                 b: panel.glassHeight

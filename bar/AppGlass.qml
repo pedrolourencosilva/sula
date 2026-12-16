@@ -14,6 +14,8 @@ Item {
     property rect place                    // where the plate is in it
     property real ready: behind ? 1 : 0    // whether it came. Without it, the edge does not bend, and the rest is the same
     property bool hollow: false            // the middle is see-through: what is behind it is really there, live
+    property color tint: BarTone.liquid    // the colour of the glass, and how solid it is
+    property real shadow: Theme.liquidShadow
     property real bend: 1                  // it takes form by bending the light, more than by fading in
     readonly property real size: Math.max(1, Math.min(Theme.liquidGrowth, height / Theme.dockHeight))   // a larger piece is thicker
     visible: opacity > 0 && height > 0
@@ -36,7 +38,7 @@ Item {
             readonly property real rim: Theme.liquidRim
             readonly property real lift: Theme.liquidLift
             readonly property real dim: Theme.liquidDim * (plate.hollow ? 0.5 : 1)   // whole only under names, which are white
-            readonly property real shadow: Theme.liquidShadow
+            readonly property real shadow: plate.shadow
             readonly property real seen: Math.max(0, Math.min(1, plate.ready))
             readonly property real glow: Theme.liquidGlow
             readonly property real mirror: Theme.liquidMirror
@@ -46,7 +48,7 @@ Item {
             readonly property real density: Screen.devicePixelRatio
             readonly property size room: plate.room
             readonly property rect place: plate.place
-            readonly property color tint: BarTone.liquid
+            readonly property color tint: plate.tint
             readonly property color veil: BarTone.veil
             vertexShader: Qt.resolvedUrl("../common/liquid.vert.qsb")
             fragmentShader: Qt.resolvedUrl("../common/liquid.frag.qsb")

@@ -65,14 +65,24 @@ PanelWindow {
         id: strip
         anchors { top: parent.top; left: parent.left; right: parent.right }
         height: Theme.barHeight
-        color: BarTone.color
+        color: Options.liquid ? "transparent" : BarTone.color
+        Loader {
+            anchors.fill: parent
+            active: Options.liquid
+            sourceComponent: HangGlass {
+                screen: bar.modelData
+                base: Theme.barHeight
+                // only its top shows here
+                pieces: bar.joins.slice(0, 3).map(g => Qt.vector4d(g.joinLeft, g.joinRight, Math.max(1, 2 * g.joinCorner), g.joinCorner))
+            }
+        }
 
         Rectangle { id: nudge; color: "transparent" }   // changes only to redraw
 
         // Bottom line. Where a menu joins the bar, it bends into the outline of the menu.
         // A number as the model, and not the list: the pieces stay while the glass moves.
         Repeater {
-            model: bar.joins.length + 1
+            model: Options.liquid ? 0 : bar.joins.length + 1
             Rectangle {
                 required property int index
                 readonly property var before: bar.joins[index - 1] ?? null
@@ -89,7 +99,7 @@ PanelWindow {
             anchors.fill: parent
             clip: true   // the rest of the curve is drawn by the menu
             Repeater {
-                model: bar.joins.length
+                model: Options.liquid ? 0 : bar.joins.length
                 Item {
                     id: join
                     required property int index

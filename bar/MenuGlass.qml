@@ -9,6 +9,9 @@ Item {
     property real r: 0   // right edge
     property real b: 0   // bottom edge
     property real c: 0   // radius of the corners
+    property var screen: null
+    property real across: 0          // where it is on the screen
+    property real down: Theme.barHeight
     property real fade: b   // how far down it reaches its full density
 
     visible: b > 0   // with no height, its outline would still be a line
@@ -29,7 +32,21 @@ Item {
         fragmentShader: Qt.resolvedUrl("../common/shadow.frag.qsb")
     }
 
+    Loader {   // only as large as the glass: the window may be as wide as the screen
+        x: root.l - root.c
+        width: root.r - root.l + 2 * root.c
+        height: Math.min(root.height, root.b + 1)
+        active: Options.liquid && root.screen !== null
+        sourceComponent: HangGlass {
+            screen: root.screen
+            windows: BarTone.flows
+            across: root.across + root.l - root.c
+            down: root.down
+            pieces: [Qt.vector4d(root.across + root.l, root.across + root.r, root.b, root.c)]
+        }
+    }
     Shape {
+        visible: !Options.liquid
         anchors.fill: parent
         // Hard edges on purpose: Hyprland's blur is all or nothing per pixel, so a
         // soft edge would leave bright dots along the corners. The outline hides it.
@@ -54,6 +71,7 @@ Item {
     }
 
     Shape {
+        visible: !Options.liquid
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 

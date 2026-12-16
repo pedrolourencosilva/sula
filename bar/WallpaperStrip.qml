@@ -131,6 +131,8 @@ Scope {
 
             MenuGlass {
                 anchors.fill: parent
+                screen: panel.screen
+                down: strip.launcher.floating ? 0 : Theme.barHeight
                 l: -2   // the sides are out of the screen
                 r: panel.width + 2
                 b: panel.glassHeight

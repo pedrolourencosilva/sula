@@ -25,7 +25,12 @@ Singleton {
     readonly property real liquidGlow: 0.05    // the light that comes in through it, and fades to the middle
     readonly property real liquidMirror: 0.8   // how much of the colours around the glass it reflects
     readonly property int liquidAround: 40     // how far around it those are taken from
-    readonly property int liquidPatience: 120 // the most it waits for the picture of what is behind, in ms
+    // Of the bar and menus (Options.liquid), which have text on them
+    readonly property real liquidBarBezel: 14   // the width of their round edge
+    readonly property real liquidBarRim: 0.6    // and the light on it
+    readonly property real liquidCap: 0.27      // the most light left behind the text: keeps the dimmed one readable
+    readonly property int liquidBlend: 90       // how far down a menu the bar's wallpaper gives way to the windows
+    readonly property int liquidPatience: 120// the most it waits for the picture of what is behind, in ms
     readonly property int liquidChange: 350    // and while the workspace slides, with the edge not bending
     readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours
     readonly property int shelfHeight: 16

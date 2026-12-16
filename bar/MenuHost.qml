@@ -119,6 +119,7 @@ Scope {
             ClickGuard {}
             MenuGlass {
                 anchors.fill: parent
+                screen: panel.screen
                 l: panel.left + panel.curve
                 r: l + panel.glassWidth
                 b: panel.menuHeight

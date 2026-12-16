@@ -117,14 +117,13 @@ Item {
             implicitHeight: box.height + 6
 
             ClickGuard {}
-            Rectangle {
+            PopupGlass {
                 id: box
                 y: 6
                 width: tooltipText.implicitWidth + 20
                 height: tooltipText.implicitHeight + 12
                 radius: 9
-                color: BarTone.panel
-                border { width: 1; color: Theme.outline }
+                tint: BarTone.panel
                 Label { id: tooltipText; anchors.centerIn: parent; text: item.tooltip }
             }
         }

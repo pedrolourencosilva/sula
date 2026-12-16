@@ -34,6 +34,7 @@ Item {
         add(0, "Dock", "icons glass tall shelf background");
         add(0, "Window switcher", "alt tab super windows icons glass tall shelf background");
         add(0, "Open settings as", "side panel window");
+        add(0, "Liquid bar and menus", "glass bend transparent");
         add(0, "Blur", "glass soft background");
         add(0, "Artist in the bar", "music song media player");
         add(1, "Change wallpaper", "background image picture");
@@ -381,7 +382,7 @@ Item {
             width: parent.width - end.width - 16
             spacing: 2
             Title { width: parent.width; text: entry.text; color: entry.enabled ? Theme.text : Theme.disabled; elide: Text.ElideRight }
-            Label { width: parent.width; text: entry.note; color: entry.enabled ? Theme.dimmed : Theme.disabled; elide: Text.ElideMiddle }
+            Label { width: parent.width; visible: text !== ""; text: entry.note; color: entry.enabled ? Theme.dimmed : Theme.disabled; elide: Text.ElideMiddle }
         }
         Item {
             id: end
@@ -481,8 +482,19 @@ Item {
                 Layout.fillHeight: settings.named   // beside pictures: the last line ends where they do
                 spacing: settings.named ? 0 : 20
                 Toggle {
+                    text: "Liquid bar and menus"
+                    note: settings.named ? "" : "Their glass bends what is behind"
+                    enabled: Options.transparency > 0
+                    on: Options.liquid && enabled
+                    onChosen: {
+                        Cove.toggle(!on);
+                        Options.set("liquid", !on);
+                    }
+                }
+                Item { visible: settings.named; Layout.fillHeight: true }
+                Toggle {
                     text: "Blur"
-                    note: "Softens what is behind the glass"
+                    note: settings.named ? "" : "Softens what is behind the glass"
                     enabled: Options.transparency > 0   // solid, there is nothing to blur
                     on: Options.blur && enabled
                     onChosen: {
@@ -493,7 +505,7 @@ Item {
                 Item { visible: settings.named; Layout.fillHeight: true }
                 Toggle {
                     text: "Artist in the bar"
-                    note: "After the name of the song"
+                    note: settings.named ? "" : "After the name of the song"
                     on: MediaOptions.showArtist
                     onChosen: {
                         Cove.toggle(!on);

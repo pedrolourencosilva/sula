@@ -78,6 +78,7 @@ Scope {
 
             MenuGlass {
                 anchors.fill: parent
+                screen: panel.screen
                 l: host.joinLeft
                 r: Theme.settingsWidth
                 b: panel.bottom
