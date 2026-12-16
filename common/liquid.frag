@@ -1,7 +1,6 @@
 #version 440
 // The clear glass of the dock and the window switcher (bar/AppGlass.qml): what is behind it shows through, sharp and live.
-// Only a little of the bar's colour, the light on its round edge, and its shadow. The edge bends what is behind, from a
-// picture of it: where the bending ends the picture is the same as the real thing, so the two join with no seam.
+// Only a little of the bar's colour, the light on its round edge, and its shadow. It reads no picture.
 // After a change: /usr/lib/qt6/bin/qsb --qt6 -o common/liquid.frag.qsb common/liquid.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -20,22 +19,13 @@ layout(std140, binding = 0) uniform buf {
     float white;      // a trace of it over all the glass
     float names;      // the height at the bottom with text on it
     float ground;     // how much more of `tint` is under that text
-    float seen;       // 0 to 1: there is a picture of what is behind
-    float thick;      // of the glass: how far the light is carried aside
-    float fringe;     // how far the colours part
     vec2 size;
-    vec2 room;        // the size of the picture
-    vec4 place;       // where the plate is in it: x, y, width, height
     vec4 tint;        // the bar's colour. a: how solid
 };
-layout(binding = 1) uniform sampler2D source;
 
 float sdf(vec2 p, float r) {
     vec2 q = abs(p) - size * 0.5 + r;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
-}
-vec3 behind(vec2 at) {
-    return textureLod(source, (place.xy + clamp(at, vec2(0.0), size) * place.zw / size) / room, 0.0).rgb;
 }
 void main() {
     vec2 at = qt_TexCoord0 * (size + 2.0 * pad) - pad, p = at - size * 0.5;
@@ -56,15 +46,6 @@ void main() {
     if (names > 0.0) film += (1.0 - film) * bend * ground * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
     film = mix(film, 1.0, tint.a);
     vec4 plate = vec4(tint.rgb, 1.0) * film;
-    float there = seen * smoothstep(0.0, 0.2, u);
-    if (there > 0.0) {
-        float h = pow(1.0 - min(u, 0.98) * u * u * u, 0.25);   // the profile of the edge
-        float a = atan(u * u * u / (h * h * h) * thick / bezel), b = asin(sin(a) / 1.5);
-        float most = min(size.x, size.y) * 0.48;
-        float shift = bend * most * (1.0 - exp(-tan(a - b) * (h * thick + thick) / most));
-        vec3 c = vec3(behind(at - n * shift * (1.0 - fringe)).r, behind(at - n * shift).g, behind(at - n * shift * (1.0 + fringe)).b);
-        plate += vec4(c, 1.0) * there * (1.0 - plate.a);
-    }
 
     plate = vec4(bend * white) + plate * (1.0 - bend * white);
 

@@ -15,12 +15,8 @@ Singleton {
     readonly property real liquidNames: 0.4    // and how much more under the names of the switcher
     readonly property real liquidShadow: 0.3
     readonly property real liquidSpread: 29    // how far its shadow goes
-    readonly property real liquidBezel: 18     // the width of the round edge, where what is behind bends
+    readonly property real liquidBezel: 12     // the width of the round edge
     readonly property real liquidWhite: 0.04   // a trace of white over all of it
-    readonly property real liquidDepth: 1.1    // how thick it is, for that width: more bends more
-    readonly property real liquidFringe: 0.04  // how far the colours part there
-    readonly property int liquidPatience: 120  // the most it waits for the picture of what is behind, in ms
-    readonly property int liquidChange: 350    // and while the workspace slides, with the edge not bending
     readonly property real liquidRim: 0.7      // the light on the edge
     readonly property real liquidGlow: 0.03    // the light that comes in through it, and fades to the middle
     readonly property int liquidAround: 40     // how far around a menu it takes the colours it reflects
