@@ -78,7 +78,7 @@ Item {
                 text: "Keep awake"
                 icon: Icons.coffee
                 on: Awake.on
-                onChosen: Awake.on = !Awake.on
+                onChosen: Awake.set(!Awake.on)
             }
             Tile {
                 text: "Airplane mode"
