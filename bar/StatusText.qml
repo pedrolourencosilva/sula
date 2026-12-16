@@ -25,7 +25,12 @@ Item {
         move.target = 1;
     }
 
-    Spring { id: room; target: status.text === "" ? 0 : shown.implicitWidth }
+    // Both words need their full width until the old one has left. The extra room then closes.
+    Spring {
+        id: room
+        target: Math.max(shown.implicitWidth, previous.implicitWidth)
+        onTargetChanged: if (target > value) snap()
+    }
     Spring { id: move; target: 1; onValueChanged: if (value >= 1) status.leaving = "" }
 
     Label {
@@ -38,6 +43,7 @@ Item {
         opacity: Math.max(0, Math.min(1, move.value))
     }
     Label {
+        id: previous
         visible: status.leaving !== ""
         text: status.leaving
         width: parent.width
