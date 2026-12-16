@@ -9,7 +9,6 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    readonly property real dockGlass: 0.5   // how dense when plain: the colour is BarTone's
     // The liquid glass, after Apple's: it lifts what is dark behind it, and dims what is light.
     // Clear in the middle: the edge, its light and the shadow are what tell it from a window.
     readonly property real liquidLift: 0.04    // how much of a light tone of the bar's colour, over the dark
@@ -28,19 +27,6 @@ Singleton {
     readonly property int liquidAround: 40     // how far around it those are taken from
     readonly property int liquidPatience: 120 // the most it waits for the picture of what is behind, in ms
     readonly property int liquidChange: 350    // and while the workspace slides, with the edge not bending
-    readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
-    readonly property color dockRim: Qt.rgba(1, 1, 1, 0.26)   // what tells it from a dark window
-    readonly property Gradient dockBevel: Gradient {
-        GradientStop { position: 0; color: "#0fffffff" }
-        GradientStop { position: 0.045; color: "#08ffffff" }
-        GradientStop { position: 0.14; color: "transparent" }
-        GradientStop { position: 0.80; color: "transparent" }
-        GradientStop { position: 0.95; color: "#1f000000" }
-        GradientStop { position: 1; color: "#38000000" }
-    }
-    readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 0.35)
-    readonly property real appShadowBlur: 14
-    readonly property real appShadowDrop: 4
     readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours
     readonly property int shelfHeight: 16
     readonly property int shelfRadius: 5

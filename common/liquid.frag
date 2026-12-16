@@ -82,7 +82,7 @@ void main() {
     vec3 c = behind(at - n * shift);
     if (shift > 0.5)   // the flat middle has no colours to part, and costs a third
         c = vec3(behind(at - n * shift * (1.0 - fringe)).r, c.g, behind(at - n * shift * (1.0 + fringe)).b);
-    float bright = smoothstep(0.5, 0.9, light);
+    float bright = mix(mix(1.0, 0.4, hollow), smoothstep(0.5, 0.9, light), seen);   // with no picture it may be light: names need it dark
     vec4 tone = vec4(mix(veil.rgb, tint.rgb, bright), bend * mix(lift, dim, bright));
     tone = vec4(mix(tone.rgb * tone.a, tint.rgb, tint.a), mix(tone.a, 1.0, tint.a));   // premultiplied
     vec4 plate = vec4(c * seen, seen) * mix(1.0, smoothstep(0.0, 0.45, u), hollow);
@@ -104,8 +104,8 @@ void main() {
         vec2 spot = (place.xy + (at + n * (-d + around * (float(i) + 0.5) / 4.0)) * place.zw / size) / room;
         near += textureLod(source, clamp(spot, vec2(0.0), vec2(1.0)), 3.5).rgb * (0.4 - 0.1 * float(i));
     }
-    near = max(mix(vec3(dot(near, LUMA)), near, 1.6), 0.0);
-    plate.rgb += near * mirror * bend * seen * (0.25 + 0.75 * turned) * u * u * (1.0 - clamp(plate.rgb, 0.0, 1.0));
+    near = mix(veil.rgb * 0.25, max(mix(vec3(dot(near, LUMA)), near, 1.6), 0.0), seen);   // with no picture, the bar's colour
+    plate.rgb += near * mirror * bend * (0.25 + 0.75 * turned) * u * u * (1.0 - clamp(plate.rgb, 0.0, 1.0));
     float shine = rim * bend * clamp(lit, 0.0, 1.0) * 0.75;
     plate = vec4(shine) + plate * (1.0 - shine);
     plate.rgb *= 1.0 - 0.10 * bend * edge * max(-facing, 0.0);

@@ -28,10 +28,9 @@ Singleton {
     readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
     readonly property bool slate: Options.tone === "slate"
     function tint(lightness) { return Qt.hsla(WallpaperTint.hue, Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation), lightness, 1); }
-    // The dock and the switcher: the colour of the bar, so that they go with it. Liquid when there is blur and something
-    // to see through; plain otherwise, and until what is behind comes.
-    readonly property bool flows: blurred && through > 0
-    readonly property color appGlass: glass(base.now, Math.max(Theme.dockGlass, least))
+    // The dock and the switcher: the colour of the bar, so that they go with it. Liquid when there is something to see
+    // through; it softens what is behind itself, so it does not need Hyprland's blur.
+    readonly property bool flows: through > 0
     readonly property color liquid: Qt.rgba(base.now.r, base.now.g, base.now.b, 1 - through)   // how solid it is
     readonly property color veil: Qt.hsla(Math.max(0, base.now.hslHue), base.now.hslSaturation * 0.5, Theme.liquidLight, 1)
     Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : tone.slate ? Theme.slate : Theme.graphite }
