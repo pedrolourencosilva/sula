@@ -9,7 +9,7 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    readonly property color dockGlass: Qt.rgba(229/255, 234/255, 242/255, 0.18)
+    readonly property color dockGlass: Qt.rgba(229/255, 234/255, 242/255, 0.24)
     readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
     readonly property color dockRim: Qt.rgba(1, 1, 1, 0.10)
     readonly property Gradient dockReflection: Gradient {
@@ -21,7 +21,7 @@ Singleton {
         GradientStop { position: 0.92; color: "#1dffffff" }
         GradientStop { position: 1; color: "#05ffffff" }
     }
-    readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 0.05)
+    readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 0.12)
     readonly property real appShadowBlur: 6
     readonly property real appShadowDrop: 2.5
     readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours
