@@ -212,13 +212,10 @@ Item {
                 source: Dock.icon(modelData)
             }
         }
-        PopupGlass {   // the switcher's caption
+        Line {   // the switcher's name, with a dark edge like the real text
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1.6 * mini.unit }
-            width: captionLine.width + 2 * mini.unit
-            height: captionLine.height + mini.unit
-            radius: height / 2
-            color: Theme.menuGlass
-            Line { id: captionLine; anchors.centerIn: parent; width: 12 * mini.unit }
+            width: 12 * mini.unit
+            border { width: Math.max(1, Math.round(height / 4)); color: Theme.panel }
         }
     }
     Item {   // the dock, with its own first apps

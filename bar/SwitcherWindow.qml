@@ -146,36 +146,31 @@ Scope {
                     }
                 }
 
-                PopupGlass {   // keep the names readable even over a white window
+                Column {   // keep the names readable even over a white window
                     visible: Switcher.current !== null
-                    color: Theme.menuGlass
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.switcherGap }
-                    width: Math.min(parent.width - 2 * Theme.dockPadding,
-                        Math.max(appName.implicitWidth, windowTitle.implicitWidth) + 2 * Theme.dockPadding)
-                    height: names.implicitHeight + Theme.dockPadding
-
-                    Column {
-                        id: names
-                        anchors.centerIn: parent
-                        width: parent.width - 2 * Theme.dockPadding
-
-                        Label {
-                            id: appName
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            font.weight: Theme.strongWeight
-                            text: Switcher.current ? Switcher.nameOf(Switcher.current) : ""
-                        }
-                        Label {
-                            id: windowTitle
-                            width: parent.width
-                            visible: text.length > 0
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideMiddle
-                            color: Theme.dimmed
-                            text: Switcher.current?.title ?? ""
-                        }
+                    layer.enabled: visible
+                    layer.effect: DockShadow { shadowOpacity: 1; shadowBlur: 0.6; shadowVerticalOffset: 1 }
+                    anchors {
+                        left: parent.left; right: parent.right; bottom: parent.bottom
+                        leftMargin: Theme.sectionGap; rightMargin: Theme.sectionGap; bottomMargin: Theme.dockPadding
+                    }
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        style: Text.Outline
+                        styleColor: Theme.panel
+                        elide: Text.ElideRight
+                        font.weight: Theme.strongWeight
+                        text: Switcher.current ? Switcher.nameOf(Switcher.current) : ""
+                    }
+                    Label {
+                        width: parent.width
+                        visible: text.length > 0
+                        horizontalAlignment: Text.AlignHCenter
+                        style: Text.Outline
+                        styleColor: Theme.panel
+                        elide: Text.ElideMiddle
+                        text: Switcher.current?.title ?? ""
                     }
                 }
             }
