@@ -147,26 +147,18 @@ Scope {
                         opacity: Math.max(0, Math.min(1, 1 - 2 * launcher.swapped))
                         visible: opacity > 0
 
-                        // Only the rows in sight exist (a ListView makes them as it scrolls), and the
-                        // rest is reached by scrolling or with the keyboard.
-                        ListView {
-                            id: rows
+                        Item {
+                            id: viewport
                             x: panel.gap
                             y: launcher.floating ? panel.fieldHeight : panel.gap
                             width: parent.width - 2 * panel.gap
                             height: panel.viewHeight
-                            model: Launch.results.length   // a number, so that the rows stay while typing
-                            cacheBuffer: 0
-                            boundsBehavior: Flickable.StopAtBounds
                             clip: true
-                            onMovementStarted: scroll.stop()
-                            onContentYChanged: if (mouse.following && !scroll.running) Qt.callLater(mouse.followScroll)
-                            delegate: Result {}
 
-                            Rectangle {   // what is selected
+                            Rectangle {   // outside the ListView so its delegate culling cannot hide the highlight
                                 visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
-                                y: rows.contentY + place.value
-                                width: rows.width
+                                y: place.value
+                                width: viewport.width
                                 height: Math.max(0, tall.value)
                                 radius: Theme.tileRadius
                                 color: Theme.highlight
@@ -184,6 +176,17 @@ Scope {
                                     id: tall
                                     target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow
                                 }
+                            }
+                            // Only the rows in sight exist. The rest are reached by scrolling or with the keyboard.
+                            ListView {
+                                id: rows
+                                anchors.fill: parent
+                                model: Launch.results.length   // a number, so that the rows stay while typing
+                                cacheBuffer: 0
+                                boundsBehavior: Flickable.StopAtBounds
+                                onMovementStarted: scroll.stop()
+                                onContentYChanged: if (mouse.following && !scroll.running) Qt.callLater(mouse.followScroll)
+                                delegate: Result {}
                             }
                         }
 
@@ -226,7 +229,7 @@ Scope {
 
                         MouseArea {
                             id: mouse
-                            anchors.fill: rows
+                            anchors.fill: viewport
                             enabled: launcher.open && Launch.mode === "apps"
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
