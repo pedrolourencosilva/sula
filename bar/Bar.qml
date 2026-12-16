@@ -29,6 +29,8 @@ PanelWindow {
     }
     Component.onDestruction: Menus.bars = Menus.bars.filter(b => b !== bar)
 
+    FreeUploads { inside: strip; running: true }
+
     MenuHost { id: menuHost; window: bar }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
     SettingsPanel { id: settings; window: bar; opener: mark }

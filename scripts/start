@@ -1,9 +1,10 @@
 #!/bin/sh
 # Starts kyma's shell: Hyprland's autostart and scripts/restart call this.
-# MALLOC_CONF tunes jemalloc, which Quickshell is built with: 4 arenas instead of 4 per CPU, and memory
-# freed for 3 s goes back to the system (default 10 s). It must be set before the process starts, so it
-# cannot live in shell.qml. From DankMaterialShell; measured on 2026-12-14, 60 s after start, four runs
-# each: 229 to 217 MB of PSS on average, CPU within noise (0.1 %). Huge pages are turned off by no-hugepages.
+# MALLOC_CONF tunes jemalloc, which Quickshell is built with: 2 arenas instead of 4 per CPU, no cache for
+# each of its ~60 threads, and memory freed for 1 s goes back to the system, through a thread of its own,
+# as otherwise that waits for the next allocation. It must be set before the process starts, so it cannot
+# live in shell.qml. Measured on 2026-12-16 against 4 arenas and 3 s: 20 to 30 MB of PSS less, and 3 %
+# more CPU while something moves. Huge pages are turned off by no-hugepages.
 here=$(dirname "$(readlink -f "$0")")
 # Only the first start in this compositor session, never a QML reload or scripts/restart.
 if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && [ -n "$XDG_RUNTIME_DIR" ]; then
@@ -12,6 +13,6 @@ if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && [ -n "$XDG_RUNTIME_DIR" ]; then
     fi
 fi
 if [ "$1" = --restart ]; then shift; fi
-export MALLOC_CONF="${MALLOC_CONF:-narenas:4,dirty_decay_ms:3000}"
+export MALLOC_CONF="${MALLOC_CONF:-narenas:2,tcache:false,dirty_decay_ms:1000,muzzy_decay_ms:0,background_thread:true}"
 export QML_IMPORT_PATH="$here/../native/build${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 exec "$here/no-hugepages" qs -c kyma "$@"

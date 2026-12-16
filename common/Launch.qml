@@ -200,7 +200,8 @@ Singleton {
         run(entry.runInTerminal ? inTerminal(command) : command, entry.workingDirectory);
     }
     function run(command, folder) {
-        Quickshell.execDetached(folder ? { command: command, workingDirectory: folder } : { command: command });
+        const clean = ["env", "-u", "MALLOC_CONF", ...command];   // scripts/start's, for kyma alone
+        Quickshell.execDetached(folder ? { command: clean, workingDirectory: folder } : { command: clean });
     }
     function inTerminal(command) {
         return ["sh", "-c", `

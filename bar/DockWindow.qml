@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -72,6 +73,7 @@ PanelWindow {
     WlrLayershell.namespace: "kyma-dock-bare"
     mask: Region { item: area }
     ClickGuard {}
+    FreeUploads { inside: area; running: true }
     HoverHandler { id: hover; onPointChanged: if (hovered && panel.zooms) panel.pointer = point.position.x - panel.middle }   // of the whole window, but the mask leaves only the area
 
     // The apps that show, with the closed ones on their way out. Only ever added to at the end: where
@@ -188,14 +190,21 @@ PanelWindow {
                 Icon { visible: image.source.toString() === ""; anchors.centerIn: parent; path: Icons.apps; size: parent.width * 0.8 }
             }
 
+            // A thin white line has to show on a white wallpaper. Not a DockShadow: that needs layers of its
+            // own for each mark, on every screen, and this is worked out in one pass.
+            RectangularShadow {
+                anchors.fill: mark
+                radius: mark.radius
+                blur: 10
+                offset: Qt.vector2d(0, 1)
+                color: Qt.rgba(0, 0, 0, 0.45 * mark.color.a)
+            }
             Rectangle {   // the mark
                 id: mark
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: (Theme.dockEdge - height) / 2 + panel.raised }
                 width: Theme.dockMark * Math.max(0, size.value)
                 height: 3
                 radius: 1.5
-                layer.enabled: true
-                layer.effect: DockShadow { shadowOpacity: 0.95; shadowBlur: 0.9; shadowVerticalOffset: 1 }   // a thin white line has to show on a white wallpaper
                 color: Qt.rgba(1, 1, 1, Math.max(0, strength.value))
                 // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
                 readonly property bool starting: Dock.isStarting(app.key)
