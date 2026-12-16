@@ -22,11 +22,13 @@ layout(std140, binding = 0) uniform buf {
     float seen;       // 0 to 1: the picture of the wallpaper came
     float shown;      // 0 to 1: and that of the screen
     float cap;        // the most light left behind the text
+    float lift;       // how much of `haze`, over the dark
     vec2 size;
     vec2 origin;      // of this item, from the left of the screen and the bottom of the bar
     vec4 wall;        // from there to the picture: offset and scale
     vec4 view;        // the same, to the picture of the screen
     vec4 tint;        // the bar's colour. a: how solid
+    vec4 haze;        // a light tone of it
     vec4 piece0;      // what hangs: left, right, bottom, radius of its corners. None with a radius under 0
     vec4 piece1;
     vec4 piece2;
@@ -79,8 +81,9 @@ void main() {
     if (cover <= 0.0) { fragColor = vec4(0.0); return; }
     float s = shown * smoothstep(0.0, blend, p.y);
     vec3 soft = blurred(p, s);
+    soft = mix(soft, haze.rgb, lift * (1.0 - smoothstep(0.1, 0.4, dot(soft, LUMA))));
     float light = dot(soft, LUMA), dark = dot(tint.rgb, LUMA);
-    float kept = cap * (1.0 - exp(-light / cap));
+    float knee = 0.6 * cap, kept = light < knee ? light : knee + (cap - knee) * (1.0 - exp((knee - light) / (cap - knee)));
     float veil = clamp((light - kept) / max(light - 0.6 * dark, 0.02), 0.0, 1.0);
     veil = mix(veil, 1.0, tint.a);
     vec4 plate = vec4(mix(soft, tint.rgb, veil), 1.0);
@@ -98,7 +101,7 @@ void main() {
     vec3 c = bent(p, n * shift, s);
 
     float clear = smoothstep(0.0, 0.8, u) * seen, glare = smoothstep(0.3, 0.8, light);   // over the light the edge stays with the middle
-    plate = mix(plate, vec4(mix(c, tint.rgb, veil * (1.0 - 0.25 * clear * (1.0 - glare))), 1.0), clear);   // the same tone as the middle
+    plate = mix(plate, vec4(mix(mix(c, haze.rgb, lift * (1.0 - smoothstep(0.1, 0.4, light))), tint.rgb, veil * (1.0 - 0.25 * clear * (1.0 - glare))), 1.0), clear);   // the same tone as the middle
 
     const vec2 sun = normalize(vec2(-0.55, -0.83));
     float facing = dot(n, sun), turned = facing * facing, edge = u * u;

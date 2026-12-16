@@ -24,14 +24,16 @@ ShaderEffect {
     readonly property real frost: Theme.liquidFrost
     readonly property real fringe: Theme.liquidFringe
     readonly property real rim: Theme.liquidBarRim
-    readonly property real mirror: Theme.liquidMirror
+    readonly property real mirror: Theme.liquidBarMirror
     readonly property real around: Theme.liquidAround
     readonly property real blend: Theme.liquidBlend
     readonly property real cap: Theme.liquidCap
+    readonly property real lift: Theme.liquidBarLift
     readonly property real seen: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
     readonly property real shown: Math.max(0, Math.min(1, arrive.value))
     Spring { id: arrive; target: glance.item?.ready ? 1 : 0 }
     readonly property color tint: BarTone.liquid
+    readonly property color haze: BarTone.veil
 
     // The wallpaper as the screen crops it. Small, as the edge softens it, and one for all windows (Qt's cache).
     readonly property vector4d wall: {

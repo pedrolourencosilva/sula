@@ -27,8 +27,10 @@ Singleton {
     readonly property int liquidAround: 40     // how far around it those are taken from
     // Of the bar and menus (Options.liquid), which have text on them
     readonly property real liquidBarBezel: 14   // the width of their round edge
-    readonly property real liquidBarRim: 0.6    // and the light on it
-    readonly property real liquidCap: 0.27      // the most light left behind the text: keeps the dimmed one readable
+    readonly property real liquidBarRim: 0.35   // and the light on it
+    readonly property real liquidBarMirror: 0.4 // and what it reflects: less than the dock's, or the middle looks dark beside it
+    readonly property real liquidBarLift: 0.1   // how much of a light tone of the bar's colour, over the dark
+    readonly property real liquidCap: 0.36      // the most light left behind the text: keeps the dimmed one readable
     readonly property int liquidBlend: 90       // how far down a menu the bar's wallpaper gives way to the windows
     readonly property int liquidPatience: 120// the most it waits for the picture of what is behind, in ms
     readonly property int liquidChange: 350    // and while the workspace slides, with the edge not bending
@@ -49,7 +51,7 @@ Singleton {
     readonly property color outline: Qt.rgba(1, 1, 1, 0.12)
 
     readonly property color text: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color dimmed: Qt.rgba(1, 1, 1, 0.60)
+    readonly property color dimmed: Qt.rgba(1, 1, 1, Options.liquid ? 0.75 : 0.60)   // stronger on the liquid glass, which is lighter
     readonly property color disabled: Qt.rgba(1, 1, 1, 0.35)
     readonly property color inverse: "#0c1012"   // text on something white
     readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
