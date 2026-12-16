@@ -19,7 +19,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: plate.radius
-        color: BarTone.appGlass
+        color: plate.reflective ? BarTone.dockGlass : BarTone.appGlass
     }
     Rectangle {
         anchors.fill: parent
