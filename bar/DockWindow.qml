@@ -119,6 +119,7 @@ PanelWindow {
         room: backdrop.room
         place: Qt.rect(x, y, width, height)
         ready: backdrop.ready
+        hollow: true
     }
 
     AppShelf {
@@ -131,6 +132,7 @@ PanelWindow {
         room: backdrop.room
         place: Qt.rect(x, y, width, height)
         ready: backdrop.ready
+        hollow: true
     }
 
     Item {

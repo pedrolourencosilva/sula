@@ -1,7 +1,8 @@
 #version 440
 // Liquid glass: a plate with a round, convex edge. The light that crosses the edge bends (Snell), so what is
 // behind is squeezed there; the middle is flat and only softens it. It lifts the dark and dims the
-// light, by the whole of what is behind (liquid.vert), and so does its shadow. Opaque: it draws what is behind itself.
+// light, by the whole of what is behind (liquid.vert), and so does its shadow. It draws what is behind itself, from a picture; where it has none, or
+// where it is hollow, it is see-through, in the same tones.
 // After a change: /usr/lib/qt6/bin/qsb --qt6 -o common/liquid.frag.qsb common/liquid.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -22,7 +23,8 @@ layout(std140, binding = 0) uniform buf {
     float lift;       // how much of `veil`, over the dark
     float dim;        // how much of `tint`, over the light
     float shadow;
-    float keep;       // how much of the colour behind it comes through
+    float seen;       // 0 to 1: there is a picture of what is behind
+    float hollow;     // 1: only the edge uses it, and the middle is see-through
     vec2 size;
     vec2 room;        // the size of the picture of what is behind
     vec4 place;       // where the plate is in it: x, y, width, height
@@ -31,9 +33,9 @@ layout(std140, binding = 0) uniform buf {
 };
 layout(binding = 1) uniform sampler2D source;
 
-float sdf(vec2 p) {
-    vec2 q = abs(p) - size * 0.5 + radius;
-    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - radius;
+float sdf(vec2 p, float r) {
+    vec2 q = abs(p) - size * 0.5 + r;
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
 }
 vec3 behind(vec2 at) {
     vec3 sum = vec3(0.0);
@@ -51,41 +53,45 @@ vec3 behind(vec2 at) {
 }
 void main() {
     vec2 at = qt_TexCoord0 * (size + 2.0 * pad) - pad, p = at - size * 0.5;
-    float d = sdf(p);
+    float d = sdf(p, radius);
     float cover = clamp(0.5 - d * density, 0.0, 1.0);
     const vec3 LUMA = vec3(0.299, 0.587, 0.114);
-    float light = dot(ambient, LUMA);
+    float light = mix(0.2, dot(ambient, LUMA), seen);
 
     // The shadow: deeper over text, faint over a plain light, with some of the colour around
-    float far = clamp(1.0 - (sdf(p - vec2(0.0, pad * 0.22)) + pad * 0.25) / pad, 0.0, 1.0);
+    float far = clamp(1.0 - (sdf(p - vec2(0.0, pad * 0.22), radius) + pad * 0.25) / pad, 0.0, 1.0);
     float shade = shadow * bend * far * far * (0.75 + 0.6 * busy) * (1.0 - 0.6 * smoothstep(0.55, 0.95, light) * (1.0 - busy));
-    vec4 under = vec4(ambient * 0.12, 1.0) * clamp(shade, 0.0, 1.0);
+    vec4 under = vec4(ambient * 0.12 * seen, 1.0) * clamp(shade, 0.0, 1.0);
     if (cover <= 0.0) { fragColor = under * qt_Opacity; return; }
 
     const vec2 e = vec2(0.5, 0.0);
-    vec2 n = vec2(sdf(p + e.xy) - sdf(p - e.xy), sdf(p + e.yx) - sdf(p - e.yx));
+    float soft = min(radius + bezel, min(size.x, size.y) * 0.5);   // inside, the corners are rounder: no crease
+    vec2 n = vec2(sdf(p + e.xy, soft) - sdf(p - e.xy, soft), sdf(p + e.yx, soft) - sdf(p - e.yx, soft));
     n /= max(length(n), 0.001);
 
-    float t = clamp(-d / bezel, 0.02, 1.0), u = 1.0 - t;
+    float t = clamp(-sdf(p, soft) / bezel, 0.02, 1.0), u = 1.0 - t;
     float h = pow(1.0 - u * u * u * u, 0.25);          // the profile of the edge
     float slope = t >= 1.0 ? 0.0 : u * u * u / (h * h * h) * thick / bezel;
     float a = atan(slope), b = asin(sin(a) / 1.5);
-    float shift = bend * min(tan(a - b) * (h * thick + thick), min(size.x, size.y) * 0.48);
+    float most = min(size.x, size.y) * 0.48;
+    float shift = bend * most * (1.0 - exp(-tan(a - b) * (h * thick + thick) / most));
 
     vec3 c = behind(at - n * shift);
     if (shift > 0.5)   // the flat middle has no colours to part, and costs a third
         c = vec3(behind(at - n * shift * (1.0 - fringe)).r, c.g, behind(at - n * shift * (1.0 + fringe)).b);
-    c = mix(vec3(dot(c, LUMA)), c, mix(1.0, keep, bend));
     float bright = smoothstep(0.5, 0.9, light);
-    c = mix(c, mix(veil.rgb, tint.rgb, bright), bend * mix(lift, dim, bright));
-    c = mix(c, tint.rgb, tint.a);
+    vec4 tone = vec4(mix(veil.rgb, tint.rgb, bright), bend * mix(lift, dim, bright));
+    tone = vec4(mix(tone.rgb * tone.a, tint.rgb, tint.a), mix(tone.a, 1.0, tint.a));   // premultiplied
+    vec4 plate = vec4(c * seen, seen) * mix(1.0, smoothstep(0.0, 0.45, u), hollow);
+    plate = tone + plate * (1.0 - tone.a);
 
     const vec2 sun = normalize(vec2(-0.55, -0.83));
     float facing = dot(n, sun), edge = u * u;
     float line = smoothstep(-1.7, -0.7, d);
     float lit = line * (0.3 + 0.7 * pow(abs(facing), 1.6) * (facing > 0.0 ? 1.0 : 0.7))   // where it faces the light, and opposite
         + 0.16 * edge * max(facing, 0.0);                                                  // and a little inside
-    c += rim * bend * lit * (1.0 - 0.5 * c);
-    c *= 1.0 - 0.10 * bend * edge * max(-facing, 0.0);
-    fragColor = mix(under, vec4(clamp(c, 0.0, 1.0), 1.0), cover) * qt_Opacity;
+    float shine = rim * bend * clamp(lit, 0.0, 1.0) * 0.75;
+    plate = vec4(shine) + plate * (1.0 - shine);
+    plate.rgb *= 1.0 - 0.10 * bend * edge * max(-facing, 0.0);
+    fragColor = mix(under, plate, cover) * qt_Opacity;
 }

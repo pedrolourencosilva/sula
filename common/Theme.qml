@@ -11,19 +11,20 @@ Singleton {
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
     readonly property real dockGlass: 0.5   // how dense when plain: the colour is BarTone's
     // The liquid glass, after Apple's: it lifts what is dark behind it, and dims what is light.
-    readonly property real liquidColour: 0.6   // how much of the colour behind it keeps: with all of it, it melts into the window
-    readonly property real liquidLift: 0.42    // how much of a light tone of the bar's colour, over the dark
-    readonly property real liquidLight: 0.54   // the lightness of that tone
-    readonly property real liquidDim: 0.55     // how much of the bar's colour, over the light
+    // Clear in the middle: the edge, its light and the shadow are what tell it from a window.
+    readonly property real liquidLift: 0.2     // how much of a light tone of the bar's colour, over the dark
+    readonly property real liquidLight: 0.6    // the lightness of that tone
+    readonly property real liquidDim: 0.4      // how much of the bar's colour, over the light
     readonly property real liquidGrowth: 1.6   // how much thicker a large piece gets, at most
-    readonly property real liquidShadow: 0.36  // over something plain and mid; more over text, less over light
+    readonly property real liquidShadow: 0.7   // over something plain and mid; more over text, less over light
     readonly property real liquidSpread: 22    // how far its shadow goes
-    readonly property real liquidFrost: 6      // how soft what is behind gets, in pixels
-    readonly property real liquidBezel: 16     // the width of the round edge, where the light bends
-    readonly property real liquidDepth: 1.5    // how thick it is, for that width: more bends more
-    readonly property real liquidFringe: 0.03  // how far the colours part in the edge
-    readonly property real liquidRim: 0.5      // the light on the edge
+    readonly property real liquidFrost: 2      // how soft what is behind gets, in pixels
+    readonly property real liquidBezel: 20     // the width of the round edge, where the light bends
+    readonly property real liquidDepth: 2.4    // how thick it is, for that width: more bends more
+    readonly property real liquidFringe: 0.05  // how far the colours part in the edge
+    readonly property real liquidRim: 1        // the light on the edge
     readonly property int liquidPatience: 120  // the most it waits for the picture of what is behind, in ms
+    readonly property int liquidChange: 350    // and while the workspace slides, with the edge not bending
     readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
     readonly property color dockRim: Qt.rgba(1, 1, 1, 0.26)   // what tells it from a dark window
     readonly property Gradient dockBevel: Gradient {
