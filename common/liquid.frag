@@ -68,7 +68,7 @@ void main() {
     if (cover <= 0.0) { fragColor = under * qt_Opacity; return; }
 
     const vec2 e = vec2(0.5, 0.0);
-    float soft = min(radius + bezel, min(size.x, size.y) * 0.5);   // inside, the corners are rounder: no crease
+    float soft = min(max(radius, bezel), min(size.x, size.y) * 0.5);   // inside, corners under the edge's width are rounder: no crease
     vec2 n = vec2(sdf(p + e.xy, soft) - sdf(p - e.xy, soft), sdf(p + e.yx, soft) - sdf(p - e.yx, soft));
     n /= max(length(n), 0.001);
 

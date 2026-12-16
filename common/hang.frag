@@ -38,18 +38,18 @@ layout(binding = 2) uniform sampler2D screenshot;
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
-float one(vec2 p, vec4 g, float more) {   // the bar and a piece; `more` rounds the corners inside
-    float r = min(g.w + more, 0.5 * (g.y - g.x));
+float one(vec2 p, vec4 g, float least) {   // the bar and a piece; inside, corners under `least` are rounder: no crease
+    float r = min(max(g.w, least), 0.5 * (g.y - g.x));
     vec2 q = vec2(abs(p.x - 0.5 * (g.x + g.y)) - 0.5 * (g.y - g.x), p.y - g.z) + r;
     float box = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
     vec2 u = max(g.w - vec2(p.y, box), 0.0);
     return max(g.w, min(p.y, box)) - length(u);
 }
-float sdf(vec2 p, float more) {
+float sdf(vec2 p, float least) {
     float d = p.y;
-    if (piece0.w >= 0.0) d = min(d, one(p, piece0, more));
-    if (piece1.w >= 0.0) d = min(d, one(p, piece1, more));
-    if (piece2.w >= 0.0) d = min(d, one(p, piece2, more));
+    if (piece0.w >= 0.0) d = min(d, one(p, piece0, least));
+    if (piece1.w >= 0.0) d = min(d, one(p, piece1, least));
+    if (piece2.w >= 0.0) d = min(d, one(p, piece2, least));
     return d;
 }
 vec3 paper(vec2 p, float level) { return textureLod(source, clamp(wall.xy + p * wall.zw, 0.0, 1.0), level).rgb; }
