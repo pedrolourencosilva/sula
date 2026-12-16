@@ -78,6 +78,7 @@ Item {
             if (Settings.page < 0) { grow.target = 0; return; }
             if (settings.shown !== Settings.page && grow.value > 0) { grow.target = 0; grow.snap(); }
             settings.shown = Settings.page;
+            settings.visited = true;
             grow.target = 1;
         }
     }
@@ -105,10 +106,12 @@ Item {
         return Qt.rect(margin + column * (cell + gap), blocksY + y, cell, blockHeight);
     }
 
-    // One picture for both: the block of Appearance becomes the top of its page.
+    // One picture for all: the block of Appearance becomes the top of its page, and of the one of the
+    // wallpaper, where the desktop on it goes away.
     PictureFade {
         readonly property rect block: settings.place(0)
-        readonly property real way: settings.shown === 0 ? settings.grown : 0
+        readonly property bool kept: settings.pages[settings.shown].picture
+        readonly property real way: kept ? settings.grown : 0
         function to(a, b) { return a + (b - a) * way; }
         x: to(block.x, 0)
         y: to(block.y, 0)
@@ -116,11 +119,13 @@ Item {
         height: to(block.height, settings.hero)
         radius: to(Theme.menuRadius, 0)
         strength: way
-        opacity: (settings.shown === 0 ? 1 : home.opacity) * (1 - search.shown)
+        opacity: (kept ? 1 : home.opacity) * (1 - search.shown)
         visible: opacity > 0
         Miniature {
+            id: desktop
             anchors.fill: parent
             lift: 62
+            furnished: settings.shown === 1 ? Math.max(0, 1 - 2 * settings.grown) : 1
             inset: settings.named ? parent.way * 48 : 0   // beside the cross
             barHeight: settings.named ? parent.to(5 * unit, Theme.settingsWindowBar) : 5 * unit
             start: settings.named ? parent.to(18, settings.margin) : 3 * unit   // in line with the text under it
@@ -165,7 +170,8 @@ Item {
                 width: spot.width
                 height: spot.height
                 radius: Theme.menuRadius
-                color: pictured ? "transparent" : Theme.settingsTileColor
+                // Until the picture is there, its block is as the others.
+                color: pictured ? Qt.alpha(Theme.settingsTileColor, Theme.settingsTileColor.a * (1 - desktop.arrived)) : Theme.settingsTileColor
                 opacity: 1 - search.shown
                 visible: opacity > 0
                 enabled: !search.searching
@@ -239,17 +245,6 @@ Item {
             height: settings.height
             opacity: Math.max(0, Math.min(1, 2 * settings.grown - 0.6))
 
-            Loader {
-                active: settings.shown === 1
-                width: parent.width
-                height: settings.hero
-                sourceComponent: Item {
-                    PictureFade {
-                        anchors.fill: parent
-                        WallpaperPicture { anchors.fill: parent }
-                    }
-                }
-            }
             Item {
                 id: back
                 x: settings.margin
@@ -328,6 +323,21 @@ Item {
         visible: settings.named
         shown: settings.named
         onClicked: settings.closed()
+    }
+
+    // The side buttons of the mouse, as in a browser: back to the main menu, and again to the page left.
+    property bool visited: false
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        onPressed: mouse => {
+            const back = mouse.button === Qt.BackButton;
+            if (back && Settings.page < 0 && search.searching) search.clear();
+            else if (back && Settings.page >= 0) Settings.page = -1;
+            else if (!back && Settings.page < 0 && settings.visited) Settings.page = settings.shown;
+            else return;
+            Cove.tap();
+        }
     }
 
     component Page: GridLayout {

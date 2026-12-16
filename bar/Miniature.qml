@@ -3,22 +3,34 @@ import Quickshell.Widgets
 import qs.common
 
 // A small picture of the desktop, with the glass, the dock and the window switcher as chosen: it
-// changes with them.
+// changes with them. What is on the desktop comes with the wallpaper, from the edges it belongs to,
+// and goes back to them with `furnished`.
 Item {
     id: mini
     property real lift: 0    // of the dock, for what is written under it
     property real inset: 0   // of the menu, for what is at its right
     property real start: 3 * unit   // of the bar's marks: further in where the corner is round
     property real barHeight: 5 * unit
+    property real furnished: 1   // with 0, only the wallpaper
+    readonly property alias arrived: photo.arrived
+    readonly property real there: photo.arrived * furnished
     readonly property real unit: Math.min(width / 100, height / 56)
+
+    // The glass of the bar and of its menu: as dense as a menu and a little lighter, or a dark tone
+    // would not tell them from a dark picture at this size.
+    readonly property color glass: Qt.tint(BarTone.menu, Theme.settingsTileColor)
 
     component Line: Rectangle { color: Theme.text; height: 1.7 * mini.unit; radius: height / 2 }
 
-    WallpaperPicture { anchors.fill: parent }
-    Rectangle {   // the bar
+    WallpaperPicture { id: photo; anchors.fill: parent }
+    Rectangle {   // the bar: with a line under it, as the real one
+        id: strip
+        y: -height * (1 - mini.there)
         width: parent.width
         height: mini.barHeight
-        color: BarTone.color
+        color: mini.glass
+        visible: mini.there > 0
+        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.outline }
         Row {
             x: mini.start
             anchors.verticalCenter: parent.verticalCenter
@@ -31,12 +43,13 @@ Item {
     }
     Rectangle {   // a menu
         x: parent.width - width - 6 * mini.unit - mini.inset
-        y: mini.barHeight
+        y: mini.barHeight - 8 * mini.unit * (1 - mini.there)
+        opacity: mini.there
         width: 26 * mini.unit
         height: 28 * mini.unit
         bottomLeftRadius: 3 * mini.unit
         bottomRightRadius: bottomLeftRadius
-        color: BarTone.menu
+        color: mini.glass
         border { width: 1; color: Theme.outline }
         Column {
             x: 3 * mini.unit
@@ -53,7 +66,9 @@ Item {
         readonly property real cell: 10 * mini.unit
         readonly property real clear: Math.max(0, Math.min(1, 1 - plate.value))
         anchors.horizontalCenter: parent.horizontalCenter
-        y: (mini.barHeight + dock.y - height) / 2
+        y: (mini.barHeight + parent.height - mini.lift - dock.height - height) / 2
+        opacity: mini.there
+        scale: 0.94 + 0.06 * mini.there   // as the real one
         width: 3 * cell + 4 * mini.unit
         height: cell + 6 * mini.unit
         radius: 3 * mini.unit
@@ -89,12 +104,13 @@ Item {
     }
     Rectangle {   // the dock, with its own first apps
         id: dock
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: mini.lift }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: mini.lift - 10 * mini.unit * (1 - mini.there) }
+        opacity: mini.there
         width: apps.width + 4 * mini.unit
         height: 10 * mini.unit
         radius: 3 * mini.unit
-        color: Qt.alpha(Dock.glass, Dock.glass.a * Math.max(0, glass.value))
-        Spring { id: glass; target: Options.dock === "none" ? 0 : 1 }
+        color: Qt.alpha(Dock.glass, Dock.glass.a * Math.max(0, dockGlass.value))
+        Spring { id: dockGlass; target: Options.dock === "none" ? 0 : 1 }
         Row {
             id: apps
             anchors.centerIn: parent

@@ -25,6 +25,7 @@ Item {
     function listen() { if (active) input.forceActiveFocus(); else input.focus = false; }
     onActiveChanged: listen()
     Component.onCompleted: Qt.callLater(listen)   // after ClickGuard
+    function clear() { input.text = ""; }
     function choose(entry) {
         if (!entry) return;
         Cove.tap();
