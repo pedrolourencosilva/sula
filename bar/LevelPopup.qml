@@ -78,6 +78,7 @@ Scope {
             }
 
             Item {
+                property bool paper: true   // see Ink
                 x: panel.margin
                 width: Theme.levelWidth
                 height: panel.glassHeight
@@ -144,7 +145,7 @@ Scope {
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             path: notice.icon
-            color: notice.faded ? Theme.dimmed : Theme.text
+            color: notice.faded ? Ink.of(this).dimmed : Ink.of(this).text
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -162,7 +163,7 @@ Scope {
         Spring { id: shown; target: level.value }
         Icon {
             path: level.icon
-            color: level.faded ? Theme.dimmed : Theme.text
+            color: level.faded ? Ink.of(this).dimmed : Ink.of(this).text
             Layout.preferredWidth: width
             Layout.preferredHeight: height
         }
@@ -173,7 +174,7 @@ Scope {
         }
         Label {
             text: Math.round(level.value * 100)
-            color: Theme.dimmed
+            color: Ink.of(this).dimmed
             horizontalAlignment: Text.AlignRight
             Layout.preferredWidth: 26
         }

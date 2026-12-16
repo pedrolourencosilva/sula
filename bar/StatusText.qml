@@ -6,7 +6,7 @@ import qs.common
 Item {
     id: status
     property string text: ""
-    property color color: Theme.dimmed
+    property color color: Ink.of(this).dimmed
 
     readonly property real rise: Theme.menuRowHeight / 4   // how far the texts travel
     implicitWidth: room.value

@@ -88,9 +88,9 @@ Item {
                 implicitWidth: 64
                 implicitHeight: 64
                 radius: 10
-                color: Theme.highlight
+                color: Ink.of(this).highlight
 
-                Icon { anchors.centerIn: parent; path: Icons.music; size: Theme.largeIconSize; color: Theme.dimmed }
+                Icon { anchors.centerIn: parent; path: Icons.music; size: Theme.largeIconSize; color: Ink.of(this).dimmed }
                 Image {
                     anchors.fill: parent
                     source: menu.player?.trackArtUrl ?? ""
@@ -112,7 +112,7 @@ Item {
                 Label {
                     text: menu.player?.trackArtist ?? ""
                     visible: text !== ""
-                    color: Theme.dimmed
+                    color: Ink.of(this).dimmed
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -129,7 +129,7 @@ Item {
 
             Label {
                 text: menu.clock(menu.dragging >= 0 ? menu.dragging : menu.position)
-                color: Theme.dimmed
+                color: Ink.of(this).dimmed
                 Layout.preferredWidth: times.timeWidth
             }
             Slider {
@@ -148,7 +148,7 @@ Item {
             Label {
                 id: total
                 text: menu.clock(menu.length)
-                color: Theme.dimmed
+                color: Ink.of(this).dimmed
                 horizontalAlignment: Text.AlignRight
                 Layout.preferredWidth: times.timeWidth
             }
@@ -183,7 +183,7 @@ Item {
                 visible: menu.hasLyrics
                 path: Icons.lyrics
                 size: Theme.iconSize
-                color: Lyrics.shown ? Theme.text : Theme.dimmed
+                color: Lyrics.shown ? Ink.of(this).text : Ink.of(this).dimmed
                 onClicked: Lyrics.shown = !Lyrics.shown
             }
         }
@@ -215,7 +215,7 @@ Item {
         id: button
         property string path: ""
         property int size: Theme.largeIconSize
-        property color color: Theme.text
+        property color color: Ink.of(this).text
         signal clicked()
 
         implicitWidth: 36
@@ -224,7 +224,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: width / 2
-            color: Theme.highlight
+            color: Ink.of(this).highlight
             opacity: hover.value
             Spring { id: hover; target: buttonMouse.containsMouse ? 1 : 0 }
         }
@@ -234,7 +234,7 @@ Item {
             scale: push.factor
             path: button.path
             size: button.size
-            color: button.enabled ? button.color : Theme.disabled
+            color: button.enabled ? button.color : Ink.of(this).disabled
         }
         MouseArea {
             id: buttonMouse

@@ -92,7 +92,7 @@ ColumnLayout {
             id: symbol
             Icon {
                 path: badge.critical ? Icons.warning : Icons.bell
-                color: badge.critical ? Theme.alert : Theme.text
+                color: badge.critical ? Ink.of(this).alert : Ink.of(this).text
             }
         }
     }
@@ -121,7 +121,7 @@ ColumnLayout {
             Rectangle {
                 anchors { fill: parent; leftMargin: line.alone ? -8 : Theme.menuIndent - 8; rightMargin: -8 }
                 radius: 7
-                color: Theme.highlight
+                color: Ink.of(this).highlight
                 opacity: glow.value
                 Spring { id: glow; target: hover.hovered ? 1 : 0 }
             }
@@ -159,7 +159,7 @@ ColumnLayout {
                             anchors.right: parent.right
                             opacity: 1 - cross.opacity
                             text: line.today ? Qt.formatTime(line.modelData.time, "HH:mm") : Qt.formatDate(line.modelData.time, "dd/MM")
-                            color: Theme.dimmed
+                            color: Ink.of(this).dimmed
                         }
                         CloseButton {
                             id: cross
@@ -174,7 +174,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: line.modelData.body.replace(/\s+/g, " ")
-                    color: Theme.dimmed
+                    color: Ink.of(this).dimmed
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }

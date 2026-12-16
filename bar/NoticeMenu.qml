@@ -39,7 +39,7 @@ Item {
             Layout.preferredHeight: Theme.menuRowHeight
             Layout.leftMargin: Theme.menuIndent
             text: "No notifications"
-            color: Theme.dimmed
+            color: Ink.of(this).dimmed
         }
         Flickable {
             visible: Notices.all.length > 0

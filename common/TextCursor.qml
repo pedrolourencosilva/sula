@@ -14,7 +14,7 @@ Item {
         width: parent.width
         height: parent.height
         radius: 1
-        color: Theme.text
+        color: Ink.of(this).text
         opacity: Math.max(0, Math.min(1, pulse.value))
     }
     Spring { id: pulse; target: cursor.lit ? 1 : 0 }

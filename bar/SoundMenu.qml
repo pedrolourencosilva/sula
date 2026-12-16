@@ -129,7 +129,7 @@ Item {
                 ColumnLayout {
                     required property var modelData
                     spacing: 0
-                    Label { visible: modelData.icon === ""; text: modelData.name; color: Theme.dimmed; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Label { visible: modelData.icon === ""; text: modelData.name; color: Ink.of(this).dimmed; elide: Text.ElideRight; Layout.fillWidth: true }
                     VolumeRow { nodes: modelData.nodes; appIcon: modelData.icon }
                 }
             }
@@ -175,7 +175,7 @@ Item {
                     MenuRow {
                         required property var modelData
                         text: picker.nameOf(modelData)
-                        color: Theme.dimmed
+                        color: Ink.of(this).dimmed
                         onChosen: {
                             picker.picked(modelData);
                             menu.choosing = "";

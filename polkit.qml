@@ -129,6 +129,7 @@ ShellRoot {
 
             Item {
                 id: area
+                property bool paper: true   // see Ink
                 x: panel.margin
                 width: Theme.authWidth
                 height: panel.glassHeight
@@ -162,7 +163,7 @@ ShellRoot {
 
                     Label {   // what the app asks for, under the text of the line above
                         text: root.message
-                        color: Theme.dimmed
+                        color: Ink.of(this).dimmed
                         wrapMode: Text.Wrap
                         lineHeight: 1.15
                         Layout.topMargin: 4
@@ -196,7 +197,7 @@ ShellRoot {
                         Layout.fillWidth: true
                         implicitHeight: Theme.tileHeight
                         radius: Theme.tileRadius
-                        color: Theme.highlight
+                        color: Ink.of(this).highlight
                         transform: Translate { x: nudge.value }
 
                         RefusedGlow {
@@ -231,7 +232,7 @@ ShellRoot {
                         Label {
                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                             elide: Text.ElideRight
-                            color: Theme.disabled
+                            color: Ink.of(this).disabled
                             visible: field.text === "" && !root.accepted && !root.checking
                             text: (root.flow?.inputPrompt ?? "").replace(/:\s*$/, "") || "Password"
                         }
@@ -242,7 +243,7 @@ ShellRoot {
                         readonly property bool alert: root.flow?.supplementaryIsError ?? false
                         visible: text !== ""
                         text: said
-                        color: alert ? Theme.alert : Theme.dimmed
+                        color: alert ? Ink.of(this).alert : Ink.of(this).dimmed
                         wrapMode: Text.Wrap
                         Layout.topMargin: 8
                         Layout.leftMargin: 12
@@ -294,7 +295,7 @@ ShellRoot {
         Rectangle {
             anchors.fill: parent
             radius: 7
-            color: Theme.highlight
+            color: Ink.of(this).highlight
             opacity: lit.value
             Spring { id: lit; target: hover.hovered && button.ready ? 1 : 0 }
         }
@@ -303,7 +304,7 @@ ShellRoot {
             anchors.centerIn: parent
             text: button.text
             font.weight: button.strong ? Theme.strongWeight : Theme.normalWeight
-            color: !button.ready ? Theme.disabled : button.strong ? Theme.text : Theme.dimmed
+            color: !button.ready ? Ink.of(this).disabled : button.strong ? Ink.of(this).text : Ink.of(this).dimmed
         }
     }
 }

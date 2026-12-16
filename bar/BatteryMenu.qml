@@ -52,7 +52,7 @@ Item {
             }
             Label { text: menu.stateName; Layout.fillWidth: true }
             Label {
-                color: Theme.dimmed
+                color: Ink.of(this).dimmed
                 Layout.rightMargin: 2
                 text: (menu.secondsLeft > 0 ? menu.duration(menu.secondsLeft) + (menu.charging ? " to full  " : " left  ") : "")
                     + Math.round(menu.battery.percentage * 100) + "%"
@@ -84,7 +84,7 @@ Item {
                         required property var modelData
                         text: modelData.percent + "%"
                         status: modelData.note
-                        color: modelData.percent === ChargeLimit.percent ? Theme.text : Theme.dimmed
+                        color: modelData.percent === ChargeLimit.percent ? Ink.of(this).text : Ink.of(this).dimmed
                         onChosen: {
                             ChargeLimit.set(modelData.percent);
                             menu.choosingLimit = false;

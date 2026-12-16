@@ -29,7 +29,7 @@ ClippingRectangle {
         x: Math.max(0, Math.min(1, place.value)) * (parent.width - width)
         width: thickness.value
         height: parent.height
-        color: Theme.text
+        color: Ink.of(this).text
         Spring { id: place; target: mouse.pressed ? mouse.dragAt : slider.value }
         Spring { id: thickness; target: mouse.pressed || mouse.containsMouse ? 6 : 4 }
         Connections {   // under the finger, with no delay

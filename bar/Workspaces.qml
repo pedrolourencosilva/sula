@@ -28,8 +28,8 @@ Row {
                 radius: 4
                 scale: (1 + pulse.value) * push.factor
                 PressSpring { id: push; held: mouse.pressed; contentSize: shape.width }
-                color: dot.modelData.urgent ? Theme.alert
-                     : Qt.rgba(1, 1, 1, strength.value)
+                color: dot.modelData.urgent ? Ink.of(this).alert
+                     : Qt.alpha(Ink.of(this).text, strength.value)
 
                 // Urgent is not only red: the dot swells once when it turns urgent.
                 Spring { id: pulse }

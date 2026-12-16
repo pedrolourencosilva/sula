@@ -11,7 +11,7 @@ Item {
     property string status: ""
     property string icon: ""         // a path from Icons
     property string iconSource: ""   // or an app's icon
-    property color color: Theme.text
+    property color color: Ink.of(this).text
     property bool arrow: false
     property bool turned: false
     property bool active: false   // its right-click menu is open
@@ -33,7 +33,7 @@ Item {
         id: pressHighlight
         anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
         radius: 7
-        color: Theme.highlight
+        color: Ink.of(this).highlight
         opacity: highlight.value
         transform: Scale {
             origin.y: pressHighlight.height / 2
@@ -84,7 +84,7 @@ Item {
         Label {
             visible: row.arrow
             text: "›"
-            color: Theme.dimmed
+            color: Ink.of(this).dimmed
             rotation: turn.value
             Spring { id: turn; target: row.turned ? 90 : 0 }
         }

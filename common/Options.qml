@@ -13,6 +13,7 @@ Singleton {
     readonly property alias tone: options.tone           // the bar and menus: "graphite", "slate" or "wallpaper"
     readonly property alias transparency: options.transparency   // theirs, from 0 (solid) to 1
     readonly property alias liquid: options.liquid       // liquid glass in the bar and menus, as in the dock
+    readonly property alias light: options.light         // that glass in its light mode, with dark text
     readonly property alias blur: options.blur           // behind all of kyma's glass
     readonly property alias settings: options.settings   // themselves: "side" or "window"
     readonly property alias sounds: options.sounds       // Cove; scripts/cove reads it too
@@ -26,7 +27,7 @@ Singleton {
     ChoicesFile {
         id: file
         path: Quickshell.env("HOME") + "/.config/kyma/options.json"
-        values: () => ({ blur: options.blur, dock: options.dock, liquid: options.liquid, settings: options.settings, sounds: options.sounds,
+        values: () => ({ blur: options.blur, dock: options.dock, light: options.light, liquid: options.liquid, settings: options.settings, sounds: options.sounds,
             switcher: options.switcher, tone: options.tone, transparency: options.transparency })
         JsonAdapter {
             id: options
@@ -36,6 +37,7 @@ Singleton {
             property real transparency: 1
             property bool blur: true
             property bool liquid: false
+            property bool light: false
             property string settings: "side"
             property bool sounds: true
         }

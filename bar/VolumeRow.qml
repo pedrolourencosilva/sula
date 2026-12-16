@@ -27,7 +27,7 @@ RowLayout {
     Icon {
         visible: row.iconOn !== ""
         path: row.silent ? row.iconOff : row.iconOn
-        color: row.silent ? Theme.dimmed : Theme.text
+        color: row.silent ? Ink.of(this).dimmed : Ink.of(this).text
         Layout.preferredWidth: width
         Layout.preferredHeight: height
         MouseArea {
@@ -61,7 +61,7 @@ RowLayout {
     }
     Label {
         text: Math.round((row.audio?.volume ?? 0) * 100)
-        color: Theme.dimmed
+        color: Ink.of(this).dimmed
         horizontalAlignment: Text.AlignRight
         Layout.preferredWidth: 26
     }

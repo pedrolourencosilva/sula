@@ -106,7 +106,7 @@ Item {
             width: view.width
             height: Theme.launcherRow
             radius: Theme.tileRadius
-            color: Theme.highlight
+            color: Ink.of(this).highlight
             Spring {
                 id: place
                 target: list.rowTop(Clipboard.selected) - view.contentY
@@ -183,7 +183,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: Theme.tileRadius
-            color: Theme.highlight
+            color: Ink.of(this).highlight
             opacity: Math.max(0, Math.min(1, light.value))
             Spring { id: light; target: clearMouse.containsMouse ? 1 : 0 }
         }
@@ -191,7 +191,7 @@ Item {
             x: 8
             width: Theme.launcherIcon
             height: parent.height
-            Icon { anchors.centerIn: parent; path: Icons.clear; color: Theme.dimmed }
+            Icon { anchors.centerIn: parent; path: Icons.clear; color: Ink.of(this).dimmed }
         }
         Label {
             x: Theme.launcherIndent - 8
@@ -256,7 +256,7 @@ Item {
                 anchors.centerIn: parent
                 visible: row.entry?.glyph !== undefined && row.entry.kind !== "color"
                 path: row.entry?.pinned ? Icons.pin : row.entry?.glyph ?? ""
-                color: Theme.dimmed
+                color: Ink.of(this).dimmed
             }
             Rectangle {
                 anchors.centerIn: parent
@@ -265,13 +265,13 @@ Item {
                 height: width
                 radius: 5
                 color: row.entry?.color ?? "transparent"
-                border { width: 1; color: Theme.outline }
+                border { width: 1; color: Ink.of(this).outline }
             }
             ClippingRectangle {
                 anchors.fill: parent
                 visible: row.entry?.kind === "image"
                 radius: 5
-                color: Theme.hairline
+                color: Ink.of(this).hairline
                 Image {
                     anchors.fill: parent
                     source: row.picture
@@ -293,7 +293,7 @@ Item {
             width: row.width - x - slide.value - (detail.visible ? detail.implicitWidth + 12 : 0)
             height: Theme.launcherRow
             text: row.entry?.title ?? ""
-            color: row.entry?.kind === "none" ? Theme.dimmed : Theme.text
+            color: row.entry?.kind === "none" ? Ink.of(this).dimmed : Ink.of(this).text
             elide: Text.ElideRight
         }
         Label {
@@ -302,7 +302,7 @@ Item {
             anchors { right: parent.right; rightMargin: slide.value }
             height: Theme.launcherRow
             text: row.entry?.detail ?? ""
-            color: Theme.dimmed
+            color: Ink.of(this).dimmed
         }
         Icon {   // an image or a colour keeps its own on the left
             id: pinned
@@ -310,7 +310,7 @@ Item {
             anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 24 : 0) }
             y: (Theme.launcherRow - height) / 2
             path: Icons.pin
-            color: Theme.dimmed
+            color: Ink.of(this).dimmed
         }
         Item {   // it unfolds
             id: arrow
@@ -324,14 +324,14 @@ Item {
                 width: 24
                 height: 24
                 radius: 7
-                color: Theme.highlight
+                color: Ink.of(this).highlight
                 opacity: Math.max(0, Math.min(1, glow.value))
                 Spring { id: glow; target: arrow.hovered ? 1 : 0 }
             }
             Label {
                 anchors.centerIn: parent
                 text: "›"
-                color: arrow.hovered ? Theme.text : Theme.dimmed
+                color: arrow.hovered ? Ink.of(this).text : Ink.of(this).dimmed
                 rotation: turn.value
                 Spring { id: turn; target: Clipboard.unfolded === row.at ? 90 : 0 }
             }
@@ -383,7 +383,7 @@ Item {
                     width: parent.width
                     wrapMode: Text.Wrap
                     verticalAlignment: Text.AlignTop
-                    color: Theme.dimmed
+                    color: Ink.of(this).dimmed
                 }
                 Process {   // the list only has the start of it
                     running: true

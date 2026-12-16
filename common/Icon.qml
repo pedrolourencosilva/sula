@@ -6,7 +6,7 @@ import QtQuick.Shapes
 Item {
     id: icon
     property string path: ""
-    property color color: Theme.text
+    property color color: Ink.of(this).text
     property int size: Theme.iconSize
     property real trim: 0   // empty grid units to cut from each side, for narrow shapes
 

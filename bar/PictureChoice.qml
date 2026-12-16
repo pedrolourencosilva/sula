@@ -41,12 +41,12 @@ Item {
                 height: parent.height
                 radius: Theme.settingsRadius
                 color: modelData.color ?? Theme.settingsTileColor
-                border { width: modelData.color ? 1 : 0; color: Theme.hairline }   // a colour can be that of the glass under it
+                border { width: modelData.color ? 1 : 0; color: Ink.of(this).hairline }   // a colour can be that of the glass under it
 
                 Rectangle {
                     anchors.fill: parent
                     radius: parent.radius
-                    color: Theme.highlight
+                    color: Ink.of(this).highlight
                     opacity: glow.value * 0.6
                     Spring { id: glow; target: mouse.containsMouse || answer.on && !answer.modelData.color ? 1 : 0 }
                 }
@@ -62,7 +62,7 @@ Item {
                         id: name
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
                         text: answer.modelData.name
-                        color: answer.on || mouse.containsMouse ? Theme.text : Theme.dimmed
+                        color: answer.on || mouse.containsMouse ? Ink.of(this).text : Ink.of(this).dimmed
                     }
                 }
                 PressSpring { id: push; held: mouse.pressed; contentSize: name.implicitWidth }
@@ -87,7 +87,7 @@ Item {
             height: parent.height
             radius: Theme.settingsRadius
             color: "transparent"
-            border { width: 2; color: Theme.text }
+            border { width: 2; color: Ink.of(this).text }
             Spring { id: slide; target: Math.max(0, outline.at) }
         }
     }

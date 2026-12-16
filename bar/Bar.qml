@@ -63,6 +63,7 @@ PanelWindow {
 
     Rectangle {
         id: strip
+        property bool paper: true   // on the glass that gets light: see Ink
         anchors { top: parent.top; left: parent.left; right: parent.right }
         height: Theme.barHeight
         color: Options.liquid ? "transparent" : BarTone.color

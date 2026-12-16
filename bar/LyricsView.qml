@@ -42,7 +42,7 @@ Item {
         visible: shown.value < 0.99
         opacity: 1 - shown.value
         anchors.centerIn: parent
-        color: Theme.dimmed
+        color: Ink.of(this).dimmed
         text: Lyrics.state === "loading" ? "Looking for lyrics…" : "No lyrics"
     }
 
@@ -84,8 +84,8 @@ Item {
                     readonly property bool byWord: active && modelData.words.length > 0
                     textFormat: byWord ? Text.StyledText : Text.PlainText
                     text: byWord ? view.sung(modelData.words) : (modelData.text || "♪")
-                    color: byWord ? Theme.text
-                         : view.mix(view.mix(Theme.disabled, Theme.dimmed, hover.value), Theme.text, highlight.value)
+                    color: byWord ? Ink.of(this).text
+                         : view.mix(view.mix(Ink.of(this).disabled, Ink.of(this).dimmed, hover.value), Ink.of(this).text, highlight.value)
 
                     Spring { id: highlight; target: line.active ? 1 : 0 }
                     Spring { id: hover; target: line.hovered ? 1 : 0 }
@@ -120,6 +120,7 @@ Item {
     // Back to the line that is playing, once the lyrics have been scrolled away from it.
     Rectangle {
         id: recentre
+        property bool paper: false   // its own glass stays dark
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
         visible: pill.value > 0.01
         opacity: pill.value
@@ -128,7 +129,7 @@ Item {
         height: 28
         radius: height / 2
         color: BarTone.popup
-        border { width: 1; color: Theme.hairline }
+        border { width: 1; color: Ink.of(this).hairline }
         Spring { id: pill; target: view.ready && view.away ? 1 : 0 }
 
         Label { id: pillText; anchors.centerIn: parent; text: "Current line"; font.weight: Theme.strongWeight }
@@ -137,12 +138,13 @@ Item {
 
     function mix(a, b, t) {
         const k = Math.max(0, Math.min(1, t));
-        return Qt.rgba(1, 1, 1, a.a + (b.a - a.a) * k);
+        return Qt.alpha(b, a.a + (b.a - a.a) * k);
     }
 
     function sung(words) {
+        const ink = Ink.of(view);
         return words.map(w => {
-            const light = mix(Theme.disabled, Theme.text, (position - w.start) / 0.25);
+            const light = mix(ink.disabled, ink.text, (position - w.start) / 0.25);
             const safe = w.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             return '<font color="' + light + '">' + safe + '</font>';
         }).join("");

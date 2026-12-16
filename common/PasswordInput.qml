@@ -15,7 +15,7 @@ TextInput {
     verticalAlignment: TextInput.AlignVCenter
     // Shown, the text fades in while the dots shrink away. Hidden, the field holds bullets at once, so
     // a copy of the text fades out in its place while the dots grow; it is emptied as soon as it is gone.
-    color: hidden ? "transparent" : Qt.alpha(Theme.text, Math.max(0, Math.min(1, seen.value)))
+    color: hidden ? "transparent" : Qt.alpha(Ink.of(this).text, Math.max(0, Math.min(1, seen.value)))
     Spring { id: seen; target: input.hidden ? 0 : 1; onValueChanged: if (input.hidden && value < 0.01) leaving.text = "" }
     onHiddenChanged: { leaving.text = hidden ? text : ""; Qt.callLater(input.slideCursor); }
     onCursorRectangleChanged: {
@@ -43,13 +43,13 @@ TextInput {
         verticalAlignment: Text.AlignVCenter
         textFormat: Text.PlainText
         renderType: Text.CurveRendering
-        color: Theme.text
+        color: Ink.of(this).text
         opacity: Math.max(0, Math.min(1, seen.value))
         visible: text !== ""
         font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
     }
     selectedTextColor: color
-    selectionColor: Theme.highlight
+    selectionColor: Ink.of(this).highlight
     renderType: TextInput.CurveRendering
     font {
         family: Theme.fontFamily
@@ -69,7 +69,7 @@ TextInput {
         width: 1.5
         visible: input.cursorVisible
         opacity: Math.max(0, Math.min(1, pulse.value))
-        Rectangle { x: input.cursorShift; width: parent.width; height: parent.height; color: Theme.text }
+        Rectangle { x: input.cursorShift; width: parent.width; height: parent.height; color: Ink.of(this).text }
         Spring { id: pulse; target: cursor.lit ? 1 : 0 }
         Timer {   // as in the launcher
             id: beat
@@ -104,7 +104,7 @@ TextInput {
                 width: Theme.passwordDot
                 height: width
                 radius: width / 2
-                color: Theme.text
+                color: Ink.of(this).text
                 scale: Math.max(0, size.value)
                 visible: scale > 0.01
                 Spring { id: size; target: dot.born && input.hidden && dot.index < input.length ? 1 : 0 }

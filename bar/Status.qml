@@ -88,7 +88,7 @@ Row {
 
         text: !battery?.isPresent ? ""
              : (charging ? "" : icons[Math.round(charge / 25)] + "  ") + charge + "%"
-        color: charge <= 15 && !charging ? Theme.alert : Theme.text
+        color: charge <= 15 && !charging ? Ink.of(this).alert : Ink.of(this).text
         active: status.menus.openItem === batteryItem
         onLeftClicked: status.menus.toggle(batteryItem, batteryMenu)
 
@@ -104,7 +104,7 @@ Row {
     BarItem {
         id: noticeItem
         icon: Notices.quiet ? Icons.bellOff : Icons.bell
-        color: Notices.all.length > 0 ? Theme.text : Theme.dimmed
+        color: Notices.all.length > 0 ? Ink.of(this).text : Ink.of(this).dimmed
         active: status.menus.openItem === noticeItem
         onLeftClicked: status.menus.toggle(noticeItem, noticeMenu)
     }

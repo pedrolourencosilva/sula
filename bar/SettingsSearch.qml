@@ -42,7 +42,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: Theme.hairline
+            color: Ink.of(this).hairline
             opacity: glow.value
             Spring { id: glow; target: over.hovered ? 1 : 0 }
         }
@@ -54,15 +54,15 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             size: Theme.smallIconSize
             path: Icons.search
-            color: search.searching ? Theme.text : Theme.dimmed
+            color: search.searching ? Ink.of(this).text : Ink.of(this).dimmed
         }
         TextInput {
             id: input
             anchors { left: lens.right; right: parent.right; leftMargin: 8; rightMargin: 12; verticalCenter: parent.verticalCenter }
             clip: true
-            color: Theme.text
-            selectionColor: Theme.highlight
-            selectedTextColor: Theme.text
+            color: Ink.of(this).text
+            selectionColor: Ink.of(this).highlight
+            selectedTextColor: Ink.of(this).text
             renderType: TextInput.CurveRendering
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
@@ -86,7 +86,7 @@ Item {
                 x: 4
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Search"
-                color: Theme.dimmed
+                color: Ink.of(this).dimmed
             }
         }
     }
@@ -104,7 +104,7 @@ Item {
             visible: search.searching && search.results.length === 0
             height: Theme.launcherRow
             text: "Nothing found"
-            color: Theme.dimmed
+            color: Ink.of(this).dimmed
         }
         Rectangle {
             visible: search.results.length > 0
@@ -113,7 +113,7 @@ Item {
             width: parent.width + 20
             height: Theme.launcherRow
             radius: Theme.settingsRadius
-            color: Theme.highlight
+            color: Ink.of(this).highlight
             Spring { id: place; target: search.selected * Theme.launcherRow }
         }
         Repeater {
@@ -137,7 +137,7 @@ Item {
                     Label {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         text: row.modelData.genericName
-                        color: Theme.dimmed
+                        color: Ink.of(this).dimmed
                     }
                 }
                 PressSpring { id: push; held: mouse.pressed; contentSize: row.width }

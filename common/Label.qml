@@ -2,7 +2,7 @@ import QtQuick
 
 // Text in the shell's font.
 Text {
-    color: Theme.text
+    color: Ink.of(this).text
     textFormat: Text.PlainText
     renderType: Text.CurveRendering
     verticalAlignment: Text.AlignVCenter

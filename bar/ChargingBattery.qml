@@ -8,7 +8,7 @@ import qs.common
 Item {
     id: battery
     property int charge: 0   // percentage
-    property color color: Theme.text
+    property color color: Ink.of(this).text
     readonly property int boltSize: 14
 
     readonly property real unit: Theme.fontSize / 2048

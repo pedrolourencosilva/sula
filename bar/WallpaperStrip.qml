@@ -140,6 +140,7 @@ Scope {
 
             Item {
                 id: area
+                property bool paper: true   // see Ink
                 width: parent.width
                 height: panel.glassHeight
                 clip: true
@@ -159,13 +160,13 @@ Scope {
                         height: Theme.stripName
                         elide: Text.ElideMiddle
                         text: Wallpapers.current?.name ?? ""
-                        color: Theme.dimmed
+                        color: Ink.of(this).dimmed
                     }
                     Label {
                         visible: Wallpapers.results.length === 0
                         anchors.centerIn: parent
                         text: Wallpapers.entries.length > 0 ? "No matches" : "No images in " + Wallpapers.folder
-                        color: Theme.dimmed
+                        color: Ink.of(this).dimmed
                     }
 
                     // Dragging: the strip follows the pointer; on release the speed carries it on and it
@@ -227,7 +228,7 @@ Scope {
                 ClippingRectangle {
                     anchors.fill: parent
                     radius: Theme.tileRadius
-                    color: Theme.highlight
+                    color: Ink.of(this).highlight
 
                     Image {
                         id: image
@@ -263,7 +264,7 @@ Scope {
                     radius: Theme.tileRadius + 3
                     color: "transparent"
                     opacity: picture.near
-                    border { width: 2; color: Theme.text }
+                    border { width: 2; color: Ink.of(this).text }
                 }
                 TapHandler {
                     onTapped: {

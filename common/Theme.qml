@@ -32,6 +32,20 @@ Singleton {
     readonly property real liquidBarMirror: 0.4 // and what it reflects: less than the dock's, or the middle looks dark beside it
     readonly property real liquidCap: 0.36      // the most light left behind the text: keeps the dimmed one readable
     readonly property int liquidBlend: 90       // how far down a menu the bar's wallpaper gives way to the windows
+    // Their light mode (Options.light): what is behind gets lighter, and keeps its shapes and colours
+    readonly property real paperLeast: 0.66     // how light the darkest gets: keeps dark text readable
+    readonly property real paperColour: 0.6     // how much of the colours is kept
+    readonly property real paperBlur: 0.6       // of the blur of the dark glass
+    readonly property real paperEdge: 0.8       // how sharp its edge is, and the light gathered in it
+    readonly property real paperRim: 0.4        // the line of light around it
+    readonly property color paper: "#f4f6f7"    // when it is not see-through
+    readonly property color paperText: Qt.rgba(12/255, 16/255, 18/255, 0.9)
+    readonly property color paperDimmed: Qt.rgba(12/255, 16/255, 18/255, 0.74)
+    readonly property color paperDisabled: Qt.rgba(12/255, 16/255, 18/255, 0.36)
+    readonly property color paperHighlight: Qt.rgba(12/255, 16/255, 18/255, 0.1)
+    readonly property color paperOutline: Qt.rgba(12/255, 16/255, 18/255, 0.12)
+    readonly property color paperHairline: Qt.rgba(12/255, 16/255, 18/255, 0.07)
+    readonly property color paperAlert: "#c62822"
     readonly property int liquidPatience: 120// the most it waits for the picture of what is behind, in ms
     readonly property int liquidChange: 350    // and while the workspace slides, with the edge not bending
     readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours

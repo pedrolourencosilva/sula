@@ -15,7 +15,7 @@ Item {
     Rectangle {
         anchors { fill: parent; margins: -3 }
         radius: height / 2
-        color: Theme.highlight
+        color: Ink.of(this).highlight
         opacity: lit.value
         Spring { id: lit; target: mouse.containsMouse ? 1 : 0 }
     }
@@ -25,7 +25,7 @@ Item {
         anchors.centerIn: parent
         size: Theme.smallIconSize
         path: Icons.close
-        color: mouse.containsMouse ? Theme.text : Theme.dimmed
+        color: mouse.containsMouse ? Ink.of(this).text : Ink.of(this).dimmed
     }
     MouseArea {
         id: mouse
