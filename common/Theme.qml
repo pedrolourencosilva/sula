@@ -26,7 +26,7 @@ Singleton {
     readonly property real liquidMirror: 0.8   // how much of the colours around the glass it reflects
     readonly property int liquidAround: 40     // how far around it those are taken from
     // Of the bar and menus (Options.liquid), which have text on them
-    readonly property real liquidBarBezel: 14   // the width of their round edge
+    readonly property real liquidBarBezel: 24   // the width of their round edge, which fades into the middle
     readonly property real liquidBarFrost: 6    // how soft what is behind gets in it: no letters to read
     readonly property real liquidBarRim: 0.12   // and the light on it
     readonly property real liquidBarMirror: 0.4 // and what it reflects: less than the dock's, or the middle looks dark beside it
