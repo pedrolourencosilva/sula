@@ -28,8 +28,7 @@ Singleton {
     readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
     readonly property bool slate: Options.tone === "slate"
     function tint(lightness) { return Qt.hsla(WallpaperTint.hue, Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation), lightness, 1); }
-    // The dock and the switcher: as light as what opens over a menu, since the bar's dark vanished over a dark window.
-    readonly property color appGlass: glass(mix(raised.now, light.now, through), Math.max(Theme.dockGlass, least))
+    readonly property color appGlass: glass(base.now, Math.max(Theme.dockGlass, least))   // the dock and the switcher: their rim tells them from a dark window
     Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : tone.slate ? Theme.slate : Theme.graphite }
     Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : tone.slate ? Theme.slatePopup : Theme.graphitePopup }
     Tint { id: light; to: tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }
