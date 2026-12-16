@@ -12,7 +12,7 @@ Singleton {
     readonly property real dockGlass: 0.5   // how dense when plain: the colour is BarTone's
     // The liquid glass, after Apple's: it lifts what is dark behind it, and dims what is light.
     // Clear in the middle: the edge, its light and the shadow are what tell it from a window.
-    readonly property real liquidLift: 0.2     // how much of a light tone of the bar's colour, over the dark
+    readonly property real liquidLift: 0.04    // how much of a light tone of the bar's colour, over the dark
     readonly property real liquidLight: 0.6    // the lightness of that tone
     readonly property real liquidDim: 0.4      // how much of the bar's colour, over the light
     readonly property real liquidGrowth: 1.6   // how much thicker a large piece gets, at most
@@ -23,7 +23,7 @@ Singleton {
     readonly property real liquidDepth: 2.4    // how thick it is, for that width: more bends more
     readonly property real liquidFringe: 0.05  // how far the colours part in the edge
     readonly property real liquidRim: 1        // the light on the edge
-    readonly property real liquidGlow: 0.3     // the light that comes in through it, and fades to the middle
+    readonly property real liquidGlow: 0.05    // the light that comes in through it, and fades to the middle
     readonly property real liquidMirror: 0.8   // how much of the colours around the glass it reflects
     readonly property int liquidAround: 40     // how far around it those are taken from
     readonly property int liquidPatience: 120 // the most it waits for the picture of what is behind, in ms

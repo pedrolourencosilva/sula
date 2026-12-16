@@ -67,7 +67,7 @@ Item {
             readonly property real fringe: Theme.liquidFringe
             readonly property real rim: Theme.liquidRim
             readonly property real lift: Theme.liquidLift
-            readonly property real dim: Theme.liquidDim
+            readonly property real dim: Theme.liquidDim * (plate.hollow ? 0.5 : 1)   // whole only under names, which are white
             readonly property real shadow: Theme.liquidShadow
             readonly property real seen: Math.max(0, Math.min(1, plate.ready))
             readonly property real glow: Theme.liquidGlow
