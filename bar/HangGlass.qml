@@ -20,9 +20,9 @@ ShaderEffect {
     readonly property point origin: Qt.point(across, down - base)
     readonly property real density: Screen.devicePixelRatio
     readonly property real bezel: Theme.liquidBarBezel
-    readonly property real depth: Theme.liquidDepth
+    readonly property real depth: Theme.liquidBarDepth
     readonly property real frost: Theme.liquidBarFrost
-    readonly property real fringe: Theme.liquidFringe
+    readonly property real fringe: Theme.liquidBarFringe
     readonly property real rim: Theme.liquidBarRim
     readonly property real mirror: Theme.liquidBarMirror
     readonly property real around: Theme.liquidAround

@@ -9,24 +9,25 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    // The liquid glass, after Apple's: it lifts what is dark behind it, and dims what is light.
-    // Clear in the middle: the edge, its light and the shadow are what tell it from a window.
-    readonly property real liquidLift: 0.04    // how much of a light tone of the bar's colour, over the dark
+    // The liquid glass of the dock and the switcher, after the macOS Tahoe dock: a light, frosted plate
+    // with a calm edge. It lifts what is dark behind it, and hardly dims what is light.
+    readonly property real liquidLift: 0.24    // how much of a light tone of the bar's colour, over the dark
     readonly property real liquidLight: 0.6    // the lightness of that tone
-    readonly property real liquidDim: 0.3      // how much of the bar's colour, over the light
-    readonly property real liquidGrowth: 1.3   // how much thicker the dock and the switcher are than a small piece
-    readonly property real liquidShadow: 0.7   // over something plain and mid; more over text, less over light
-    readonly property real liquidSpread: 22    // how far its shadow goes
-    readonly property real liquidFrost: 2      // how soft what is behind gets, in pixels
-    readonly property real liquidBezel: 20     // the width of the round edge, where the light bends
-    readonly property real liquidDepth: 2.4    // how thick it is, for that width: more bends more
-    readonly property real liquidFringe: 0.05  // how far the colours part in the edge
-    readonly property real liquidRim: 0.6      // the light on the edge
-    readonly property real liquidGlow: 0.05    // the light that comes in through it, and fades to the middle
-    readonly property real liquidMirror: 0.8   // how much of the colours around the glass it reflects
+    readonly property real liquidDim: 0.08     // how much of the bar's colour, over the light
+    readonly property real liquidShadow: 0.4   // over something plain and mid; more over text, less over light
+    readonly property real liquidSpread: 29    // how far its shadow goes
+    readonly property real liquidFrost: 16     // how soft what is behind gets, in pixels: no letters to read
+    readonly property real liquidBezel: 12     // the width of the round edge, where the light bends
+    readonly property real liquidDepth: 1.6    // how thick it is, for that width: more bends more
+    readonly property real liquidFringe: 0.02  // how far the colours part in the edge
+    readonly property real liquidRim: 0.4      // the light on the edge
+    readonly property real liquidGlow: 0.03    // the light that comes in through it, and fades to the middle
+    readonly property real liquidMirror: 0.2   // how much of the colours around the glass it reflects
     readonly property int liquidAround: 40     // how far around it those are taken from
     // Of the bar and menus (Options.liquid), which have text on them
     readonly property real liquidBarBezel: 24   // the width of their round edge, which fades into the middle
+    readonly property real liquidBarDepth: 2.4
+    readonly property real liquidBarFringe: 0.05
     readonly property real liquidBarFrost: 6    // how soft what is behind gets in it: no letters to read
     readonly property real liquidBarRim: 0.12   // and the light on it
     readonly property real liquidBarMirror: 0.4 // and what it reflects: less than the dock's, or the middle looks dark beside it

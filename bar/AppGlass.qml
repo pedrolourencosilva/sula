@@ -20,12 +20,11 @@ Item {
     property real shadow: Theme.liquidShadow
     property real names: 0                 // the height at the bottom with text on it: darker, when it is light behind
     property real bend: 1                  // it takes form by bending the light, more than by fading in
-    property real size: Math.max(1, Math.min(Theme.liquidGrowth, height / Theme.dockHeight))   // a larger piece is thicker
     visible: opacity > 0 && height > 0
 
     Loader {
         id: liquid
-        readonly property real pad: Math.ceil(Theme.liquidSpread * plate.unit * plate.size)
+        readonly property real pad: Math.ceil(Theme.liquidSpread * plate.unit)
         anchors.fill: parent
         anchors.margins: -pad
         active: plate.opacity > 0
@@ -34,9 +33,9 @@ Item {
             readonly property real pad: liquid.pad
             readonly property size size: Qt.size(plate.width, plate.height)
             readonly property real radius: Math.min(plate.radius, plate.height / 2)
-            readonly property real bezel: Math.max(1, Math.min(Theme.liquidBezel * plate.size, plate.height * 0.42))
+            readonly property real bezel: Math.max(1, Math.min(Theme.liquidBezel, plate.height * 0.42))
             readonly property real thick: bezel * Theme.liquidDepth
-            readonly property real frost: Theme.liquidFrost * plate.unit * Math.pow(plate.size, 3)   // and scatters more
+            readonly property real frost: Theme.liquidFrost * plate.unit
             readonly property real fringe: Theme.liquidFringe
             readonly property real rim: plate.liquid ? Theme.liquidRim : Theme.liquidBarRim
             readonly property real lift: plate.liquid ? Theme.liquidLift : 0

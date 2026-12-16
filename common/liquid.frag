@@ -93,7 +93,7 @@ void main() {
     if (names > 0.0) {   // only where it is light behind: over the dark there is nothing to see
         float wide = dot(textureLod(source, (place.xy + at * place.zw / size) / room, 5.0).rgb, LUMA) * seen;
         float over = mix(wide, dot(tint.rgb, LUMA), tone.a), veiled = clamp((over - cap) / max(over - dot(tint.rgb, LUMA), 0.02), 0.0, 1.0);
-        plate.rgb = mix(plate.rgb, tint.rgb * plate.a, veiled * smoothstep(size.y - 1.6 * names, size.y - 0.8 * names, at.y));
+        plate.rgb = mix(plate.rgb, tint.rgb * plate.a, veiled * smoothstep(size.y - 2.5 * names, size.y - 0.5 * names, at.y));
     }
 
     const vec2 sun = normalize(vec2(-0.55, -0.83));
