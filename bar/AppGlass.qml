@@ -21,9 +21,17 @@ Item {
         color: BarTone.appGlass
     }
     Rectangle {
+        id: outerRim
         anchors.fill: parent
         radius: plate.radius
-        border { width: 1; color: Theme.dockRim }
+        color: "transparent"
+        border { width: 1; color: Theme.dockOuterRim }
+    }
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: outerRim.border.width
+        radius: Math.max(0, plate.radius - anchors.margins)
+        border { width: outerRim.border.width; color: Theme.dockRim }
         gradient: Theme.dockReflection
     }
 }
