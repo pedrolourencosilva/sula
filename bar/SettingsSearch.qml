@@ -46,7 +46,7 @@ Item {
             Spring { id: glow; target: over.hovered ? 1 : 0 }
         }
         HoverHandler { id: over; cursorShape: Qt.IBeamCursor }
-        TapHandler { onTapped: input.forceActiveFocus() }
+        MouseArea { anchors.fill: parent; onPressed: input.forceActiveFocus() }
         Icon {
             id: lens
             x: 11

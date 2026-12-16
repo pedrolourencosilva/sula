@@ -93,7 +93,7 @@ Item {
         width: apps.width + 4 * mini.unit
         height: 10 * mini.unit
         radius: 3 * mini.unit
-        color: Qt.alpha(Dock.glass, Dock.glass.a * glass.value)
+        color: Qt.alpha(Dock.glass, Dock.glass.a * Math.max(0, glass.value))
         Spring { id: glass; target: Options.dock === "none" ? 0 : 1 }
         Row {
             id: apps

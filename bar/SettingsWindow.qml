@@ -9,6 +9,7 @@ LazyLoader {
     active: Settings.open
 
     FloatingWindow {
+        id: window
         title: "Settings"
         color: "transparent"
         minimumSize: Qt.size(Theme.settingsWindowWidth, Theme.settingsWindowHeight)
@@ -19,7 +20,17 @@ LazyLoader {
 
         Shortcut { sequence: "Escape"; onActivated: Settings.open = false }
         ClickGuard {}
-        Rectangle { anchors.fill: parent; color: BarTone.window }
+        Rectangle {
+            anchors.fill: parent
+            color: BarTone.window
+            // Dragged by any part of it with nothing to click, with no key held: what is clicked
+            // lies over this and keeps its press.
+            DragHandler {
+                target: null
+                grabPermissions: PointerHandler.TakeOverForbidden
+                onActiveChanged: if (active) window.startSystemMove()
+            }
+        }
         SettingsPages {
             anchors.fill: parent
             named: true
