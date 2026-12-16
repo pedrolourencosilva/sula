@@ -13,13 +13,13 @@ Singleton {
     readonly property bool off: !Options.blur || Options.transparency <= 0
     readonly property bool dockGlass: Options.dockGlass
     function apply() {
-        // The dock blurs the actual window below it, even with an older xray layer rule.
+        // The dock and switcher blur the scene behind them, overriding older xray rules.
         Quickshell.execDetached(["hyprctl", "eval", `
-            kyma_dock_backdrop = kyma_dock_backdrop or hl.layer_rule({ name = "kyma-dock-backdrop", match = { namespace = "^kyma-dock-bare$" }, xray = false, order = 1000 })
+            kyma_app_backdrop = kyma_app_backdrop or hl.layer_rule({ name = "kyma-app-backdrop", match = { namespace = "^kyma-(dock-bare|switcher-glass)$" }, xray = false, order = 1000 })
             kyma_dock_glass = kyma_dock_glass or hl.layer_rule({ name = "kyma-dock-glass", match = { namespace = "^kyma-dock-bare$" }, ignore_alpha = ${Theme.appGlassThreshold} })
             kyma_dock_glass:set_enabled(${dockGlass})
             kyma_switcher = kyma_switcher or hl.layer_rule({ name = "kyma-switcher", match = { namespace = "^kyma-switcher$" }, no_anim = true })
-            kyma_switcher_glass = kyma_switcher_glass or hl.layer_rule({ name = "kyma-switcher-glass", match = { namespace = "^kyma-switcher-glass$" }, blur = true, xray = true, no_anim = true, ignore_alpha = ${Theme.appGlassThreshold} })
+            kyma_switcher_glass = kyma_switcher_glass or hl.layer_rule({ name = "kyma-switcher-glass", match = { namespace = "^kyma-switcher-glass$" }, blur = true, no_anim = true, ignore_alpha = ${Theme.appGlassThreshold} })
             kyma_switcher_glass:set_enabled(${!off})
             kyma_sharp = kyma_sharp or hl.layer_rule({ name = "kyma-sharp", match = { namespace = "^kyma-(bar|menu|dock|dock-bare)$" }, blur = false, blur_popups = false })
             kyma_sharp:set_enabled(${off})
