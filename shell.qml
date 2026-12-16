@@ -49,8 +49,8 @@ ShellRoot {
     MenuShortcut { name: "calendar" }
     MenuShortcut { name: "settings" }
     // The window switcher: Super+Tab and Super+Shift+Tab
-    GlobalShortcut { appid: "kyma"; name: "switcher"; onPressed: Switcher.next(1) }
-    GlobalShortcut { appid: "kyma"; name: "switcher-back"; onPressed: Switcher.next(-1) }
+    GlobalShortcut { appid: "kyma"; name: "switcher"; onPressed: Switcher.next(1, true) }
+    GlobalShortcut { appid: "kyma"; name: "switcher-back"; onPressed: Switcher.next(-1, true) }
     SwitcherWindow {}
     SettingsWindow {}
     // The workspace overview (Super+O) is postponed, unfinished (2026-12-15): off until it is done.

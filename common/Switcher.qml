@@ -15,15 +15,20 @@ Singleton {
     property int selected: 0
     readonly property var current: windows[selected] ?? null
     property int step: 1   // where to move once the list arrives
+    property bool stepSound: false
     readonly property bool glass: Options.switcher === "glass"
     readonly property bool shelf: Options.switcher === "shelf"
 
-    function next(delta) {
+    function next(delta, audible = false) {
         if (open) {
-            if (windows.length > 0) selected = (selected + delta + windows.length) % windows.length;
+            if (windows.length === 0) return;
+            const previous = selected;
+            selected = (selected + delta + windows.length) % windows.length;
+            if (audible && selected !== previous) Cove.switcherStep();
             return;
         }
         step = delta;
+        stepSound = audible;
         if (!clients.running) clients.running = true;
     }
     function close() { screenName = ""; }
@@ -65,6 +70,7 @@ Singleton {
                 if (!screen) return;
                 Menus.opened(switcher);
                 switcher.screenName = screen.name;
+                if (switcher.stepSound && switcher.selected !== 0) Cove.switcherStep();
             }
         }
     }

@@ -47,8 +47,11 @@ Scope {
                 anchors.fill: parent
                 focus: true
                 Keys.onPressed: event => {
-                    if (event.key === Qt.Key_Tab || event.key === Qt.Key_Right) Switcher.next(1);
-                    else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Left) Switcher.next(-1);
+                    if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                        const backwards = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier);
+                        Switcher.next(backwards ? -1 : 1, !event.isAutoRepeat);
+                    } else if (event.key === Qt.Key_Right) Switcher.next(1);
+                    else if (event.key === Qt.Key_Left) Switcher.next(-1);
                     else if (event.key === Qt.Key_Down) Switcher.next(panel.perRow);
                     else if (event.key === Qt.Key_Up) Switcher.next(-panel.perRow);
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) Switcher.choose();

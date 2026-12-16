@@ -15,15 +15,15 @@ Singleton {
     readonly property string streamName: "kyma-cove"
 
     property real lastPlayed: 0
-    function play(cue) {
+    function play(cue, volume = 0.6) {
         if (!enabled || !Pipewire.defaultAudioSink) return;
         // After a silence the output may be asleep; the script checks, and wakes it before the cue.
         const now = Date.now(), rested = now - lastPlayed > 4500;
         lastPlayed = now;
-        if (rested) { Quickshell.execDetached([Quickshell.shellDir + "/scripts/cove", cue]); return; }
+        if (rested) { Quickshell.execDetached([Quickshell.shellDir + "/scripts/cove", cue, String(volume)]); return; }
         Quickshell.execDetached(["pw-play", "--media-role", "Notification",
             "--properties", "{ node.name = " + streamName + " }",
-            "--latency", "10ms", "--volume", "0.6",
+            "--latency", "10ms", "--volume", String(volume),
             Quickshell.shellDir + "/sounds/cove/" + cue + ".wav"]);
     }
 
@@ -32,6 +32,7 @@ Singleton {
     // Reuse the short volume cue for a single action. Only continuous controls
     // need the repeat limiter below.
     function tap() { play("volume"); }
+    function switcherStep() { play("key-1", 0.3); }
 
     // Writing in a field: softer than a tap, never the same cue twice in a row, and lower when
     // deleting. A held key is thinned out; what is left over is dropped, not played late.
