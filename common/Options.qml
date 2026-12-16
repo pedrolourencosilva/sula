@@ -16,17 +16,15 @@ Singleton {
 
     function set(name, value) {
         options[name] = value;
-        file.writeAdapter();
+        file.save();
     }
     function show(name, value) { options[name] = value; }   // while dragging; set() keeps it
 
-    FileView {
+    ChoicesFile {
         id: file
         path: Quickshell.env("HOME") + "/.config/kyma/options.json"
-        blockLoading: true
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
+        values: () => ({ blur: options.blur, dock: options.dock, settings: options.settings, sounds: options.sounds,
+            switcher: options.switcher, tone: options.tone, transparency: options.transparency })
         JsonAdapter {
             id: options
             property string dock: "none"

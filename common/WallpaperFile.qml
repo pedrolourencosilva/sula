@@ -27,16 +27,13 @@ Singleton {
     }
     function setOption(name, value) {
         options[name] = value;
-        saved.writeAdapter();
+        saved.save();
     }
 
-    FileView {
+    ChoicesFile {
         id: saved
         path: Quickshell.env("HOME") + "/.config/kyma/wallpaper.json"
-        blockLoading: true
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
+        values: () => ({ colors: options.colors, folder: options.folder, transition: options.transition })
         JsonAdapter {
             id: options
             property string folder: ""
