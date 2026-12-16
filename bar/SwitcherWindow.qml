@@ -8,7 +8,8 @@ import qs.common
 Scope {
     id: root
 
-    Spring { id: reveal; target: Switcher.open ? 1 : 0 }
+    property bool set: false   // the liquid glass has the picture of what is behind, or does without
+    Spring { id: reveal; target: Switcher.open && root.set ? 1 : 0 }
 
     LazyLoader {
         active: Switcher.open || reveal.value > 0.005
@@ -64,8 +65,30 @@ Scope {
                 }
             }
 
+            Backdrop {   // what its glass bends, from just before it shows
+                id: backdrop
+                anchors.centerIn: parent
+                width: panel.glassWidth + 2 * Theme.liquidAround
+                height: panel.glassHeight + 2 * Theme.liquidAround
+                screen: panel.screen
+                across: (panel.width - width) / 2
+                down: (panel.height - height) / 2
+                on: BarTone.flows && (Switcher.glass || Switcher.shelf)
+                onShotChanged: if (shot) root.set = true
+                Component.onCompleted: {
+                    if (!on) { root.set = true; return; }
+                    shoot();
+                    hold.start();
+                }
+                Component.onDestruction: root.set = false
+                Timer { id: hold; interval: Theme.liquidPatience; onTriggered: root.set = true }
+            }
+
             Item {   // the switcher
                 id: glass
+                function place(x, y, w, h) {   // where a part of it is on the picture, as it grows
+                    return Qt.rect(Theme.liquidAround + width / 2 + (x - width / 2) * scale, Theme.liquidAround + height / 2 + (y - height / 2) * scale, w * scale, h * scale);
+                }
                 anchors.centerIn: parent
                 width: panel.glassWidth
                 height: panel.glassHeight
@@ -73,6 +96,10 @@ Scope {
                     anchors.fill: parent
                     radius: Theme.menuRadius
                     visible: Switcher.glass
+                    behind: backdrop.on ? backdrop.texture : null
+                    room: backdrop.room
+                    place: glass.place(0, 0, width, height)
+                    ready: backdrop.ready
                     bend: reveal.value
                     names: Theme.switcherTitle
                 }
@@ -104,6 +131,10 @@ Scope {
                         readonly property int cards: Math.min(panel.perRow, panel.count - index * panel.perRow)
                         width: cards * (panel.cell + panel.gap) - panel.gap + 2 * panel.pad
                         y: panel.pad + index * (panel.cell + panel.gap) + panel.cell - height
+                        behind: backdrop.on ? backdrop.texture : null
+                        room: backdrop.room
+                        place: glass.place(x, y, width, height)
+                        ready: backdrop.ready
                         bend: reveal.value
                     }
                 }

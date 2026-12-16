@@ -2,6 +2,7 @@ import QtQuick
 import qs.common
 
 // The glass of the dock and the window switcher (common/liquid.frag): clear, with what is behind it sharp and live.
+// Its round edge bends what is behind, when there is a picture of it (Backdrop); without one it does not bend.
 // With the liquid glass off (Options.liquid) it is a flat plate, with the thin line and no light in the edge.
 Item {
     id: plate
@@ -9,6 +10,10 @@ Item {
     property real full: Theme.dockHeight   // the height at which the shadow is whole
     readonly property real unit: Math.min(1, height / full)
 
+    property var behind: null              // the picture, a texture
+    property size room: Qt.size(1, 1)      // its size
+    property rect place                    // where the plate is in it
+    property real ready: behind ? 1 : 0    // whether it came
     property bool liquid: Options.liquid
     property color tint: BarTone.liquid    // the colour of the glass, and how solid it is
     property real shadow: Theme.liquidShadow
@@ -23,6 +28,12 @@ Item {
         anchors.margins: -pad
         active: plate.opacity > 0
         sourceComponent: ShaderEffect {
+            readonly property var source: plate.behind
+            readonly property size room: plate.room
+            readonly property rect place: plate.place
+            readonly property real seen: plate.behind && plate.liquid ? Math.max(0, Math.min(1, plate.ready)) : 0
+            readonly property real thick: bezel * Theme.liquidDepth
+            readonly property real fringe: Theme.liquidFringe
             readonly property real pad: liquid.pad
             readonly property size size: Qt.size(plate.width, plate.height)
             readonly property real radius: Math.min(plate.radius, plate.height / 2)

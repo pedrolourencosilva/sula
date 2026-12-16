@@ -19,6 +19,10 @@ Item {
     readonly property real there: photo.arrived * furnished
     readonly property real unit: Math.min(width / 100, height / 56)
 
+    function place(owner, x, y, w, h) {   // of a part of the switcher or the dock, on the desktop
+        const s = owner.scale;
+        return Qt.rect(owner.x + owner.width / 2 + (x - owner.width / 2) * s, owner.y + owner.height / 2 + (y - owner.height / 2) * s, w * s, h * s);
+    }
     component Line: Rectangle { color: Theme.text; height: 1.7 * mini.unit; radius: height / 2 }
 
     WallpaperPicture {
@@ -125,6 +129,15 @@ Item {
             }
         }
     }
+    ShaderEffectSource {   // what the liquid glass bends, as in the real ones
+        id: picture
+        readonly property bool on: BarTone.flows && mini.there > 0
+        anchors.fill: parent
+        visible: false
+        sourceItem: on ? photo : null
+        mipmap: true
+        smooth: true
+    }
 
     Item {   // the window switcher, open: the chosen one grows or, on glass, has a light under it
         id: switcher
@@ -138,6 +151,9 @@ Item {
         height: cell + 6 * mini.unit
         AppGlass {
             id: switcherGlass
+            behind: picture.on ? picture : null
+            room: Qt.size(mini.width, mini.height)
+            place: mini.place(switcher, x, y, width, height)
             anchors.fill: parent
             radius: 3 * mini.unit
             opacity: 1 - switcher.clear
@@ -146,6 +162,9 @@ Item {
         Spring { id: shelf; target: Options.switcher === "shelf" ? 1 : 0 }
         AppShelf {
             id: switcherShelf
+            behind: picture.on ? picture : null
+            room: Qt.size(mini.width, mini.height)
+            place: mini.place(switcher, x, y, width, height)
             width: parent.width
             height: switcher.cell * Theme.shelfHeight / Theme.switcherCell
             y: 1.5 * mini.unit + switcher.cell - height
@@ -188,12 +207,18 @@ Item {
         height: 10 * mini.unit
         AppGlass {
             id: dockGlass
+            behind: picture.on ? picture : null
+            room: Qt.size(mini.width, mini.height)
+            place: mini.place(dock, x, y, width, height)
             anchors.fill: parent
             radius: 3 * mini.unit
             opacity: Dock.plate
         }
         AppShelf {
             id: dockShelf
+            behind: picture.on ? picture : null
+            room: Qt.size(mini.width, mini.height)
+            place: mini.place(dock, x, y, width, height)
             anchors.bottom: parent.bottom
             width: parent.width
             height: parent.height * Theme.shelfHeight / Theme.dockHeight
