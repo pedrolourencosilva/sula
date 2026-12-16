@@ -13,7 +13,7 @@ Singleton {
     id: blur
     readonly property bool off: !Options.blur || Options.transparency <= 0
     readonly property bool dockGlass: Options.dockGlass
-    readonly property bool liquid: Options.liquid   // the liquid glass blurs by itself
+    readonly property bool liquid: Options.liquid   // the menus blur by themselves, and the dock is clear
     onLiquidChanged: ask()
     readonly property bool plates: dockGlass && !liquid   // a flat dock is blurred as the bar, with only the wallpaper
     function ask() { Qt.callLater(apply); }   // once for all that changes together: two commands at once may end in any order

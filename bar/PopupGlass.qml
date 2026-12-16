@@ -11,6 +11,6 @@ Rectangle {
     Loader {
         anchors.fill: parent
         active: Options.liquid
-        sourceComponent: AppGlass { radius: box.radius; tint: box.tint; shadow: 0; hollow: true }   // its window ends with it
+        sourceComponent: AppGlass { radius: box.radius; tint: box.tint; shadow: 0 }   // its window ends with it
     }
 }

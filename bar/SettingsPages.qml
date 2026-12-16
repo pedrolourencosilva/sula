@@ -434,7 +434,6 @@ Item {
                         liquid: true
                         tint: Qt.alpha(BarTone.liquid, 0)
                         shadow: 0
-                        hollow: true
                     }
                 }
             }

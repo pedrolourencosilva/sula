@@ -45,11 +45,9 @@ PictureChoice {
                 anchors.fill: parent
                 radius: height * Theme.dockRadius / Theme.dockHeight
                 visible: preview.style === "glass"
-                hollow: true
             }
             AppShelf {
                 visible: preview.style === "shelf"
-                hollow: true
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: parent.height * Theme.shelfHeight / Theme.dockHeight
