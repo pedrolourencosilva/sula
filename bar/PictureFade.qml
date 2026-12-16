@@ -8,8 +8,11 @@ Item {
     id: fade
     property real strength: 1
     property real radius: 0
+    property real rasterDensity: 0
 
     layer.enabled: true
+    layer.textureSize: rasterDensity > 0
+        ? Qt.size(Math.ceil(width * rasterDensity), Math.ceil(height * rasterDensity)) : Qt.size(0, 0)
     layer.effect: MultiEffect { maskEnabled: true; maskSource: mask; maskSpreadAtMin: 1; maskThresholdMin: 0.5 }
 
     Item {

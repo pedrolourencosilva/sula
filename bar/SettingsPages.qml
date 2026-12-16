@@ -10,6 +10,7 @@ import qs.common
 Item {
     id: settings
     property bool named: false   // in a window: room for multiple columns
+    property real outputScale: Screen.devicePixelRatio
     signal closed()              // its cross; the panel has none
 
     readonly property var pages: [
@@ -126,11 +127,13 @@ Item {
         height: to(block.height, settings.hero)
         radius: to(Theme.menuRadius, 0)
         strength: way
+        rasterDensity: settings.scale > 1 ? settings.scale * settings.outputScale : 0
         opacity: (kept ? 1 : home.opacity) * (1 - search.shown)
         visible: opacity > 0
         Miniature {
             id: desktop
             anchors.fill: parent
+            wallpaperPixels: settings.width * settings.scale * settings.outputScale
             lift: 62
             furnished: settings.shown === 1 ? Math.max(0, 1 - 2 * settings.grown) : 1
             inset: settings.named ? parent.way * 48 : 0   // beside the cross

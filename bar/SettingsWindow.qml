@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.common
 
 // The settings in a window of their own: it can be moved, stays while other apps are used and is in
@@ -32,13 +33,18 @@ LazyLoader {
             }
         }
         SettingsPages {
-            readonly property real fit: Math.min(Math.max(1, parent.width) / Theme.settingsWindowWidth,
+            readonly property real area: window.fullscreen ? 0.85 : 1
+            readonly property real fit: area * Math.min(Math.max(1, parent.width) / Theme.settingsWindowWidth,
                 Math.max(1, parent.height) / Theme.settingsWindowHeight)
-            transformOrigin: Item.TopLeft
+            anchors.centerIn: parent
             scale: fit
-            width: parent.width / fit
-            height: parent.height / fit
+            width: area * parent.width / fit
+            height: area * parent.height / fit
             named: true
+            // Qt can round the screen ratio up. Size fullscreen textures for the actual output.
+            outputScale: window.fullscreen
+                ? (Hyprland.monitorFor(window.screen)?.lastIpcObject?.scale ?? Screen.devicePixelRatio)
+                : Screen.devicePixelRatio
             onClosed: Settings.open = false
         }
     }

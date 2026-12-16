@@ -1,11 +1,10 @@
 import QtQuick
 import qs.common
 
-// The wallpaper, small, for the settings. The pictures there have one size, so they share one decode.
+// The wallpaper for settings, decoded at the size requested by the preview.
 Image {
     id: picture
     source: WallpaperFile.path === "" ? "" : "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/")
-    sourceSize.width: Theme.settingsWindowWidth * Screen.devicePixelRatio
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
     readonly property real arrived: Math.max(0, Math.min(1, loaded.value))   // it takes a moment to read

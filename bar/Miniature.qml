@@ -12,6 +12,7 @@ Item {
     property real lift: 0    // of the dock, for what is written under it
     property real inset: 0   // of the menu, for what is at its right
     property real start: 3 * unit   // of the bar's marks: further in where the corner is round
+    property real wallpaperPixels: Theme.settingsWindowWidth * Screen.devicePixelRatio
     readonly property real barHeight: 5 * unit
     property real furnished: 1   // with 0, only the wallpaper
     readonly property alias arrived: photo.arrived
@@ -20,7 +21,11 @@ Item {
 
     component Line: Rectangle { color: Theme.text; height: 1.7 * mini.unit; radius: height / 2 }
 
-    WallpaperPicture { id: photo; anchors.fill: parent }
+    WallpaperPicture {
+        id: photo
+        anchors.fill: parent
+        sourceSize.width: Math.ceil(mini.wallpaperPixels)
+    }
     // The bar and a menu of it, in one piece as the real ones: the same glass, which starts as the
     // bar's and gets denser, the curves where they meet, and the wallpaper blurred behind.
     component Glass: ShapePath {
