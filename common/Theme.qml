@@ -27,9 +27,9 @@ Singleton {
     readonly property int liquidAround: 40     // how far around it those are taken from
     // Of the bar and menus (Options.liquid), which have text on them
     readonly property real liquidBarBezel: 14   // the width of their round edge
-    readonly property real liquidBarRim: 0.35   // and the light on it
+    readonly property real liquidBarFrost: 6    // how soft what is behind gets in it: no letters to read
+    readonly property real liquidBarRim: 0.12   // and the light on it
     readonly property real liquidBarMirror: 0.4 // and what it reflects: less than the dock's, or the middle looks dark beside it
-    readonly property real liquidBarLift: 0.1   // how much of a light tone of the bar's colour, over the dark
     readonly property real liquidCap: 0.36      // the most light left behind the text: keeps the dimmed one readable
     readonly property int liquidBlend: 90       // how far down a menu the bar's wallpaper gives way to the windows
     readonly property int liquidPatience: 120// the most it waits for the picture of what is behind, in ms
