@@ -146,23 +146,36 @@ Scope {
                     }
                 }
 
-                Column {   // the name of the chosen one, under the cards
-                    layer.enabled: true   // the title also needs contrast on light glass
-                    layer.effect: DockShadow { shadowOpacity: 0.95; shadowBlur: 0.85; shadowVerticalOffset: 1 }
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; bottomMargin: 8 }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        font.weight: Theme.strongWeight
-                        text: Switcher.current ? Switcher.nameOf(Switcher.current) : ""
-                    }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideMiddle
-                        color: Theme.dimmed
-                        text: Switcher.current?.title ?? ""
+                PopupGlass {   // keep the names readable even over a white window
+                    visible: Switcher.current !== null
+                    color: Theme.menuGlass
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.switcherGap }
+                    width: Math.min(parent.width - 2 * Theme.dockPadding,
+                        Math.max(appName.implicitWidth, windowTitle.implicitWidth) + 2 * Theme.dockPadding)
+                    height: names.implicitHeight + Theme.dockPadding
+
+                    Column {
+                        id: names
+                        anchors.centerIn: parent
+                        width: parent.width - 2 * Theme.dockPadding
+
+                        Label {
+                            id: appName
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            font.weight: Theme.strongWeight
+                            text: Switcher.current ? Switcher.nameOf(Switcher.current) : ""
+                        }
+                        Label {
+                            id: windowTitle
+                            width: parent.width
+                            visible: text.length > 0
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideMiddle
+                            color: Theme.dimmed
+                            text: Switcher.current?.title ?? ""
+                        }
                     }
                 }
             }
