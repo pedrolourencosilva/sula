@@ -32,8 +32,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            // Both glass shapes use the lower blur threshold.
-            WlrLayershell.namespace: Options.switcherGlass && !Blur.off ? "kyma-switcher-glass" : "kyma-switcher"
+            WlrLayershell.namespace: "kyma-switcher"
             // Exclusive: it has to see Super being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

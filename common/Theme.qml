@@ -23,7 +23,6 @@ Singleton {
     readonly property color appShadow: Qt.rgba(10/255, 13/255, 20/255, 0.05)
     readonly property real appShadowBlur: 6
     readonly property real appShadowDrop: 2.5
-    readonly property real appGlassThreshold: 0.10   // Hyprland must blur even the light tint
     readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours
     readonly property int shelfHeight: 16
     readonly property int shelfRadius: 5

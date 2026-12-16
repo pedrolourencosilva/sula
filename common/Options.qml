@@ -10,7 +10,6 @@ Singleton {
     readonly property string dock: options.dock === "wallpaper" ? "glass" : options.dock
     readonly property alias switcher: options.switcher
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
-    readonly property bool switcherGlass: switcher === "glass" || switcher === "shelf"
     readonly property alias tone: options.tone           // the bar and menus: "graphite", "slate" or "wallpaper"
     readonly property alias transparency: options.transparency   // theirs, from 0 (solid) to 1
     readonly property alias blur: options.blur           // behind all of kyma's glass
