@@ -160,6 +160,7 @@ Scope {
                             boundsBehavior: Flickable.StopAtBounds
                             clip: true
                             onMovementStarted: scroll.stop()
+                            onContentYChanged: if (mouse.following && !scroll.running) Qt.callLater(mouse.followScroll)
                             delegate: Result {}
 
                             Rectangle {   // what is selected
@@ -171,10 +172,16 @@ Scope {
                                 color: Theme.highlight
                                 Spring {
                                     id: place
-                                    target: panel.rowTop(Launch.selected)
+                                    target: (mouse.following && mouse.hoverRow?.index === Launch.selected
+                                        ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
                                         + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
+                                    onTargetChanged: if (mouse.following) snap()
                                 }
-                                Spring { id: tall; target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow }
+                                Spring {
+                                    id: tall
+                                    target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow
+                                    onTargetChanged: if (mouse.following) snap()
+                                }
                             }
                         }
 
@@ -182,6 +189,7 @@ Scope {
                         property bool byMouse: false
                         function reveal() {
                             if (byMouse) return;
+                            mouse.following = false;
                             let start = panel.rowTop(Launch.selected);
                             let end = start + Theme.launcherRow + (Launch.unfolded === Launch.selected ? panel.actionsHeight(Launch.selected) : 0);
                             if (Launch.action >= 0) {
@@ -204,34 +212,54 @@ Scope {
                             function onSelectedChanged() { apps.reveal(); }
                             function onActionChanged() { apps.reveal(); }
                             function onUnfoldedChanged() { apps.reveal(); }
-                            function onResultsChanged() { scroll.stop(); rows.contentY = 0; }   // other rows: from the top
+                            function onResultsChanged() {
+                                mouse.following = false;
+                                mouse.hoverRow = null;
+                                scroll.stop();
+                                rows.contentY = 0;
+                            }
                         }
 
                         MouseArea {
+                            id: mouse
                             anchors.fill: rows
                             enabled: launcher.open && Launch.mode === "apps"
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             property point last: Qt.point(-1, -1)
-                            function pick(e) {   // selects what is under the pointer
-                                const row = rows.itemAt(e.x, e.y + rows.contentY);
+                            property bool following: false
+                            property Item hoverRow: null
+                            function pick(x, y) {
+                                const point = rows.contentItem.mapFromItem(mouse, x, y);
+                                const row = rows.itemAt(point.x, point.y);
                                 if (!row || row.index === undefined) return false;
-                                const below = e.y + rows.contentY - row.y - Theme.launcherRow;
+                                const below = point.y - row.y - Theme.launcherRow;
                                 apps.byMouse = true;
+                                following = true;
+                                hoverRow = row;
                                 Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
-                                    : Math.min(Math.floor(below / Theme.menuRowHeight), Launch.current.actions.length - 1));
+                                    : Math.min(Math.floor(below / Theme.menuRowHeight), row.result.actions.length - 1));
+                                if (place.running) place.snap();
+                                if (tall.running) tall.snap();
                                 apps.byMouse = false;
                                 return true;
                             }
-                            // Only when the pointer really moves, and not when the rows move under it.
+                            function followScroll() {
+                                if (enabled && containsMouse && following && !scroll.running) pick(mouseX, mouseY);
+                            }
+                            onWheel: wheel => {
+                                wheel.accepted = false;
+                                if (pick(wheel.x, wheel.y)) scroll.stop();
+                            }
+                            // Ignore synthetic moves when the panel opens under a stationary pointer.
                             onPositionChanged: e => {
                                 const now = Qt.point(e.x, e.y);
-                                if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) pick(e);
+                                if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) pick(e.x, e.y);
                                 last = now;
                             }
                             onExited: last = Qt.point(-1, -1)
                             onClicked: e => {
-                                if (!pick(e)) return;
+                                if (!pick(e.x, e.y)) return;
                                 if (e.button === Qt.RightButton && Launch.canUnfold(Launch.current)) Cove.tap();
                                 if (e.button === Qt.LeftButton) Launch.choose();
                                 else if (Launch.unfolded === Launch.selected) Launch.fold();

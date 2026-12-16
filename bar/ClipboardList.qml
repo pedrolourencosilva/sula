@@ -43,7 +43,12 @@ Item {
             list.reveal();
         }
         function onSelectedChanged() { list.reveal(); }
-        function onQueryChanged() { scroll.target = 0; scroll.snap(); view.contentY = 0; }
+        function onQueryChanged() {
+            mouse.following = false;
+            scroll.target = 0;
+            scroll.snap();
+            view.contentY = 0;
+        }
         function onRemoved(index) {
             gap.row = index;
             gap.value = Theme.launcherRow;
@@ -57,7 +62,8 @@ Item {
             + (foldB.row >= 0 && foldB.row < index ? foldB.value : 0) + (index >= gap.row ? gap.value : 0);
     }
     function rowAt(y) {
-        for (let i = 0; i < Clipboard.results.length; i++)
+        const end = Math.min(Clipboard.results.length, rows.first + rows.count);
+        for (let i = rows.first; i < end; i++)
             if (y >= rowTop(i) && y < rowTop(i) + Theme.launcherRow + (foldOf(i)?.value ?? 0)) return i;
         return -1;
     }
@@ -66,6 +72,7 @@ Item {
     property bool byMouse: false
     function reveal() {
         if (byMouse) return;
+        mouse.following = false;
         const start = Clipboard.selected * Theme.launcherRow;
         const end = start + Theme.launcherRow + (unfoldedFold?.wanted ?? 0);
         const now = scroll.running ? scroll.target : view.contentY;
@@ -91,6 +98,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         onMovementStarted: scroll.stop()
+        onContentYChanged: if (mouse.following && !scroll.running) Qt.callLater(mouse.followScroll)
 
         Rectangle {   // what is selected
             visible: Clipboard.current !== null && Clipboard.current.kind !== "none"
@@ -99,11 +107,15 @@ Item {
             height: Theme.launcherRow
             radius: Theme.tileRadius
             color: Theme.highlight
-            Spring { id: place; target: Clipboard.selected * Theme.launcherRow }
+            Spring {
+                id: place
+                target: list.rowTop(Clipboard.selected)
+                onTargetChanged: if (mouse.following) snap()
+            }
         }
         Repeater {
             id: rows
-            readonly property int first: Math.max(0, Math.floor(view.contentY / Theme.launcherRow) - Math.ceil((foldA.value + foldB.value) / Theme.launcherRow))
+            readonly property int first: Math.max(0, Math.floor((view.contentY - foldA.value - foldB.value - gap.value) / Theme.launcherRow))
             // Enough to fill the view even when a long entry above is unfolded.
             model: Theme.launcherRows + 2 + Math.ceil(2 * Theme.clipboardUnfolded / Theme.launcherRow)
             Entry {}
@@ -117,26 +129,36 @@ Item {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         property point last: Qt.point(-1, -1)
+        property bool following: false
         readonly property int over: containsMouse ? list.rowAt(mouseY + view.contentY) : -1   // the row under the pointer
         readonly property bool onArrow: mouseX > width - Theme.launcherRow
-        function pick(e) {
-            const row = list.rowAt(e.y + view.contentY);
+        function pick(y) {
+            const row = list.rowAt(y + view.contentY);
             if (row < 0) return false;
             list.byMouse = true;
+            following = true;
             Clipboard.select(row);
+            if (place.running) place.snap();
             list.byMouse = false;
             return true;
         }
-        // Only when the pointer really moves, and not when the rows move under it.
+        function followScroll() {
+            if (enabled && containsMouse && following && !scroll.running && Clipboard.unfolded < 0) pick(mouseY);
+        }
+        onWheel: wheel => {
+            wheel.accepted = false;
+            if (Clipboard.unfolded < 0 && pick(wheel.y)) scroll.stop();
+        }
+        // Ignore synthetic moves when the panel opens under a stationary pointer.
         onPositionChanged: e => {
             const now = Qt.point(e.x, e.y);
             // Not out of an unfolded entry, which would fold under the pointer.
-            if (last.x >= 0 && (now.x !== last.x || now.y !== last.y) && Clipboard.unfolded < 0) pick(e);
+            if (last.x >= 0 && (now.x !== last.x || now.y !== last.y) && Clipboard.unfolded < 0) pick(e.y);
             last = now;
         }
         onExited: last = Qt.point(-1, -1)
         onClicked: e => {
-            if (!pick(e) || Clipboard.current.kind === "none") return;
+            if (!pick(e.y) || Clipboard.current.kind === "none") return;
             // All the way down the unfolded entry: a second click may land lower, if it scrolled.
             if (e.button === Qt.LeftButton && onArrow && Clipboard.canUnfold(Clipboard.current)) {
                 Cove.tap();
