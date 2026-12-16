@@ -499,10 +499,7 @@ Item {
             Entry {
                 text: "Change wallpaper"
                 note: WallpaperFile.path.split("/").pop()
-                onChosen: {
-                    Cove.tap();
-                    Wallpapers.toggle();
-                }
+                onChosen: Wallpapers.toggle()
                 Label { text: "›"; font.pixelSize: Theme.largeFontSize; color: Theme.dimmed }
             }
             Toggle {

@@ -52,7 +52,7 @@ Scope {
             // image at the end of 500, so there the strip jumped instead of sliding.)
             Spring { id: slide; target: 0 }
             readonly property real place: Wallpapers.selected + slide.value
-            property int chosen: Wallpapers.selected
+            property int chosen: 0
             Connections {
                 target: Wallpapers
                 function onSelectedChanged() {   // the same place on screen, then it slides to the new one
@@ -61,7 +61,10 @@ Scope {
                     slide.start();
                 }
             }
-            Component.onCompleted: gather()
+            Component.onCompleted: {
+                chosen = Wallpapers.selected;
+                gather();
+            }
             readonly property int middle: Math.round(place)
             readonly property real step: Theme.stripImage + Theme.stripGap
             readonly property int around: Math.ceil(width / 2 / step) + 1
