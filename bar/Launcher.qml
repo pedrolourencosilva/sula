@@ -177,6 +177,8 @@ Scope {
                                         ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
                                         + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
                                         - rows.contentY
+                                    // The row already moves with the wheel. Attach to it instead of chasing it.
+                                    onTargetChanged: if (mouse.wheeling) snap()
                                 }
                                 Spring {
                                     id: tall
@@ -190,6 +192,7 @@ Scope {
                         function reveal() {
                             if (byMouse) return;
                             mouse.following = false;
+                            mouse.wheeling = false;
                             let start = panel.rowTop(Launch.selected);
                             let end = start + Theme.launcherRow + (Launch.unfolded === Launch.selected ? panel.actionsHeight(Launch.selected) : 0);
                             if (Launch.action >= 0) {
@@ -214,6 +217,7 @@ Scope {
                             function onUnfoldedChanged() { apps.reveal(); }
                             function onResultsChanged() {
                                 mouse.following = false;
+                                mouse.wheeling = false;
                                 mouse.hoverRow = null;
                                 scroll.stop();
                                 rows.contentY = 0;
@@ -228,6 +232,7 @@ Scope {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             property point last: Qt.point(-1, -1)
                             property bool following: false
+                            property bool wheeling: false
                             property Item hoverRow: null
                             function pick(x, y) {
                                 const point = rows.contentItem.mapFromItem(mouse, x, y);
@@ -249,17 +254,25 @@ Scope {
                             onWheel: wheel => {
                                 last = Qt.point(wheel.x, wheel.y);
                                 following = true;
+                                wheeling = true;
                                 scroll.stop();
                                 followScroll();
+                                place.snap();
                                 wheel.accepted = false;
                             }
                             // Ignore synthetic moves when the panel opens under a stationary pointer.
                             onPositionChanged: e => {
                                 const now = Qt.point(e.x, e.y);
-                                if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) pick(e.x, e.y);
+                                if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) {
+                                    wheeling = false;
+                                    pick(e.x, e.y);
+                                }
                                 last = now;
                             }
-                            onExited: last = Qt.point(-1, -1)
+                            onExited: {
+                                wheeling = false;
+                                last = Qt.point(-1, -1);
+                            }
                             onClicked: e => {
                                 if (!pick(e.x, e.y)) return;
                                 if (e.button === Qt.RightButton && Launch.canUnfold(Launch.current)) Cove.tap();
