@@ -13,8 +13,8 @@ Singleton {
     readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
     readonly property color dockRim: Qt.rgba(1, 1, 1, 0.045)
     readonly property Gradient dockBevel: Gradient {
-        GradientStop { position: 0; color: "#52ffffff" }
-        GradientStop { position: 0.045; color: "#33ffffff" }
+        GradientStop { position: 0; color: "#2effffff" }
+        GradientStop { position: 0.045; color: "#1cffffff" }
         GradientStop { position: 0.14; color: "transparent" }
         GradientStop { position: 0.80; color: "transparent" }
         GradientStop { position: 0.95; color: "#1f000000" }
