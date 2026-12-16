@@ -36,6 +36,17 @@ Scope {
             // Exclusive: it has to see Super being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+            // Over a window the glass blurs, as the dock's
+            BackgroundEffect.blurRegion: !Blur.off && Switcher.glass && reveal.value > 0.15
+                && (!Options.liquid || Dock.over(screen, Qt.rect((width - glassWidth) / 2, (height - glassHeight) / 2, glassWidth, glassHeight))) ? under : null
+            Region {
+                id: under
+                x: Math.round((panel.width - width) / 2)
+                y: Math.round((panel.height - height) / 2)
+                width: Math.round(glass.width * glass.scale)
+                height: Math.round(glass.height * glass.scale)
+                radius: Theme.menuRadius
+            }
             ClickGuard {}
             MouseArea {
                 anchors.fill: parent

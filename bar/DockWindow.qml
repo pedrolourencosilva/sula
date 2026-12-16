@@ -68,9 +68,8 @@ PanelWindow {
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
     implicitHeight: reach + 24   // the icons grow out of it
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
-    // Blur lowers this layer's alpha threshold only on glass. The same window keeps its
-    // namespace across background changes so the transition can run without rebuilding it.
-    WlrLayershell.namespace: "kyma-dock-bare"
+    // The same namespace with any background, so that a change does not rebuild the window. Its rules are in Blur.
+    WlrLayershell.namespace: "kyma-dock-plate"
     mask: Region { item: area }
     ClickGuard {}
     FreeUploads { inside: area; running: true }
@@ -82,6 +81,18 @@ PanelWindow {
     onKeysChanged: {
         const fresh = keys.filter(key => !shown.includes(key));
         if (fresh.length > 0) shown = [...shown, ...fresh];
+    }
+
+    // Over a window the glass blurs, for its text not to mix with the icons. Hyprland does it, live, only under the plate.
+    // A solid one that is see-through blurs everywhere. Once a window has asked for a part, a rule alone no longer blurs it.
+    BackgroundEffect.blurRegion: !Blur.off && !(Options.liquid && free) && spread > 0.02 && Dock.plate > 0.5 ? under : null
+    Region {
+        id: under
+        x: Math.round(glass.x)
+        y: Math.round(glass.y)
+        width: Math.round(glass.width)
+        height: Math.round(glass.height)
+        radius: Math.round(Math.min(glass.radius, glass.height / 2))
     }
 
     AppGlass {   // the glass, off the edge

@@ -165,15 +165,16 @@ Singleton {
     // Whether a window is over the bottom of a screen. Hyprland does not tell when one that
     // floats is dragged: that shows with the next event.
     property var specials: ({})   // the special workspace showing on each screen
-    function covered(screen, width, height) {
+    function covered(screen, width, height) { return over(screen, Qt.rect((screen.width - width) / 2, screen.height - height, width, height)); }
+    function over(screen, part) {   // whether there is a window in that part of the screen
         const monitor = Hyprland.monitorFor(screen);
         const special = specials[screen.name] ?? monitor?.lastIpcObject?.specialWorkspace?.name ?? "";
         return Hyprland.toplevels.values.some(window => {
             const shows = window.workspace && (window.workspace === monitor?.activeWorkspace || (special && window.workspace.name === special));
             const at = window.lastIpcObject?.at, size = window.lastIpcObject?.size;
             if (!shows || !at || !size || window.lastIpcObject.hidden) return false;
-            return at[1] + size[1] > screen.y + screen.height - height
-                && at[0] < screen.x + (screen.width + width) / 2 && at[0] + size[0] > screen.x + (screen.width - width) / 2;
+            return at[1] + size[1] > screen.y + part.y && at[1] < screen.y + part.y + part.height
+                && at[0] < screen.x + part.x + part.width && at[0] + size[0] > screen.x + part.x;
         });
     }
     function look() { again.restart(); }
