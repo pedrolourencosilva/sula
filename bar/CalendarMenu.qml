@@ -84,7 +84,7 @@ Item {
                     height: 24
                     horizontalAlignment: Text.AlignHCenter
                     text: Qt.locale().dayName(modelData, Locale.NarrowFormat)
-                    color: Ink.of(this).dimmed
+                    color: Theme.dimmed
                 }
             }
         }
@@ -109,7 +109,7 @@ Item {
             x: slideX.value
             y: slideY.value
             width: 28; height: 28; radius: 14
-            color: Ink.of(this).highlight
+            color: Theme.highlight
             visible: grow.value > 0.01
             scale: Math.max(0, grow.value)
             Spring { id: slideX; target: pill.wantX }
@@ -141,7 +141,7 @@ Item {
                     Rectangle {
                         anchors.centerIn: parent
                         width: 28; height: 28; radius: 14
-                        color: cell.isToday ? Ink.of(this).text : Ink.of(this).highlight
+                        color: cell.isToday ? Theme.text : Theme.highlight
                         opacity: cell.isToday ? 1 : glow.value
                         Spring { id: glow; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
                     }
@@ -149,14 +149,14 @@ Item {
                         anchors.centerIn: parent
                         text: cell.day.getDate()
                         font.weight: cell.isToday ? Theme.strongWeight : Theme.normalWeight
-                        color: cell.isToday ? Ink.of(this).inverse
-                             : cell.day.getMonth() === menu.month.getMonth() ? Ink.of(this).text : Ink.of(this).disabled
+                        color: cell.isToday ? Theme.inverse
+                             : cell.day.getMonth() === menu.month.getMonth() ? Theme.text : Theme.disabled
                     }
                     Rectangle {
                         visible: cell.marked
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
                         width: 4; height: 4; radius: 2
-                        color: cell.isToday ? Ink.of(this).inverse : Ink.of(this).text
+                        color: cell.isToday ? Theme.inverse : Theme.text
                     }
                     MouseArea {
                         id: cellMouse
@@ -189,7 +189,7 @@ Item {
             Rectangle {
                 anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
                 radius: 7
-                color: Ink.of(this).highlight
+                color: Theme.highlight
                 opacity: rowGlow.value
                 Spring { id: rowGlow; target: nextMouse.containsMouse && menu.next ? 1 : 0 }
             }
@@ -205,14 +205,14 @@ Item {
             Label {
                 visible: menu.next === null
                 anchors.verticalCenter: parent.verticalCenter
-                color: Ink.of(this).dimmed
+                color: Theme.dimmed
                 text: Agenda.loading ? "Loading…" : Agenda.failed ? "Couldn't load events" : "Nothing coming up"
             }
             Label {
                 visible: menu.next !== null
                 anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
                 text: "›"
-                color: Ink.of(this).dimmed
+                color: Theme.dimmed
                 rotation: arrowTurn.value
                 Spring { id: arrowTurn; target: menu.dayOpen ? 90 : 0 }
             }
@@ -243,7 +243,7 @@ Item {
                     Layout.topMargin: Theme.sectionGap - 8
                     text: Qt.locale().dayName(menu.selected.getDay()) + ", " + menu.selected.getDate()
                         + " " + Qt.locale().monthName(menu.selected.getMonth())
-                    color: Ink.of(this).dimmed
+                    color: Theme.dimmed
                 }
                 Repeater {
                     model: menu.dayEvents
@@ -272,11 +272,11 @@ Item {
         Label {
             visible: text !== ""
             text: parent.when
-            color: parent.past ? Ink.of(this).disabled : Ink.of(this).dimmed
+            color: parent.past ? Theme.disabled : Theme.dimmed
         }
         Label {
             text: parent.title
-            color: parent.past ? Ink.of(this).disabled : Ink.of(this).text
+            color: parent.past ? Theme.disabled : Theme.text
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
@@ -286,7 +286,7 @@ Item {
         id: arrow
         signal clicked()
         font.pixelSize: Theme.largeFontSize
-        color: arrowMouse.containsMouse ? Ink.of(this).text : Ink.of(this).dimmed
+        color: arrowMouse.containsMouse ? Theme.text : Theme.dimmed
         horizontalAlignment: Text.AlignHCenter
         Layout.preferredWidth: 28
         Layout.preferredHeight: 28

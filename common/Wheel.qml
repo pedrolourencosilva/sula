@@ -21,7 +21,7 @@ Shape {
         onTriggered: wheel.rotation = (wheel.rotation + 360 * frameTime) % 360   // a turn a second
     }
     ShapePath {
-        strokeColor: Ink.of(wheel).dimmed
+        strokeColor: Theme.dimmed
         strokeWidth: 2
         fillColor: "transparent"
         capStyle: ShapePath.RoundCap

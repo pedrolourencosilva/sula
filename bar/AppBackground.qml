@@ -28,7 +28,7 @@ PictureChoice {
                 width: modelData
                 height: modelData
                 radius: modelData * 0.28
-                color: Ink.of(this).text
+                color: Theme.text
             }
         }
     }

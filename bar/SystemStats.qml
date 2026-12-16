@@ -12,7 +12,7 @@ Row {
         id: memory
         text: "􀫦  " + Math.floor(100 * Sensors.usedGib / Math.max(1, Sensors.totalGib)) + "%"
         tooltip: Sensors.usedGib.toFixed(1) + " of " + Sensors.totalGib.toFixed(1) + " GiB"
-        color: Ink.of(this).dimmed
+        color: Theme.dimmed
         active: stats.menus.openItem === memory
         onLeftClicked: stats.menus.toggle(memory, systemMenu)
     }
@@ -22,7 +22,7 @@ Row {
         iconTrim: 5
         visible: Sensors.degrees > 0
         text: Sensors.degrees + "°"
-        color: Sensors.degrees >= 90 ? Ink.of(this).alert : Ink.of(this).dimmed
+        color: Sensors.degrees >= 90 ? Theme.alert : Theme.dimmed
         active: stats.menus.openItem === temperature
         onLeftClicked: stats.menus.toggle(temperature, systemMenu)
     }

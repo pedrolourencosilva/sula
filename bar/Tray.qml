@@ -47,7 +47,7 @@ Row {
             Rectangle {
                 anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
                 radius: 7
-                color: Ink.of(this).highlight
+                color: Theme.highlight
                 opacity: highlight.value
                 Spring { id: highlight; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
             }

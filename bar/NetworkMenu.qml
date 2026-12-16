@@ -83,7 +83,7 @@ Item {
                 Layout.preferredHeight: height
             }
             Label { text: "Ethernet"; Layout.fillWidth: true }
-            Label { text: menu.speed(menu.wired?.linkSpeed ?? 0); color: Ink.of(this).dimmed; Layout.rightMargin: 2 }
+            Label { text: menu.speed(menu.wired?.linkSpeed ?? 0); color: Theme.dimmed; Layout.rightMargin: 2 }
         }
 
         MenuRow {   // Wi-Fi
@@ -112,7 +112,7 @@ Item {
                 width: parent.width - 16
                 icon: Icons.router
                 text: menu.current?.name ?? "Not connected"
-                color: menu.current ? Ink.of(this).text : Ink.of(this).dimmed
+                color: menu.current ? Theme.text : Theme.dimmed
                 arrow: true
                 turned: menu.choosing
                 active: menu.clicked !== null && menu.clicked === menu.current
@@ -131,7 +131,7 @@ Item {
                 x: 8 + Theme.menuIndent
                 height: Theme.menuRowHeight
                 text: "Looking for networks…"
-                color: Ink.of(this).dimmed
+                color: Theme.dimmed
             }
             Flickable {
                 width: parent.width
@@ -181,7 +181,7 @@ Item {
                         MenuRow {
                             required property var modelData
                             text: modelData.name
-                            color: modelData.active ? Ink.of(this).text : Ink.of(this).dimmed
+                            color: modelData.active ? Theme.text : Theme.dimmed
                             status: Vpn.busy === modelData.uuid ? (modelData.active ? "Disconnecting…" : "Connecting…")
                                 : Vpn.failed === modelData.uuid ? "Failed"
                                 : modelData.active ? "Connected" : ""
@@ -281,7 +281,7 @@ Item {
             enabled: !entry.typing
             opacity: Math.max(0, Math.min(1, 1 - turn.value))
             text: entry.network?.name ?? ""
-            color: Ink.of(this).dimmed
+            color: Theme.dimmed
             status: entry.network?.state === ConnectionState.Connecting ? "Connecting…" : entry.problem
             active: menu.clicked !== null && menu.clicked === entry.network
             onChosen: {
@@ -300,7 +300,7 @@ Item {
             visible: opacity > 0.01
             opacity: Math.max(0, Math.min(1, turn.value))
             radius: 7
-            color: Ink.of(this).highlight
+            color: Theme.highlight
             transform: Translate { x: shake.value }
 
             RefusedGlow { id: glow }
@@ -323,7 +323,7 @@ Item {
                 visible: field.text === "" && !entry.joining
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                 elide: Text.ElideRight
-                color: Ink.of(this).dimmed
+                color: Theme.dimmed
                 text: "Password for " + (entry.network?.name ?? "")
             }
             Wheel {
@@ -345,7 +345,7 @@ Item {
                     size: Theme.smallIconSize
                     scale: push.factor * (0.6 + 0.4 * there.value)
                     path: entry.seen ? Icons.eyeOff : Icons.eye
-                    color: Qt.alpha(Ink.of(this).text, Ink.of(this).dimmed.a + (Ink.of(this).text.a - Ink.of(this).dimmed.a) * Math.max(0, Math.min(1, lit.value)))
+                    color: Qt.alpha(Theme.text, Theme.dimmed.a + (Theme.text.a - Theme.dimmed.a) * Math.max(0, Math.min(1, lit.value)))
                 }
                 MouseArea {
                     id: eyeMouse

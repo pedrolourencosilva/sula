@@ -127,7 +127,6 @@ Scope {
 
             Item {
                 id: area
-                property bool paper: true   // see Ink
                 x: panel.margin
                 width: Theme.launcherWidth
                 height: panel.glassHeight
@@ -165,7 +164,7 @@ Scope {
                                 width: viewport.width
                                 height: Math.max(0, tall.value)
                                 radius: Theme.tileRadius
-                                color: Ink.of(this).highlight
+                                color: Theme.highlight
                                 Spring {
                                     id: place
                                     // Keep the spring in viewport coordinates as the rows scroll past.
@@ -357,7 +356,7 @@ Scope {
                     Component {
                         id: glyph
                         Item {
-                            Icon { anchors.centerIn: parent; path: row.result?.glyph ?? ""; color: Ink.of(this).dimmed }
+                            Icon { anchors.centerIn: parent; path: row.result?.glyph ?? ""; color: Theme.dimmed }
                         }
                     }
                 }
@@ -367,7 +366,7 @@ Scope {
                     width: Math.min(implicitWidth, row.width - x - 8 - (detail.visible ? 12 + Math.min(detail.implicitWidth, row.width * 0.4) : 0) - (arrow.visible ? 20 : 0))
                     height: Theme.launcherRow
                     text: row.result?.title ?? ""
-                    color: row.result?.kind === "none" ? Ink.of(this).dimmed : Ink.of(this).text
+                    color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
                     elide: Text.ElideRight
                 }
                 Label {
@@ -377,7 +376,7 @@ Scope {
                     height: Theme.launcherRow
                     horizontalAlignment: Text.AlignRight
                     text: row.result?.detail ?? ""
-                    color: Ink.of(this).dimmed
+                    color: Theme.dimmed
                     elide: row.result?.kind === "file" ? Text.ElideMiddle : Text.ElideRight
                 }
                 Label {   // it has actions
@@ -386,7 +385,7 @@ Scope {
                     anchors { right: parent.right; rightMargin: 10 }
                     height: Theme.launcherRow
                     text: "›"
-                    color: Ink.of(this).dimmed
+                    color: Theme.dimmed
                     rotation: turn.value
                     Spring { id: turn; target: row.unfolded ? 90 : 0 }
                 }

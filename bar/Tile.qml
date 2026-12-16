@@ -11,11 +11,10 @@ Item {
     signal chosen()
 
     readonly property real glow: Math.max(0, Math.min(1, lit.value))
-    readonly property var glass: Ink.of(tile)
     readonly property color ink: Qt.rgba(
-        glass.text.r + (glass.inverse.r - glass.text.r) * glow,
-        glass.text.g + (glass.inverse.g - glass.text.g) * glow,
-        glass.text.b + (glass.inverse.b - glass.text.b) * glow, glass.text.a)
+        Theme.text.r + (Theme.inverse.r - Theme.text.r) * glow,
+        Theme.text.g + (Theme.inverse.g - Theme.text.g) * glow,
+        Theme.text.b + (Theme.inverse.b - Theme.text.b) * glow, Theme.text.a)
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1   // equal shares
@@ -28,18 +27,18 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.tileRadius
-        color: glass.highlight
+        color: Theme.highlight
     }
     Rectangle {
         anchors.fill: parent
         radius: Theme.tileRadius
-        color: glass.highlight
+        color: Theme.highlight
         opacity: hover.value * (1 - tile.glow)
     }
     Rectangle {
         anchors.fill: parent
         radius: Theme.tileRadius
-        color: glass.text
+        color: Theme.text
         opacity: tile.glow * (1 - 0.1 * hover.value)
     }
     Row {

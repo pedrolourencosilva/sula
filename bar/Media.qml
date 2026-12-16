@@ -23,7 +23,7 @@ BarItem {
 
     Component { id: mediaMenu; MediaMenu { player: media.player } }
 
-    color: playing ? Ink.of(this).dimmed : Ink.of(this).disabled
+    color: playing ? Theme.dimmed : Theme.disabled
     visible: title !== ""
     icon: Icons.music
     text: line

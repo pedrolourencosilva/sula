@@ -28,9 +28,9 @@ Item {
         width: Math.min(field.width - 2 * field.edge, contentWidth + 2)
         anchors.verticalCenter: parent.verticalCenter
         clip: contentWidth > width
-        color: Ink.of(this).text
-        selectionColor: Ink.of(this).highlight
-        selectedTextColor: Ink.of(this).text
+        color: Theme.text
+        selectionColor: Theme.highlight
+        selectedTextColor: Theme.text
         renderType: TextInput.CurveRendering
         font.family: Theme.fontFamily   // as the clock
         font.pixelSize: Theme.fontSize
@@ -77,7 +77,7 @@ Item {
         x: input.x + input.contentWidth + 2
         anchors.verticalCenter: parent.verticalCenter
         text: field.source.completion
-        color: Ink.of(this).disabled
+        color: Theme.disabled
         font.weight: Theme.strongWeight
     }
     Label {
@@ -86,7 +86,7 @@ Item {
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(field.swapped, field.turned)))
         text: "Search"
-        color: Ink.of(this).dimmed
+        color: Theme.dimmed
         font.weight: Theme.strongWeight
     }
     Label {
@@ -95,7 +95,7 @@ Item {
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 2 * (field.swapped - field.turned) - 1))
         text: "Clipboard"
-        color: Ink.of(this).dimmed
+        color: Theme.dimmed
         font.weight: Theme.strongWeight
     }
     Label {
@@ -104,7 +104,7 @@ Item {
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 2 * field.turned - 1))
         text: "Wallpapers"
-        color: Ink.of(this).dimmed
+        color: Theme.dimmed
         font.weight: Theme.strongWeight
     }
 }

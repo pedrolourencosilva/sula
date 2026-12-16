@@ -109,7 +109,7 @@ Item {
                     model: ScriptModel { values: menu.shown }
                     DeviceRow {
                         icon: menu.iconOf(device)
-                        color: device?.connected ? Ink.of(this).text : Ink.of(this).dimmed
+                        color: device?.connected ? Theme.text : Theme.dimmed
                     }
                 }
             }
@@ -151,14 +151,14 @@ Item {
                     Repeater {
                         model: ScriptModel { values: menu.others }
                         DeviceRow {
-                            color: device?.paired ? Ink.of(this).text : Ink.of(this).dimmed
+                            color: device?.paired ? Theme.text : Theme.dimmed
                             inUse: "Connected"
                         }
                     }
                     Label {
                         Layout.preferredHeight: Theme.menuRowHeight
                         text: "Looking for devices…"
-                        color: Ink.of(this).disabled
+                        color: Theme.disabled
                     }
                 }
             }

@@ -12,7 +12,7 @@ Item {
     property Component lead: null   // or something else, before the text
     property string text: ""
     property string tooltip: ""
-    property color color: Ink.of(this).text
+    property color color: Theme.text
     property bool active: false   // its menu is open
     property int fontWeight: Theme.normalWeight
 
@@ -28,7 +28,7 @@ Item {
     Rectangle {
         anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
         radius: 7
-        color: Ink.of(this).highlight
+        color: Theme.highlight
         opacity: highlight.value
         Spring { id: highlight; target: mouse.containsMouse || item.active ? 1 : 0 }
     }

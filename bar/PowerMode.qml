@@ -52,7 +52,7 @@ ColumnLayout {
                 MenuRow {
                     required property var modelData
                     text: modelData.name
-                    color: modelData.profile === PowerProfiles.profile ? Ink.of(this).text : Ink.of(this).dimmed
+                    color: modelData.profile === PowerProfiles.profile ? Theme.text : Theme.dimmed
                     onChosen: {
                         PowerProfiles.profile = modelData.profile;
                         mode.choosing = false;

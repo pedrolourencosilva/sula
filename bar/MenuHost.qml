@@ -128,7 +128,6 @@ Scope {
 
             Item {
                 id: area
-                property bool paper: true   // see Ink
                 x: panel.left + panel.curve
                 width: panel.glassWidth
                 height: panel.menuHeight

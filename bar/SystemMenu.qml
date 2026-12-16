@@ -262,7 +262,7 @@ Item {
         Label { text: stat.text; Layout.fillWidth: true }
         Label {
             text: stat.value
-            color: stat.alert ? Ink.of(this).alert : Ink.of(this).dimmed
+            color: stat.alert ? Theme.alert : Theme.dimmed
             Layout.rightMargin: 2
         }
     }
@@ -286,17 +286,17 @@ Item {
             spacing: 8
             Label {
                 text: menu.nameOf(row.modelData)
-                color: row.app ? Ink.of(this).text : Ink.of(this).disabled
+                color: row.app ? Theme.text : Theme.disabled
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
             Label {
                 text: row.app ? Math.round(row.app.cpu) + "%" : ""
-                color: Ink.of(this).dimmed
+                color: Theme.dimmed
             }
             Label {
                 text: row.app ? menu.size(row.app.mib) : ""
-                color: Ink.of(this).dimmed
+                color: Theme.dimmed
                 horizontalAlignment: Text.AlignRight
                 Layout.preferredWidth: 58
             }

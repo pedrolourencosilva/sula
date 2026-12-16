@@ -17,7 +17,7 @@ Item {
         width: parent.width
         height: thickness.value
         radius: height / 2
-        color: Ink.of(this).highlight
+        color: Theme.highlight
         // The fill follows the value with a spring when it jumps (a click, the wheel, another
         // app); while dragging it stays under the finger, with no delay.
         Spring { id: fill; target: mouse.pressed ? mouse.dragAt : slider.value }
@@ -32,7 +32,7 @@ Item {
             width: Math.max(height, parent.width * Math.min(1, fill.value))
             height: parent.height
             radius: height / 2
-            color: slider.active ? Ink.of(this).text : Ink.of(this).disabled
+            color: slider.active ? Theme.text : Theme.disabled
         }
     }
 

@@ -62,7 +62,6 @@ Scope {
 
             Item {
                 id: area
-                property bool paper: true   // see Ink
                 x: panel.margin
                 width: Theme.noticeWidth
                 height: panel.glassHeight
@@ -122,7 +121,7 @@ Scope {
                     Rectangle {
                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         radius: Theme.tileRadius
-                        color: Ink.of(this).highlight
+                        color: Theme.highlight
                         opacity: glow.value * 0.6
                         Spring { id: glow; target: pointed.hovered ? 1 : 0 }
                     }
@@ -157,7 +156,7 @@ Scope {
                                     id: bell
                                     Icon {
                                         path: row.notice.critical ? Icons.warning : Icons.bell
-                                        color: row.notice.critical ? Ink.of(this).alert : Ink.of(this).text
+                                        color: row.notice.critical ? Theme.alert : Theme.text
                                     }
                                 }
                             }
@@ -178,7 +177,7 @@ Scope {
                                         Binding on count { when: !row.modelData.leaving; value: row.modelData.list.length; restoreMode: Binding.RestoreNone }
                                         visible: count > 1
                                         text: count
-                                        color: Ink.of(this).dimmed
+                                        color: Theme.dimmed
                                     }
                                     CloseButton {
                                         Layout.rightMargin: 5   // the circle ends 12 px inside the hover shade, as in the list
@@ -190,7 +189,7 @@ Scope {
                                     Layout.fillWidth: true
                                     visible: text !== ""
                                     text: row.notice.body
-                                    color: Ink.of(this).dimmed
+                                    color: Theme.dimmed
                                     wrapMode: Text.Wrap
                                     elide: Text.ElideRight
                                     maximumLineCount: row.opened ? 8 : 2
@@ -202,7 +201,7 @@ Scope {
                                 Layout.preferredWidth: 40
                                 Layout.preferredHeight: 40
                                 radius: 8
-                                color: Ink.of(this).highlight
+                                color: Theme.highlight
                                 Image {
                                     id: picture
                                     anchors.fill: parent
@@ -250,11 +249,11 @@ Scope {
                 property var group
                 height: Theme.menuRowHeight
                 radius: 7
-                color: Ink.of(this).highlight
+                color: Theme.highlight
                 Rectangle {
                     anchors.fill: parent
                     radius: 7
-                    color: Ink.of(this).highlight
+                    color: Theme.highlight
                     opacity: lit.value
                     Spring { id: lit; target: buttonMouse.containsMouse ? 1 : 0 }
                 }

@@ -87,7 +87,6 @@ Scope {
             }
             Item {
                 id: area
-                property bool paper: true   // see Ink
                 width: Theme.settingsWidth
                 height: Math.min(panel.height, panel.bottom)
                 clip: true

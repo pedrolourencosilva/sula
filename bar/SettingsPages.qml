@@ -35,7 +35,6 @@ Item {
         add(0, "Window switcher", "alt tab super windows icons glass tall shelf background");
         add(0, "Open settings as", "side panel window");
         add(0, "Liquid bar and menus", "glass bend transparent");
-        add(0, "Light mode", "white bright day dark glass bar menus");
         add(0, "Blur", "glass soft background");
         add(0, "Artist in the bar", "music song media player");
         add(1, "Change wallpaper", "background image picture");
@@ -201,7 +200,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: parent.radius
-                    color: block.pictured ? Ink.of(this).hairline : Ink.of(this).highlight
+                    color: block.pictured ? Theme.hairline : Theme.highlight
                     opacity: glow.value
                     Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
                 }
@@ -217,7 +216,7 @@ Item {
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 18; rightMargin: 8; bottomMargin: 16 }
                     spacing: 2
                     Label { width: parent.width; text: block.modelData.name; font.weight: Theme.strongWeight; elide: Text.ElideRight }
-                    Label { width: parent.width; text: settings.states[block.index]; color: Ink.of(this).dimmed; elide: Text.ElideRight }
+                    Label { width: parent.width; text: settings.states[block.index]; color: Theme.dimmed; elide: Text.ElideRight }
                 }
                 PressSpring { id: push; held: mouse.pressed; symbol: block.modelData.icon }
                 MouseArea {
@@ -265,7 +264,7 @@ Item {
                 Rectangle {
                     anchors { fill: parent; leftMargin: -10; rightMargin: -10 }
                     radius: Theme.settingsRadius
-                    color: Ink.of(this).highlight
+                    color: Theme.highlight
                     opacity: lit.value
                     Spring { id: lit; target: backMouse.containsMouse ? 1 : 0 }
                 }
@@ -274,7 +273,7 @@ Item {
                     height: parent.height
                     spacing: 10
                     scale: backPush.factor
-                    Label { height: parent.height; text: "‹"; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight; color: backMouse.containsMouse ? Ink.of(this).text : Ink.of(this).dimmed }
+                    Label { height: parent.height; text: "‹"; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight; color: backMouse.containsMouse ? Theme.text : Theme.dimmed }
                     Label { height: parent.height; text: sheet.page.name; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight }
                 }
                 PressSpring { id: backPush; held: backMouse.pressed; contentSize: names.width }
@@ -372,7 +371,7 @@ Item {
             id: lit
             anchors { fill: parent; margins: -8; leftMargin: -10; rightMargin: -10 }
             radius: Theme.settingsRadius
-            color: Ink.of(this).highlight
+            color: Theme.highlight
             opacity: glow.value
             transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
             Spring { id: glow; target: mouse.containsMouse && entry.enabled || settings.found === entry.text ? 1 : 0 }
@@ -382,8 +381,8 @@ Item {
             id: words
             width: parent.width - end.width - 16
             spacing: 2
-            Title { width: parent.width; text: entry.text; color: entry.enabled ? Ink.of(this).text : Ink.of(this).disabled; elide: Text.ElideRight }
-            Label { width: parent.width; visible: text !== ""; text: entry.note; color: entry.enabled ? Ink.of(this).dimmed : Ink.of(this).disabled; elide: Text.ElideMiddle }
+            Title { width: parent.width; text: entry.text; color: entry.enabled ? Theme.text : Theme.disabled; elide: Text.ElideRight }
+            Label { width: parent.width; visible: text !== ""; text: entry.note; color: entry.enabled ? Theme.dimmed : Theme.disabled; elide: Text.ElideMiddle }
         }
         Item {
             id: end
@@ -406,8 +405,8 @@ Item {
     component Plate: Rectangle {
         anchors.centerIn: parent
         radius: height * Theme.dockRadius / Theme.dockHeight   // as round as the dock
-        color: Ink.of(this).highlight
-        border { width: 1; color: Ink.of(this).outline }
+        color: Theme.highlight
+        border { width: 1; color: Theme.outline }
     }
 
     Component {
@@ -438,7 +437,7 @@ Item {
                     spacing: 10
                     RowLayout {
                         Title { text: "Transparency"; Layout.fillWidth: true }
-                        Label { text: Math.round(Options.transparency * 100) + " %"; color: Ink.of(this).dimmed }
+                        Label { text: Math.round(Options.transparency * 100) + " %"; color: Theme.dimmed }
                     }
                     GlassSlider {
                         Layout.fillWidth: true
@@ -474,8 +473,8 @@ Item {
                 options: [{ value: "side", name: "Side panel", art: sidePanel }, { value: "window", name: "Window", art: ownWindow }]
                 value: Options.settings
                 onChosen: value => Options.set("settings", value)
-                Component { id: sidePanel; Item { Plate { anchors.verticalCenterOffset: 4; width: 60; height: 34; radius: 4; Rectangle { width: 18; height: parent.height; topLeftRadius: 4; bottomLeftRadius: 4; color: Ink.of(this).text } } } }
-                Component { id: ownWindow; Item { Plate { anchors.verticalCenterOffset: 4; width: 60; height: 34; radius: 4; Rectangle { anchors.centerIn: parent; width: 30; height: 18; radius: 3; color: Ink.of(this).text } } } }
+                Component { id: sidePanel; Item { Plate { anchors.verticalCenterOffset: 4; width: 60; height: 34; radius: 4; Rectangle { width: 18; height: parent.height; topLeftRadius: 4; bottomLeftRadius: 4; color: Theme.text } } } }
+                Component { id: ownWindow; Item { Plate { anchors.verticalCenterOffset: 4; width: 60; height: 34; radius: 4; Rectangle { anchors.centerIn: parent; width: 30; height: 18; radius: 3; color: Theme.text } } } }
             }
             ColumnLayout {
                 Layout.preferredWidth: 1
@@ -490,17 +489,6 @@ Item {
                     onChosen: {
                         Cove.toggle(!on);
                         Options.set("liquid", !on);
-                    }
-                }
-                Item { visible: settings.named; Layout.fillHeight: true }
-                Toggle {
-                    text: "Light mode"
-                    note: settings.named ? "" : "The liquid glass gets light, with dark text"
-                    enabled: Options.liquid && Options.transparency > 0
-                    on: Options.light && enabled
-                    onChosen: {
-                        Cove.toggle(!on);
-                        Options.set("light", !on);
                     }
                 }
                 Item { visible: settings.named; Layout.fillHeight: true }
@@ -534,7 +522,7 @@ Item {
                 text: "Change wallpaper"
                 note: WallpaperFile.path.split("/").pop()
                 onChosen: Wallpapers.toggle()
-                Label { text: "›"; font.pixelSize: Theme.largeFontSize; color: Ink.of(this).dimmed }
+                Label { text: "›"; font.pixelSize: Theme.largeFontSize; color: Theme.dimmed }
             }
             Toggle {
                 text: "Fade"

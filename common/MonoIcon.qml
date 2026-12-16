@@ -24,7 +24,7 @@ Item {
     ShaderEffect {
         anchors.fill: parent
         property var source: original
-        property color color: Ink.of(this).text
+        property color color: Theme.text
         property real pixel: 1 / (width * Screen.devicePixelRatio)
         fragmentShader: Qt.resolvedUrl("mono.frag.qsb")
         layer.enabled: true   // kept, so it is worked out only when the icon changes

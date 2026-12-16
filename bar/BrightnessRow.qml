@@ -11,7 +11,7 @@ RowLayout {
 
     Icon {
         path: Icons.brightness
-        color: Ink.of(this).text
+        color: Theme.text
         Layout.preferredWidth: width
         Layout.preferredHeight: height
     }
@@ -29,7 +29,7 @@ RowLayout {
     }
     Label {
         text: Math.round(backlight.value * 100)
-        color: Ink.of(this).dimmed
+        color: Theme.dimmed
         horizontalAlignment: Text.AlignRight
         Layout.preferredWidth: 26
     }
