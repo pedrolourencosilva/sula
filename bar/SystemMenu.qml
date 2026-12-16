@@ -111,13 +111,12 @@ Item {
         running: menu.listing
         onAppsChanged: menu.arrange()
     }
-    // The heaviest first, counting CPU and memory alike, each as a share of the computer's.
-    // Nothing moves while the pointer is there.
+    // The apps using the most memory first. Readings still update while the pointer is over the
+    // list; keep the rows in place so the app under it does not change before a click.
     function arrange() {
         if (order.length > 0 && (pointer.hovered || contextMenu.open)) return;
         const all = processes.apps;
-        const weight = name => all[name].cpu + all[name].mib / 1024 / Math.max(1, Sensors.totalGib) * 100;
-        order = Object.keys(all).sort((a, b) => weight(b) - weight(a)).slice(0, listLength);
+        order = Object.keys(all).sort((a, b) => all[b].mib - all[a].mib).slice(0, listLength);
     }
     function nameOf(app) { return AppNames.of(processes.apps[app]?.appId ?? "", app); }
     function end(name, force) {
