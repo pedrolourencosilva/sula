@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 // lives in the running Hyprland, never in a file, and is added again when the config is reloaded.
 // Another one gives kyma's window (the settings) the glass of the bar: only the wallpaper shows
 // through it, never the windows behind, and no opacity for every window is added to it.
+// No `order` in a rule for the menus: it also stacks them, under the catcher, which then takes their clicks.
 Singleton {
     id: blur
     readonly property bool off: !Options.blur || Options.transparency <= 0
@@ -21,8 +22,8 @@ Singleton {
             kyma_dock_clear:set_enabled(${dockGlass})
             if kyma_dock_glass then kyma_dock_glass:set_enabled(false) end
             kyma_switcher = kyma_switcher or hl.layer_rule({ name = "kyma-switcher", match = { namespace = "^kyma-switcher$" }, no_anim = true })
-            kyma_liquid = kyma_liquid or hl.layer_rule({ name = "kyma-menu-liquid", match = { namespace = "^kyma-(bar|menu)$" }, blur = false, order = 1000 })
-            kyma_liquid:set_enabled(${liquid})
+            kyma_liquid_glass = kyma_liquid_glass or hl.layer_rule({ name = "kyma-liquid-glass", match = { namespace = "^kyma-(bar|menu)$" }, blur = false })
+            kyma_liquid_glass:set_enabled(${liquid})
             kyma_sharp = kyma_sharp or hl.layer_rule({ name = "kyma-sharp", match = { namespace = "^kyma-(bar|menu|dock|dock-bare)$" }, blur = false, blur_popups = false })
             kyma_sharp:set_enabled(${off})
             kyma_sharp_window = kyma_sharp_window or hl.window_rule({ name = "kyma-sharp-window", match = { class = "^(org\\\\.quickshell)$" }, no_blur = true })
