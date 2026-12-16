@@ -151,7 +151,7 @@ Singleton {
     // (measured: 20 to 30 MB per image read). no-hugepages: see the script.
     function draw() {
         if (WallpaperFile.path === "") return;
-        Quickshell.execDetached(["sh", "-c", `MALLOC_CONF=dirty_decay_ms:0,muzzy_decay_ms:0 exec "$2" "$(command -v qs || command -v quickshell)" --no-duplicate --daemonize --path "$(readlink -f "$1")"`,
+        Quickshell.execDetached(["sh", "-c", `MALLOC_CONF=narenas:1,tcache:false,dirty_decay_ms:0,muzzy_decay_ms:0 exec "$2" "$(command -v qs || command -v quickshell)" --no-duplicate --daemonize --path "$(readlink -f "$1")"`,
             "sh", Quickshell.shellDir + "/wallpaper.qml", Quickshell.shellDir + "/scripts/no-hugepages"]);
     }
     Component.onCompleted: draw()

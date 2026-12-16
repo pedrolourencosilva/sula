@@ -1,4 +1,9 @@
+// Only images are drawn here: no widget theme (7 MB), and no depth or stencil buffer (78 MB of
+// graphics memory on three screens).
+//@ pragma Env QT_QPA_PLATFORMTHEME=
 //@ pragma Env QSG_TRANSIENT_IMAGES = 1
+//@ pragma Env QSG_NO_DEPTH_BUFFER = 1
+//@ pragma Env QSG_NO_STENCIL_BUFFER = 1
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -118,6 +123,7 @@ ShellRoot {
                 shown.forEach(i => i.freeze());   // never two moving: this one starts from what is on screen
                 shown = [...shown, image];
                 image.enter(shown.length > 1 && WallpaperFile.transition !== "none");
+                uploads.restart();   // the image is on the GPU: 64 MB on three screens
             }
             function settled(image) {   // it covers the ones below
                 const at = shown.indexOf(image);
@@ -127,6 +133,7 @@ ShellRoot {
             }
 
             Item { id: stack; anchors.fill: parent }
+            FreeUploads { id: uploads; inside: stack }
             // A frozen ShaderEffectSource keeps its texture when its source changes. The empty
             // item lets the captured frame stay visible after the old images are freed.
             Item { id: empty; anchors.fill: parent }
