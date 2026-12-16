@@ -165,22 +165,22 @@ Scope {
 
                             Rectangle {   // what is selected
                                 visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
-                                y: place.value
+                                y: rows.contentY + place.value
                                 width: rows.width
                                 height: Math.max(0, tall.value)
                                 radius: Theme.tileRadius
                                 color: Theme.highlight
                                 Spring {
                                     id: place
+                                    // Keep the spring in viewport coordinates as the rows scroll past.
                                     target: (mouse.following && mouse.hoverRow?.index === Launch.selected
                                         ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
                                         + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
-                                    onTargetChanged: if (mouse.following) snap()
+                                        - rows.contentY
                                 }
                                 Spring {
                                     id: tall
                                     target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow
-                                    onTargetChanged: if (mouse.following) snap()
                                 }
                             }
                         }
@@ -239,17 +239,19 @@ Scope {
                                 hoverRow = row;
                                 Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
                                     : Math.min(Math.floor(below / Theme.menuRowHeight), row.result.actions.length - 1));
-                                if (place.running) place.snap();
-                                if (tall.running) tall.snap();
                                 apps.byMouse = false;
                                 return true;
                             }
                             function followScroll() {
-                                if (enabled && containsMouse && following && !scroll.running) pick(mouseX, mouseY);
+                                if (enabled && following && !scroll.running && last.x >= 0 && last.y >= 0 && last.y < height)
+                                    pick(last.x, last.y);
                             }
                             onWheel: wheel => {
+                                last = Qt.point(wheel.x, wheel.y);
+                                following = true;
+                                scroll.stop();
+                                followScroll();
                                 wheel.accepted = false;
-                                if (pick(wheel.x, wheel.y)) scroll.stop();
                             }
                             // Ignore synthetic moves when the panel opens under a stationary pointer.
                             onPositionChanged: e => {

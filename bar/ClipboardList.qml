@@ -102,15 +102,14 @@ Item {
 
         Rectangle {   // what is selected
             visible: Clipboard.current !== null && Clipboard.current.kind !== "none"
-            y: place.value
+            y: view.contentY + place.value
             width: view.width
             height: Theme.launcherRow
             radius: Theme.tileRadius
             color: Theme.highlight
             Spring {
                 id: place
-                target: list.rowTop(Clipboard.selected)
-                onTargetChanged: if (mouse.following) snap()
+                target: list.rowTop(Clipboard.selected) - view.contentY
             }
         }
         Repeater {
@@ -138,16 +137,19 @@ Item {
             list.byMouse = true;
             following = true;
             Clipboard.select(row);
-            if (place.running) place.snap();
             list.byMouse = false;
             return true;
         }
         function followScroll() {
-            if (enabled && containsMouse && following && !scroll.running && Clipboard.unfolded < 0) pick(mouseY);
+            if (enabled && following && !scroll.running && Clipboard.unfolded < 0 && last.x >= 0 && last.y >= 0 && last.y < height)
+                pick(last.y);
         }
         onWheel: wheel => {
+            last = Qt.point(wheel.x, wheel.y);
+            following = true;
+            scroll.stop();
+            followScroll();
             wheel.accepted = false;
-            if (Clipboard.unfolded < 0 && pick(wheel.y)) scroll.stop();
         }
         // Ignore synthetic moves when the panel opens under a stationary pointer.
         onPositionChanged: e => {
