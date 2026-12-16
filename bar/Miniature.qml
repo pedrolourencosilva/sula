@@ -215,7 +215,7 @@ Item {
         Line {   // the switcher's name, with a dark edge like the real text
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1.6 * mini.unit }
             width: 12 * mini.unit
-            border { width: Math.max(1, Math.round(height / 4)); color: Theme.panel }
+            border { width: Math.max(1, Math.round(height / 4)); color: Theme.menuGlass }
         }
     }
     Item {   // the dock, with its own first apps

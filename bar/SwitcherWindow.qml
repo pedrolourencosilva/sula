@@ -149,7 +149,7 @@ Scope {
                 Column {   // keep the names readable even over a white window
                     visible: Switcher.current !== null
                     layer.enabled: visible
-                    layer.effect: DockShadow { shadowOpacity: 1; shadowBlur: 0.6; shadowVerticalOffset: 1 }
+                    layer.effect: DockShadow { shadowOpacity: 1; shadowBlur: 0.65; shadowVerticalOffset: 1 }
                     anchors {
                         left: parent.left; right: parent.right; bottom: parent.bottom
                         leftMargin: Theme.sectionGap; rightMargin: Theme.sectionGap; bottomMargin: Theme.dockPadding
@@ -158,7 +158,7 @@ Scope {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         style: Text.Outline
-                        styleColor: Theme.panel
+                        styleColor: Theme.menuGlass
                         elide: Text.ElideRight
                         font.weight: Theme.strongWeight
                         text: Switcher.current ? Switcher.nameOf(Switcher.current) : ""
@@ -168,7 +168,7 @@ Scope {
                         visible: text.length > 0
                         horizontalAlignment: Text.AlignHCenter
                         style: Text.Outline
-                        styleColor: Theme.panel
+                        styleColor: Theme.menuGlass
                         elide: Text.ElideMiddle
                         text: Switcher.current?.title ?? ""
                     }
