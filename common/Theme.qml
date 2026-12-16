@@ -9,7 +9,8 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    readonly property real dockGlass: 0.30   // how dense: the colour is BarTone's
+    readonly property real dockGlass: 0.5   // how dense: the colour is BarTone's
+    readonly property real dockTint: 0.5    // how much of the chosen colour's saturation it keeps
     readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
     readonly property color dockRim: Qt.rgba(1, 1, 1, 0.26)   // what tells it from a dark window
     readonly property Gradient dockBevel: Gradient {
