@@ -25,6 +25,9 @@ layout(std140, binding = 0) uniform buf {
     float shadow;
     float seen;       // 0 to 1: there is a picture of what is behind
     float hollow;     // 1: only the edge uses it, and the middle is see-through
+    float glow;       // light that comes in through the edge
+    float mirror;     // of the colours around, in the edge
+    float around;     // how far from
     vec2 size;
     vec2 room;        // the size of the picture of what is behind
     vec4 place;       // where the plate is in it: x, y, width, height
@@ -90,6 +93,19 @@ void main() {
     float line = smoothstep(-1.7, -0.7, d);
     float lit = line * (0.3 + 0.7 * pow(abs(facing), 1.6) * (facing > 0.0 ? 1.0 : 0.7))   // where it faces the light, and opposite
         + 0.16 * edge * max(facing, 0.0);                                                  // and a little inside
+    // Light comes in through the edge, most at the two corners that face it, and fades to the middle
+    float inward = exp(d / (0.22 * min(size.x, size.y))), turned = facing * facing;
+    float body = bend * glow * inward * (0.55 + 0.65 * turned);
+    plate = vec4(body) + plate * (1.0 - body);
+    plate.rgb *= 1.0 - 0.5 * body * bright;   // over the light, the volume is in the shade
+    // and the edge reflects what is around the glass, the nearest most
+    vec3 near = vec3(0.0);
+    for (int i = 0; i < 4; i++) {
+        vec2 spot = (place.xy + (at + n * (-d + around * (float(i) + 0.5) / 4.0)) * place.zw / size) / room;
+        near += textureLod(source, clamp(spot, vec2(0.0), vec2(1.0)), 3.5).rgb * (0.4 - 0.1 * float(i));
+    }
+    near = max(mix(vec3(dot(near, LUMA)), near, 1.6), 0.0);
+    plate.rgb += near * mirror * bend * seen * (0.25 + 0.75 * turned) * u * u * (1.0 - clamp(plate.rgb, 0.0, 1.0));
     float shine = rim * bend * clamp(lit, 0.0, 1.0) * 0.75;
     plate = vec4(shine) + plate * (1.0 - shine);
     plate.rgb *= 1.0 - 0.10 * bend * edge * max(-facing, 0.0);

@@ -23,6 +23,9 @@ layout(std140, binding = 0) uniform buf {
     float shadow;
     float seen;       // 0 to 1: there is a picture of what is behind
     float hollow;     // 1: only the edge uses it, and the middle is see-through
+    float glow;       // light that comes in through the edge
+    float mirror;     // of the colours around, in the edge
+    float around;     // how far from
     vec2 size;
     vec2 room;        // the size of the picture of what is behind
     vec4 place;       // where the plate is in it: x, y, width, height

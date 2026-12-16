@@ -68,8 +68,8 @@ Scope {
             Backdrop {   // what its glass bends, from just before it shows
                 id: backdrop
                 anchors.centerIn: parent
-                width: panel.glassWidth
-                height: panel.glassHeight
+                width: panel.glassWidth + 2 * Theme.liquidAround
+                height: panel.glassHeight + 2 * Theme.liquidAround
                 screen: panel.screen
                 across: (panel.width - width) / 2
                 down: (panel.height - height) / 2
@@ -87,7 +87,7 @@ Scope {
             Item {   // the switcher
                 id: glass
                 function place(x, y, w, h) {   // where a part of it is on the picture, as it grows
-                    return Qt.rect(width / 2 + (x - width / 2) * scale, height / 2 + (y - height / 2) * scale, w * scale, h * scale);
+                    return Qt.rect(Theme.liquidAround + width / 2 + (x - width / 2) * scale, Theme.liquidAround + height / 2 + (y - height / 2) * scale, w * scale, h * scale);
                 }
                 anchors.centerIn: parent
                 width: panel.glassWidth

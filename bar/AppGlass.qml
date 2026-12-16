@@ -70,6 +70,9 @@ Item {
             readonly property real dim: Theme.liquidDim
             readonly property real shadow: Theme.liquidShadow
             readonly property real seen: Math.max(0, Math.min(1, plate.ready))
+            readonly property real glow: Theme.liquidGlow
+            readonly property real mirror: Theme.liquidMirror
+            readonly property real around: Theme.liquidAround * plate.unit
             readonly property real hollow: plate.hollow ? 1 : 0
             readonly property real bend: Math.max(0, Math.min(1, plate.bend))
             readonly property real density: Screen.devicePixelRatio

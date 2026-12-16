@@ -23,7 +23,10 @@ Singleton {
     readonly property real liquidDepth: 2.4    // how thick it is, for that width: more bends more
     readonly property real liquidFringe: 0.05  // how far the colours part in the edge
     readonly property real liquidRim: 1        // the light on the edge
-    readonly property int liquidPatience: 120  // the most it waits for the picture of what is behind, in ms
+    readonly property real liquidGlow: 0.3     // the light that comes in through it, and fades to the middle
+    readonly property real liquidMirror: 0.8   // how much of the colours around the glass it reflects
+    readonly property int liquidAround: 40     // how far around it those are taken from
+    readonly property int liquidPatience: 120 // the most it waits for the picture of what is behind, in ms
     readonly property int liquidChange: 350    // and while the workspace slides, with the edge not bending
     readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
     readonly property color dockRim: Qt.rgba(1, 1, 1, 0.26)   // what tells it from a dark window
