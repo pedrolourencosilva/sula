@@ -10,12 +10,18 @@ Singleton {
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
     readonly property real dockGlass: 0.5   // how dense when plain: the colour is BarTone's
-    readonly property real liquidTint: 0.34    // the liquid glass: how much of the bar's colour
-    readonly property real liquidFrost: 4      // how soft what is behind gets, in pixels
+    // The liquid glass, after Apple's: it lifts what is dark behind it, and dims what is light.
+    readonly property real liquidLift: 0.28    // how much of a light tone of the bar's colour, over the dark
+    readonly property real liquidLight: 0.6    // the lightness of that tone
+    readonly property real liquidDim: 0.55     // how much of the bar's colour, over the light
+    readonly property real liquidGrowth: 1.6   // how much thicker a large piece gets, at most
+    readonly property real liquidShadow: 0.24  // over something plain and mid; more over text, less over light
+    readonly property real liquidSpread: 22    // how far its shadow goes
+    readonly property real liquidFrost: 4     // how soft what is behind gets, in pixels
     readonly property real liquidBezel: 16     // the width of the round edge, where the light bends
     readonly property real liquidDepth: 1.25   // how thick it is, for that width: more bends more
     readonly property real liquidFringe: 0.03  // how far the colours part in the edge
-    readonly property real liquidRim: 0.55     // the light on the edge
+    readonly property real liquidRim: 0.42     // the light on the edge
     readonly property int liquidPatience: 120  // the most it waits for the picture of what is behind, in ms
     readonly property color dockOuterRim: Qt.rgba(0, 0, 0, 0.10)
     readonly property color dockRim: Qt.rgba(1, 1, 1, 0.26)   // what tells it from a dark window

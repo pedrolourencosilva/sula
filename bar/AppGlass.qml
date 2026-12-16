@@ -14,6 +14,8 @@ Item {
     property size room                     // its size
     property rect place                    // where the plate is in it
     property real ready: behind ? 1 : 0    // goes from plain to liquid
+    property real bend: 1                  // it takes form by bending the light, more than by fading in
+    readonly property real size: Math.max(1, Math.min(Theme.liquidGrowth, height / Theme.dockHeight))   // a larger piece is thicker
     visible: opacity > 0 && height > 0
 
     RectangularShadow {
@@ -22,6 +24,8 @@ Item {
         blur: Theme.appShadowBlur * plate.unit
         offset: Qt.vector2d(0, Theme.appShadowDrop * plate.unit)
         color: Theme.appShadow
+        opacity: 1 - Math.min(1, plate.ready)   // the liquid glass has its own
+        visible: opacity > 0
     }
     Item {   // plain
         anchors.fill: parent
@@ -47,22 +51,32 @@ Item {
         }
     }
     Loader {
+        id: liquid
+        readonly property real pad: Math.ceil(Theme.liquidSpread * plate.unit * plate.size)
         anchors.fill: parent
+        anchors.margins: -pad
         active: plate.behind !== null && plate.ready > 0
         sourceComponent: ShaderEffect {
             opacity: Math.min(1, plate.ready)
             readonly property var source: plate.behind
-            readonly property real radius: Math.min(plate.radius, height / 2)
-            readonly property real bezel: Math.max(1, Math.min(Theme.liquidBezel, height * 0.42))
+            readonly property real pad: liquid.pad
+            readonly property size size: Qt.size(plate.width, plate.height)
+            readonly property real radius: Math.min(plate.radius, plate.height / 2)
+            readonly property real bezel: Math.max(1, Math.min(Theme.liquidBezel * plate.size, plate.height * 0.42))
             readonly property real thick: bezel * Theme.liquidDepth
-            readonly property real frost: Theme.liquidFrost * plate.unit
+            readonly property real frost: Theme.liquidFrost * plate.unit * plate.size
             readonly property real fringe: Theme.liquidFringe
             readonly property real rim: Theme.liquidRim
+            readonly property real lift: Theme.liquidLift
+            readonly property real dim: Theme.liquidDim
+            readonly property real shadow: Theme.liquidShadow
+            readonly property real bend: Math.max(0, Math.min(1, plate.bend))
             readonly property real density: Screen.devicePixelRatio
-            readonly property size size: Qt.size(width, height)
             readonly property size room: plate.room
             readonly property rect place: plate.place
             readonly property color tint: BarTone.liquid
+            readonly property color veil: BarTone.veil
+            vertexShader: Qt.resolvedUrl("../common/liquid.vert.qsb")
             fragmentShader: Qt.resolvedUrl("../common/liquid.frag.qsb")
         }
     }

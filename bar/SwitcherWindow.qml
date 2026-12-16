@@ -100,6 +100,7 @@ Scope {
                     room: backdrop.room
                     place: glass.place(0, 0, width, height)
                     ready: backdrop.ready
+                    bend: reveal.value
                 }
                 // Grows out of the middle, and back into it.
                 scale: 0.94 + 0.06 * reveal.value
@@ -133,6 +134,7 @@ Scope {
                         room: backdrop.room
                         place: glass.place(x, y, width, height)
                         ready: backdrop.ready
+                        bend: reveal.value
                     }
                 }
 

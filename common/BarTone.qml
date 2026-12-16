@@ -32,7 +32,8 @@ Singleton {
     // to see through; plain otherwise, and until what is behind comes.
     readonly property bool flows: blurred && through > 0
     readonly property color appGlass: glass(base.now, Math.max(Theme.dockGlass, least))
-    readonly property color liquid: glass(base.now, Theme.liquidTint)
+    readonly property color liquid: Qt.rgba(base.now.r, base.now.g, base.now.b, 1 - through)   // how solid it is
+    readonly property color veil: Qt.hsla(Math.max(0, base.now.hslHue), base.now.hslSaturation * 0.5, Theme.liquidLight, 1)
     Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : tone.slate ? Theme.slate : Theme.graphite }
     Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : tone.slate ? Theme.slatePopup : Theme.graphitePopup }
     Tint { id: light; to: tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }
