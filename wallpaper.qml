@@ -14,30 +14,14 @@ ShellRoot {
     property var windows: []
     readonly property string path: WallpaperFile.path
     onPathChanged: measure()
-    Component.onCompleted: if (size.width === 0 && !probe.running) measure()
+    Component.onCompleted: if (!imageSize && !probe.running) measure()
 
-    // The size every screen reads the image at: enough to cover the largest of them, and never larger
-    // than the file (a small one is enlarged by the GPU, so memory holds only the file's pixels). Qt
-    // enlarges a smaller file up to sourceSize and keeps that copy while it shows: 39 MB for a
-    // 2000x1335 image on a 4K screen, against 11.
-    property size size: Qt.size(0, 0)   // the size it is read at; empty while the file is measured
+    // Measure the file once; each output reads only enough pixels to cover itself.
+    property var imageSize: null
     function measure() {
-        size = Qt.size(0, 0);
+        imageSize = null;
         windows.forEach(w => { w.next?.destroy(); w.next = null; });   // the last one chosen wins
         if (path) probe.exec(["sh", "-c", 'printf "%s\\n" "$1"; command -v magick >/dev/null && exec magick identify -ping -format "%w %h" "$1[0]"', "sh", path]);
-    }
-    function measured(width, height) {
-        let scale = 0, wide = 0, high = 0;
-        for (const screen of Quickshell.screens) {
-            const w = Math.round(screen.width * screen.devicePixelRatio), h = Math.round(screen.height * screen.devicePixelRatio);
-            wide = Math.max(wide, w);
-            high = Math.max(high, h);
-            scale = Math.max(scale, w / width, h / height);
-        }
-        // Without its size (no magick): the largest screen, as before.
-        size = width > 0 && height > 0 ? Qt.size(Math.round(width * Math.min(1, scale)), Math.round(height * Math.min(1, scale)))
-                                       : Qt.size(wide, high);
-        windows.forEach(w => w.load());
     }
     Process {
         id: probe
@@ -46,13 +30,16 @@ ShellRoot {
                 const lines = text.split("\n");
                 if (lines[0] !== root.path) return;   // a file chosen since
                 const [width, height] = (lines[1] ?? "").split(" ").map(Number);
-                root.measured(width, height);
+                root.imageSize = Qt.size(width > 0 ? width : 0, height > 0 ? height : 0);
+                root.windows.forEach(w => w.load());
             }
         }
     }
     // All the screens change at once, when the last one has its image.
     function check() {
-        if (windows.every(w => w.next?.status !== Image.Loading)) windows.forEach(w => w.change());
+        if (!imageSize || windows.some(w => w.next?.status === Image.Loading || w.capture)) return;
+        if (WallpaperFile.transition !== "none") windows.forEach(w => w.compact());
+        if (windows.every(w => !w.capture)) windows.forEach(w => w.change());
     }
 
     Variants {
@@ -69,17 +56,58 @@ ShellRoot {
             color: "black"
             mask: Region {}
 
+            readonly property size outputSize: Qt.size(Math.round(screen.width * screen.devicePixelRatio),
+                                                        Math.round(screen.height * screen.devicePixelRatio))
             property var shown: []    // bottom first: more than one only during a change
             property var next: null   // still loading
+            property var capture: null
             Component.onCompleted: root.windows = [...root.windows, win]
             // Only once it is shown: before, Qt reads the image again when the window takes the
             // screen's scale.
-            onBackingWindowVisibleChanged: if (backingWindowVisible && !next && shown.length === 0) load()
-            Component.onDestruction: root.windows = root.windows.filter(w => w !== win)
+            onBackingWindowVisibleChanged: {
+                if (backingWindowVisible) Qt.callLater(win.load);
+                else if (capture) {
+                    capture.destroy();
+                    capture = null;
+                    Qt.callLater(root.check);
+                }
+            }
+            onOutputSizeChanged: if (backingWindowVisible) Qt.callLater(win.load)
+            Component.onDestruction: {
+                root.windows = root.windows.filter(w => w !== win);
+                Qt.callLater(root.check);
+            }
             function load() {
-                if (!backingWindowVisible || root.size.width === 0) return;   // or the file is still being measured
+                if (!backingWindowVisible || !root.imageSize || outputSize.width < 1 || outputSize.height < 1) return;
+                const original = root.imageSize;
+                // Preserve the crop and let the GPU enlarge a small original. Without magick,
+                // bound the read to the output, as before.
+                const scale = Math.min(1, Math.max(outputSize.width / original.width, outputSize.height / original.height));
+                const bounded = original.width > 0 && original.height > 0
+                    ? Qt.size(Math.max(1, Math.round(original.width * scale)), Math.max(1, Math.round(original.height * scale)))
+                    : outputSize;
+                const url = "file://" + root.path.split("/").map(encodeURIComponent).join("/");
+                const current = next ?? shown[shown.length - 1];
+                if (current?.requestedSize === bounded && current.source.toString() === url) return;
                 next?.destroy();   // the last one chosen wins, with no queue
-                next = root.path ? picture.createObject(win.contentItem, { source: "file://" + root.path.split("/").map(encodeURIComponent).join("/"), sourceSize: root.size }) : null;
+                next = picture.createObject(stack, { source: url, requestedSize: bounded });
+                Qt.callLater(root.check);
+            }
+            function compact() {
+                // Two images are cheaper than an extra render pass. Flatten only when another
+                // interruption would leave more than three full-size images on the output.
+                if (!backingWindowVisible || next?.status !== Image.Ready || shown.length < 3) return;
+                shown.forEach(i => i.freeze());
+                capture = snapshot.createObject(win.contentItem);
+            }
+            function captured(frame) {
+                if (capture !== frame) return;
+                frame.sourceItem = empty;
+                frame.parent = stack;
+                shown.forEach(i => i.destroy());
+                shown = [frame];
+                capture = null;
+                Qt.callLater(root.check);
             }
             function change() {
                 if (!next) return;
@@ -98,6 +126,26 @@ ShellRoot {
                 shown = shown.slice(at);
             }
 
+            Item { id: stack; anchors.fill: parent }
+            // A frozen ShaderEffectSource keeps its texture when its source changes. The empty
+            // item lets the captured frame stay visible after the old images are freed.
+            Item { id: empty; anchors.fill: parent }
+            Component {
+                id: snapshot
+                ShaderEffectSource {
+                    id: frame
+                    anchors.fill: parent
+                    sourceItem: stack
+                    hideSource: sourceItem === stack
+                    live: false
+                    samples: 1
+                    textureSize: win.outputSize
+                    function freeze() {}
+                    Component.onCompleted: scheduleUpdate()
+                    onScheduledUpdateCompleted: win.captured(frame)
+                }
+            }
+
             Component {
                 id: picture
                 Image {
@@ -105,13 +153,14 @@ ShellRoot {
                     anchors.fill: parent
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
-                    // One copy per screen: shared through the cache, the windows on the other screens
-                    // drew nothing. sourceSize is given once, at creation: bound to root.size, the one
-                    // on show would be read again at the size of the next one.
+                    // Sharing through the cache left the other windows blank. Keep the requested
+                    // size for this image even while the next file is being measured.
+                    required property size requestedSize
+                    sourceSize: requestedSize
                     cache: false
                     visible: opacity > 0
                     opacity: Math.max(0, Math.min(1, fade.value))
-                    onStatusChanged: if (status === Image.Ready || status === Image.Error) root.check()
+                    onStatusChanged: if (status === Image.Ready || status === Image.Error) Qt.callLater(root.check)
 
                     function enter(animated) {
                         fade.target = 1;
