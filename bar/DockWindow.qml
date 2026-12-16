@@ -67,9 +67,8 @@ PanelWindow {
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
     implicitHeight: reach + 24   // the icons grow out of it
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
-    // A layer of its own, whose rule blurs only where it is almost solid: the glass, the names and
-    // the menu, not the shadows of the icons. One for all backgrounds, as a window keeps the name it
-    // was made with: another name would mean another dock at each change.
+    // Blur lowers this layer's alpha threshold only on glass. The same window keeps its
+    // namespace across background changes so the transition can run without rebuilding it.
     WlrLayershell.namespace: "kyma-dock-bare"
     mask: Region { item: area }
     ClickGuard {}

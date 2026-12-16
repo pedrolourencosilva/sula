@@ -9,7 +9,8 @@ Singleton {
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
-    readonly property color dockGlass: Qt.rgba(151/255, 164/255, 179/255, 0.48)
+    readonly property color dockGlass: Qt.rgba(151/255, 164/255, 179/255, 0.18)
+    readonly property real appGlassThreshold: 0.10   // Hyprland must blur even the light tint
     readonly property real dockTintLightness: 0.66
     readonly property real dockTintSaturation: 1.3   // wallpaper saturation multiplier for bar colours
     readonly property real dockTintStrength: 0.62

@@ -11,8 +11,14 @@ import Quickshell.Hyprland
 Singleton {
     id: blur
     readonly property bool off: !Options.blur || Options.transparency <= 0
+    readonly property bool dockGlass: Options.dock === "glass"
     function apply() {
         Quickshell.execDetached(["hyprctl", "eval", `
+            kyma_dock_glass = kyma_dock_glass or hl.layer_rule({ name = "kyma-dock-glass", match = { namespace = "^kyma-dock-bare$" }, ignore_alpha = ${Theme.appGlassThreshold} })
+            kyma_dock_glass:set_enabled(${dockGlass})
+            kyma_switcher = kyma_switcher or hl.layer_rule({ name = "kyma-switcher", match = { namespace = "^kyma-switcher$" }, no_anim = true })
+            kyma_switcher_glass = kyma_switcher_glass or hl.layer_rule({ name = "kyma-switcher-glass", match = { namespace = "^kyma-switcher-glass$" }, blur = true, xray = true, no_anim = true, ignore_alpha = ${Theme.appGlassThreshold} })
+            kyma_switcher_glass:set_enabled(${!off})
             kyma_sharp = kyma_sharp or hl.layer_rule({ name = "kyma-sharp", match = { namespace = "^kyma-(bar|menu|dock|dock-bare)$" }, blur = false, blur_popups = false })
             kyma_sharp:set_enabled(${off})
             kyma_sharp_window = kyma_sharp_window or hl.window_rule({ name = "kyma-sharp-window", match = { class = "^(org\\\\.quickshell)$" }, no_blur = true })
@@ -20,6 +26,7 @@ Singleton {
             kyma_window = kyma_window or hl.window_rule({ name = "kyma-window", match = { class = "^(org\\\\.quickshell)$" }, opacity = "1.0 override 1.0 override", xray = true })`]);
     }
     onOffChanged: apply()
+    onDockGlassChanged: apply()
     Component.onCompleted: apply()   // also clears what a run before this one left
     Connections {
         target: Hyprland

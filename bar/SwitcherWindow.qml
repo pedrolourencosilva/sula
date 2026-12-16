@@ -32,8 +32,8 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            // Shares the rule of what it looks like: the bare dock blurs only what is almost solid.
-            WlrLayershell.namespace: Switcher.glass ? "kyma-menu" : "kyma-dock-bare"
+            // Only the glass needs wallpaper blur. Keep the icon shadows clear on the shelf.
+            WlrLayershell.namespace: Switcher.glass && !Blur.off ? "kyma-switcher-glass" : "kyma-switcher"
             // Exclusive: it has to see Super being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
