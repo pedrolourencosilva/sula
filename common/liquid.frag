@@ -17,6 +17,7 @@ layout(std140, binding = 0) uniform buf {
     float dim;        // how much of `tint` it has
     float shadow;
     float glow;       // light that comes in through the edge
+    float white;      // a trace of it over all the glass
     float names;      // the height at the bottom with text on it
     float ground;     // how much more of `tint` is under that text
     float seen;       // 0 to 1: there is a picture of what is behind
@@ -64,6 +65,8 @@ void main() {
         vec3 c = vec3(behind(at - n * shift * (1.0 - fringe)).r, behind(at - n * shift).g, behind(at - n * shift * (1.0 + fringe)).b);
         plate += vec4(c, 1.0) * there * (1.0 - plate.a);
     }
+
+    plate = vec4(bend * white) + plate * (1.0 - bend * white);
 
     const vec2 sun = normalize(vec2(-0.55, -0.83));
     float facing = dot(n, sun), edge = u * u;

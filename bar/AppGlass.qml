@@ -42,6 +42,7 @@ Item {
             readonly property real dim: Theme.liquidDim
             readonly property real shadow: plate.shadow
             readonly property real glow: plate.liquid ? Theme.liquidGlow : 0
+            readonly property real white: plate.liquid ? Theme.liquidWhite : 0
             readonly property real names: plate.names
             readonly property real ground: Theme.liquidNames
             readonly property real bend: Math.max(0, Math.min(1, plate.bend))
