@@ -36,7 +36,7 @@ Singleton {
     function entry(key) { return running[key]?.entry ?? entries[key] ?? null; }
     function windows(key) { return running[key]?.windows ?? []; }
     function name(key) { return AppNames.of(key); }
-    function icon(key) { return key === AppNames.own ? Launch.iconOf("preferences-system") : Launch.iconOf(entry(key)?.icon || key); }
+    function icon(key) { return key === AppNames.own ? Qt.resolvedUrl("settings.svg") : Launch.iconOf(entry(key)?.icon || key); }
 
     // Opening and going to windows
 
