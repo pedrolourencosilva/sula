@@ -42,7 +42,7 @@ The blur is drawn by Hyprland:
 hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
 hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
 hl.layer_rule({ match = { namespace = "^(kyma-overview)$" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = true, no_anim = true })
+hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = false, no_anim = true })
 ```
 
 ## Settings

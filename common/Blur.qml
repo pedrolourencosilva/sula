@@ -13,7 +13,9 @@ Singleton {
     readonly property bool off: !Options.blur || Options.transparency <= 0
     readonly property bool dockGlass: Options.dockGlass
     function apply() {
+        // The dock blurs the actual window below it, even with an older xray layer rule.
         Quickshell.execDetached(["hyprctl", "eval", `
+            kyma_dock_backdrop = kyma_dock_backdrop or hl.layer_rule({ name = "kyma-dock-backdrop", match = { namespace = "^kyma-dock-bare$" }, xray = false, order = 1000 })
             kyma_dock_glass = kyma_dock_glass or hl.layer_rule({ name = "kyma-dock-glass", match = { namespace = "^kyma-dock-bare$" }, ignore_alpha = ${Theme.appGlassThreshold} })
             kyma_dock_glass:set_enabled(${dockGlass})
             kyma_switcher = kyma_switcher or hl.layer_rule({ name = "kyma-switcher", match = { namespace = "^kyma-switcher$" }, no_anim = true })
