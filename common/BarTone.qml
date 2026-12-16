@@ -28,8 +28,7 @@ Singleton {
     readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
     readonly property bool slate: Options.tone === "slate"
     function tint(lightness) { return Qt.hsla(WallpaperTint.hue, Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation), lightness, 1); }
-    readonly property color appGlass: glass(Theme.dockGlass, Math.max(Theme.dockGlass.a, least))
-    readonly property color dockGlass: Qt.alpha(base.now, appGlass.a)
+    readonly property color appGlass: glass(base.now, Math.max(Theme.dockGlass.a, least))
     Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : tone.slate ? Theme.slate : Theme.graphite }
     Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : tone.slate ? Theme.slatePopup : Theme.graphitePopup }
     Tint { id: light; to: tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }
