@@ -29,10 +29,17 @@ Item {
         property real radius: root.c   // a circle, just inside the curve of the glass: no gap
         property size size: Qt.size(width, height)
         property size glass: Qt.size(root.r - root.l, root.b)
+        // With the liquid glass it goes by what is behind, in the picture the glass has of it.
+        readonly property Item source: liquid.item?.screenshot ?? null
+        readonly property real follows: source ? liquid.item.shown : 0
+        readonly property vector4d view: root.screen === null ? Qt.vector4d(0, 0, 0, 0)
+            : Qt.vector4d((root.across + x) / root.screen.width, root.down / root.screen.height, 1 / root.screen.width, 1 / root.screen.height)
+        vertexShader: Qt.resolvedUrl("../common/shadow.vert.qsb")
         fragmentShader: Qt.resolvedUrl("../common/shadow.frag.qsb")
     }
 
-    Loader {   // only as large as the glass: the window may be as wide as the screen
+    Loader {
+        id: liquid   // only as large as the glass: the window may be as wide as the screen
         x: root.l - root.c
         width: root.r - root.l + 2 * root.c
         height: Math.min(root.height, root.b + 1)

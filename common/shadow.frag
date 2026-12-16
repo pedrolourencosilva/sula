@@ -5,6 +5,7 @@
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
+layout(location = 1) in float level;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
@@ -14,6 +15,8 @@ layout(std140, binding = 0) uniform buf {
     float radius;   // of the corners of the glass
     vec2 size;
     vec2 glass;     // width and height; it is centred, at the top
+    float follows;  // 0 to 1: there is a picture of what is behind, and it goes by it
+    vec4 view;      // from this item to that picture: offset and scale
 };
 
 // Distance to the edge of the glass, negative inside. It goes on above the top.
@@ -27,5 +30,5 @@ void main() {
     float fade = clamp(1.0 - (edge(p - vec2(0.0, drop)) + drop) / (reach + drop), 0.0, 1.0);
     float outside = smoothstep(-0.5, 0.5, edge(p));
     float top = smoothstep(0.0, reach * 0.7, p.y);
-    fragColor = vec4(0.0, 0.0, 0.0, strength * fade * fade * outside * top * qt_Opacity);
+    fragColor = vec4(0.0, 0.0, 0.0, level * strength * fade * fade * outside * top * qt_Opacity);
 }
