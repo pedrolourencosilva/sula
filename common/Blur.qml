@@ -11,7 +11,7 @@ import Quickshell.Hyprland
 Singleton {
     id: blur
     readonly property bool off: !Options.blur || Options.transparency <= 0
-    readonly property bool dockGlass: Options.dock === "glass"
+    readonly property bool dockGlass: Options.dockGlass
     function apply() {
         Quickshell.execDetached(["hyprctl", "eval", `
             kyma_dock_glass = kyma_dock_glass or hl.layer_rule({ name = "kyma-dock-glass", match = { namespace = "^kyma-dock-bare$" }, ignore_alpha = ${Theme.appGlassThreshold} })

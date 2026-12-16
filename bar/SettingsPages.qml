@@ -30,8 +30,8 @@ Item {
         const add = (page, name, words) => list.push({ id: name, name: name, page: page, icon: pages[page].icon, genericName: pages[page].name, keywords: words.split(" ") });
         add(0, "Glass colour", "color graphite slate tone theme tint bar menus");
         add(0, "Transparency", "opacity solid clear see through glass");
-        add(0, "Dock", "icons glass matte shelf background");
-        add(0, "Window switcher", "alt tab super windows icons glass matte shelf background");
+        add(0, "Dock", "icons glass tall shelf background");
+        add(0, "Window switcher", "alt tab super windows icons glass tall shelf background");
         add(0, "Open settings as", "side panel window");
         add(0, "Blur", "glass soft background");
         add(0, "Artist in the bar", "music song media player");

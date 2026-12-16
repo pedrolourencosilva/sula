@@ -6,8 +6,8 @@ PictureChoice {
     required property bool switcher
     options: [
         { value: "none", name: "Only icons", art: bare },
-        { value: "shelf", name: "Matte shelf", art: shelf },
-        { value: "glass", name: "Glass", art: glass }
+        { value: "shelf", name: "Glass shelf", art: shelf },
+        { value: "glass", name: "Tall glass", art: glass }
     ]
     Component { id: bare; AppPreview { switcher: choice.switcher } }
     Component { id: shelf; AppPreview { switcher: choice.switcher; style: "shelf" } }
@@ -41,13 +41,10 @@ PictureChoice {
             anchors.verticalCenterOffset: 4
             width: preview.switcher ? 88 : 81
             height: preview.switcher ? 37 : 25
-            Rectangle {
+            AppGlass {
+                anchors.fill: parent
                 radius: height * Theme.dockRadius / Theme.dockHeight
-                border { width: 1; color: Theme.outline }
                 visible: preview.style === "glass"
-                width: parent.width
-                height: parent.height
-                color: BarTone.appGlass
             }
             AppShelf {
                 visible: preview.style === "shelf"

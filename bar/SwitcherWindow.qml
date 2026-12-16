@@ -32,8 +32,8 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            // Only the glass needs wallpaper blur. Keep the icon shadows clear on the shelf.
-            WlrLayershell.namespace: Switcher.glass && !Blur.off ? "kyma-switcher-glass" : "kyma-switcher"
+            // Both glass shapes use the lower blur threshold.
+            WlrLayershell.namespace: Options.switcherGlass && !Blur.off ? "kyma-switcher-glass" : "kyma-switcher"
             // Exclusive: it has to see Super being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
@@ -62,14 +62,16 @@ Scope {
                 }
             }
 
-            Rectangle {   // the glass
+            Item {   // the switcher
                 id: glass
                 anchors.centerIn: parent
                 width: panel.glassWidth
                 height: panel.glassHeight
-                radius: Theme.menuRadius
-                color: Switcher.glass ? BarTone.appGlass : "transparent"
-                border { width: Switcher.glass ? 1 : 0; color: Theme.outline }
+                AppGlass {
+                    anchors.fill: parent
+                    radius: Theme.menuRadius
+                    visible: Switcher.glass
+                }
                 // Grows out of the middle, and back into it.
                 scale: 0.94 + 0.06 * reveal.value
                 opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.2))

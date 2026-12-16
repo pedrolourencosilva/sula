@@ -191,7 +191,7 @@ Singleton {
     }
 
     readonly property real plate: Math.max(0, Math.min(1, cover.value))
-    readonly property real shelf: Math.max(0, Math.min(1, matte.value))
+    readonly property real shelf: Math.max(0, Math.min(1, ledge.value))
     Spring { id: cover; target: Options.dock === "glass" ? 1 : 0 }
-    Spring { id: matte; target: Options.dock === "shelf" ? 1 : 0 }
+    Spring { id: ledge; target: Options.dock === "shelf" ? 1 : 0 }
 }

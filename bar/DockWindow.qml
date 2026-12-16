@@ -82,7 +82,7 @@ PanelWindow {
         if (fresh.length > 0) shown = [...shown, ...fresh];
     }
 
-    Rectangle {   // the glass, off the edge
+    AppGlass {   // the glass, off the edge
         id: glass
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
         x: panel.middle + panel.moved(-half)
@@ -91,14 +91,6 @@ PanelWindow {
         height: Math.max(0, Theme.dockHeight * panel.spread)
         visible: height > 0.5 && opacity > 0
         opacity: Dock.plate
-        radius: Math.min(Theme.dockRadius, height / 2)
-        color: BarTone.appGlass
-        Rectangle {   // the outline, on top of the glass: as its own border, it would have no glass under it
-            anchors.fill: parent
-            radius: parent.radius
-            color: "transparent"
-            border { width: 1; color: Theme.hairline }
-        }
     }
 
     AppShelf {

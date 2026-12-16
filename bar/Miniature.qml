@@ -120,7 +120,7 @@ Item {
             }
         }
     }
-    Rectangle {   // the window switcher, open: the chosen one grows or, on glass, has a light under it
+    Item {   // the window switcher, open: the chosen one grows or, on glass, has a light under it
         id: switcher
         readonly property real cell: 10 * mini.unit
         readonly property real clear: Math.max(0, Math.min(1, 1 - plate.value))
@@ -130,9 +130,11 @@ Item {
         scale: 0.94 + 0.06 * mini.there   // as the real one
         width: 3 * cell + 4 * mini.unit
         height: cell + 6 * mini.unit
-        radius: 3 * mini.unit
-        color: Qt.alpha(BarTone.appGlass, BarTone.appGlass.a * (1 - clear))
-        border { width: 1; color: Qt.alpha(Theme.outline, Theme.outline.a * (1 - clear)) }
+        AppGlass {
+            anchors.fill: parent
+            radius: 3 * mini.unit
+            opacity: 1 - switcher.clear
+        }
         Spring { id: plate; target: Options.switcher === "glass" ? 1 : 0 }
         Spring { id: shelf; target: Options.switcher === "shelf" ? 1 : 0 }
         AppShelf {
@@ -169,14 +171,17 @@ Item {
             width: 12 * mini.unit
         }
     }
-    Rectangle {   // the dock, with its own first apps
+    Item {   // the dock, with its own first apps
         id: dock
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: mini.lift - 10 * mini.unit * (1 - mini.there) }
         opacity: mini.there
         width: apps.width + 4 * mini.unit
         height: 10 * mini.unit
-        radius: 3 * mini.unit
-        color: Qt.alpha(BarTone.appGlass, BarTone.appGlass.a * Dock.plate)
+        AppGlass {
+            anchors.fill: parent
+            radius: 3 * mini.unit
+            opacity: Dock.plate
+        }
         AppShelf {
             anchors.bottom: parent.bottom
             width: parent.width
