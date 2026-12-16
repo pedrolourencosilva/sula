@@ -134,6 +134,7 @@ Singleton {
     readonly property int settingsGap: 34      // between sections: the space alone tells them apart
     readonly property int settingsSwatch: 56   // the height of a colour to choose
     readonly property int settingsPicture: 78  // and of a picture
+    readonly property real settingsAppGlassBlur: 0.30   // the dock and switcher in the desktop miniature
     readonly property int switcherCell: 88    // the window switcher: one card per window
     readonly property int switcherIcon: 52
     readonly property int switcherGap: 6      // between cards

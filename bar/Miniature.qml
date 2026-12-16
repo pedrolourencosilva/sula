@@ -120,6 +120,50 @@ Item {
             }
         }
     }
+    MultiEffect {
+        anchors.fill: parent
+        source: photo
+        visible: Options.blur && BarTone.through > 0 && mini.there > 0 && appSilhouette.hasGlass
+        opacity: mini.there
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blur: Theme.settingsAppGlassBlur
+        maskEnabled: true
+        maskSource: appSilhouette
+    }
+    Item {
+        id: appSilhouette
+        readonly property bool hasGlass: switcherGlass.opacity > 0 || switcherShelf.opacity > 0
+            || dockGlass.opacity > 0 || dockShelf.opacity > 0
+        anchors.fill: parent
+        visible: false
+        layer.enabled: Options.blur && BarTone.through > 0 && mini.there > 0 && hasGlass
+
+        Repeater {
+            model: [switcherGlass, switcherShelf, dockGlass, dockShelf]
+            Item {
+                id: mask
+                required property var modelData
+                readonly property Item owner: modelData.parent
+                x: owner.x
+                y: owner.y
+                width: owner.width
+                height: owner.height
+                scale: owner.scale
+                opacity: Math.max(0, Math.min(1, modelData.opacity))
+
+                Rectangle {
+                    x: mask.modelData.x
+                    y: mask.modelData.y
+                    width: mask.modelData.width
+                    height: mask.modelData.height
+                    radius: mask.modelData.radius
+                    color: "white"
+                }
+            }
+        }
+    }
+
     Item {   // the window switcher, open: the chosen one grows or, on glass, has a light under it
         id: switcher
         readonly property real cell: 10 * mini.unit
@@ -131,6 +175,7 @@ Item {
         width: 3 * cell + 4 * mini.unit
         height: cell + 6 * mini.unit
         AppGlass {
+            id: switcherGlass
             anchors.fill: parent
             radius: 3 * mini.unit
             opacity: 1 - switcher.clear
@@ -138,6 +183,7 @@ Item {
         Spring { id: plate; target: Options.switcher === "glass" ? 1 : 0 }
         Spring { id: shelf; target: Options.switcher === "shelf" ? 1 : 0 }
         AppShelf {
+            id: switcherShelf
             width: parent.width
             height: switcher.cell * Theme.shelfHeight / Theme.switcherCell
             y: 1.5 * mini.unit + switcher.cell - height
@@ -178,11 +224,13 @@ Item {
         width: apps.width + 4 * mini.unit
         height: 10 * mini.unit
         AppGlass {
+            id: dockGlass
             anchors.fill: parent
             radius: 3 * mini.unit
             opacity: Dock.plate
         }
         AppShelf {
+            id: dockShelf
             anchors.bottom: parent.bottom
             width: parent.width
             height: parent.height * Theme.shelfHeight / Theme.dockHeight
