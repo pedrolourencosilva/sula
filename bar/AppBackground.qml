@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Effects
+import Quickshell.Widgets
 import qs.common
 
 PictureChoice {
@@ -13,48 +15,104 @@ PictureChoice {
     Component { id: shelf; AppPreview { switcher: choice.switcher; style: "shelf" } }
     Component { id: glass; AppPreview { switcher: choice.switcher; style: "glass" } }
 
-    component Apps: Row {   // as icons of apps
-        required property var widths
-        property bool seated: false
-        id: apps
-        anchors.centerIn: parent
-        spacing: 5
-        Repeater {
-            model: parent.widths
-            Rectangle {
-                required property int modelData
-                anchors.verticalCenter: apps.seated ? undefined : parent.verticalCenter
-                anchors.bottom: apps.seated ? parent.bottom : undefined
-                width: modelData
-                height: modelData
-                radius: modelData * 0.28
-                color: Theme.text
-            }
-        }
-    }
-    component AppPreview: Item {
+    component AppPreview: ClippingRectangle {
         id: preview
         required property bool switcher
         property string style: "none"
+        readonly property bool tall: style === "glass"
+        readonly property bool shelf: style === "shelf"
+        readonly property int cell: switcher ? Theme.switcherCell : Theme.dockSlot
+        readonly property int gap: switcher ? Theme.switcherGap : 0
+        readonly property int padding: switcher ? Theme.switcherPadding : Theme.dockPadding
+        readonly property int iconSize: switcher ? Theme.switcherIcon : Theme.dockIcon
+        readonly property var keys: Dock.keys.slice(0, 3)
+
+        color: "transparent"
+        topLeftRadius: Theme.settingsRadius
+        topRightRadius: Theme.settingsRadius
+
+        WallpaperPicture {
+            id: wallpaper
+            anchors.fill: parent
+            scale: 1
+        }
+
         Item {
+            id: scene
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: 4
-            width: preview.switcher ? 88 : 81
-            height: preview.switcher ? 37 : 25
-            AppGlass {
-                anchors.fill: parent
-                radius: height * Theme.dockRadius / Theme.dockHeight
-                visible: preview.style === "glass"
-            }
-            AppShelf {
-                visible: preview.style === "shelf"
-                anchors.bottom: parent.bottom
+            width: 3 * preview.cell + 2 * (preview.padding + preview.gap)
+            height: preview.switcher ? Theme.switcherCell + Theme.switcherPadding + Theme.switcherTitle : Theme.dockHeight
+            scale: Math.min(preview.width / (width + 2 * preview.padding),
+                            preview.height / (height + 2 * preview.padding))
+
+            Loader {
+                id: backdrop
+                active: scene.scale > 0 && (preview.tall || preview.shelf)
                 width: parent.width
-                height: parent.height * Theme.shelfHeight / Theme.dockHeight
+                height: preview.shelf ? Theme.shelfHeight : parent.height
+                y: preview.shelf && preview.switcher ? preview.padding + preview.cell - height : parent.height - height
+                sourceComponent: Item {
+                    ClippingRectangle {
+                        anchors.fill: parent
+                        color: "transparent"
+                        radius: glass.radius
+
+                        MultiEffect {
+                            // Align with the unblurred wallpaper outside the glass.
+                            x: (scene.width - preview.width / scene.scale) / 2
+                            y: (scene.height - preview.height / scene.scale) / 2 - backdrop.y
+                            width: preview.width / scene.scale
+                            height: preview.height / scene.scale
+                            source: wallpaper
+                            visible: BarTone.blurred && BarTone.through > 0
+                            autoPaddingEnabled: false
+                            blurEnabled: visible
+                            blur: 1
+                        }
+                    }
+                    AppGlass {
+                        id: glass
+                        anchors.fill: parent
+                        radius: preview.shelf ? Theme.shelfRadius : preview.switcher ? Theme.menuRadius : Theme.dockRadius
+                    }
+                }
             }
-            Apps {
-                seated: preview.style === "shelf"
-                widths: preview.switcher ? [16, 25, 16] : [13, 13, 13, 13]
+
+            Rectangle {
+                visible: preview.switcher && preview.tall
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: preview.padding
+                width: preview.cell
+                height: width
+                radius: Theme.tileRadius + 4
+                color: Theme.highlight
+            }
+
+            Repeater {
+                model: 3
+                Item {
+                    required property int index
+                    readonly property real zoom: preview.switcher && !preview.tall && index === 1 ? Theme.dockZoom : 1
+                    width: preview.iconSize * zoom
+                    height: width
+                    x: preview.padding + index * (preview.cell + preview.gap) + (preview.cell - width) / 2
+                    y: preview.switcher && !preview.shelf
+                        ? preview.padding + (preview.cell - height) / 2
+                        : (preview.switcher ? preview.padding + preview.cell : scene.height) - Theme.dockEdge - height
+                    IconImage {
+                        id: image
+                        anchors.fill: parent
+                        source: index < preview.keys.length ? Dock.icon(preview.keys[index]) : ""
+                        asynchronous: true
+                        mipmap: true
+                    }
+                    Icon {
+                        anchors.centerIn: parent
+                        visible: image.source.toString() === ""
+                        path: Icons.apps
+                        size: parent.width
+                    }
+                }
             }
         }
     }
