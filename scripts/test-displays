@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
+export XDG_CACHE_HOME="$fixture/cache" QT_QPA_PLATFORM=offscreen
+export KYMA_DISPLAYS_FIXTURE="$fixture"
+unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/Fixture"
+chmod 700 "$XDG_RUNTIME_DIR"
+sed 's/^import Quickshell.Hyprland$/import Fixture/' "$root/common/Displays.qml" > "$fixture/common/Displays.qml"
+
+cat > "$fixture/Fixture/qmldir" <<'STUB'
+module Fixture
+singleton Hyprland Hyprland.qml
+STUB
+cat > "$fixture/Fixture/Hyprland.qml" <<'STUB'
+pragma Singleton
+import QtQml
+QtObject {
+    property var focusedMonitor: null
+    signal rawEvent(var event)
+}
+STUB
+cat > "$fixture/bin/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ "$#" == 3 && "$*" == "-j monitors all" ]]
+cd "$KYMA_DISPLAYS_FIXTURE"
+call=1
+if [[ -f calls ]]; then
+    read -r call < calls
+    call=$((call + 1))
+fi
+printf '%s\n' "$call" > calls
+case $call in
+    1) cat panel ;;
+    2) jq -s 'add' panel twins ;;
+    3) jq -s '.[0] + [.[1][1]]' panel twins ;;
+    4) jq '.[0].name = "eDP-2"' panel ;;
+    5) echo 'invalid response' ;;
+    6) exit 1 ;;
+    7) echo '[]' ;;
+    *) exit 99 ;;
+esac
+STUB
+chmod +x "$fixture/bin/hyprctl"
+export PATH="$fixture/bin:$PATH" QML_IMPORT_PATH="$fixture"
+
+cat > "$fixture/panel" <<'JSON'
+[
+  {"name":"eDP-1","make":"Test","model":"Panel","serial":"001",
+   "focused":true,"width":2880,"height":1800,"x":-1600,"y":0,"scale":1.8,"transform":0,
+   "refreshRate":59.951,"mirrorOf":"none","availableModes":["2880x1800@59.95Hz"]}
+]
+JSON
+cat > "$fixture/twins" <<'JSON'
+[
+  {"name":"DP-1","make":"Test","model":"Twin","serial":"002","disabled":true},
+  {"name":"DP-2","make":"Test","model":"Twin","serial":"002","disabled":true},
+  {"name":"DP-3","make":"Test","model":"Twin","serial":"","disabled":true},
+  {"name":"DP-4","make":"Test","model":"Twin","disabled":true}
+]
+JSON
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Fixture
+import "common"
+
+Scope {
+    property int step: 0
+    property string panelId
+    property string twinId
+
+    function check(condition, message) {
+        if (!condition)
+            throw new Error(message);
+    }
+
+    Timer {
+        interval: 20
+        running: true
+        repeat: true
+        onTriggered: {
+            if (Displays.busy)
+                return;
+            try {
+                const outputs = Displays.outputs;
+                switch (step++) {
+                case 0:
+                    check(Displays.ready && outputs.length === 1, "initial panel");
+                    const panel = outputs[0];
+                    panelId = panel.id;
+                    check(panel.internal && panel.enabled && Displays.focusedOutput === panel, "panel and focus");
+                    check(panel.geometry.scale === 1.8 && panel.geometry.x === -1600
+                          && panel.geometry.refreshRate === 59.951, "current geometry");
+                    check(panel.modes[0] === "2880x1800@59.95Hz", "advertised modes");
+                    Hyprland.rawEvent({name: "monitoradded"});
+                    Hyprland.rawEvent({name: "monitoraddedv2"});
+                    break;
+                case 1:
+                    check(outputs.length === 5 && new Set(outputs.map(output => output.id)).size === 5,
+                          "duplicate and absent serials need distinct IDs");
+                    check(outputs.slice(1).every(output => !output.enabled && output.geometry === null
+                          && !output.internal && output.id.startsWith("connector:")), "disabled outputs");
+                    twinId = outputs[2].id;
+                    Hyprland.focusedMonitor = {name: "DP-2"};
+                    check(Displays.focusedOutput === null, "focus cannot resolve to a disabled output");
+                    Hyprland.focusedMonitor = null;
+                    Hyprland.rawEvent({name: "monitorremoved"});
+                    break;
+                case 2:
+                    check(outputs.length === 2 && outputs[1].id === twinId, "remaining twin keeps ID");
+                    Hyprland.rawEvent({name: "configreloaded"});
+                    break;
+                case 3:
+                    check(outputs.length === 1 && outputs[0].connector === "eDP-2"
+                          && outputs[0].id === panelId, "unique serial follows connector change");
+                    Displays.refresh();
+                    break;
+                case 4:
+                    check(Displays.error === "invalid" && outputs[0].id === panelId, "invalid response");
+                    Displays.refresh();
+                    break;
+                case 5:
+                    check(Displays.error === "query" && outputs[0].id === panelId, "failed query");
+                    Hyprland.rawEvent({name: "monitorremovedv2"});
+                    break;
+                case 6:
+                    check(Displays.error === "" && outputs.length === 0 && Displays.focusedOutput === null,
+                          "disconnect clears output and focus");
+                    break;
+                case 10:
+                    console.info("Displays fixtures passed");
+                    Qt.quit();
+                    break;
+                default:
+                    check(outputs.length === 0 && Displays.error === "", "idle should not query again");
+                }
+            } catch (error) {
+                console.error(error.message);
+                Qt.exit(1);
+            }
+        }
+    }
+}
+QML
+
+timeout --kill-after=1s 10s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
+    cat "$fixture/log"
+    exit 1
+}
+rg -q 'Displays fixtures passed' "$fixture/log"
+[[ $(cat "$fixture/calls") == 7 ]]
+echo "Displays fixtures passed"
