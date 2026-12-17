@@ -19,7 +19,7 @@ Item {
         { name: "Accessibility", note: "Motion, contrast and size", icon: Icons.eye, content: accessibility, picture: false },
         { name: "Bar & dock", note: "Modules and dock", icon: Icons.widgets, content: barDock, picture: true },
         { name: "Displays", note: "Screens and night light", icon: Icons.computer, content: displays, picture: false },
-        { name: "Wallpaper", note: "Picture and how it changes", icon: Icons.image, content: wallpaper, picture: true },
+        { name: "Wallpaper", note: "Background and colours", icon: Icons.image, content: wallpaper, picture: true },
         { name: "Notifications", note: "Popups and quiet", icon: Icons.bell, content: notifications, picture: false },
         { name: "Sound", note: "Devices and sounds", icon: Icons.volumeUp, content: sound, picture: false },
         { name: "Power & lock", note: "Lock, sleep and battery", icon: Icons.lock, content: power, picture: false },
