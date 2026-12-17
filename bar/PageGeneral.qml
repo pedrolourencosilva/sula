@@ -44,11 +44,12 @@ Column {
                 Block { across: 4; text: "Default apps"; note: "Browser, files, terminal"; icon: Icons.apps }
                 Block { across: 4; text: "Start with the session"; note: "Apps opened at login"; icon: Icons.play }
                 Block { across: 4; text: "Language and region"; note: "Words, dates, numbers"; icon: Icons.globe }
-                SettingTile { view: page.view; across: 4; text: "About"; note: "Kyma"; icon: Icons.computer; usable: false }
+                Block { across: 4; text: "About"; note: "Kyma"; icon: Icons.computer }
             }
             Card { name: "Default apps"; content: CardDefaultApps { view: page.view; kinds: page.kinds } }
             Card { name: "Start with the session"; content: CardStartup { view: page.view } }
             Card { name: "Language and region"; content: CardLanguage { view: page.view } }
+            Card { name: "About"; content: CardAbout { view: page.view } }
         }
     }
     SettingSection {
@@ -64,7 +65,19 @@ Column {
             SettingFound { view: page.view; name: "Open settings as" }
         }
         SettingRows {
-            SettingToggle { view: page.view; text: "Update notices"; note: "A mark in the bar when there are any"; icon: Icons.bolt; usable: false }
+            SettingToggle {
+                view: page.view
+                text: "Update notices"
+                // Looked for only while this page asks: once as it opens, and on turning it on.
+                note: !Updates.enabled ? "Says when there is a new Kyma"
+                    : Updates.busy ? "Looking…"
+                    : Updates.state === "available" ? Updates.count + (Updates.count === 1 ? " new change" : " new changes") + " on GitHub"
+                    : Updates.state === "current" ? "Kyma is up to date"
+                    : "Could not look for them"
+                icon: Icons.bolt
+                on: Updates.enabled
+                onToggled: value => Updates.setEnabled(value)
+            }
         }
     }
     SettingSection {
