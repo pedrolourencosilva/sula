@@ -6,7 +6,14 @@ import qs.common
 Item {
     id: menu
     property string key: ""   // which piece, taken as the menu is made: it keeps it while it fades
-    Component.onCompleted: key = Arrange.selected
+    // CPU and graphics are read while this menu is up, shown or not: switching one on then brings it
+    // at once, number and all.
+    property var reading: []
+    Component.onCompleted: {
+        key = Arrange.selected;
+        if (key === "stats") reading = [Sensors.acquire("cpu"), Sensors.acquire("gpu")];
+    }
+    Component.onDestruction: { for (const release of reading) release(); }
 
     // [icon, name, option of ModuleOptions]
     readonly property var all: ({
