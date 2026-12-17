@@ -14,8 +14,7 @@ Item {
     visible: height > 0.5
     height: (inside.item ? inside.item.height + lead : 0) * Math.max(0, spread.value)
     clip: true
-    // Followed while it grows: by then what is above it has its place.
-    onHeightChanged: if (out && inside.item) view.inSight(unfold, inside.item.height + lead)
+    onOutChanged: if (out) view.inSight(unfold)
     Spring { id: spread; target: unfold.out ? 1 : 0 }
     Loader {
         id: inside

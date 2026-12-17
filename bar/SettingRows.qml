@@ -7,7 +7,9 @@ Item {
     id: group
     default property alias lines: rows.data
     width: parent?.width ?? 0
-    height: rows.height - 2 * Theme.settingsLinePad
+    // What is out under the last line has no hover box to spare below it: it takes its room.
+    readonly property var last: Array.from(rows.children).filter(c => c.visible && c.height > 0).pop()
+    height: rows.height - 2 * Theme.settingsLinePad + Math.min(Theme.settingsLinePad, last?.outBelow ?? 0)
     Column {
         id: rows
         y: -Theme.settingsLinePad

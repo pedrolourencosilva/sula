@@ -21,6 +21,7 @@ Item {
     property string image: ""        // in place of the icon: an app's own
     default property alias control: end.data
     property alias below: under.data   // what comes out under the line
+    readonly property real outBelow: under.height
     readonly property real closed: Math.max(words.height, tall) + 2 * Theme.settingsLinePad
     signal chosen()
 
