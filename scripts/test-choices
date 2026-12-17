@@ -717,3 +717,97 @@ Singleton { function tap() {} }
     assert effects == [["rm", "-f", "--", str(stale)]] * 2
     assert stale.exists()
     print("Wallpaper folders passed")
+
+    # Fake the wall clock and selection mtimes. Resume signals arrive through the
+    # same Process/SplitParser as in the shell, without connecting to logind.
+    picker = home / "common/Wallpapers.qml"
+    picker.write_text(picker.read_text().replace("Date.now()", "Launch.clock")
+        .replace("Number(timestamp.text.trim()) * 1000", "Launch.anchor")
+        .replace("function onSelectionSaved() { rotation.reset(); }",
+                 "function onSelectionSaved() { Launch.anchor = Launch.clock; rotation.reset(); }")
+        .replace("interval: 1500", "interval: 25"))
+    launch = home / "common/Launch.qml"
+    launch.write_text(launch.read_text().replace("    property bool open:", """
+    property double anchor: 1000000000
+    property double clock: 1000000000
+    property bool open:"""))
+    resume = home / "resume"
+    os.mkfifo(resume)
+    monitor = home / "bin/gdbus"
+    monitor.write_text('#!/bin/sh\nexec 3<>"$HOME/resume"\nexec cat <&3\n')
+    monitor.chmod(0o755)
+    selection = home / "state/kyma/wallpaper"
+    selection.parent.mkdir(parents=True, exist_ok=True)
+    rotation_folder = home / "Rotation"
+    rotation_folder.mkdir()
+    a = rotation_folder / "A first.png"
+    z = rotation_folder / "Z last.png"
+    settings = config / "wallpaper.json"
+    settings.write_text('{"colors":true,"folder":"~/Rotation"}')
+    with open(os.open(resume, os.O_RDWR), "wb", buffering=0) as signals:
+        def wake():
+            signals.write(b"/org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep (false,)\n")
+
+        effects = run("""
+    case 0:
+        if (!WallpaperFile.folderReady) return;
+        check(WallpaperFile.rotation === "never" && Wallpapers.rotationInterval === 0);
+        check(!WallpaperFile.setRotation("weekly") && WallpaperFile.setRotation("hourly"));
+        break;
+    case 1:
+        if (WallpaperFile.rotation !== "hourly") return;
+        if (++ticks < 5) return;
+        Launch.clock += 3600000;
+        console.log("NEXT");
+        break;
+    case 2:
+        if (++ticks < 15) return;
+        check(WallpaperFile.path === "" && !Wallpapers.open && !Launch.shown);
+        Launch.clock += 3600000;
+        console.log("NEXT");
+        break;
+    case 3:
+        if (WallpaperFile.path === "") return;
+        check(WallpaperFile.path.endsWith("/A first.png"));
+        if (++ticks < 25) return;
+        Launch.clock += 3600000;
+        console.log("NEXT");
+        break;
+    case 4:
+        if (++ticks < 35) return;
+        check(WallpaperFile.path.endsWith("/A first.png"));
+        Launch.clock += 3600000;
+        console.log("NEXT");
+        break;
+    case 5:
+        if (WallpaperFile.path.endsWith("/A first.png")) return;
+        check(WallpaperFile.path.endsWith("/Z last.png") && !Wallpapers.open && !Launch.shown);
+        if (++ticks < 45) return;
+        break;
+    """, actions=(
+        lambda: wake(),
+        lambda: (a.touch(), wake()),
+        lambda: wake(),
+        lambda: (z.touch(), wake()),
+    ), fixtures="    property int ticks: 0")
+    assert selection.read_text().strip() == str(z)
+    assert [args[4] for args in effects if len(args) == 5] == [str(a), str(a), str(z), str(z)]
+    assert all(args[0] != "rm" for args in effects)
+
+    launch.write_text(launch.read_text().replace("clock: 1000000000", "clock: 1003600000"))
+    effects = run("""
+    case 0:
+        if (!WallpaperFile.folderReady) return;
+        check(WallpaperFile.rotation === "hourly");
+        break;
+    case 1:
+        if (WallpaperFile.path.endsWith("/Z last.png")) return;
+        check(WallpaperFile.path.endsWith("/A first.png") && WallpaperFile.setRotation("never"));
+        break;
+    case 2:
+        check(WallpaperFile.rotation === "never" && Wallpapers.rotationInterval === 0);
+        if (++ticks < 10) return;
+        break;
+    """, fixtures="    property int ticks: 0\n    readonly property var wallpapers: Wallpapers")
+    assert [args[4] for args in effects if len(args) == 5] == [str(a), str(a)]
+    print("Wallpaper rotation passed")

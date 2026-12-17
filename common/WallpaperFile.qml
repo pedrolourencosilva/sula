@@ -10,6 +10,8 @@ Singleton {
 
     readonly property string state: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/kyma"
     readonly property string path: chosen.text().replace(/\n$/, "")
+    readonly property string selectionFile: state + "/wallpaper"
+    signal selectionSaved()
     function set(path) { chosen.setText(path + "\n"); }
 
     // The options, in ~/.config/kyma/wallpaper.json
@@ -21,6 +23,13 @@ Singleton {
     readonly property string folderError: saved.error || validator.failure
     property alias transition: options.transition   // "fade" or "none"
     property alias colors: options.colors           // whether the colours of the programs follow it
+    readonly property string rotation: !saved.loadError && ["hourly", "daily"].includes(saved.document.rotation)
+        ? saved.document.rotation : "never"
+    readonly property string rotationError: saved.error
+
+    function setRotation(mode) {
+        return ["never", "hourly", "daily"].includes(mode) && saved.save({ rotation: mode });
+    }
 
     function expandFolder(value) {
         if (typeof value !== "string" || /[\0\r\n]/.test(value)) return "";
@@ -73,13 +82,15 @@ Singleton {
 
     FileView {
         id: chosen
-        path: wallpaper.state + "/wallpaper"
+        path: wallpaper.selectionFile
         blockLoading: true
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        onSaved: wallpaper.selectionSaved()
     }
     function setOption(name, value) {
+        if (name === "rotation") return setRotation(value);
         if (name === "folder") return value === "" ? resetFolder() : setFolder(value);
         if (name !== "transition" && name !== "colors") return false;
         if (!saved.save({ [name]: value })) return false;
