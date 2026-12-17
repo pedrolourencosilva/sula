@@ -19,7 +19,7 @@ Singleton {
     readonly property var defaults: ({
         dock: "none", switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
-        settings: "side", sounds: true
+        settings: "side", sounds: true, fontFamily: ""
     })
     property var previews: ({})
 
@@ -29,6 +29,9 @@ Singleton {
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "side" || value === "window";
+        case "fontFamily":
+            return typeof value === "string" && value.length > 0
+                && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
         case "transparency":
         case "solidTransparency": return typeof value === "number" && value >= 0 && value <= 1;
         case "blur":
