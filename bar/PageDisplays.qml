@@ -104,7 +104,9 @@ Column {
                     : page.lit ? DisplayBrightness.level : 0
                 onMoved: at => {
                     dragged = at;
-                    if (!page.shade) DisplayBrightness.set(page.output.id, at);   // the panel follows the finger
+                    // The screen follows the finger. A monitor takes some half a second a change, and
+                    // gets the latest one each time it is free.
+                    DisplayBrightness.set(page.output.id, at);
                 }
                 onSettled: at => {
                     DisplayBrightness.set(page.output.id, at);
