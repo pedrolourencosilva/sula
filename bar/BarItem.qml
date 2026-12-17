@@ -31,9 +31,13 @@ Item {
     property string seen: ""     // the text on screen
     property string former: ""   // the one fading out
     property bool counted: false
+    property int keep: 0        // how much of the start both share: it stays where it is
     readonly property bool fading: turn.running
     onTextChanged: {
-        const turns = morphs && text.length !== seen.length;
+        const turns = morphs && visible && text.length !== seen.length;
+        let same = 0;
+        while (same < text.length && text[same] === seen[same]) same++;
+        keep = turns && same >= 8 ? same : 0;   // a few letters in common are chance
         former = turns ? seen : "";
         seen = text;
         if (turns) { turn.value = 0; turn.velocity = 0; turn.span = 1; turn.start(); }
@@ -101,22 +105,34 @@ Item {
             height: parent.height
             sourceComponent: item.lead
         }
-        Item {   // the text, and the former one fading out of its place
+        Item {   // the text; where it changes, the former end fades out of the place of the new one
+            id: words
             visible: item.text !== "" || item.fading
-            width: item.text !== "" ? now.implicitWidth : 0.01   // a Row skips what has no width
+            width: item.text !== "" ? now.x + now.implicitWidth : 0.01   // a Row skips what has no width
             height: parent.height
+            readonly property int split: item.fading ? item.keep : 0
+            TextMetrics { id: start; font: now.font; text: item.text.slice(0, words.split) }
+            Label {
+                visible: words.split > 0
+                height: parent.height
+                text: start.text
+                color: item.color
+                font.weight: item.fontWeight
+            }
             Label {
                 id: now
+                x: words.split > 0 ? start.advanceWidth : 0
                 height: parent.height
-                text: item.text
+                text: item.text.slice(words.split)
                 color: item.color
                 font.weight: item.fontWeight
                 opacity: item.fading ? Math.max(0, Math.min(1, 2 * turn.value - 1)) : 1
             }
             Label {
                 visible: item.fading && item.former !== ""
+                x: now.x
                 height: parent.height
-                text: item.former
+                text: item.former.slice(words.split)
                 color: item.color
                 font.weight: item.fontWeight
                 opacity: Math.max(0, 1 - 2 * turn.value)

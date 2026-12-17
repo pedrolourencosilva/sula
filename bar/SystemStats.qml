@@ -31,13 +31,13 @@ Row {
     }
     Load {
         icon: Icons.cpu
-        shown: ModuleOptions.statsShown.showCpu
+        shown: ModuleOptions.statsShown.showCpu && percent >= 0   // comes in whole, with its number
         percent: Sensors.cpuPercent
         tooltip: "CPU"
     }
     Load {
         icon: Icons.gpu
-        shown: ModuleOptions.statsShown.showGpu
+        shown: ModuleOptions.statsShown.showGpu && percent >= 0
         percent: Sensors.gpuPercent
         tooltip: "GPU"
     }

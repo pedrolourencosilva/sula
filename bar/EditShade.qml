@@ -70,10 +70,25 @@ Scope {
                         opacity: out && Arrange.ghost !== modelData ? 1 : 0
                         width: name.implicitWidth + 28
                         lit: chipMouse.containsMouse
-                        function tell() {   // where it is, for what lands on it
-                            const p = mapToItem(null, width / 2, height / 2);
-                            Arrange.slots = Object.assign({}, Arrange.slots, { [modelData]: Qt.point(p.x, p.y + Theme.barHeight) });
+                        function tell() {   // where it is (without the slide), for what lands on it
+                            const at = Qt.point(parent.x + x + width / 2, parent.y + y + height / 2);
+                            Arrange.slots = Object.assign({}, Arrange.slots, { [modelData]: Qt.point(at.x, at.y + Theme.barHeight) });
                         }
+                        // The row moves its boxes at once; one already there slides instead.
+                        readonly property real across: (parent?.x ?? 0) + x
+                        property real before: 0
+                        property bool settled: false
+                        Component.onCompleted: { before = across; Qt.callLater(() => chip.settled = true); }
+                        onAcrossChanged: {
+                            if (settled && opacity > 0) {
+                                slide.value += before - across;
+                                slide.span = Math.abs(slide.value);
+                                slide.start();
+                            } else slide.snap();
+                            before = across;
+                        }
+                        Spring { id: slide }
+                        transform: Translate { x: slide.value }
                         onXChanged: if (visible) Qt.callLater(tell)
                         readonly property real rowAt: parent?.x ?? 0   // the row is centred: it moves as boxes come and go
                         onRowAtChanged: if (visible) Qt.callLater(tell)
