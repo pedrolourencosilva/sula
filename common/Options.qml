@@ -17,6 +17,7 @@ Singleton {
     readonly property bool sounds: choice("sounds")
     // Recording follows the last successful read or write, never a preview or a pending save.
     readonly property bool clipboardRecording: file.document.clipboardRecording !== false
+    readonly property bool updateNotices: file.document.updateNotices === true
 
     readonly property string screenshotFolder: valid("screenshotFolder", file.document.screenshotFolder)
         ? file.document.screenshotFolder : ""
@@ -28,7 +29,7 @@ Singleton {
         dock: "none", switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", calendarFirstWeekday: undefined
+        screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false
     })
     property var previews: ({})
 
@@ -52,6 +53,7 @@ Singleton {
         case "windowBlur":
         case "liquid":
         case "clipboardRecording":
+        case "updateNotices":
         case "sounds": return typeof value === "boolean";
         default: return false;
         }
