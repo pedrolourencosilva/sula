@@ -11,6 +11,7 @@ ShaderEffect {
     property real down: 0
     property real base: down         // where the bar ends, or the edge of the screen when there is no bar
     property bool windows: false     // shows the windows behind, and not only the wallpaper
+    property bool keeps: false       // holds the picture of the screen, for the windows to come back to
 
     readonly property var none: Qt.vector4d(0, 0, 0, -1)
     readonly property var piece0: pieces[0] ?? none
@@ -30,7 +31,7 @@ ShaderEffect {
     readonly property real cap: Theme.liquidCap
     readonly property real seen: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
     readonly property real shown: Math.max(0, Math.min(1, arrive.value))
-    Spring { id: arrive; target: glance.item?.ready ? 1 : 0 }
+    Spring { id: arrive; target: glass.windows && glance.item?.ready ? 1 : 0 }
     readonly property color tint: BarTone.liquid
 
     // The wallpaper as the screen crops it. Small, as the edge softens it, and one for all windows (Qt's cache).
@@ -55,7 +56,7 @@ ShaderEffect {
     // The screen as it was when this showed: later there would be this in it.
     Loader {
         id: glance
-        active: glass.windows
+        active: glass.windows || glass.keeps
         sourceComponent: ShaderEffectSource {
             readonly property bool ready: view.hasContent
             visible: false

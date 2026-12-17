@@ -13,6 +13,9 @@ Item {
     property real across: 0          // where it is on the screen
     property real down: Theme.barHeight
     property real fade: b   // how far down it reaches its full density
+    // For a menu where the material is chosen: the picture of the screen is taken as it opens and
+    // kept. Taken on coming back to liquid, it would have this menu in it.
+    property bool keepsPicture: false
 
     visible: b > 0   // with no height, its outline would still be a line
 
@@ -30,7 +33,7 @@ Item {
         property size size: Qt.size(width, height)
         property size glass: Qt.size(root.r - root.l, root.b)
         // With the liquid glass it goes by what is behind, in the picture the glass has of it.
-        readonly property Item source: liquid.item?.screenshot ?? null
+        readonly property Item source: Options.liquid ? liquid.item?.screenshot ?? null : null
         readonly property real follows: source ? liquid.item.shown : 0
         readonly property vector4d view: root.screen === null ? Qt.vector4d(0, 0, 0, 0)
             : Qt.vector4d((root.across + x) / root.screen.width, root.down / root.screen.height, 1 / root.screen.width, 1 / root.screen.height)
@@ -43,10 +46,12 @@ Item {
         x: root.l - root.c
         width: root.r - root.l + 2 * root.c
         height: Math.min(root.height, root.b + 1)
-        active: Options.liquid && root.screen !== null
+        active: (Options.liquid || root.keepsPicture) && root.screen !== null
+        visible: Options.liquid
         sourceComponent: HangGlass {
             screen: root.screen
             windows: BarTone.flows
+            keeps: root.keepsPicture
             across: root.across + root.l - root.c
             down: root.down
             pieces: [Qt.vector4d(root.across + root.l, root.across + root.r, root.b, root.c)]

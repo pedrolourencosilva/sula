@@ -105,6 +105,7 @@ Scope {
             ClickGuard {}
 
             MenuGlass {
+                keepsPicture: true
                 anchors.fill: parent
                 screen: panel.screen
                 l: host.joinLeft
