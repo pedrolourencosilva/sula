@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'rm -rf -- "$fixture"' EXIT
+
+export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
+export XDG_CONFIG_HOME="$fixture/config" XDG_CONFIG_DIRS="$fixture/system-config"
+export XDG_DATA_HOME="$fixture/data" XDG_DATA_DIRS="$fixture/system-data"
+export XDG_CACHE_HOME="$fixture/cache" QT_QPA_PLATFORM=offscreen XDG_CURRENT_DESKTOP=Hyprland
+unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$XDG_DATA_HOME/applications" \
+    "$XDG_CONFIG_HOME/autostart" "$XDG_CONFIG_DIRS/autostart" "$fixture/bin" "$fixture/common" "$fixture/scripts"
+chmod 700 "$XDG_RUNTIME_DIR"
+cp "$root/common/"{StartupApps,DefaultApps}.qml "$fixture/common/"
+cp "$root/scripts/startup-apps" "$fixture/scripts/"
+export PATH="$fixture/bin:$PATH"
+
+cat > "$fixture/bin/systemctl" <<'STUB'
+#!/usr/bin/env bash
+[[ "$*" == "--user daemon-reload" ]] || exit 99
+printf '%s\n' reload >> "$HOME/manager"
+STUB
+cat > "$fixture/bin/startup-recorder" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$1" >> "$HOME/launches"
+STUB
+chmod +x "$fixture/bin/"{systemctl,startup-recorder}
+
+desktop() {
+    cat > "$1" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Same Name
+Exec=$fixture/bin/startup-recorder $2
+DESKTOP
+}
+desktop "$XDG_DATA_HOME/applications/alpha.desktop" alpha
+desktop "$XDG_DATA_HOME/applications/beta.desktop" beta
+desktop "$XDG_CONFIG_DIRS/autostart/beta.desktop" system
+desktop "$XDG_CONFIG_HOME/autostart/beta.desktop" disabled
+printf 'Hidden=true\n' >> "$XDG_CONFIG_HOME/autostart/beta.desktop"
+desktop "$XDG_CONFIG_DIRS/autostart/system.desktop" system
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+
+Scope {
+    id: test
+    property int phase: 0
+
+    function check(condition, message) {
+        if (!condition) {
+            console.error(message);
+            Qt.exit(1);
+            throw new Error(message);
+        }
+    }
+
+    function verify() {
+        if (StartupApps.busy)
+            return;
+        check(StartupApps.ready, StartupApps.error);
+        const entries = StartupApps.entries;
+        const alpha = entries.find(row => row.id === "alpha.desktop");
+        const beta = entries.filter(row => row.id === "beta.desktop");
+        check(beta.length === 1 && !beta[0].enabled && !beta[0].managed, "Disabled override lost");
+        check(!StartupApps.add("../invalid.desktop"), "Path accepted");
+
+        if (Quickshell.env("TEST_ACTION") === "remove") {
+            if (phase++ === 0) {
+                check(alpha?.managed && alpha.enabled, "Choice did not survive restart");
+                check(StartupApps.remove("alpha.desktop"), "Remove rejected");
+            } else {
+                check(!alpha && StartupApps.error === "", "Choice still present");
+                Qt.quit();
+            }
+        } else if (phase === 0) {
+            phase++;
+            check(StartupApps.candidates.map(app => app.id).join(",") === "alpha.desktop", "Wrong candidates");
+            check(StartupApps.remove("system.desktop"), "Protected test rejected");
+        } else if (phase === 1) {
+            phase++;
+            check(StartupApps.error === "protected", "System entry was not protected");
+            check(StartupApps.add("beta.desktop"), "Duplicate test rejected");
+        } else if (phase === 2) {
+            phase++;
+            check(StartupApps.error === "exists", "Duplicate ID was not protected");
+            check(StartupApps.add("alpha.desktop"), "Add rejected");
+        } else {
+            check(alpha?.managed && alpha.enabled && StartupApps.error === "", "Choice was not saved");
+            Qt.quit();
+        }
+    }
+
+    Connections {
+        target: StartupApps
+        function onBusyChanged() { Qt.callLater(test.verify); }
+    }
+}
+QML
+
+timeout 15s qs -p "$fixture/shell.qml" --no-color
+test ! -e "$HOME/launches"
+
+# Generate units without contacting the session manager. The two simulated logins
+# run only the known recorder from each generated fixture unit.
+generator=/usr/lib/systemd/user-generators/systemd-xdg-autostart-generator
+for login in first second; do
+    generated="$fixture/$login"
+    mkdir "$generated"
+    "$generator" "$generated" "$generated" "$generated"
+    test ! -e "$generated/app-beta@autostart.service"
+    for app in alpha system; do
+        unit="$generated/app-$app@autostart.service"
+        test -f "$unit"
+        rg -Fq "startup-recorder" "$unit"
+        rg -q '^ExecStart=.*[[:space:]]"?'"$app"'"?$' "$unit"
+        "$fixture/bin/startup-recorder" "$app"
+    done
+done
+printf 'alpha\nsystem\nalpha\nsystem\n' | cmp - "$HOME/launches"
+
+TEST_ACTION=remove timeout 15s qs -p "$fixture/shell.qml" --no-color
+printf 'reload\nreload\n' | cmp - "$HOME/manager"
+test ! -e "$XDG_CONFIG_HOME/autostart/alpha.desktop"
+test -e "$XDG_CONFIG_DIRS/autostart/beta.desktop"
+echo "Startup app fixtures passed"

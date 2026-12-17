@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Read XDG autostart and manage entries created by kyma."""
+import configparser
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+OWNER = "X-Kyma-Startup"
+GROUP = "Desktop Entry"
+
+
+def xdg_paths(home, default_home, dirs, default_dirs):
+    paths = [os.environ.get(home) or str(Path.home() / default_home)]
+    paths.extend((os.environ.get(dirs) or default_dirs).split(":"))
+    return [Path(path) for path in paths if Path(path).is_absolute()]
+
+
+def read_entry(path):
+    parser = configparser.ConfigParser(interpolation=None, delimiters=("=",))
+    parser.optionxform = str
+    try:
+        # Keep the original desktop entry bytes, including translations and action groups.
+        content = path.read_bytes()
+        parser.read_string(content.decode("utf-8"))
+        return parser[GROUP], content
+    except (FileNotFoundError, UnicodeError, configparser.Error, KeyError):
+        return {}, b""
+
+
+def enabled(entry):
+    desktops = set(os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")) - {""}
+    only = set(entry.get("OnlyShowIn", "").split(";")) - {""}
+    excluded = set(entry.get("NotShowIn", "").split(";"))
+    try_exec = entry.get("TryExec")
+    return (entry.get("Type") == "Application" and bool(entry.get("Exec"))
+            and entry.get("Hidden") != "true" and entry.get("X-systemd-skip") != "true"
+            and "X-GNOME-Autostart-Phase" not in entry
+            and ("OnlyShowIn" not in entry or bool(desktops & only))
+            and not desktops & excluded and (not try_exec or shutil.which(try_exec) is not None))
+
+
+def autostart_entries(directories):
+    entries = {}
+    for folder in directories:
+        try:
+            files = list(folder.iterdir())
+        except FileNotFoundError:
+            continue
+        for path in files:
+            if not valid_id(path.name) or (not path.is_file() and not path.is_symlink()):
+                continue
+            if path.name not in entries:
+                entry, _ = read_entry(path)
+                entries[path.name] = (path, entry)
+    return entries
+
+
+def valid_id(app_id):
+    return (app_id.endswith(".desktop") and not app_id.startswith(".")
+            and "/" not in app_id and all(ord(char) >= 32 and ord(char) != 127 for char in app_id))
+
+
+def application_entry(app_id):
+    roots = xdg_paths("XDG_DATA_HOME", ".local/share", "XDG_DATA_DIRS", "/usr/local/share:/usr/share")
+    for root in roots:
+        folder = root / "applications"
+        direct = folder / app_id
+        if direct.is_file():
+            return read_entry(direct)
+        # A desktop ID flattens subdirectories with hyphens.
+        if "-" in app_id:
+            for path in sorted(folder.rglob("*.desktop")):
+                if path.relative_to(folder).as_posix().replace("/", "-") == app_id:
+                    return read_entry(path)
+    return {}, b""
+
+
+def install(path, content):
+    lines = content.splitlines(keepends=True)
+    index = next((i for i, line in enumerate(lines) if line.strip() == b"[Desktop Entry]"), None)
+    if index is None:
+        return "unsupported"
+    lines.insert(index + 1, (OWNER + "=true\n").encode())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Publish a complete file and fail if another writer already claimed this ID.
+    with tempfile.NamedTemporaryFile(dir=path.parent) as temp:
+        temp.write(b"".join(lines))
+        temp.flush()
+        os.link(temp.name, path)
+    return ""
+
+
+def managed(path, entry, user_dir):
+    return path.parent == user_dir and not path.is_symlink() and entry.get(OWNER) == "true"
+
+
+def sync():
+    try:
+        result = subprocess.run(["systemctl", "--user", "daemon-reload"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return "sync"
+    return "" if result.returncode == 0 else "sync"
+
+
+def change(action, app_id, entries, user_dir):
+    if action == "list":
+        return ""
+    if action == "sync":
+        return sync()
+    if action not in ("add", "remove") or not valid_id(app_id):
+        return "invalid"
+
+    current = entries.get(app_id)
+    if action == "remove":
+        if current is None or not managed(*current, user_dir):
+            return "protected"
+        current[0].unlink()
+    else:
+        if current is not None:
+            return "exists"
+        entry, content = application_entry(app_id)
+        if not enabled(entry) or entry.get("NoDisplay") == "true" or OWNER in entry:
+            return "unsupported"
+        error = install(user_dir / app_id, content)
+        if error:
+            return error
+
+    return sync()
+
+
+def main():
+    config = xdg_paths("XDG_CONFIG_HOME", ".config", "XDG_CONFIG_DIRS", "/etc/xdg")
+    user_dir = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "autostart"
+    if not user_dir.is_absolute():
+        user_dir = Path.home() / ".config/autostart"
+        config.insert(0, user_dir.parent)
+    folders = [path / "autostart" for path in config]
+    action, *args = sys.argv[1:]
+    app_id = args[0] if args else ""
+
+    try:
+        entries = autostart_entries(folders)
+    except OSError:
+        return {"error": "read"}
+    try:
+        error = change(action, app_id, entries, user_dir)
+    except FileExistsError:
+        error = "exists"
+    except OSError:
+        error = "write"
+
+    try:
+        if action in ("add", "remove"):
+            entries = autostart_entries(folders)
+    except OSError:
+        return {"error": "read"}
+
+    return {"error": error, "entries": [
+        {"id": app_id, "enabled": enabled(entry), "managed": managed(path, entry, user_dir),
+         "name": entry.get("Name", "")}
+        for app_id, (path, entry) in entries.items()
+    ]}
+
+
+if __name__ == "__main__":
+    print(json.dumps(main()))
