@@ -56,7 +56,9 @@ Column {
     }
 
     readonly property var shade: output ? DisplayBrightness.external(output.id) : null
-    readonly property bool lit: !!shade?.available || (!!output && DisplayBrightness.available(output.id))
+    // Only where it can be changed: a monitor that refuses a change loses the line.
+    readonly property bool lit: (!!shade?.available && shade.error !== "write")
+        || (!!output && DisplayBrightness.available(output.id))
     Component.onCompleted: {
         Displays.refresh();
         DisplayBrightness.refresh();
@@ -96,8 +98,8 @@ Column {
                 property real dragged: -1
                 view: page.view
                 text: "Brightness"
+                visible: page.lit
                 icon: Icons.brightness
-                usable: page.lit
                 level_: dragged >= 0 ? dragged : page.shade ? page.shade.level
                     : page.lit ? DisplayBrightness.level : 0
                 onMoved: at => {
@@ -112,6 +114,7 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "Resolution"
+                searchable: false
                 icon: Icons.computer
                 usable: page.live && !!page.group
                 options: (page.output?.resolutions ?? []).map(r => ({ value: r.width + "x" + r.height, name: r.width + " × " + r.height }))
@@ -127,6 +130,7 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "Refresh rate"
+                searchable: false
                 icon: Icons.speed
                 usable: page.live && !!page.group
                 options: (page.group?.rates ?? []).map(hz => ({ value: hz, name: page.hertz(hz) }))

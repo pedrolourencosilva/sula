@@ -8,10 +8,11 @@ Item {
     id: list
     property var options: []        // { value, name, icon: of an app }
     property var current: undefined
+    property bool searchable: true   // a field to filter a long list; not for numbers
     property int topMargin: 0      // the gap under the line it came from
     signal chosen(var value)
 
-    readonly property bool long_: options.length > 7
+    readonly property bool long_: searchable && options.length > 7
     readonly property var shown: options.filter(o => o.name.toLowerCase().includes(typed.text.toLowerCase()))
     readonly property bool pictured: options.some(o => !!o.icon)
     readonly property int row: Theme.menuRowHeight + (pictured ? 6 : 0)

@@ -6,6 +6,7 @@ SettingLine {
     id: choice
     property var options: []        // { value, name, icon: of an app }
     property var current: undefined
+    property bool searchable: true
     signal picked(var value)
     unfolds: true
     readonly property bool out: view.unfolded === key
@@ -22,6 +23,7 @@ SettingLine {
             topMargin: 6
             options: choice.options
             current: choice.current
+            searchable: choice.searchable
             onChosen: value => { choice.view.unfolded = ""; choice.picked(value); }
             Component.onCompleted: reset()
         }
