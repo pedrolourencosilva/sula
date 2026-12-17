@@ -10,7 +10,7 @@ Singleton {
     readonly property string dock: options.dock === "wallpaper" ? "glass" : options.dock
     readonly property alias switcher: options.switcher
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
-    readonly property alias tone: options.tone           // the bar and menus: "graphite", "slate" or "wallpaper"
+    readonly property string tone: options.tone === "wallpaper" ? "wallpaper" : "dark"  // the bar and menus; older names are dark
     readonly property alias liquid: options.liquid       // what all of kyma is made of: liquid glass, or a solid colour
     // From 0 (solid) to 1. Each keeps its own: the colour starts solid, the liquid glass clear.
     readonly property real transparency: options.liquid ? options.transparency : options.solidTransparency
@@ -35,7 +35,7 @@ Singleton {
             id: options
             property string dock: "none"
             property string switcher: "none"
-            property string tone: "graphite"
+            property string tone: "dark"
             property real transparency: 1        // of the liquid glass
             property real solidTransparency: 0   // and without it
             property bool blur: true

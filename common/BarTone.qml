@@ -26,16 +26,15 @@ Singleton {
 
     // The colours: the base, what opens over it when solid and with glass, and the dark of the tooltips.
     readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
-    readonly property bool slate: Options.tone === "slate"
     function tint(lightness) { return Qt.hsla(WallpaperTint.hue, Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation), lightness, 1); }
     // The dock and the switcher: the colour of the bar, so that they go with it. With the liquid glass, clear;
     // without it, as a menu. `flows`: the menus of the bar show the windows behind them.
     readonly property bool flows: Options.liquid && through > 0
     readonly property color liquid: Options.liquid ? Qt.rgba(base.now.r, base.now.g, base.now.b, 1 - through) : menu
-    Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : tone.slate ? Theme.slate : Theme.graphite }
-    Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : tone.slate ? Theme.slatePopup : Theme.graphitePopup }
+    Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : Theme.dark }
+    Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : Theme.darkPopup }
     Tint { id: light; to: tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }
-    Tint { id: shade; to: tone.tinted || tone.slate ? base.to : Theme.panel }
+    Tint { id: shade; to: tone.tinted ? base.to : Theme.panel }
 
     component Tint: Item {   // slides to a new colour
         property color to

@@ -19,7 +19,7 @@ Item {
         { name: "Sound", icon: Icons.volumeUp, content: sound, picture: false }
     ]
     readonly property var states: [
-        (Options.liquid ? "Liquid glass" : { graphite: "Graphite", slate: "Slate", wallpaper: "Wallpaper" }[Options.tone] ?? "Graphite")
+        (Options.liquid ? "Liquid glass" : Options.tone === "wallpaper" ? "Wallpaper" : "Dark")
             + (Options.transparency === 0 ? ", solid" : Options.liquid ? "" : ", see-through"),
         WallpaperFile.transition === "none" ? "No fade" : "With a fade",
         Cove.enabled ? "Interface sounds on" : "Interface sounds off"
@@ -29,7 +29,7 @@ Item {
     readonly property var findable: {
         const list = pages.map((p, i) => ({ id: p.name, name: p.name, page: i, icon: p.icon, genericName: "", keywords: [] }));
         const add = (page, name, words) => list.push({ id: name, name: name, page: page, icon: pages[page].icon, genericName: pages[page].name, keywords: words.split(" ") });
-        add(0, "Material", "color colour liquid glass graphite slate solid tone theme tint bar menus dock");
+        add(0, "Material", "color colour liquid glass dark solid tone theme tint bar menus dock");
         add(0, "Transparency", "opacity solid clear see through glass");
         add(0, "Dock", "icons glass tall shelf background");
         add(0, "Window switcher", "alt tab super windows icons glass tall shelf background");
@@ -416,9 +416,8 @@ Item {
                 Found {}
                 pictureHeight: Theme.settingsSwatch
                 options: [
-                    { value: "graphite", name: "Graphite", color: Theme.graphite },
-                    { value: "slate", name: "Slate", color: Theme.slate },
-                    { value: "wallpaper", name: "Wallpaper", color: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.graphitePopup },
+                    { value: "dark", name: "Dark", color: Theme.dark },
+                    { value: "wallpaper", name: "Wallpaper", color: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.darkPopup },
                     { value: "liquid", name: "Liquid", plate: liquidPlate }
                 ]
                 value: Options.liquid ? "liquid" : Options.tone
