@@ -1,26 +1,148 @@
 import QtQuick
 import qs.common
+import "../common/displayGeometry.js" as Geometry
 
 Column {
     id: page
     required property var view
     spacing: Theme.settingsGap
 
-    ScreenMap {}
+    readonly property var output: map.output
+    readonly property var panel: Displays.outputs.find(o => o.internal && o.enabled) ?? null
+    readonly property bool live: !!output && output.enabled && Displays.ready && !Displays.busy
+        && !Displays.layoutBusy && !Displays.error
+    // Another screen keeps a picture of its own, so this one may go off or show another's.
+    readonly property bool spare: Displays.outputs.some(o => o.enabled && !o.mirrorOf && o.id !== output?.id)
+    readonly property var mode: output ? ({ width: output.geometry.width, height: output.geometry.height,
+        rate: output.currentRate, scale: output.geometry.scale, transform: output.geometry.transform }) : null
+    readonly property var group: output?.resolutions.find(r => r.width === mode.width && r.height === mode.height) ?? null
+    function hertz(rate) { return Math.round(rate * 100) / 100 + " Hz"; }
+    function percent(scale) { return Math.round(scale * 100) + " %"; }
+    // The usual scales that this resolution allows, and the one in use.
+    readonly property var scales: (group?.scales ?? []).filter(s =>
+        s === mode.scale || [1, 1.25, 1.5, 5 / 3, 2].some(u => Math.abs(s - u) < 0.005))
+
+    // Sends the screens as they are, with `patch` on the one picked. They are moved as little as it
+    // takes for all to keep touching, none over another.
+    function change(patch) {
+        const rows = Displays.snapshot();
+        const row = rows.find(r => r.id === output.id);
+        Object.assign(row, patch);
+        const after = Displays.outputs.map(o => {
+            const r = rows.find(item => item.id === o.id);
+            if (!r.enabled) return Object.assign({}, o, { enabled: false });
+            return Object.assign({}, o, { enabled: true, mirrorOf: r.mirror, currentRate: r.rate,
+                geometry: { x: r.x, y: r.y, width: r.width, height: r.height, scale: r.scale, transform: r.transform } });
+        });
+        const still = after.filter(o => o.enabled && !o.mirrorOf);
+        const anchor = still.find(o => o.id === output.id) ?? still[0];
+        const placed = anchor && Geometry.arrangement(after, anchor.id, anchor.geometry.x, anchor.geometry.y, 0, null);
+        for (const rect of placed ?? []) {
+            const r = rows.find(item => item.id === rect.id);
+            r.x = rect.x;
+            r.y = rect.y;
+        }
+        Displays.applyLayout(rows, Displays.revision);
+    }
+    // A screen that comes on: its largest picture, at the right of the others.
+    function wake() {
+        const r = output.resolutions[0];
+        const right = Displays.snapshot().filter(o => o.enabled).map(o => {
+            const out = Displays.outputs.find(item => item.id === o.id);
+            return { x: o.x + map.sizeOf(out).width, y: o.y };
+        }).sort((a, b) => b.x - a.x)[0];
+        change({ enabled: true, width: r.width, height: r.height, rate: Math.max(...r.rates),
+            scale: r.scales[0], transform: 0, mirror: "", x: Math.round(right?.x ?? 0), y: right?.y ?? 0 });
+    }
+
+    readonly property var shade: output ? DisplayBrightness.external(output.id) : null
+    readonly property bool lit: !!shade?.available || (!!output && DisplayBrightness.available(output.id))
+    Component.onCompleted: {
+        Displays.refresh();
+        DisplayBrightness.refresh();
+        NightLight.refresh();
+    }
+
+    ScreenMap { id: map }
     SettingSection {
         title: "Arrangement"
         SettingRows {
-            SettingToggle { view: page.view; text: "Mirror the laptop"; note: "The same picture on both"; icon: Icons.devices; usable: false }
-            SettingToggle { view: page.view; text: "Use this screen"; note: "Off, it stays dark"; icon: Icons.power; usable: false }
+            SettingToggle {
+                view: page.view
+                visible: !!page.output && !page.output.internal && !!page.panel
+                text: "Mirror the laptop"
+                note: "The same picture on both"
+                icon: Icons.devices
+                usable: page.live
+                on: !!page.output?.mirrorOf
+                onToggled: value => page.change({ mirror: value ? page.panel.id : "" })
+            }
+            SettingToggle {
+                view: page.view
+                text: "Use this screen"
+                note: "Off, it stays dark"
+                icon: Icons.power
+                usable: !!page.output && !Displays.busy && !Displays.layoutBusy && (!page.output.enabled || page.spare)
+                on: !!page.output?.enabled
+                onToggled: value => value ? page.wake() : page.change({ enabled: false })
+            }
         }
+        CardNote { text: Displays.layoutError !== "" ? "That did not work; the screens are as they were." : "" }
     }
     SettingSection {
         title: "This screen"
         SettingRows {
-            SettingLevel { view: page.view; text: "Brightness"; icon: Icons.brightness; usable: false }
-            SettingLine { view: page.view; text: "Resolution"; icon: Icons.computer; unfolds: true; usable: false }
-            SettingLine { view: page.view; text: "Refresh rate"; icon: Icons.speed; unfolds: true; usable: false }
-            SettingPick { view: page.view; text: "Scale"; icon: Icons.search; options: ["100 %", "125 %", "150 %", "167 %", "200 %"]; usable: false }
+            SettingLevel {
+                property real dragged: -1
+                view: page.view
+                text: "Brightness"
+                icon: Icons.brightness
+                usable: page.lit
+                level_: dragged >= 0 ? dragged : page.shade ? page.shade.level
+                    : page.lit ? DisplayBrightness.level : 0
+                onMoved: at => {
+                    dragged = at;
+                    if (!page.shade) DisplayBrightness.set(page.output.id, at);   // the panel follows the finger
+                }
+                onSettled: at => {
+                    DisplayBrightness.set(page.output.id, at);
+                    dragged = -1;
+                }
+            }
+            SettingChoice {
+                view: page.view
+                text: "Resolution"
+                icon: Icons.computer
+                usable: page.live && !!page.group
+                options: (page.output?.resolutions ?? []).map(r => ({ value: r.width + "x" + r.height, name: r.width + " × " + r.height }))
+                current: page.mode ? page.mode.width + "x" + page.mode.height : ""
+                value: page.mode && page.output.enabled ? page.mode.width + " × " + page.mode.height : ""
+                onPicked: size => {
+                    const r = page.output.resolutions.find(item => item.width + "x" + item.height === size);
+                    page.change({ width: r.width, height: r.height,
+                        rate: r.rates.includes(page.mode.rate) ? page.mode.rate : Math.max(...r.rates),
+                        scale: r.scales.includes(page.mode.scale) ? page.mode.scale : r.scales[0] });
+                }
+            }
+            SettingChoice {
+                view: page.view
+                text: "Refresh rate"
+                icon: Icons.speed
+                usable: page.live && !!page.group
+                options: (page.group?.rates ?? []).map(hz => ({ value: hz, name: page.hertz(hz) }))
+                current: page.mode?.rate
+                value: page.group && page.mode.rate ? page.hertz(page.mode.rate) : ""
+                onPicked: rate => page.change({ rate: rate })
+            }
+            SettingPick {
+                view: page.view
+                text: "Scale"
+                icon: Icons.search
+                usable: page.live && page.scales.length > 0
+                options: page.scales.map(page.percent)
+                value: page.mode ? page.percent(page.mode.scale) : ""
+                onPicked: name => page.change({ scale: page.scales.find(s => page.percent(s) === name) })
+            }
         }
     }
     SettingSection {
@@ -28,8 +150,10 @@ Column {
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice
-            usable: false
+            usable: page.live
             options: [{ value: "0", name: "0°", art: r0 }, { value: "1", name: "90°", art: r1 }, { value: "2", name: "180°", art: r2 }, { value: "3", name: "270°", art: r3 }]
+            value: page.mode ? String(page.mode.transform % 4) : ""
+            onChosen: value => page.change({ transform: (page.mode.transform & 4) + Number(value) })
             Component { id: r0; TurnedSketch {} }
             Component { id: r1; TurnedSketch { angle: 90 } }
             Component { id: r2; TurnedSketch { angle: 180 } }
@@ -40,8 +164,29 @@ Column {
     SettingSection {
         title: "Night light"
         SettingRows {
-            SettingPick { view: page.view; text: "Night light"; icon: Icons.sleep; options: ["Off", "At night", "Always"]; usable: false }
-            SettingLevel { view: page.view; text: "Warmth"; icon: Icons.temperature; usable: false }
+            SettingPick {
+                view: page.view
+                text: "Night light"
+                icon: Icons.sleep
+                usable: NightLight.available
+                options: ["Off", "At night", "Always"]
+                value: ({ off: "Off", night: "At night", always: "Always" })[NightLight.mode] ?? ""
+                onPicked: name => NightLight.setMode(({ "Off": "off", "At night": "night", "Always": "always" })[name])
+            }
+            SettingLevel {   // the fuller, the warmer: 6000 K down to 2500 K
+                property real dragged: -1
+                view: page.view
+                text: "Warmth"
+                icon: Icons.temperature
+                usable: NightLight.available
+                level_: dragged >= 0 ? dragged : (6000 - NightLight.temperature) / 3500
+                onMoved: at => dragged = at
+                onSettled: at => {
+                    NightLight.setTemperature(Math.round(6000 - at * 3500));
+                    dragged = -1;
+                }
+            }
         }
+        CardNote { text: NightLight.error === "external" ? "Another program already colours the screen." : "" }
     }
 }
