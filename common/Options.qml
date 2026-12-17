@@ -21,11 +21,14 @@ Singleton {
     readonly property string screenshotFolder: valid("screenshotFolder", file.document.screenshotFolder)
         ? file.document.screenshotFolder : ""
 
+    readonly property var calendarFirstWeekday: valid("calendarFirstWeekday", file.document.calendarFirstWeekday)
+        ? file.document.calendarFirstWeekday : undefined
+
     readonly property var defaults: ({
         dock: "none", switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: ""
+        screenshotFolder: "", calendarFirstWeekday: undefined
     })
     property var previews: ({})
 
@@ -36,6 +39,7 @@ Singleton {
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
         case "terminalId": return typeof value === "string" && /^[^/\s\x00-\x1f\x7f]+\.desktop$/.test(value);
+        case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
         case "screenshotFolder":
             return typeof value === "string" && value.startsWith("/") && !/[\x00-\x1f\x7f]/.test(value);
         case "fontFamily":
