@@ -811,3 +811,62 @@ Singleton { function tap() {} }
     """, fixtures="    property int ticks: 0\n    readonly property var wallpapers: Wallpapers")
     assert [args[4] for args in effects if len(args) == 5] == [str(a), str(a)]
     print("Wallpaper rotation passed")
+
+    (home / "common/Displays.qml").write_text("""
+pragma Singleton
+import Quickshell
+Singleton {
+    property bool ready: true
+    property bool busy: false
+    property string error: ""
+    property var panel: ({ id: "panel", enabled: true, connector: "internal" })
+    property var outputs: [panel, { id: "desk", enabled: true, connector: "DP-1" }]
+    function screenFor(name) { return outputs.find(o => o.connector === name); }
+}
+""")
+    effects = run("""
+    case 0:
+        if (!WallpaperFile.folderReady) return;
+        check(!WallpaperFile.perDisplay && WallpaperFile.pathFor("internal").endsWith("A first.png"));
+        check(WallpaperFile.setPerDisplay(true));
+        Wallpapers.toggle();
+        break;
+    case 1:
+        if (!Wallpapers.open) return;
+        Wallpapers.move(1);
+        check(!Wallpapers.choose("gone") && Wallpapers.choose("internal"));
+        break;
+    case 2:
+        if (!WallpaperFile.path.endsWith("Z last.png") || !WallpaperFile.pathFor("DP-1").endsWith("A first.png")) return;
+        check(WallpaperFile.pathFor("internal") === WallpaperFile.path);
+        Displays.outputs = [Displays.panel];
+        check(WallpaperFile.pathFor("DP-1") === WallpaperFile.path);
+        break;
+    case 3:
+        if (++ticks < 10) return;
+        break;
+    """, fixtures="    property int ticks: 0")
+    assert [args[4] for args in effects if len(args) == 5] == [str(z), str(z)]
+    assert selection.read_text() == str(z) + "\n"
+    stamp = selection.stat().st_mtime_ns
+    effects = run("""
+    case 0:
+        if (!WallpaperFile.perDisplay) return;
+        Displays.outputs = [Displays.panel, { id: "desk", enabled: true, connector: "DP-2" }];
+        break;
+    case 1:
+        if (!deskPath.endsWith("A first.png")) return;
+        console.log("NEXT");
+        break;
+    case 2:
+        if (deskPath !== WallpaperFile.path) return;
+        check(WallpaperFile.setPerDisplay(false));
+        break;
+    case 3:
+        check(!WallpaperFile.perDisplay && deskPath.endsWith("Z last.png"));
+        break;
+    """, actions=(lambda: a.rename(home / "removed.png"),),
+        fixtures='    readonly property string deskPath: WallpaperFile.pathFor("DP-2")')
+    assert not effects and selection.stat().st_mtime_ns == stamp
+    assert "displayPaths" not in json.loads(settings.read_text())
+    print("Per-display wallpapers passed")

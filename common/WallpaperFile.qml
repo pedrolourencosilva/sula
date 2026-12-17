@@ -14,6 +14,92 @@ Singleton {
     signal selectionSaved()
     function set(path) { chosen.setText(path + "\n"); }
 
+    // Keep the last choice in the legacy file for the lock and global hooks.
+    // Only the renderer and picker need to resolve a connector to a stable ID.
+    readonly property bool perDisplay: saved.document.perDisplay === true
+    readonly property bool displayBusy: saved.saving
+    readonly property string displayError: saved.error
+    readonly property string selectionError: chosen.failure
+    readonly property var assignments: {
+        const paths = saved.document.displayPaths;
+        return perDisplay && paths && typeof paths === "object" && !Array.isArray(paths) ? paths : {};
+    }
+
+    function setPerDisplay(enabled) {
+        if (typeof enabled !== "boolean" || displayBusy) return false;
+        return saved.save(enabled ? { perDisplay: true } : { perDisplay: undefined, displayPaths: undefined });
+    }
+
+    function outputFor(connector) {
+        if (!Displays.screenFor(connector)) return null;
+        return Displays.outputs.find(output => output.enabled && output.connector === connector) ?? null;
+    }
+
+    function validPath(value) {
+        return typeof value === "string" && value.startsWith("/") && !/[\0\r\n]/.test(value);
+    }
+
+    function assign(connector, image) {
+        if (!perDisplay || displayBusy || !validPath(image) || !Displays.ready || Displays.busy || Displays.error)
+            return false;
+        const target = outputFor(connector);
+        if (!target) return false;
+        const paths = Object.assign(Object.create(null), assignments);
+        // Pin other screens before the shared fallback moves to the new choice.
+        for (const output of Displays.outputs) {
+            if (output.enabled && !validPath(paths[output.id]) && validPath(path))
+                paths[output.id] = path;
+        }
+        paths[target.id] = image;
+        return saved.save({ displayPaths: paths });
+    }
+
+    function pathFor(connector) {
+        if (!perDisplay) return path;
+        const output = outputFor(connector);
+        const image = output && assignments[output.id];
+        if (!validPath(image)) return path;
+        for (let i = 0; i < watches.count; ++i) {
+            const watch = watches.objectAt(i);
+            if (watch?.path === image && watch.available) return image;
+        }
+        return path;
+    }
+
+    // Watch metadata only. Never read a full image into the settings process.
+    Instantiator {
+        id: watches
+        model: wallpaper.perDisplay ? [...new Set(Displays.outputs.filter(o => o.enabled)
+            .map(o => wallpaper.assignments[o.id]).filter(value => wallpaper.validPath(value)))] : []
+        delegate: FileView {
+            id: watch
+            required property string modelData
+            property bool available: false
+            path: modelData
+            preload: false
+            watchChanges: true
+            printErrors: false
+            onFileChanged: probe.check()
+            readonly property Process probe: Process {
+                id: probe
+                property bool again: false
+                command: ["sh", "-c", '[ -f "$1" ] && [ -r "$1" ]', "sh", watch.path]
+                function check() {
+                    if (running) again = true;
+                    else running = true;
+                }
+                onExited: code => {
+                    watch.available = code === 0;
+                    if (again) {
+                        again = false;
+                        Qt.callLater(check);
+                    }
+                }
+            }
+            Component.onCompleted: probe.check()
+        }
+    }
+
     // The options, in ~/.config/kyma/wallpaper.json
     readonly property string home: Quickshell.env("HOME")
     readonly property string folder: typeof saved.document.folder === "string" ? saved.document.folder : ""
@@ -87,7 +173,12 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onSaved: wallpaper.selectionSaved()
+        property string failure: ""
+        onSaveFailed: failure = "write"
+        onSaved: {
+            failure = "";
+            wallpaper.selectionSaved();
+        }
     }
     function setOption(name, value) {
         if (name === "rotation") return setRotation(value);

@@ -228,11 +228,28 @@ Singleton {
 
     // Choosing
 
-    function choose() {
-        if (!current) return;
+    property var pendingChoice: null
+    Connections {
+        target: WallpaperFile
+        function onDisplayBusyChanged() {
+            if (WallpaperFile.displayBusy || !wallpapers.pendingChoice) return;
+            const entry = wallpapers.pendingChoice;
+            wallpapers.pendingChoice = null;
+            if (!WallpaperFile.displayError) wallpapers.apply(entry);
+        }
+    }
+
+    function choose(connector = "") {
+        if (!current) return false;
+        if (WallpaperFile.perDisplay) {
+            if (!WallpaperFile.assign(connector, current.path)) return false;
+            pendingChoice = current;
+        } else {
+            apply(current);
+        }
         Cove.tap();
-        apply(current);
         Launch.close();
+        return true;
     }
 
     function apply(entry) {
