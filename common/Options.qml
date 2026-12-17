@@ -33,7 +33,7 @@ Singleton {
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
-        noticePosition: "right", noticeDuration: 5, noticeHideText: false
+        noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: []
     })
     property var previews: ({})
 
@@ -55,6 +55,10 @@ Singleton {
             return typeof value === "string" && !/[\x00-\x1f\x7f]/.test(value) && value === value.trim();
         case "noticePosition": return ["left", "center", "right"].includes(value);
         case "noticeDuration": return [3, 5, 10].includes(value);
+        case "noticeSilencedApps":
+            return Array.isArray(value) && value.every(app => app && typeof app.id === "string"
+                && /^(unknown|(?:desktop|name):[^\x00-\x1f\x7f]+)$/.test(app.id)
+                && typeof app.name === "string" && app.name.trim() !== "");
         case "screenshotFolder":
             return typeof value === "string" && value.startsWith("/") && !/[\x00-\x1f\x7f]/.test(value);
         case "fontFamily":

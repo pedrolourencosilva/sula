@@ -29,6 +29,30 @@ Singleton {
     function setPopupDuration(seconds) { return Options.set("noticeDuration", seconds); }
     function setPopupHideText(hide) { return Options.set("noticeHideText", hide); }
 
+    property var seenApps: new Map()
+    readonly property var silencedApps: Options.stored("noticeSilencedApps") ?? Options.defaults.noticeSilencedApps
+    readonly property var silencedAppIds: new Set(silencedApps.map(app => app.id))
+    readonly property var notificationApps: {
+        const apps = new Map(silencedApps.map(app => [app.id, app]));
+        for (const [id, app] of seenApps) apps.set(id, app);
+        return Array.from(apps.values(), app => ({
+            id: app.id, name: app.name, silenced: silencedAppIds.has(app.id)
+        })).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    }
+
+    function setAppSilenced(id, silenced) {
+        if (typeof silenced !== "boolean") return false;
+        const app = seenApps.get(id) ?? silencedApps.find(app => app.id === id);
+        if (!app) return false;
+        if (silenced === silencedAppIds.has(id)) return true;
+        return Options.set("noticeSilencedApps", silenced ? [...silencedApps, app]
+            : silencedApps.filter(app => app.id !== id));
+    }
+
+    onSilencedAppIdsChanged: {
+        shown.filter(group => !group.leaving && silencedAppIds.has(group.key)).forEach(keepCritical);
+    }
+
     // The history is in view, so what arrives shows there.
     property bool watching: false
     onWatchingChanged: if (watching) shown.filter(g => !g.face.critical).forEach(leave)
@@ -46,7 +70,11 @@ Singleton {
         blockLoading: true
         printErrors: false
     }
-    Component.onCompleted: quiet = saved.text().trim() === "on"
+    Component.onCompleted: {
+        quiet = saved.text().trim() === "on";
+        // Start loading app identities before the first notification arrives.
+        DesktopEntries.applications;
+    }
 
     NotificationServer {
         keepOnReload: false
@@ -59,6 +87,7 @@ Singleton {
     function add(source) {
         source.tracked = true;
         const notice = noticeComponent.createObject(notices, { source: source });
+        if (!seenApps.has(notice.key)) seenApps = new Map(seenApps).set(notice.key, notice.sender);
         notice.closed.connect(() => notices.remove(notice));
         notice.changed.connect(() => notices.show(notice));
         all = [notice, ...all];
@@ -78,6 +107,13 @@ Singleton {
     function clear() { [...all].forEach(n => n.dismiss()); }
 
     function show(notice, fresh = false) {
+        const silenced = silencedAppIds.has(notice.key);
+        if (silenced && !notice.critical) {
+            // A replacement may have lost its critical urgency.
+            const group = shown.find(g => !g.leaving && g.list.includes(notice));
+            if (group) keepCritical(group);
+            return;
+        }
         const screen = resolvedPopupScreen;
         if (!screen) return;
         if (!notice.critical && (quiet || watching || fullscreenOn(screen))) {
@@ -85,7 +121,7 @@ Singleton {
             return;
         }
         // Replacements (such as progress updates) and silent requests stay quiet.
-        if (fresh && !quiet && notice.source.urgency !== NotificationUrgency.Low
+        if (fresh && !quiet && !silenced && notice.source.urgency !== NotificationUrgency.Low
                 && !notice.source.hints["suppress-sound"] && !chime.running) {
             Cove.play("notification");
             chime.start();
@@ -102,10 +138,19 @@ Singleton {
     }
     Timer { id: chime; interval: 800 }   // one sound for a burst
 
-    function leave(group) {
+    function keepCritical(group) {
+        const critical = group.list.filter(notice => notice.critical);
+        if (critical.length === 0) leave(group, true);
+        else {
+            group.list = critical;
+            group.face = critical[critical.length - 1];
+        }
+    }
+
+    function leave(group, keepPassing = false) {
         if (group.leaving) return;
         group.leaving = true;
-        group.list.filter(n => n.passing).forEach(n => n.expire());
+        if (!keepPassing) group.list.filter(n => n.passing).forEach(n => n.expire());
     }
     function dismiss(group) {
         leave(group);
