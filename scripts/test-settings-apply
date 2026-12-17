@@ -22,7 +22,8 @@ with tempfile.TemporaryDirectory() as directory:
     source = source.replace('kyma_originals = kyma_originals or {}',
                             'reset_if_needed(${generation}) kyma_originals = kyma_originals or {}')
     (home / "SettingsApply.qml").write_text(source)
-    shutil.copy(repo / "common/Blur.qml", home)
+    for name in ("Blur.qml", "WindowOptions.qml"):
+        shutil.copy(repo / "common" / name, home)
     (home / "Options.qml").write_text("""pragma Singleton
 import QtQuick
 QtObject {
@@ -33,6 +34,11 @@ QtObject {
     property bool dockGlass: false
     property bool liquid: false
     property int value: 4
+    property var windowTransparency
+    function stored(name) { return windowTransparency }
+    function isSet(name) { return windowTransparency !== undefined }
+    function set(name, value) { if (typeof value !== "boolean") return false; windowTransparency = value; return true }
+    function unset(name) { windowTransparency = undefined; return true }
     signal rawEvent(var event)
 }
 """)
@@ -44,25 +50,39 @@ local function log(line)
     local f=assert(io.open(dir..'calls','a'))
     f:write(line,'\\n') f:close()
 end
-local x=7
+local x,active,inactive=7,0.8,0.6
 local function rule() return {set_enabled=function() end} end
-hl={layer_rule=rule,window_rule=rule,get_config=function() return x end,
-    config=function(t) x=t.x end}
+hl={layer_rule=rule,window_rule=rule,get_config=function(key)
+        if key=='decoration.active_opacity' then return active end
+        if key=='decoration.inactive_opacity' then return inactive end
+        return x
+    end,
+    config=function(t)
+        if not t.decoration then x=t.x return end
+        active,inactive=t.decoration.active_opacity,t.decoration.inactive_opacity
+        log('opacity='..active..','..inactive)
+    end}
 local state=loadfile(dir..'state')
 local generation=0
-if state then x,kyma_originals,generation=state() end
+if state then x,kyma_originals,generation,active,inactive=state() end
 function reset_if_needed(next)
-    if generation~=next then x,kyma_originals,generation=7+next,nil,next end
+    if generation~=next then x,kyma_originals,generation=7+next,nil,next active,inactive=0.9,0.7 end
 end
 if arg[2]:find('kyma_dock_own') then
     log('blur')
     os.execute('sleep 0.05')
 end
 local result=assert(load(arg[2]))()
-if not arg[2]:find('kyma_dock_own') then log(tostring(x)) end
+if not arg[2]:find('kyma_dock_own') and not arg[2]:find('activeKey') then log(tostring(x)) end
 if x==13 then os.exit(1) end
 local f=assert(io.open(dir..'state','w'))
-f:write('return ',x,',{sample={x=',tostring((kyma_originals.sample or {}).x),'}},',generation)
+f:write('return ',x,',{')
+for owner, saved in pairs(kyma_originals) do
+    f:write(owner,'={')
+    for key, value in pairs(saved) do f:write('[',string.format('%q',key),']=',value,',') end
+    f:write('},')
+end
+f:write('},',generation,',',active,',',inactive)
 f:close()
 print(x==14 and 'failed' or result)
 """)
@@ -75,6 +95,14 @@ import Quickshell
 ShellRoot {
     readonly property var service: SettingsApply
     property int step: 0
+    function expectOpacity(overridden, baselineActive, baselineInactive) {
+        const data = WindowOptions.transparencyReadback
+        if (!data || data.overridden !== overridden ||
+            data.configuredActive !== baselineActive || data.configuredInactive !== baselineInactive ||
+            data.active !== (overridden ? 1 : baselineActive) ||
+            data.inactive !== (overridden ? 1 : baselineInactive))
+            console.error("wrong opacity readback", JSON.stringify(data))
+    }
     function reload() { Options.rawEvent({name:"configreloaded"}) }
     Timer {
         interval: 30
@@ -118,4 +146,21 @@ ShellRoot {
     case 1: reload(); break
     case 2: Options.value=-1; break
 """, "blur blur 4 blur 4 9")
+    (home / "state").unlink()
+    run("""
+    case 0: Options.ready=true; break
+    case 1:
+        expectOpacity(false, 0.8, 0.6)
+        if (WindowOptions.setTransparency("false")) console.error("accepted invalid choice")
+        WindowOptions.setTransparency(false); break
+    case 2: expectOpacity(true, 0.8, 0.6); break
+""", "blur 4 opacity=1,1")
+    run("""
+    case 0: WindowOptions.setTransparency(false); Options.ready=true; break
+    case 1: expectOpacity(true, 0.8, 0.6); reload(); break
+    case 2: expectOpacity(true, 0.9, 0.7); WindowOptions.setTransparency(true); break
+    case 3: expectOpacity(false, 0.9, 0.7); WindowOptions.setTransparency(false); break
+    case 4: expectOpacity(true, 0.9, 0.7); WindowOptions.resetTransparency(); break
+    case 5: expectOpacity(false, 0.9, 0.7); break
+""", "blur 4 opacity=1,1 blur 4 opacity=1,1 opacity=0.9,0.7 opacity=1,1 opacity=0.9,0.7")
     print("SettingsApply passed")

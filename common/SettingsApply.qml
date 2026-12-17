@@ -9,11 +9,13 @@ Singleton {
 
     // One entry per owner. Only validated, committed values belong in new scripts.
     readonly property var overrides: ({
-        blur: Blur.script
+        blur: Blur.script,
+        windowTransparency: WindowOptions.transparencyScript
     })
     readonly property bool ready: Options.ready && !Options.saving
     readonly property bool busy: active !== null
     property int generation: 0
+    property var results: ({})
     property var errors: ({})
     property var attempted: ({})
     property var active: null
@@ -28,6 +30,7 @@ Singleton {
             root.generation++;
             root.attempted = {};
             root.errors = {};
+            root.results = {};
             root.schedule();
         }
     }
@@ -57,8 +60,9 @@ Singleton {
                 end
                 return saved[key]
             end
+            local result = "kyma-applied"
             ${script}
-            return "kyma-applied"
+            return result
         `;
     }
 
@@ -86,9 +90,24 @@ Singleton {
                 delete root.attempted[job.name];
             } else if (job.generation === root.generation) {
                 const next = Object.assign({}, root.errors);
-                if (code !== 0 || status !== 0) next[job.name] = "command";
-                else if (!['kyma-applied', '"kyma-applied"'].includes(output.text.trim())) next[job.name] = "eval";
-                else delete next[job.name];
+                const results = Object.assign({}, root.results);
+                delete results[job.name];
+                const reply = output.text.trim().replace(/^"(.*)"$/, "$1");
+                if (code !== 0 || status !== 0) {
+                    next[job.name] = "command";
+                } else if (reply === "kyma-applied") {
+                    delete next[job.name];
+                } else if (reply.startsWith("kyma-applied:")) {
+                    try {
+                        results[job.name] = JSON.parse(reply.slice("kyma-applied:".length));
+                        delete next[job.name];
+                    } catch (_) {
+                        next[job.name] = "eval";
+                    }
+                } else {
+                    next[job.name] = "eval";
+                }
+                root.results = results;
                 root.errors = next;
             }
             root.active = null;
