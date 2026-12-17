@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+export HOME="$fixture" XDG_RUNTIME_DIR="$fixture" XDG_CONFIG_HOME="$fixture/config"
+export XDG_CACHE_HOME="$fixture/cache" XDG_DATA_HOME="$fixture/data" XDG_STATE_HOME="$fixture/state"
+export QT_QPA_PLATFORM=offscreen PATH="$fixture:$PATH" PIPEWIRE_RUNTIME_DIR="$fixture"
+unset DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS
+mkdir "$fixture/common" "$fixture/fake"
+sed 's|^import Quickshell.Services.Pipewire$|import "../fake"|' \
+    "$root/common/AudioDevices.qml" > "$fixture/common/AudioDevices.qml"
+cat > "$fixture/fake/PwNodeType.qml" <<'QML'
+import QtQml
+QtObject {
+    enum Type { AudioSink, AudioSource, AudioOutStream }
+}
+QML
+cat > "$fixture/fake/Pipewire.qml" <<'QML'
+pragma Singleton
+import QtQml
+QtObject {
+    property bool ready: false
+    property var speakers: ({ type: PwNodeType.AudioSink, name: "alsa_output.card.HiFi__Speaker__sink",
+        nickname: "", description: "Built-in audio" })
+    property var hdmi: ({ type: PwNodeType.AudioSink, name: "alsa_output.card.HiFi__HDMI1__sink",
+        nickname: "Digital", description: "HDMI [Fallback]" })
+    property var mic: ({ type: PwNodeType.AudioSource, name: "alsa_input.card.HiFi__Mic__source",
+        nickname: "Test mic", description: "" })
+    property var monitor: ({ type: PwNodeType.AudioSource, name: speakers.name + ".monitor",
+        nickname: "", description: "" })
+    property var cue: ({ type: PwNodeType.AudioOutStream, name: "kyma-cove",
+        nickname: "", description: "" })
+    property var inventory: [speakers, hdmi, mic, monitor, cue]
+    property var nodes: ({ values: inventory })
+    property var defaultAudioSink: speakers
+    property var defaultAudioSource: monitor
+    property var preferredDefaultAudioSink: null
+    property var preferredDefaultAudioSource: null
+    property int selections: 0
+    onPreferredDefaultAudioSinkChanged: ++selections
+    onPreferredDefaultAudioSourceChanged: ++selections
+}
+QML
+cat > "$fixture/pactl" <<'PY'
+#!/usr/bin/env python3
+import json
+import signal
+import sys
+import time
+from pathlib import Path
+
+queries = Path.home() / "queries"
+if sys.argv[1:] == ["subscribe"]:
+    for _ in range(100):
+        if queries.exists():
+            break
+        time.sleep(.01)
+    print("Event 'change' on card #1", flush=True)
+    signal.pause()
+elif sys.argv[1:] == ["-f", "json", "list", "cards"]:
+    first = not queries.exists()
+    with queries.open("a") as log:
+        print("query", file=log)
+    if first:
+        time.sleep(.25)  # Receive a card event while this snapshot is in flight.
+    ports = {
+        "[Out] HDMI1": {
+            "availability": "not available" if first else "available",
+            "properties": {"device.product.name": "Test display"},
+        },
+        "[In] Mic": {"availability": "not available" if first else "available"},
+    }
+    print(json.dumps([{"name": "alsa_card.card", "ports": ports}]))
+else:
+    sys.exit(1)
+PY
+chmod +x "$fixture/pactl"
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+import "fake"
+
+Scope {
+    id: test
+    property var release
+    property int step: 0
+
+    function check(condition, message) {
+        if (condition) return true;
+        console.error(message);
+        Qt.exit(1);
+        return false;
+    }
+
+    Component.onCompleted: {
+        if (!check(AudioDevices.set("output", Pipewire.hdmi.name) === "not-ready", "Not-ready guard")) return;
+        Pipewire.ready = true;
+        if (!check(AudioDevices.currentOutput.name === "Speakers" && AudioDevices.currentInput === null
+            && AudioDevices.inputs.length === 1 && AudioDevices.outputs.length === 2, "Fallback device inventory")) return;
+        test.release = AudioDevices.acquire();
+        const releaseFirst = AudioDevices.acquire();
+        releaseFirst();
+        releaseFirst();
+    }
+
+    Timer {
+        interval: 10
+        running: true
+        repeat: true
+        onTriggered: {
+            if (test.step === 0 && AudioDevices.outputs.length === 1) {
+                if (!test.check(AudioDevices.inputs.length === 0
+                    && AudioDevices.set("input", Pipewire.mic.name) === "unavailable"
+                    && AudioDevices.set("output", Pipewire.hdmi.name) === "unavailable", "Unplugged ports")) return;
+                ++test.step;
+            }
+            if (test.step !== 1 || AudioDevices.outputs.length !== 2) return;
+            if (!test.check(AudioDevices.outputs[1].name === "Test display" && AudioDevices.inputs[0]?.name === "Test mic",
+                "Card event refresh and names")) return;
+            if (!test.check(AudioDevices.set("output", Pipewire.hdmi.name) === ""
+                && AudioDevices.set("input", Pipewire.mic.name) === ""
+                && AudioDevices.set("input", Pipewire.monitor.name) === "unavailable"
+                && AudioDevices.set("invalid", Pipewire.hdmi.name) === "invalid-kind"
+                && Pipewire.selections === 2 && Pipewire.preferredDefaultAudioSink === Pipewire.hdmi
+                && Pipewire.preferredDefaultAudioSource === Pipewire.mic, "Recorded selections")) return;
+            if (!test.check(AudioDevices.currentOutput.id === Pipewire.speakers.name, "Preferred versus effective output")) return;
+            Pipewire.defaultAudioSink = Pipewire.hdmi;
+            Pipewire.defaultAudioSource = Pipewire.mic;
+            if (!test.check(AudioDevices.currentOutput.name === "Test display"
+                && AudioDevices.currentInput.id === Pipewire.mic.name, "External default updates")) return;
+            Pipewire.inventory = [Pipewire.speakers, Pipewire.monitor];
+            if (!test.check(AudioDevices.inputs.length === 0 && AudioDevices.currentInput === null
+                && AudioDevices.currentOutput === null && AudioDevices.set("input", Pipewire.mic.name) === "unavailable",
+                "Removed nodes")) return;
+            Pipewire.inventory = [Pipewire.speakers, Pipewire.hdmi];
+            if (!test.check(AudioDevices.currentOutput.name === "Test display", "Reappearing node")) return;
+            test.release();
+            if (!test.check(AudioDevices.currentOutput.name === "Fallback", "Port monitoring release")) return;
+            console.info("PASS");
+            Qt.quit();
+        }
+    }
+}
+QML
+timeout 7 qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || { cat "$fixture/log"; exit 1; }
+rg -q 'PASS' "$fixture/log"
+test "$(wc -l < "$fixture/queries")" -eq 2
+echo "Audio device tests passed"
