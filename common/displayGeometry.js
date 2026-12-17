@@ -49,6 +49,12 @@ function wholeSize(width, height, scale) {
     return { width: w, height: h };
 }
 
+// Hyprland reports a scale with seven decimals: 5/3 comes back as 1.6666666.
+function exactScale(scale) {
+    const exact = Math.round(scale * 120) / 120;
+    return Math.abs(scale - exact) < 1e-6 ? exact : scale;
+}
+
 function scales(width, height, current) {
     const values = [];
     // Wayland fractional scale units, from 100% to 400%.

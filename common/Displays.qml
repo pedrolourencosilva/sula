@@ -333,7 +333,7 @@ Singleton {
                 geometry: enabled ? {
                     x: monitor.x, y: monitor.y,
                     width: monitor.width, height: monitor.height,
-                    refreshRate: monitor.refreshRate, scale: monitor.scale,
+                    refreshRate: monitor.refreshRate, scale: Geometry.exactScale(monitor.scale),
                     transform: monitor.transform
                 } : null,
                 mirrorOf: monitor.mirrorOf && monitor.mirrorOf !== "none" ? monitor.mirrorOf : ""
