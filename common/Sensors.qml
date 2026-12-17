@@ -3,8 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Memory and CPU temperature, read every 5 seconds for the bar, or every 2 while the
-// system menu is open. The menu reads the rest itself, each time this ticks.
+// Keep the existing memory and temperature cadence. Sample CPU and GPU load
+// on the same tick while a consumer has requested the corresponding metric.
 Singleton {
     id: sensors
 
@@ -18,6 +18,44 @@ Singleton {
     property real swapUsedGib: 0
     property int degrees: 0       // 0 = no sensor
     property string gpuPath: ""   // how busy the graphics are; empty if they do not tell (only AMD's do)
+    readonly property bool memoryAvailable: totalGib > 0
+    readonly property bool temperatureAvailable: degrees > 0
+    readonly property bool gpuAvailable: gpuPath !== ""
+    readonly property int cpuPercent: load.cpuPercent
+    readonly property int gpuPercent: load.gpuPercent
+
+    // Keep and call the returned release function when the consumer stops showing
+    // this metric. Each subscription can be released independently.
+    function acquire(metric: string): var {
+        if (metric !== "cpu" && metric !== "gpu") return null;
+        const key = metric === "cpu" ? "cpuUsers" : "gpuUsers";
+        load[key]++;
+        let held = true;
+        return () => {
+            if (!held) return;
+            held = false;
+            load[key]--;
+        };
+    }
+
+    QtObject {
+        id: load
+        property int cpuUsers: 0
+        property int gpuUsers: 0
+        property int cpuPercent: -1
+        property int gpuPercent: -1
+        property var previous: null
+        readonly property bool cpuActive: cpuUsers > 0
+        readonly property bool gpuActive: gpuUsers > 0 && sensors.gpuAvailable
+
+        onCpuActiveChanged: {
+            if (cpuActive) return;
+            cpuFollowup.stop();
+            previous = null;
+            cpuPercent = -1;
+        }
+        onGpuActiveChanged: if (!gpuActive) gpuPercent = -1
+    }
 
     function read() {
         meminfo.reload();
@@ -44,6 +82,58 @@ Singleton {
         onLoadFailed: sensors.degrees = 0
     }
 
+    FileView {
+        id: cpuCounter
+        path: load.cpuActive ? "/proc/stat" : ""
+        printErrors: false
+        blockLoading: false
+        onLoaded: {
+            if (!load.cpuActive) return;
+            const fields = text().split("\n", 1)[0].trim().split(/\s+/);
+            const counters = fields.slice(1, 9).map(Number);
+            if (fields[0] !== "cpu" || counters.length < 4
+                    || !counters.every(n => Number.isSafeInteger(n) && n >= 0)) {
+                load.previous = null;
+                load.cpuPercent = -1;
+                return;
+            }
+            const total = counters.reduce((sum, n) => sum + n, 0);
+            const idle = counters[3] + (counters[4] ?? 0);
+            const previous = load.previous;
+            load.previous = {total, idle};
+            if (!previous) {
+                if (!cpuFollowup.running) cpuFollowup.start();
+                return;
+            }
+            const elapsed = total - previous.total;
+            const idleDelta = idle - previous.idle;
+            load.cpuPercent = elapsed > 0 && idleDelta >= 0 && idleDelta <= elapsed
+                ? Math.round(100 * (elapsed - idleDelta) / elapsed) : -1;
+        }
+        onLoadFailed: {
+            load.previous = null;
+            load.cpuPercent = -1;
+        }
+    }
+    Timer {
+        id: cpuFollowup
+        interval: 300
+        onTriggered: if (load.cpuActive) cpuCounter.reload()
+    }
+    FileView {
+        id: gpuCounter
+        path: load.gpuActive ? sensors.gpuPath : ""
+        printErrors: false
+        blockLoading: false
+        onLoaded: {
+            if (!load.gpuActive) return;
+            const value = text().trim();
+            const percent = Number(value);
+            load.gpuPercent = /^\d+$/.test(value) && percent <= 100 ? percent : -1;
+        }
+        onLoadFailed: load.gpuPercent = -1
+    }
+
     // Finds the files once: their numbers change between boots. Of several graphics cards,
     // only the main one counts: reading another could wake it up, or mislead.
     Process {
@@ -67,7 +157,7 @@ Singleton {
                 [ -n "$gpu" ] || gpu=$c
                 [ -r $c/boot_vga ] && read -r x < $c/boot_vga && [ "$x" = 1 ] && gpu=$c && break
             done
-            [ -r "$gpu/gpu_busy_percent" ] && echo "gpu $gpu/gpu_busy_percent"
+            [ -n "$gpu" ] && [ -r "$gpu/gpu_busy_percent" ] && echo "gpu $gpu/gpu_busy_percent"
         `]
         stdout: SplitParser {
             onRead: line => {
@@ -81,6 +171,11 @@ Singleton {
         interval: sensors.watched ? 2000 : 5000
         running: true
         repeat: true
-        onTriggered: { sensors.read(); sensors.ticked(); }
+        onTriggered: {
+            sensors.read();
+            if (load.cpuActive && !cpuFollowup.running) cpuCounter.reload();
+            if (load.gpuActive) gpuCounter.reload();
+            sensors.ticked();
+        }
     }
 }
