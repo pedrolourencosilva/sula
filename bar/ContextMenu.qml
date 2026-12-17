@@ -69,6 +69,16 @@ PopupWindow {
     implicitWidth: boxWidth + 2 * pad
     implicitHeight: boxHeight + 2 * pad
     mask: Region { item: box }
+    // Hyprland blurs popups wherever something is drawn, the shadow too: a hard cut around the box. Asked
+    // for only under it (as it grows), which is all that the matte plate needs.
+    BackgroundEffect.blurRegion: Region {
+        x: menu.pad
+        y: menu.pad + (menu.up ? Math.round(menu.boxHeight * (1 - menu.grown)) : 0)
+        width: Math.round(menu.boxWidth * menu.grown)
+        height: Math.round(menu.boxHeight * menu.grown)
+        radius: Theme.contextRadius
+    }
+    readonly property real grown: Math.min(1, 0.7 + 0.3 * reveal.value)
 
     ClickGuard {}
 
