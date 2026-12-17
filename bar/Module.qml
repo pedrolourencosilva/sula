@@ -56,6 +56,10 @@ Item {
         enabled: module.editable
         visible: enabled
         hoverEnabled: true
+        onContainsMouseChanged: {
+            if (containsMouse) Arrange.hovered = module.key;
+            else if (Arrange.hovered === module.key) Arrange.hovered = "";
+        }
         acceptedButtons: Qt.LeftButton
         cursorShape: module.carried ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property point start

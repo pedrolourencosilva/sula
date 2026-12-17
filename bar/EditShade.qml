@@ -137,13 +137,16 @@ Scope {
                 readonly property point home: {   // where it goes when let go
                     if (out) return Arrange.slots[key] ?? Arrange.pointer;
                     const x = host.row.positions[key] ?? 0;
-                    return Qt.point(x + host.row.leadOf(key) + inBar / 2, Theme.barHeight / 2);
+                    return Qt.point(x + host.row.leadOf(key) + inBar / 2, Theme.barHeight / 2 + 2 * plate.value);
                 }
                 readonly property point to: held ? Qt.point(Arrange.pointer.x + Arrange.grab.x, Arrange.pointer.y + Arrange.grab.y) : home
                 Spring { id: cx; target: ghost.to.x; onTargetChanged: if (ghost.held) snap() }
                 Spring { id: cy; target: ghost.to.y; onTargetChanged: if (ghost.held) snap() }
                 Spring { id: morph; target: ghost.below ? 1 : 0 }
                 Spring { id: up; target: ghost.held ? 1 : 0; Component.onCompleted: { value = 0; start(); } }
+                // Landing in the bar, the plate goes as the piece has it there: gone, unless the pointer is on it.
+                Spring { id: plate; target: ghost.held || Arrange.hovered === ghost.key ? 1 : 0; Component.onCompleted: snap() }
+                readonly property real plated: Math.max(0, Math.min(1, plate.value))
                 // No room: the shake and the red of a refused password.
                 Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
                 RefusedGlow { id: glow; z: 1 }
@@ -152,7 +155,7 @@ Scope {
                     function onRefusal() { shake.velocity = -Theme.shakeSpeed; shake.start(); glow.flash(); }
                 }
                 Timer {   // settled: the real one takes over
-                    running: !ghost.held && !shake.running && !cx.running && !cy.running && !morph.running && !up.running
+                    running: !ghost.held && !shake.running && !cx.running && !cy.running && !morph.running && !up.running && !plate.running
                     interval: 30
                     onTriggered: Arrange.ghost = ""
                 }
@@ -164,7 +167,7 @@ Scope {
                 scale: 1 + 0.06 * up.value
                 // From the plate of a piece of the bar to the faded, dashed box of what is off.
                 readonly property real gone: Math.max(0, Math.min(1, morph.value))
-                color: Qt.alpha(Theme.darkPopup, Theme.editPlate.a + (Theme.editOutAlpha - Theme.editPlate.a) * gone)
+                color: Qt.alpha(Theme.darkPopup, Theme.editPlate.a * plated * (1 - gone) + Theme.editOutAlpha * gone)
                 RectangularShadow {
                     z: -1
                     anchors.fill: parent
@@ -179,7 +182,7 @@ Scope {
                     radius: parent.radius
                     color: "transparent"
                     border { width: 1; color: Theme.outline }
-                    opacity: 1 - ghost.gone
+                    opacity: ghost.plated * (1 - ghost.gone)
                 }
                 Off { anchors.fill: parent; opacity: ghost.gone }
                 Image {

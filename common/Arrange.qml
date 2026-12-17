@@ -15,6 +15,7 @@ Singleton {
 
     property string held: ""          // being dragged
     property string ghost: ""         // drawn over everything, from the press to where it settles
+    property string hovered: ""       // the module under the pointer, which has its plate
     property point pointer            // on the screen
     property point grab               // from the pointer to the centre of what is held
     property var shots: ({})          // a picture of each module, as in the bar
