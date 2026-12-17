@@ -19,7 +19,7 @@ LazyLoader {
         implicitHeight: Theme.settingsWindowHeight
         onClosed: Settings.open = false   // closed by Hyprland or from the dock
 
-        Shortcut { sequence: "Escape"; onActivated: Settings.open = false }
+        Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) Settings.open = false }
         ClickGuard {}
         Rectangle {
             anchors.fill: parent
@@ -33,6 +33,7 @@ LazyLoader {
             }
         }
         SettingsPages {
+            id: pages
             readonly property real area: window.fullscreen ? 0.85 : 1
             readonly property real fit: area * Math.min(Math.max(1, parent.width) / Theme.settingsWindowWidth,
                 Math.max(1, parent.height) / Theme.settingsWindowHeight)

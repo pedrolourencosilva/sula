@@ -11,13 +11,13 @@ Item {
     property int pictureHeight: Theme.settingsPicture
     signal chosen(string value)
 
-    readonly property int gap: 8
+    readonly property int gap: pictureHeight > 40 ? Theme.settingsTileGap : 8
     readonly property real cell: (width - gap * (options.length - 1)) / options.length
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1
     Layout.alignment: Qt.AlignTop
-    implicitHeight: title.height + 10 + pictureHeight
+    implicitHeight: (text === "" ? 0 : title.height + 10) + pictureHeight
 
     Label {
         id: title
@@ -39,7 +39,7 @@ Item {
                 x: index * (choice.cell + choice.gap)
                 width: choice.cell
                 height: parent.height
-                radius: Theme.settingsRadius
+                radius: choice.pictureHeight > 40 ? Theme.menuRadius : Theme.settingsRadius
                 color: modelData.plate ? "transparent" : modelData.color ?? Theme.settingsTileColor
                 border { width: modelData.color ? 1 : 0; color: Theme.hairline }   // a colour can be that of the glass under it
 
@@ -64,7 +64,8 @@ Item {
                     }
                     Label {
                         id: name
-                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: answer.modelData.art || answer.modelData.color || answer.modelData.plate ? parent.height - height - 8 : (parent.height - height) / 2
                         text: answer.modelData.name
                         color: answer.on || mouse.containsMouse ? Theme.text : Theme.dimmed
                     }
@@ -89,7 +90,7 @@ Item {
             x: slide.value * (choice.cell + choice.gap)
             width: choice.cell
             height: parent.height
-            radius: Theme.settingsRadius
+            radius: choice.pictureHeight > 40 ? Theme.menuRadius : Theme.settingsRadius
             color: "transparent"
             border { width: 2; color: Theme.text }
             Spring { id: slide; target: Math.max(0, outline.at) }

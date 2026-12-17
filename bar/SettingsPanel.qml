@@ -73,7 +73,7 @@ Scope {
             WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region { item: host.open ? area : null }
 
-            Shortcut { sequence: "Escape"; onActivated: host.close() }
+            Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) host.close() }
             ClickGuard {}
 
             MenuGlass {
@@ -92,6 +92,7 @@ Scope {
                 clip: true
 
                 SettingsPages {
+                    id: pages
                     width: parent.width
                     height: panel.height
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
