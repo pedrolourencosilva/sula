@@ -31,7 +31,8 @@ Singleton {
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
-        reduceMotion: false, reduceTransparency: false, increaseContrast: false
+        reduceMotion: false, reduceTransparency: false, increaseContrast: false,
+        nightLightMode: "off", nightLightTemperature: 4500
     })
     property var previews: ({})
 
@@ -41,6 +42,8 @@ Singleton {
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
+        case "nightLightMode": return value === "off" || value === "always";
+        case "nightLightTemperature": return Number.isInteger(value) && value >= 2500 && value <= 6000;
         case "terminalId": return typeof value === "string" && /^[^/\s\x00-\x1f\x7f]+\.desktop$/.test(value);
         case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
         case "screenshotFolder":

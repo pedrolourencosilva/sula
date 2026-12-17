@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/run" XDG_CACHE_HOME="$fixture/cache"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
+export QT_QPA_PLATFORM=offscreen KYMA_NIGHT_LIGHT_FIXTURE="$fixture"
+export WAYLAND_DISPLAY=kyma-fake HYPRLAND_INSTANCE_SIGNATURE=fake
+unset DBUS_SESSION_BUS_ADDRESS DISPLAY
+mkdir -p "$fixture"/{bin,common,scripts,run/hypr} "$XDG_CONFIG_HOME/kyma"
+chmod 700 "$XDG_RUNTIME_DIR"
+cp "$root"/common/{NightLight,ChoicesFile,Options}.qml "$fixture/common/"
+cp "$root/scripts/night-light" "$fixture/scripts/"
+export PATH="$fixture/bin:$PATH"
+
+cat > "$fixture/common/SettingsApply.qml" <<'QML'
+pragma Singleton
+import Quickshell
+Singleton {
+    readonly property bool ready: Options.ready && !Options.saving
+    property int generation: 0
+}
+QML
+cat > "$fixture/bin/pgrep" <<'STUB'
+#!/usr/bin/env bash
+[[ "$*" == "-u $UID -x hyprsunset" ]] || exit 2
+[[ $KYMA_SCENARIO == external ]]
+STUB
+cat > "$fixture/bin/hyprsunset" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ $HYPRLAND_INSTANCE_SIGNATURE == kyma_nightlight ]]
+[[ "$*" == "--config /dev/null --identity --verbose" ]]
+cd "$KYMA_NIGHT_LIGHT_FIXTURE"
+printf 'start\n' >> effects
+if [[ $KYMA_SCENARIO == daemon ]]; then exit 1; fi
+trap 'printf "stop\n" >> effects; exit 0' TERM
+printf '[LOG] hyprsunset socket started at fake (fd: 9)\n'
+while true; do sleep .05; done
+STUB
+cat > "$fixture/bin/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ $HYPRLAND_INSTANCE_SIGNATURE == kyma_nightlight && $1 == hyprsunset ]]
+shift
+printf '%s\n' "$*" >> "$KYMA_NIGHT_LIGHT_FIXTURE/effects"
+if [[ $KYMA_SCENARIO == ipc ]]; then printf 'rejected\n'; else printf 'ok\n'; fi
+STUB
+chmod +x "$fixture/bin/"*
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+
+Scope {
+    Timer {
+        property string scenario: Quickshell.env("KYMA_SCENARIO")
+        property int step: 0
+        interval: 20
+        running: true
+        repeat: true
+
+        function check(condition) {
+            if (!condition) throw new Error(scenario + " at step " + step + ": " + NightLight.error);
+        }
+
+        onTriggered: {
+            try {
+                if (!SettingsApply.ready || NightLight.busy) return;
+                switch (step) {
+                case 0:
+                    if (scenario !== "owned") return;
+                    check(!NightLight.modeSet && !NightLight.owned);
+                    check(!NightLight.setTemperature(2499) && !NightLight.setTemperature(6001));
+                    check(!NightLight.setMode("night"));
+                    check(NightLight.setMode("always"));
+                    break;
+                case 1:
+                    if (scenario !== "owned") {
+                        if (!NightLight.ready) return;
+                        check(NightLight.error === scenario && !NightLight.owned);
+                        check(NightLight.appliedTemperature === null);
+                        console.log("PASS");
+                        Qt.quit();
+                        return;
+                    }
+                    if (NightLight.appliedTemperature === null && !NightLight.error) return;
+                    check(NightLight.owned && NightLight.appliedTemperature === 4500);
+                    check(NightLight.setTemperature(3100));
+                    break;
+                case 2:
+                    if (NightLight.appliedTemperature === 4500 && !NightLight.error) return;
+                    check(NightLight.appliedTemperature === 3100);
+                    SettingsApply.generation++;
+                    break;
+                case 3:
+                    check(NightLight.setMode("off"));
+                    break;
+                case 4:
+                    if (NightLight.owned && !NightLight.error) return;
+                    check(NightLight.modeSet && !NightLight.owned && !NightLight.error);
+                    check(NightLight.resetMode());
+                    break;
+                default:
+                    check(!NightLight.modeSet && NightLight.appliedTemperature === null);
+                    console.log("PASS");
+                    Qt.quit();
+                    return;
+                }
+                step++;
+            } catch (error) {
+                console.error(error.message);
+                Qt.quit();
+            }
+        }
+
+        Component.onCompleted: {
+            if (scenario !== "owned") step = 1;
+        }
+    }
+}
+QML
+
+run() {
+    export KYMA_SCENARIO="$1"
+    : > "$fixture/effects"
+    timeout -k 2 10 qs -p "$fixture/shell.qml" > "$fixture/output" 2>&1 ||
+        { cat "$fixture/output"; return 1; }
+    if ! rg -q 'PASS' "$fixture/output"; then cat "$fixture/output"; return 1; fi
+    diff -u <(printf '%s' "$2") "$fixture/effects"
+}
+
+run owned $'start\ntemperature 4500\ntemperature 3100\ntemperature 3100\nidentity\nstop\n'
+printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+run external ''
+run daemon $'start\n'
+run ipc $'start\ntemperature 3000\nstop\n'
+mv "$fixture/bin/hyprsunset" "$fixture/hyprsunset-disabled"
+# Shadow any system installation while simulating a missing executable.
+export PATH="$fixture/bin"
+for tool in bash qs timeout rg diff find; do /usr/bin/ln -s "/usr/bin/$tool" "$fixture/bin/$tool"; done
+run missing ''
+export PATH="/usr/bin:$PATH"
+printf 'Night light fixtures passed.\n'

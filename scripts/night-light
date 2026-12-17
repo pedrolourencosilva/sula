@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -eu
+
+for tool in hyprsunset hyprctl pgrep flock timeout; do
+    command -v "$tool" >/dev/null || exit 10
+done
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && -n ${WAYLAND_DISPLAY:-} &&
+   ${XDG_RUNTIME_DIR:-} == /* && -d $XDG_RUNTIME_DIR/hypr ]] || exit 11
+
+check_external() {
+    local result=0
+    pgrep -u "$UID" -x hyprsunset >/dev/null || result=$?
+    case $result in
+        0) exit 12 ;;
+        1) ;;
+        *) exit 11 ;;
+    esac
+}
+
+case ${1:-} in
+    probe)
+        check_external
+        ;;
+    start)
+        # A separate IPC address keeps every write scoped to kyma's daemon.
+        export HYPRLAND_INSTANCE_SIGNATURE=kyma_nightlight
+        directory="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE"
+        umask 077
+        mkdir -p -- "$directory"
+        # Unix socket addresses must fit sun_path, including the terminating NUL.
+        LC_ALL=C
+        socket="$directory/.hyprsunset.sock"
+        [[ ${#socket} -lt 108 ]] || exit 11
+        exec 9>"$directory/owner.lock"
+        flock -w 2 9 || exit 12
+        check_external
+        # Verbose mode emits the socket-ready line consumed by NightLight.
+        exec hyprsunset --config /dev/null --identity --verbose
+        ;;
+    *) exit 11 ;;
+esac
