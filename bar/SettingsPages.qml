@@ -386,7 +386,8 @@ Item {
                 width: parent.width
                 // Stops short of the edge, as the main menu does: nothing is cut against the outline.
                 height: parent.height - y - settings.margin
-                contentHeight: content.height + content.y
+                // With the room the last line's hover box takes below it (SettingRows does not count it).
+                contentHeight: content.height + content.y + Theme.settingsLinePad
                 interactive: contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
