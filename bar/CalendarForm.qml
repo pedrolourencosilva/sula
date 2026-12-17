@@ -1,0 +1,114 @@
+import QtQuick
+import qs.common
+
+// The address of a calendar. Enter or "Add"; while it is checked a wheel turns, and one that is
+// refused shakes, as a wrong password does. The name comes from the calendar itself.
+Item {
+    id: form
+    signal done()
+    property bool waiting: false
+    property bool helping: false
+    property string from: "Google"
+    readonly property var steps: ({
+        "Google": ["On a computer, open calendar.google.com and go to Settings.", "Under “Settings for my calendars”, pick the calendar.", "In “Integrate calendar”, copy the “Secret address in iCal format”."],
+        "Outlook": ["On outlook.com, open Settings, then Calendar, then Shared calendars.", "In “Publish a calendar”, pick it and publish.", "Copy the ICS link."],
+        "iCloud": ["In the Calendar app or on icloud.com, open the calendar’s sharing.", "Turn on “Public Calendar”.", "Copy its link (it starts with webcal://)."],
+        "Other": ["Any link to an iCal (.ics) calendar: a timetable, a team, holidays.", "It must start with https://, http:// or webcal://.", "Files on this computer and account sign-ins do not work."] })
+
+    height: 6 + Theme.settingsItem + 8 + ask.height + (help.height + 10) * Math.max(0, shown.value) + 6
+    clip: true
+    Spring { id: shown; target: form.helping ? 1 : 0 }
+    Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
+
+    function refuse() {
+        shake.velocity = -Theme.shakeSpeed;
+        shake.start();
+        glow.flash();
+        field.forceActiveFocus();
+    }
+    function submit() {
+        if (field.text === "" || waiting) return;
+        Cove.tap();
+        if (!Agenda.add(field.text)) { refuse(); return; }
+        waiting = true;
+    }
+    Connections {
+        target: Agenda
+        function onBusyChanged() {
+            if (!form.waiting || Agenda.busy) return;
+            form.waiting = false;
+            if (Agenda.error === "") form.done();
+            else form.refuse();
+        }
+    }
+    Component.onCompleted: field.forceActiveFocus()
+
+    Rectangle {
+        y: 6
+        width: parent.width - add.width - 8
+        height: Theme.settingsItem
+        radius: Theme.menuRadius
+        color: Theme.settingsTileColor
+        transform: Translate { x: shake.value }
+        RefusedGlow { id: glow }
+        Label { x: 16; height: parent.height; verticalAlignment: Text.AlignVCenter; visible: field.text === ""; text: "Paste the calendar's address"; color: Theme.dimmed }
+        PasswordInput {
+            id: field
+            anchors { fill: parent; leftMargin: 16; rightMargin: 44 }
+            readOnly: form.waiting
+            onAccepted: form.submit()
+        }
+        Wheel { anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } turning: form.waiting }
+    }
+    Rectangle {
+        id: add
+        anchors.right: parent.right
+        y: 6
+        width: 88
+        height: Theme.settingsItem
+        radius: Theme.menuRadius
+        color: field.text === "" ? Theme.settingsTileColor : Theme.text
+        scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
+        PressSpring { id: press; held: over.pressed }
+        Label { anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: field.text === "" ? Theme.disabled : Theme.dark }
+        MouseArea { id: over; anchors.fill: parent; onClicked: form.submit() }
+    }
+    Item {   // the help, only when asked for
+        id: ask
+        y: 6 + Theme.settingsItem + 8
+        width: words.width + 32
+        height: Theme.settingsButton
+        Rectangle { anchors.fill: parent; radius: Theme.settingsButtonRadius; color: Theme.highlight; opacity: at.containsMouse ? 1 : 0 }
+        Label { id: words; x: 16; anchors.verticalCenter: parent.verticalCenter; text: "Where to find the address  ⌄"; color: Theme.dimmed }
+        MouseArea { id: at; anchors.fill: parent; hoverEnabled: true; onClicked: { Cove.tap(); form.helping = !form.helping; } }
+    }
+    Column {
+        id: help
+        y: ask.y + ask.height + 10
+        x: 16
+        width: parent.width - 32
+        spacing: 10
+        opacity: Math.max(0, Math.min(1, shown.value))
+        visible: opacity > 0.01
+        PictureChoice {
+            width: parent.width
+            height: Theme.settingsAction
+            pictureHeight: Theme.settingsAction
+            options: Object.keys(form.steps).map(n => ({ value: n, name: n }))
+            value: form.from
+            onChosen: value => form.from = value
+        }
+        Repeater {
+            model: form.steps[form.from]
+            Item {
+                required property string modelData
+                required property int index
+                width: help.width
+                height: step.implicitHeight
+                Label { text: form.from === "Other" ? "·" : parent.index + 1; color: Theme.dimmed }
+                Label { id: step; x: 20; width: parent.width - x; text: parent.modelData; wrapMode: Text.WordWrap }
+            }
+        }
+        Label { width: parent.width; text: "kyma only reads the calendar. The address is private: whoever has it can see it."; color: Theme.dimmed; wrapMode: Text.WordWrap }
+    }
+}

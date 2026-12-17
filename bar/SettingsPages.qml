@@ -123,10 +123,20 @@ Item {
     }
     function reveal(item) { wanted = item; if (grow.value >= 0.999) flick.reveal(); }
 
+    // What is out in the page, by name, "" for none: the card under a row of blocks, and the list or
+    // field under a line, in a card or not. One of each at a time.
+    property string opened: ""
+    property string unfolded: ""
+    onOpenedChanged: { unfolded = ""; search.listen(); }
+    onUnfoldedChanged: if (unfolded === "") search.listen()   // one writes into the search again
+    function inSight(item, height) { flick.inSight(item, height); }
+
     // Escape puts away what is out, one thing at a time; false when there is nothing of ours to put away.
     function dismiss() {
-        if (!search.searching) return false;
-        search.clear();
+        if (search.searching) search.clear();
+        else if (unfolded !== "") unfolded = "";
+        else if (opened !== "") opened = "";
+        else return false;
         return true;
     }
 
@@ -142,6 +152,8 @@ Item {
         target: Settings
         function onPageChanged() {
             settings.wanted = null;
+            settings.opened = "";
+            settings.unfolded = "";
             if (Settings.page < 0) { grow.target = 0; return; }
             if (settings.shown !== Settings.page && grow.value > 0) { grow.target = 0; grow.snap(); }
             settings.shown = Settings.page;
@@ -342,6 +354,17 @@ Item {
                     scroll.value = contentY;
                     scroll.target = Math.min(end, contentHeight) - height;
                 }
+                // What unfolds under the fold is brought up as it grows, its top staying in sight.
+                function inSight(item, full) {
+                    const top = item.mapToItem(contentItem, 0, 0).y;
+                    const end = top + full + Theme.settingsGap;
+                    if (end <= contentY + height) return;
+                    if (!scroll.running) scroll.value = contentY;
+                    scroll.target = Math.max(contentY, Math.min(end - height, top - Theme.settingsAction));
+                    scroll.start();
+                }
+                // Folding away what was at the end does not leave the page past it.
+                onContentHeightChanged: if (!scroll.running && contentY > 0 && contentY > contentHeight - height) contentY = Math.max(0, contentHeight - height)
                 Spring { id: scroll; onValueChanged: if (running) flick.contentY = value }
                 onMovementStarted: scroll.stop()
                 Connections { target: settings; function onGrownChanged() { if (settings.grown === 1) flick.reveal(); } }

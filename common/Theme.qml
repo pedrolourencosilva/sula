@@ -51,7 +51,7 @@ Singleton {
     readonly property color alert: "#ff6961"
 
     // The system's font, through fontconfig (Pedro, 2026-12-15): kyma ships none of its own.
-    readonly property string fontFamily: "sans-serif"
+    readonly property string fontFamily: FontOptions.family   // "sans-serif" unless one was chosen
     // Text and symbol sizes. App icons use launcherIcon, dockIcon and switcherIcon.
     readonly property int fontSize: 13
     readonly property int largeFontSize: 16   // lyrics, the calendar's arrows

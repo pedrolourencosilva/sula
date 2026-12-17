@@ -1,0 +1,90 @@
+import QtQuick
+import Quickshell.Widgets
+import qs.common
+
+// The answers of a choice from a long or open list: a tick on the current one, a field to filter
+// them when there are many, the rest scrolls.
+Item {
+    id: list
+    property var options: []        // { value, name, image }
+    property var current: undefined
+    property int topMargin: 0      // the gap under the line it came from
+    signal chosen(var value)
+
+    readonly property bool long_: options.length > 7
+    readonly property var shown: options.filter(o => o.name.toLowerCase().includes(typed.text.toLowerCase()))
+    readonly property bool pictured: options.some(o => !!o.image)
+    readonly property int row: Theme.menuRowHeight + (pictured ? 6 : 0)
+    readonly property int head: long_ ? Theme.menuRowHeight + 6 : 0
+    readonly property real cap: row * (Math.floor(Theme.menuListHeight / row - 0.5) + 0.5)   // half a row hints at more
+    function reset() { typed.text = ""; view.positionViewAtBeginning(); if (long_) typed.forceActiveFocus(); }
+    implicitHeight: head + Math.min(cap, row * Math.max(1, options.length))
+    height: implicitHeight
+
+    Rectangle {
+        visible: list.long_
+        y: list.topMargin
+        width: parent.width
+        height: Theme.menuRowHeight
+        radius: Theme.contextRowRadius
+        color: Theme.highlight
+        Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; path: Icons.search; size: Theme.smallIconSize; color: Theme.dimmed }
+        TextInput {
+            id: typed
+            anchors { fill: parent; leftMargin: 30; rightMargin: 8 }
+            verticalAlignment: TextInput.AlignVCenter
+            clip: true
+            color: Theme.text
+            renderType: TextInput.CurveRendering
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            font.weight: Theme.normalWeight
+            cursorDelegate: TextCursor { field: typed }
+        }
+    }
+    ListView {
+        id: view
+        y: list.topMargin + list.head
+        width: parent.width
+        height: Math.min(list.cap, list.row * Math.max(1, list.options.length))
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        model: list.shown
+        delegate: Item {
+            id: option
+            required property var modelData
+            width: ListView.view.width
+            height: list.row
+            Rectangle { anchors.fill: parent; radius: Theme.contextRowRadius; color: Theme.highlight; opacity: pointer.containsMouse ? 1 : 0 }
+            IconImage {
+                id: art
+                visible: list.pictured
+                x: 8
+                anchors.verticalCenter: parent.verticalCenter
+                width: Theme.largeIconSize
+                height: width
+                source: option.modelData.image ?? ""
+            }
+            Label {
+                x: 8 + (list.pictured ? art.width + 10 : 0)
+                width: parent.width - x - 36
+                height: parent.height
+                text: option.modelData.name
+                elide: Text.ElideRight
+            }
+            Icon {
+                visible: list.current === option.modelData.value
+                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                path: Icons.check
+                size: Theme.smallIconSize
+            }
+            MouseArea {
+                id: pointer
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: { Cove.tap(); list.chosen(option.modelData.value); }
+            }
+        }
+    }
+}

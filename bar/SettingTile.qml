@@ -11,6 +11,7 @@ Item {
     property string icon: ""
     property int across: 1
     property bool usable: true   // false: nothing behind it yet; drawn faded
+    property bool open: false     // what it holds is out under it: it stays lit
     signal chosen()
 
     readonly property bool found: view.found === text
@@ -31,7 +32,7 @@ Item {
             radius: parent.radius
             color: Theme.highlight
             opacity: glow.value
-            Spring { id: glow; target: mouse.containsMouse || tile.found ? 1 : 0 }
+            Spring { id: glow; target: mouse.containsMouse || tile.found || tile.open ? 1 : 0 }
         }
     }
     Item {

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Widgets
 import qs.common
 
 // One setting of a page: an icon, its name with the explanation under it, and what sets it at the
@@ -16,7 +17,11 @@ Item {
     property bool usable: true       // false: nothing behind it yet, or nothing to act on now; drawn faded
     property string key: text        // what the search calls it, where two have the same name
     property int tall: 0             // of a control higher than the words; else the words set the height
+    property int inset: Theme.settingsInset   // from its sides to what it holds
+    property string image: ""        // in place of the icon: an app's own
     default property alias control: end.data
+    property alias below: under.data   // what comes out under the line
+    readonly property real closed: Math.max(words.height, tall) + 2 * Theme.settingsLinePad
     signal chosen()
 
     readonly property bool found: view.found === key
@@ -25,59 +30,79 @@ Item {
     readonly property int indent: Theme.menuIndent + 4   // where every name starts, past the icon
 
     width: parent?.width ?? 0
-    height: Math.max(words.height, tall) + 2 * Theme.settingsLinePad
+    height: closed + under.height
     enabled: usable
     opacity: usable ? 1 : Theme.disabled.a
 
-    Rectangle {
-        id: lit
-        anchors.fill: parent
-        radius: Theme.menuRadius
-        color: Theme.highlight
-        opacity: glow.value
-        transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
-        Spring { id: glow; target: line.clickable && mouse.containsMouse || line.found ? 1 : 0 }
-        PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
+    Item {
+        id: face
+        width: parent.width
+        height: line.closed
+        Rectangle {
+            id: lit
+            anchors.fill: parent
+            radius: Theme.menuRadius
+            color: Theme.highlight
+            opacity: glow.value
+            transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
+            Spring { id: glow; target: line.clickable && mouse.containsMouse || line.found ? 1 : 0 }
+            PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
+        }
+        MouseArea {
+            id: mouse
+            anchors.fill: parent
+            enabled: line.clickable
+            hoverEnabled: true
+            onClicked: line.chosen()
+        }
+        Icon {
+            visible: line.image === ""
+            x: line.inset
+            anchors.verticalCenter: parent.verticalCenter
+            path: line.icon
+        }
+        IconImage {
+            visible: line.image !== ""
+            x: line.inset
+            anchors.verticalCenter: parent.verticalCenter
+            width: Theme.iconSize
+            height: width
+            source: line.image
+        }
+        Column {
+            id: words
+            x: line.inset + line.indent
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Label { text: line.text; font.weight: Theme.strongWeight }
+            Label { visible: text !== ""; text: line.note; color: Theme.dimmed }
+        }
+        Row {
+            id: end
+            anchors { right: parent.right; rightMargin: line.inset; verticalCenter: parent.verticalCenter }
+            spacing: 10
+        }
+        Label {
+            anchors { right: end.left; rightMargin: end.width > 0 ? 10 : 0; verticalCenter: parent.verticalCenter }
+            width: Math.min(implicitWidth, line.width / 2)
+            visible: text !== ""
+            text: line.value
+            color: Theme.dimmed
+            elide: Text.ElideMiddle
+        }
+        Label {
+            parent: end
+            visible: line.chevron || line.unfolds
+            anchors.verticalCenter: parent?.verticalCenter
+            text: line.unfolds ? "⌄" : "›"
+            font.pixelSize: Theme.largeFontSize
+            color: Theme.dimmed
+        }
     }
-    MouseArea {
-        id: mouse
-        anchors.fill: parent
-        enabled: line.clickable
-        hoverEnabled: true
-        onClicked: line.chosen()
-    }
-    Icon {
-        x: Theme.settingsInset
-        anchors.verticalCenter: parent.verticalCenter
-        path: line.icon
-    }
-    Column {
-        id: words
-        x: Theme.settingsInset + line.indent
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-        Label { text: line.text; font.weight: Theme.strongWeight }
-        Label { visible: text !== ""; text: line.note; color: Theme.dimmed }
-    }
-    Row {
-        id: end
-        anchors { right: parent.right; rightMargin: Theme.settingsInset; verticalCenter: parent.verticalCenter }
-        spacing: 10
-    }
-    Label {
-        anchors { right: end.left; rightMargin: end.width > 0 ? 10 : 0; verticalCenter: parent.verticalCenter }
-        width: Math.min(implicitWidth, line.width / 2)
-        visible: text !== ""
-        text: line.value
-        color: Theme.dimmed
-        elide: Text.ElideMiddle
-    }
-    Label {
-        parent: end
-        visible: line.chevron || line.unfolds
-        anchors.verticalCenter: parent?.verticalCenter
-        text: line.unfolds ? "⌄" : "›"
-        font.pixelSize: Theme.largeFontSize
-        color: Theme.dimmed
+    Item {
+        id: under
+        y: line.closed
+        width: parent.width
+        height: childrenRect.height
     }
 }

@@ -83,13 +83,15 @@ Column {
     SettingSection {
         title: "Text"
         SettingRows {
-            SettingLine {
+            SettingChoice {
                 view: page.view
                 text: "Font"
                 icon: Icons.text
-                value: FontOptions.selectedFamily || "System default"
-                unfolds: true
-                usable: false
+                usable: FontOptions.available
+                value: FontOptions.missing ? FontOptions.selectedFamily + " (not installed)" : FontOptions.selectedFamily || "System default"
+                current: FontOptions.selectedFamily
+                options: [{ value: "", name: "System default" }].concat(FontOptions.families.map(name => ({ value: name, name: name })))
+                onPicked: name => name === "" ? FontOptions.reset() : FontOptions.setFamily(name)
             }
         }
     }

@@ -24,7 +24,15 @@ Column {
         title: "Battery"
         SettingRows {
             SettingPick { view: page.view; text: "Closing the lid"; icon: Icons.power; options: ["Sleeps", "Locks", "Nothing"]; usable: false }
-            SettingPick { view: page.view; text: "Charge up to"; icon: Icons.batteryLimit; options: ["60 %", "80 %", "100 %"]; usable: false }
+            SettingPick {
+                view: page.view
+                text: "Charge up to"
+                icon: Icons.batteryLimit
+                options: ["60 %", "80 %", "100 %"]
+                usable: ChargeLimit.percent > 0
+                value: ChargeLimit.percent > 0 ? ChargeLimit.percent + " %" : ""
+                onPicked: name => ChargeLimit.set(parseInt(name))
+            }
         }
     }
 }
