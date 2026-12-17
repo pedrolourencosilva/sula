@@ -44,7 +44,10 @@ case $call in
     4) jq '.[0].availableModes = ["2880x1800@60Hz"] | .[0].name = "eDP-2"' panel ;;
     5) echo 'invalid response' ;;
     6) exit 1 ;;
-    7) echo '[]' ;;
+    7) jq '[range(4) as $i | .[0] | .name = ("DP-" + ($i|tostring)) |
+          .serial = ($i|tostring) | .x = (($i - 1) * 1600)] +
+          [.[0] | .name = "DP-5" | .mirrorOf = "DP-1"]' panel ;;
+    8) echo '[]' ;;
     *) exit 99 ;;
 esac
 STUB
@@ -84,6 +87,47 @@ Scope {
             throw new Error(message);
     }
 
+    function arrangements(outputs) {
+        const id = outputs[1].id;
+        function propose(x, y, tolerance = 0, mode = null) {
+            const layout = Displays.arrangement(id, x, y, tolerance, mode);
+            check(layout.length === 4, "exclude mirrors");
+            const connected = new Set([layout[0]]);
+            for (const a of connected) {
+                for (const b of layout) {
+                    if (a === b)
+                        continue;
+                    const w = Math.min(a.x+a.width, b.x+b.width) - Math.max(a.x, b.x);
+                    const h = Math.min(a.y+a.height, b.y+b.height) - Math.max(a.y, b.y);
+                    check(w <= 0 || h <= 0, "no overlap");
+                    if (w*h === 0 && w+h > 0)
+                        connected.add(b);
+                }
+            }
+            check(connected.size === layout.length, "shared sides connect all outputs");
+            return layout;
+        }
+        const original = JSON.stringify(outputs);
+        const bridge = propose(-1400, -3000);
+        check(bridge[1].x === -1400 && bridge[1].y === -1000, "distant drop above left");
+        check(bridge[0].x === -1600 && bridge[3].x - bridge[2].x === 1600, "move island together");
+        check(JSON.stringify(bridge) === JSON.stringify(propose(-1400, -3000)), "repeatable landing");
+        const far = propose(9000, 3000);
+        check(far[1].x === 4800 && far[1].y === 999, "nearest side beyond corner");
+        check(propose(4800, -4, 4)[1].y === 0 && propose(4800, -5, 4)[1].y === -5, "alignment tolerance");
+        const portrait = { width: 3840, height: 2160, rate: 60.002, scale: 1.5, transform: 1 };
+        const turned = propose(4800, -778, 3, portrait)[1];
+        check(turned.width === 1440 && turned.height === 2560 && turned.y === -780, "align centres");
+        check(propose(4800, -1559, 2, portrait)[1].y === -1560, "align bottoms");
+        propose(0, 0, 0, portrait);
+        for (let x = -2000; x <= 5000; x += 389)
+            for (let y = -1300; y <= 1300; y += 293)
+                propose(x, y, 8);
+        check(!Displays.arrangement(id, 0, 0, 0, {}) && !Displays.arrangement(id, NaN, 0)
+              && !Displays.arrangement(outputs[4].id, 0, 0), "invalid proposal");
+        check(JSON.stringify(outputs) === original, "preview preserves snapshot");
+    }
+
     Timer {
         interval: 20
         running: true
@@ -115,7 +159,9 @@ Scope {
                     for (const args of [[60.001, 1.8, 0], [59.951, 1.8, 0], [59.95, 1.7, 0],
                                         [59.95, 1.8, 8], [59.95, 1.8, 0.5], [59.95, "1.8", 0]])
                         check(Displays.logicalSize(panelId, 2880, 1800, ...args) === null, "invalid tuple");
+                    check(Displays.arrangement(panelId, -10.2, 70)[0].x === -10, "single display");
                     Hyprland.rawEvent({name: "monitoradded"});
+                    check(!Displays.arrangement(panelId, 0, 0), "pending layout");
                     check(!Displays.logicalSize(panelId, 2880, 1800, 59.95, 1.8, 0), "pending snapshot");
                     Hyprland.rawEvent({name: "monitoraddedv2"});
                     break;
@@ -151,6 +197,11 @@ Scope {
                     Hyprland.rawEvent({name: "monitorremovedv2"});
                     break;
                 case 6:
+                    arrangements(outputs);
+                    Hyprland.rawEvent({name: "monitorremoved"});
+                    break;
+                case 7:
+                    check(!Displays.arrangement(panelId, 0, 0), "unplugged display");
                     check(Displays.error === "" && outputs.length === 0 && Displays.focusedOutput === null,
                           "disconnect clears output and focus");
                     break;
@@ -175,5 +226,5 @@ timeout --kill-after=1s 10s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || 
     exit 1
 }
 rg -q 'Displays fixtures passed' "$fixture/log"
-[[ $(cat "$fixture/calls") == 7 ]]
+[[ $(cat "$fixture/calls") == 8 ]]
 echo "Displays fixtures passed"

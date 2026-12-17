@@ -27,6 +27,12 @@ Singleton {
                                     width, height, rate, scale, transform);
     }
 
+    function arrangement(id, x, y, tolerance = 0, mode = null): var {
+        if (!ready || busy || error)
+            return null;
+        return Geometry.arrangement(outputs, id, x, y, tolerance, mode);
+    }
+
     function refresh(): void {
         state.pending = true;
         Qt.callLater(start);
