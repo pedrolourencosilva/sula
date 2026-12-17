@@ -4,7 +4,7 @@ import qs.common
 // A choice from a long or open list: the line with its value and "⌄", which unfolds under it.
 SettingLine {
     id: choice
-    property var options: []        // { value, name, image }
+    property var options: []        // { value, name, icon: of an app }
     property var current: undefined
     signal picked(var value)
     unfolds: true

@@ -6,14 +6,7 @@ import qs.common
 SettingCard {
     id: card
     required property var view
-    readonly property var kinds: [
-        { name: "Browser", icon: Icons.globe, types: ["browser"] },
-        { name: "Files", icon: Icons.folder, types: ["inode/directory"] },
-        { name: "Images", icon: Icons.image, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"] },
-        { name: "Video", icon: Icons.play, types: ["video/mp4", "video/x-matroska", "video/webm", "video/quicktime"] },
-        { name: "Text", icon: Icons.file, types: ["text/plain"] }
-    ]
-    Component.onCompleted: DefaultApps.refresh([].concat(...kinds.map(k => k.types)))
+    required property var kinds   // { name, icon, types }, already asked about by the page
 
     function opener(types) {
         const found = types[0] === "browser" ? DefaultApps.handler("browser") : DefaultApps.group(types);

@@ -12,6 +12,16 @@ Column {
         target: Clipboard
         function onClearFinished(success) { if (success) cleared.restart(); }
     }
+    readonly property var kinds: [
+        { name: "Browser", icon: Icons.globe, types: ["browser"] },
+        { name: "Files", icon: Icons.folder, types: ["inode/directory"] },
+        { name: "Images", icon: Icons.image, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"] },
+        { name: "Video", icon: Icons.play, types: ["video/mp4", "video/x-matroska", "video/webm", "video/quicktime"] },
+        { name: "Text", icon: Icons.file, types: ["text/plain"] }
+    ]
+    // Asked as the page opens (it takes some 600 ms), so that the names are there when the card comes out.
+    Component.onCompleted: DefaultApps.refresh([].concat(...kinds.map(k => k.types)))
+
     function unfold(name) { view.opened = view.opened === name ? "" : name; }
     component Card: SettingUnfold {   // under a row of blocks
         property string name
@@ -36,7 +46,7 @@ Column {
                 Block { across: 4; text: "Language and region"; note: "Words, dates, numbers"; icon: Icons.globe }
                 SettingTile { view: page.view; across: 4; text: "About"; note: "Kyma"; icon: Icons.computer; usable: false }
             }
-            Card { name: "Default apps"; content: CardDefaultApps { view: page.view } }
+            Card { name: "Default apps"; content: CardDefaultApps { view: page.view; kinds: page.kinds } }
             Card { name: "Start with the session"; content: CardStartup { view: page.view } }
             Card { name: "Language and region"; content: CardLanguage { view: page.view } }
         }

@@ -6,14 +6,14 @@ import qs.common
 // them when there are many, the rest scrolls.
 Item {
     id: list
-    property var options: []        // { value, name, image }
+    property var options: []        // { value, name, icon: of an app }
     property var current: undefined
     property int topMargin: 0      // the gap under the line it came from
     signal chosen(var value)
 
     readonly property bool long_: options.length > 7
     readonly property var shown: options.filter(o => o.name.toLowerCase().includes(typed.text.toLowerCase()))
-    readonly property bool pictured: options.some(o => !!o.image)
+    readonly property bool pictured: options.some(o => !!o.icon)
     readonly property int row: Theme.menuRowHeight + (pictured ? 6 : 0)
     readonly property int head: long_ ? Theme.menuRowHeight + 6 : 0
     readonly property real cap: row * (Math.floor(Theme.menuListHeight / row - 0.5) + 0.5)   // half a row hints at more
@@ -64,7 +64,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.largeIconSize
                 height: width
-                source: option.modelData.image ?? ""
+                source: option.modelData.icon ? Launch.iconOf(option.modelData.icon) : ""
             }
             Label {
                 x: 8 + (list.pictured ? art.width + 10 : 0)

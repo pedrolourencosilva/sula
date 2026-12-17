@@ -89,6 +89,8 @@ Item {
             text: line.value
             color: Theme.dimmed
             elide: Text.ElideMiddle
+            opacity: Math.max(0, Math.min(1, arrived.value))
+            Spring { id: arrived; target: line.value !== "" ? 1 : 0 }   // one that arrives late fades in
         }
         Label {
             parent: end

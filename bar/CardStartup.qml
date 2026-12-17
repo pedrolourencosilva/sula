@@ -35,7 +35,7 @@ SettingCard {
         text: "Add an app…"
         icon: Icons.more
         usable: StartupApps.ready && !StartupApps.busy
-        options: StartupApps.candidates.map(app => ({ value: app.id, name: app.name, image: Launch.iconOf(app.icon) }))
+        options: StartupApps.candidates.map(app => ({ value: app.id, name: app.name, icon: app.icon }))
         onPicked: id => StartupApps.add(id)
     }
     CardNote {
