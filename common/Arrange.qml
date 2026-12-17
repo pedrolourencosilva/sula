@@ -37,10 +37,19 @@ Singleton {
     // The settings window goes while the bar is edited and comes back on the same page (a menu takes
     // care of itself, in SettingsPanel).
     property bool window: false
-    function start(on) {
+    property var genie: null   // SettingsGenie, while there is a settings window
+
+    function aim() { genie?.prepare(); }     // "Edit bar" pressed
+    function unaim() { genie?.drop(); }      // and let go elsewhere
+    function ask(on) {
+        if (genie && Settings.open) genie.leave(on);
+        else start(on);
+    }
+    // `carried`: the window is the genie's to hide and bring back.
+    function start(on, carried) {
         if (editing || !on) return;
-        window = Settings.open;
-        Settings.open = false;
+        window = Settings.open && !carried;
+        if (window) Settings.open = false;
         screen = on;
     }
     function stop() {

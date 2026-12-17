@@ -17,7 +17,14 @@ Column {
             color: Theme.text
             scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
             PressSpring { id: press; held: over.pressed }
-            MouseArea { id: over; anchors.fill: parent; onClicked: { Cove.tap(); Arrange.start(page.Screen.name); } }
+            MouseArea {
+                id: over
+                anchors.fill: parent
+                onPressed: Arrange.aim()
+                onReleased: if (!containsMouse) Arrange.unaim()
+                onCanceled: Arrange.unaim()
+                onClicked: { Cove.tap(); Arrange.ask(page.Screen.name); }
+            }
             Row {
                 id: caption
                 anchors.centerIn: parent
