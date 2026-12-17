@@ -59,6 +59,27 @@ Singleton {
 
     // Do not disturb: only the critical ones show.
     property bool quiet: false
+    readonly property bool quietWhileSharing: Options.stored("noticeQuietWhileSharing")
+        ?? Options.defaults.noticeQuietWhileSharing
+    readonly property bool sharingAvailable: ScreenSharing.available
+    readonly property bool sharingQuiet: quietWhileSharing && sharingAvailable && ScreenSharing.active
+    readonly property bool effectiveQuiet: quiet || sharingQuiet
+    property var releaseSharing: null
+
+    function setQuietWhileSharing(on) { return Options.set("noticeQuietWhileSharing", on); }
+    function watchSharing() {
+        if (quietWhileSharing && !releaseSharing) releaseSharing = ScreenSharing.acquire();
+        else if (!quietWhileSharing && releaseSharing) {
+            releaseSharing();
+            releaseSharing = null;
+        }
+    }
+    onQuietWhileSharingChanged: watchSharing()
+    onSharingQuietChanged: {
+        if (sharingQuiet) shown.filter(group => !group.leaving).forEach(keepCritical);
+    }
+    Component.onDestruction: if (releaseSharing) releaseSharing()
+
     function setQuiet(on) {
         quiet = on;
         saved.setText(on ? "on\n" : "off\n");
@@ -72,6 +93,7 @@ Singleton {
     }
     Component.onCompleted: {
         quiet = saved.text().trim() === "on";
+        watchSharing();
         // Start loading app identities before the first notification arrives.
         DesktopEntries.applications;
     }
@@ -108,20 +130,20 @@ Singleton {
 
     function show(notice, fresh = false) {
         const silenced = silencedAppIds.has(notice.key);
-        if (silenced && !notice.critical) {
+        if ((silenced || sharingQuiet) && !notice.critical) {
             // A replacement may have lost its critical urgency.
             const group = shown.find(g => !g.leaving && g.list.includes(notice));
             if (group) keepCritical(group);
-            return;
+            if (silenced) return;
         }
         const screen = resolvedPopupScreen;
         if (!screen) return;
-        if (!notice.critical && (quiet || watching || fullscreenOn(screen))) {
+        if (!notice.critical && (effectiveQuiet || watching || fullscreenOn(screen))) {
             if (notice.passing) notice.expire();
             return;
         }
         // Replacements (such as progress updates) and silent requests stay quiet.
-        if (fresh && !quiet && !silenced && notice.source.urgency !== NotificationUrgency.Low
+        if (fresh && !effectiveQuiet && !silenced && notice.source.urgency !== NotificationUrgency.Low
                 && !notice.source.hints["suppress-sound"] && !chime.running) {
             Cove.play("notification");
             chime.start();

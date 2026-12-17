@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise popup choices, expiry and app silencing on a private bus."""
+"""Exercise popup choices, expiry and silencing on a private bus."""
 import json
 import os
 from pathlib import Path
@@ -116,6 +116,47 @@ ShellRoot {
                 case 13:
                     if (!Notices.shown.some(g => g.face.title === "Anonymous")) return;
                     check(Notices.notificationApps.some(a => a.id === "unknown" && !a.silenced));
+                    check(!Notices.quietWhileSharing && !Notices.sharingAvailable && ScreenSharing.users === 0);
+                    check(!Notices.setQuietWhileSharing(1) && Notices.setQuietWhileSharing(true));
+                    break;
+                case 14:
+                    if (Options.saving) return;
+                    check(Notices.quietWhileSharing && ScreenSharing.users === 1 && !Notices.sharingAvailable);
+                    check(!Notices.effectiveQuiet);
+                    Notices.setQuiet(true);
+                    ScreenSharing.available = true;
+                    ScreenSharing.count = 2;
+                    check(Notices.sharingQuiet && Notices.quiet);
+                    Notices.setQuiet(false);
+                    check(Notices.effectiveQuiet && !Notices.quiet);
+                    console.log("DURING");
+                    break;
+                case 15:
+                    if (elapsed < 850 || !Notices.all.some(n => n.title === "During critical")) return;
+                    check(Notices.all.some(n => n.title === "During ordinary"));
+                    check(!Notices.shown.some(g => !g.leaving && !g.face.critical));
+                    check(Notices.shown.some(g => !g.leaving && g.face.title === "During critical"));
+                    ScreenSharing.count = 1;
+                    check(Notices.effectiveQuiet);
+                    Notices.setQuiet(true);
+                    ScreenSharing.count = 0;
+                    check(Notices.effectiveQuiet && !Notices.sharingQuiet && Notices.quiet);
+                    Notices.setQuiet(false);
+                    check(!Notices.effectiveQuiet);
+                    console.log("AFTER");
+                    break;
+                case 16:
+                    group = Notices.shown.find(g => !g.leaving && g.face.title === "After sharing");
+                    if (!group) return;
+                    ScreenSharing.count = 1;
+                    check(group.leaving && Notices.all.includes(group.face));
+                    ScreenSharing.available = false;
+                    check(!Notices.effectiveQuiet && !Notices.sharingAvailable);
+                    check(Notices.setQuietWhileSharing(false));
+                    break;
+                case 17:
+                    if (Options.saving) return;
+                    check(!Notices.quietWhileSharing && ScreenSharing.users === 0);
                     console.log("PASS");
                     Qt.quit();
                     return;
@@ -158,6 +199,19 @@ with tempfile.TemporaryDirectory() as directory:
     notices = notices[:start] + "    function fullscreenOn(screen) { return false; }" + notices[end:]
     notices = notices.replace('Cove.play("notification");', 'console.log("CHIME");')
     (common / "Notices.qml").write_text(notices)
+    (common / "ScreenSharing.qml").write_text("""pragma Singleton
+import Quickshell
+Singleton {
+    property int users: 0
+    property bool available: false
+    property int count: 0
+    readonly property bool active: count > 0
+    function acquire() {
+        users++;
+        return () => { users--; };
+    }
+}
+""")
     (home / "shell.qml").write_text(SHELL)
     (home / "bus.conf").write_text("""<busconfig>
       <type>session</type><listen>unix:tmpdir=/tmp</listen>
@@ -204,8 +258,14 @@ with tempfile.TemporaryDirectory() as directory:
                             notify(env, 0, "Silenced critical", "New action", 2)
                         if ": UNKNOWN" in line:
                             notify(env, 0, "Anonymous", "New action", 1, "")
+                        if ": DURING" in line:
+                            notify(env, 0, "During ordinary", "Action", 1, "Sharing test")
+                            notify(env, 0, "During critical", "Action", 2, "Sharing test")
+                        if ": AFTER" in line:
+                            assert (config / "do-not-disturb").read_text() == "off\n"
+                            notify(env, 0, "After sharing", "Action", 1, "Another sender")
                     assert shell.wait() == 0 and any(": PASS" in line for line in log), "".join(log)
-                    assert sum(": CHIME" in line for line in log) == 3, "".join(log)
+                    assert sum(": CHIME" in line for line in log) == 4, "".join(log)
                 finally:
                     timeout.cancel()
                     if shell.poll() is None:
@@ -214,6 +274,7 @@ with tempfile.TemporaryDirectory() as directory:
             bus.terminate()
     assert json.loads((config / "options.json").read_text()) == {
         "noticePosition": "center", "noticeDuration": 3, "noticeHideText": False,
-        "noticeSilencedApps": [{"id": "desktop:org.example.fictional", "name": "Fictional app"}]
+        "noticeSilencedApps": [{"id": "desktop:org.example.fictional", "name": "Fictional app"}],
+        "noticeQuietWhileSharing": False,
     }
-print("Popup choices, privacy, replacement, hover, critical expiry and app silencing passed.")
+print("Popup choices, privacy, expiry, app silencing and sharing suppression passed.")

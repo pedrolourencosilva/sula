@@ -33,7 +33,8 @@ Singleton {
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
-        noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: []
+        noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
+        noticeQuietWhileSharing: false
     })
     property var previews: ({})
 
@@ -74,6 +75,7 @@ Singleton {
         case "clipboardRecording":
         case "updateNotices":
         case "noticeHideText":
+        case "noticeQuietWhileSharing":
         case "reduceMotion":
         case "reduceTransparency":
         case "increaseContrast":
