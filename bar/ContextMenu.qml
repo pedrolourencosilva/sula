@@ -21,6 +21,7 @@ PopupWindow {
     property string symbol: ""      // one of kyma's
     property string note: ""        // at the right of the name
     property bool up: false   // opens upwards
+    property bool centred: false   // over the pointer, not at its right
     property bool open: false
     property real fade: 1   // of the menu it belongs to, when there is one: they go together
     signal chosen(string command)
@@ -56,23 +57,24 @@ PopupWindow {
     readonly property int boxHeight: lines.implicitHeight + 2 * Theme.contextPadding
     // Where the box ends up: at the pointer, slid to fit the screen.
     // The room for the shadow slides with it, so the box stops `pad` short of an edge.
-    readonly property point place: Qt.point(Math.max(pad, Math.min(cursor.x, (screen?.width ?? 0) - boxWidth - pad)),
+    readonly property int lead: centred ? Math.round(boxWidth / 2) : 0
+    readonly property point place: Qt.point(Math.max(pad, Math.min(cursor.x - lead, (screen?.width ?? 0) - boxWidth - pad)),
         Math.max(pad, Math.min(up ? cursor.y - boxHeight : cursor.y, (screen?.height ?? 0) - boxHeight - pad)))
 
     visible: open || reveal.value > 0.005
     color: "transparent"
     anchor.item: area
-    anchor.rect { x: menu.at.x - menu.pad; y: menu.at.y + (menu.up ? menu.pad : -menu.pad); width: 1; height: 1 }
+    anchor.rect { x: menu.at.x - menu.lead - menu.pad; y: menu.at.y + (menu.up ? menu.pad : -menu.pad); width: 1; height: 1 }
     anchor.edges: Edges.Top | Edges.Left
     anchor.gravity: (up ? Edges.Top : Edges.Bottom) | Edges.Right
     anchor.adjustment: PopupAdjustment.Slide
     implicitWidth: boxWidth + 2 * pad
     implicitHeight: boxHeight + 2 * pad
-    mask: Region { item: box }
+    mask: Region { x: menu.pad; y: menu.pad; width: menu.boxWidth; height: menu.boxHeight }   // not `item`: it kept the first, small size
     // Hyprland blurs popups wherever something is drawn, the shadow too: a hard cut around the box. Asked
     // for only under it (as it grows), which is all that the matte plate needs.
     BackgroundEffect.blurRegion: Region {
-        x: menu.pad
+        x: menu.pad + (menu.centred ? Math.round(menu.boxWidth * (1 - menu.grown) / 2) : 0)
         y: menu.pad + (menu.up ? Math.round(menu.boxHeight * (1 - menu.grown)) : 0)
         width: Math.round(menu.boxWidth * menu.grown)
         height: Math.round(menu.boxHeight * menu.grown)
@@ -122,7 +124,7 @@ PopupWindow {
         height: menu.boxHeight
         opacity: Math.max(0, Math.min(1, reveal.value)) * menu.fade
         scale: 0.7 + 0.3 * reveal.value
-        transformOrigin: menu.up ? Item.BottomLeft : Item.TopLeft
+        transformOrigin: menu.centred ? (menu.up ? Item.Bottom : Item.Top) : menu.up ? Item.BottomLeft : Item.TopLeft
 
         Loader {
             anchors.fill: parent

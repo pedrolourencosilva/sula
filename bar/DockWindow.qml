@@ -339,6 +339,7 @@ PanelWindow {
         area: panel.contentItem
         origin: Qt.point((panel.screen.width - panel.width) / 2, panel.screen.height - panel.height)
         up: true
+        centred: true   // on the icon
         title: Dock.name(key)
         appIcon: Dock.icon(key)
         function offer(app, x) {
@@ -346,7 +347,7 @@ PanelWindow {
             commands = Dock.commands(app);
             const many = Dock.windows(app).length;
             note = many === 0 ? "" : many === 1 ? "1 window" : many + " windows";
-            show(x - width / 2, panel.height - panel.reach - 8);
+            show(x, panel.height - panel.reach - 8);
         }
         onChosen: command => Dock.run(key, command)
     }
