@@ -29,7 +29,8 @@ Singleton {
         dock: "none", switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false
+        screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
+        reduceMotion: false, reduceTransparency: false, increaseContrast: false
     })
     property var previews: ({})
 
@@ -54,6 +55,9 @@ Singleton {
         case "liquid":
         case "clipboardRecording":
         case "updateNotices":
+        case "reduceMotion":
+        case "reduceTransparency":
+        case "increaseContrast":
         case "sounds": return typeof value === "boolean";
         default: return false;
         }

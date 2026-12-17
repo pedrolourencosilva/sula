@@ -70,7 +70,8 @@ def replace(data):
 with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
     (home / "common").mkdir()
-    for name in ("Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions", "FontOptions", "DefaultApps", "LocaleOptions"):
+    for name in ("Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions",
+                 "FontOptions", "DefaultApps", "LocaleOptions", "Accessibility"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
     config = home / ".config/kyma"
@@ -91,6 +92,47 @@ with tempfile.TemporaryDirectory() as directory:
     case 1: check(!Options.error && Options.isSet("blur")); break;
     """)
     assert json.loads(options.read_text()) == {"blur": True, "settings": "window"}
+    material = {"tone": "wallpaper", "liquid": True, "blur": True,
+                "transparency": 0.8, "solidTransparency": 0.2}
+    replace(json.dumps(material))
+    run("""
+    case 0:
+        check(!Accessibility.reduceMotion && !Accessibility.reduceTransparency && !Accessibility.increaseContrast);
+        check(!Accessibility.setReduceMotion(1) && !Accessibility.setReduceTransparency("true")
+            && !Accessibility.setIncreaseContrast(null));
+        break;
+    case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8:
+        const mask = step - 1;
+        const previous = Math.max(0, mask - 1);
+        check(Accessibility.reduceMotion === Boolean(previous & 1)
+            && Accessibility.reduceTransparency === Boolean(previous & 2)
+            && Accessibility.increaseContrast === Boolean(previous & 4));
+        check(!Options.error && Options.tone === "wallpaper" && Options.liquid && Options.transparency === 0.8);
+        check(Accessibility.setReduceMotion(Boolean(mask & 1)));
+        check(Accessibility.setReduceTransparency(Boolean(mask & 2)));
+        check(Accessibility.setIncreaseContrast(Boolean(mask & 4)));
+        break;
+    """)
+    assert json.loads(options.read_text()) == dict(material, reduceMotion=True,
+                                                   reduceTransparency=True, increaseContrast=True)
+    run("""
+    case 0:
+        check(Accessibility.reduceMotion && Accessibility.reduceTransparency && Accessibility.increaseContrast);
+        console.log("NEXT");
+        break;
+    case 1:
+        if (Accessibility.reduceMotion) return;
+        check(!Accessibility.reduceTransparency && Accessibility.increaseContrast);
+        check(!Options.isSet("reduceTransparency") && !Options.error);
+        check(Accessibility.setIncreaseContrast(false));
+        break;
+    case 2:
+        check(!Accessibility.reduceMotion && !Accessibility.reduceTransparency && !Accessibility.increaseContrast);
+        break;
+    """, [lambda: replace(json.dumps(dict(material, reduceMotion=False,
+                                            reduceTransparency="true", increaseContrast=True)))])
+    assert json.loads(options.read_text()) == dict(material, reduceMotion=False,
+                                                   reduceTransparency="true", increaseContrast=False)
     for mode in ("window", "side", "menu"):
         replace(json.dumps({"settings": mode, "extra": 42}))
         expected = "window" if mode == "window" else "menu"
