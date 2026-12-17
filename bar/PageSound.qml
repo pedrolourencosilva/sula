@@ -12,7 +12,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Interface sounds"
-                note: "When something is clicked, opened or changed"
+                note: "When something is clicked or changed"
                 icon: Icons.volumeUp
                 enabled: Cove.allowed
                 on: Cove.enabled

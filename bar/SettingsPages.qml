@@ -24,19 +24,20 @@ Item {
         { name: "Power & lock", icon: Icons.lock, content: pending, picture: false },
         { name: "Keyboard & mouse", icon: Icons.keyboard, content: pending, picture: false }
     ]
-    // Under each name on the main menu; empty where nothing says anything yet.
+    // Under each name on the main menu, on every block: what is chosen where there is something to
+    // say, else what the page holds.
     readonly property var states: [
         (Options.liquid ? "Liquid glass" : Options.tone === "wallpaper" ? "Wallpaper" : "Dark")
             + (Options.transparency === 0 ? ", solid" : Options.liquid ? "" : ", see-through"),
-        Options.settings === "window" ? "Opens as a window" : "Opens as a side panel",
-        "",
-        Options.dock === "glass" ? "Full height dock" : Options.dock === "shelf" ? "Dock on a shelf" : "Dock of icons",
-        "",
+        "Apps, data and system",
+        "Motion, contrast and size",
+        "Modules and dock",
+        Quickshell.screens.length === 1 ? "1 screen" : Quickshell.screens.length + " screens",
         WallpaperFile.transition === "none" ? "No fade" : "With a fade",
-        "",
-        Cove.enabled ? "Interface sounds on" : "Interface sounds off",
-        "",
-        ""
+        "Under the bar, right",
+        Cove.enabled ? "Sounds on" : "Sounds off",
+        "Lock, sleep and battery",
+        "Layouts, shortcuts and mouse"
     ]
 
     // What the search finds: the pages and what is in them, by the name written there.
