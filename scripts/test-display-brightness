@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
+export XDG_CACHE_HOME="$fixture/cache" QT_QPA_PLATFORM=offscreen
+export KYMA_BRIGHTNESS_FIXTURE="$fixture"
+unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/sys/fake"
+chmod 700 "$XDG_RUNTIME_DIR"
+cp "$root/common/Backlight.qml" "$fixture/common/"
+sed "s|/sys/class/backlight/|$fixture/sys/|g" \
+    "$root/common/DisplayBrightness.qml" > "$fixture/common/DisplayBrightness.qml"
+
+cat > "$fixture/common/Displays.qml" <<'QML'
+pragma Singleton
+import Quickshell
+Singleton {
+    property bool ready: true
+    property bool busy: false
+    property string error: ""
+    property var outputs: [{ id: "external", internal: false, enabled: true }]
+}
+QML
+
+mkfifo "$fixture/events"
+: > "$fixture/device"
+: > "$fixture/writes"
+printf '30\n' > "$fixture/sys/fake/brightness"
+printf '100\n' > "$fixture/sys/fake/max_brightness"
+cat > "$fixture/bin/udevadm" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ "$*" == "monitor --kernel --subsystem-match=backlight" ]]
+exec 3<>"$KYMA_BRIGHTNESS_FIXTURE/events"
+exec cat <&3
+STUB
+cat > "$fixture/bin/brightnessctl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+cd "$KYMA_BRIGHTNESS_FIXTURE"
+if [[ "$*" == "-l -m -c backlight" ]]; then
+    cat device
+    exit
+fi
+[[ "$#" == 7 && "$1 $2 $3 $4 $5 $6" == "-q -c backlight -d fake set" ]]
+[[ "$7" =~ ^[0-9]+$ ]]
+printf '%s\n' "$7" >> writes
+sleep 0.1
+IFS=, read -r name type old percent max < device
+[[ "$name" == fake && "$7" -ge 1 && "$7" -le "$max" ]]
+printf '%s,%s,%s,0%%,%s\n' "$name" "$type" "$7" "$max" > device
+STUB
+cat > "$fixture/fixture-event" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+cd "$KYMA_BRIGHTNESS_FIXTURE"
+printf '%s\n' "$2" > device
+printf 'KERNEL[1.0] %s /devices/fake (backlight)\n' "$1" > events
+STUB
+chmod +x "$fixture/bin/"* "$fixture/fixture-event"
+export PATH="$fixture/bin:$PATH"
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "common"
+
+Scope {
+    property int step: 0
+    property var panel: { "id": "panel", "internal": true, "enabled": true }
+    Backlight { id: slider }
+    Backlight { id: popup }
+    Process { id: event }
+
+    function send(action, contents) {
+        event.command = [Quickshell.env("KYMA_BRIGHTNESS_FIXTURE") + "/fixture-event", action, contents];
+        event.running = true;
+    }
+
+    function check(condition, message) {
+        if (!condition)
+            throw new Error(message);
+    }
+
+    Timer {
+        interval: 25
+        repeat: true
+        running: true
+        onTriggered: {
+            if (event.running || DisplayBrightness.busy)
+                return;
+            switch (step) {
+            case 0:
+                check(slider.max === 0 && !DisplayBrightness.error, "missing device");
+                check(!DisplayBrightness.set("external", 0.4), "missing device rejects changes");
+                send("add", "fake,backlight,30,30%,100");
+                break;
+            case 1:
+                if (slider.max !== 100) return;
+                check(!DisplayBrightness.available("external"), "external-only topology");
+                check(!DisplayBrightness.set("panel", 0.1), "unknown panel rejects changes");
+                Displays.outputs = [panel];
+                check(DisplayBrightness.available("panel"), "internal panel matched");
+                Displays.outputs = [panel, { id: "other", internal: true, enabled: false }];
+                check(!DisplayBrightness.available("panel"), "ambiguous internal topology");
+                Displays.outputs = [{ id: "panel", internal: true, enabled: false }];
+                check(!DisplayBrightness.available("panel"), "disabled panel");
+                Displays.outputs = [panel];
+                slider.held = true;
+                slider.set(0.4);
+                check(DisplayBrightness.set("panel", 0.5), "settings accepts level");
+                check(DisplayBrightness.set("panel", 0.75), "settings replaces queued level");
+                break;
+            case 2:
+                if (popup.value !== 0.75) return;
+                check(slider.value === 0.4, "drag retains local level");
+                slider.held = false;
+                check(slider.value === popup.value, "both clients share readback");
+                send("change", "fake,backlight,50,25%,200");
+                break;
+            case 3:
+                if (slider.max !== 200 || slider.value !== 0.25) return;
+                check(DisplayBrightness.set("panel", 0.6), "uses changed maximum");
+                break;
+            case 4:
+                if (slider.value !== 0.6) return;
+                send("change", "fake,backlight,60,30%,200");
+                break;
+            case 5:
+                if (slider.value !== 0.3) return;
+                check(popup.value === 0.3, "hardware change shared by both clients");
+                send("remove", "");
+                break;
+            case 6:
+                if (slider.max !== 0) return;
+                check(!DisplayBrightness.available("panel"), "removed backlight unavailable");
+                console.log("Internal brightness fixtures passed");
+                Qt.quit();
+                break;
+            }
+            step++;
+        }
+    }
+}
+QML
+
+timeout 8s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
+    cat "$fixture/log"
+    exit 1
+}
+grep -F 'Internal brightness fixtures passed' "$fixture/log"
+[[ $(cat "$fixture/writes") == $'40\n75\n120' ]]
