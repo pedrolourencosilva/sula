@@ -22,7 +22,7 @@ Row {
 
     BarItem {
         id: memory
-        visible: ModuleOptions.statsShown.showMemory
+        shown: ModuleOptions.statsShown.showMemory
         text: "􀫦  " + Math.floor(100 * Sensors.usedGib / Math.max(1, Sensors.totalGib)) + "%"
         tooltip: Sensors.usedGib.toFixed(1) + " of " + Sensors.totalGib.toFixed(1) + " GiB"
         color: Theme.dimmed
@@ -31,13 +31,13 @@ Row {
     }
     Load {
         icon: Icons.cpu
-        visible: ModuleOptions.statsShown.showCpu
+        shown: ModuleOptions.statsShown.showCpu
         percent: Sensors.cpuPercent
         tooltip: "CPU"
     }
     Load {
         icon: Icons.gpu
-        visible: ModuleOptions.statsShown.showGpu
+        shown: ModuleOptions.statsShown.showGpu
         percent: Sensors.gpuPercent
         tooltip: "GPU"
     }
@@ -45,7 +45,7 @@ Row {
         id: temperature
         icon: Icons.temperature
         iconTrim: 5
-        visible: ModuleOptions.statsShown.showTemperature
+        shown: ModuleOptions.statsShown.showTemperature
         text: Sensors.degrees + "°"
         color: Sensors.degrees >= 90 ? Theme.alert : Theme.dimmed
         active: stats.menus.openItem === temperature

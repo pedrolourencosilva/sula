@@ -21,8 +21,43 @@ Item {
     signal middleClicked()
     signal scrolled(int direction)   // 1 = up, -1 = down
 
-    visible: text !== "" || icon !== "" || iconSource !== ""
-    implicitWidth: Math.ceil(content.implicitWidth) + 16
+    property bool shown: true   // false leaves the bar
+
+    // While the bar is edited, what its options change comes and goes: the width slides and a text of
+    // another length fades into the new one. Otherwise everything is in place at once.
+    property bool settled: false
+    readonly property bool morphs: settled && Arrange.editing
+    readonly property real full: Math.ceil(content.implicitWidth) + 16
+    property string seen: ""     // the text on screen
+    property string former: ""   // the one fading out
+    property bool counted: false
+    readonly property bool fading: former !== "" && turn.running
+    onTextChanged: {
+        const turns = morphs && text.length !== seen.length;
+        former = turns ? seen : "";
+        seen = text;
+        if (turns) { turn.value = 0; turn.velocity = 0; turn.span = 1; turn.start(); }
+    }
+    onShownChanged: if (!morphs) presence.snap()
+    Component.onCompleted: { seen = text; Qt.callLater(() => item.settled = true); }
+    Component.onDestruction: if (counted) Arrange.resizing--
+    Spring {
+        id: wide
+        target: item.shown ? item.full : 0
+        onTargetChanged: if (!item.morphs) snap()
+        onRunningChanged: {
+            if (running === item.counted) return;
+            item.counted = running;
+            Arrange.resizing += running ? 1 : -1;
+        }
+    }
+    Spring { id: presence; target: item.shown ? 1 : 0 }
+    Spring { id: turn; target: 1 }
+
+    visible: (text !== "" || icon !== "" || iconSource !== "") && (shown || wide.value > 0.5)
+    opacity: Math.max(0, Math.min(1, presence.value))
+    clip: wide.running || turn.running
+    implicitWidth: Math.ceil(wide.value)
     implicitHeight: Theme.barHeight
 
     Rectangle {
@@ -66,12 +101,26 @@ Item {
             height: parent.height
             sourceComponent: item.lead
         }
-        Label {
-            visible: item.text !== ""
+        Item {   // the text, and the former one fading out of its place
+            visible: item.text !== "" || item.fading
+            width: item.text !== "" ? now.implicitWidth : 0.01   // a Row skips what has no width
             height: parent.height
-            text: item.text
-            color: item.color
-            font.weight: item.fontWeight
+            Label {
+                id: now
+                height: parent.height
+                text: item.text
+                color: item.color
+                font.weight: item.fontWeight
+                opacity: item.fading ? Math.max(0, Math.min(1, 2 * turn.value - 1)) : 1
+            }
+            Label {
+                visible: item.fading
+                height: parent.height
+                text: item.former
+                color: item.color
+                font.weight: item.fontWeight
+                opacity: Math.max(0, 1 - 2 * turn.value)
+            }
         }
     }
 

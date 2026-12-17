@@ -12,6 +12,7 @@ Singleton {
     property var order: null          // BarLayout as it would be with what is carried put down here
     readonly property var layout: order ?? BarLayout.layout
     property var tight: ({})          // by zone: its long texts are cut to make room
+    property int resizing: 0          // pieces changing width: the others follow them, without a spring of their own
 
     property string held: ""          // being dragged
     property string ghost: ""         // drawn over everything, from the press to where it settles

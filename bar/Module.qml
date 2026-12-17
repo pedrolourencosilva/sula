@@ -33,7 +33,7 @@ Item {
     height: Theme.barHeight
 
     // Slides only while the bar is edited: otherwise it is where it has to be at once.
-    Spring { id: across; target: module.at; onTargetChanged: if (!module.editable) snap() }
+    Spring { id: across; target: module.at; onTargetChanged: if (!module.editable || Arrange.resizing > 0) snap() }
     Spring { id: lift; target: module.editable && (module.carried || mouse.containsMouse) ? 1 : 0 }
 
     Rectangle {
