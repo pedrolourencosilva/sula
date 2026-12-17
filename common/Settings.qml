@@ -2,8 +2,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// "menu" uses SettingsPanel until the menu is implemented. "window" uses
-// SettingsWindow, shared across screens.
+// "menu" hangs from each bar (SettingsPanel); "window" is
+// one window, shared across screens (SettingsWindow).
 Singleton {
     readonly property bool windowed: Options.settings === "window"
     property bool open: false   // the window
