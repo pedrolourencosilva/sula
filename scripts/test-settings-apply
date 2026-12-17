@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Exercise the actual dispatcher against a private Lua compositor."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+repo = Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as directory:
+    home = Path(directory)
+    env = dict(HOME=directory, PATH=directory + ":/usr/bin", QT_QPA_PLATFORM="offscreen",
+               XDG_RUNTIME_DIR=directory, DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
+    for key in ("CONFIG", "CACHE", "DATA", "STATE"):
+        env["XDG_" + key + "_HOME"] = str(home / key)
+    source = (repo / "common/SettingsApply.qml").read_text()
+    source = source.replace("import Quickshell.Hyprland", "").replace("target: Hyprland", "target: Options")
+    source = source.replace("blur: Blur.script", """blur: Blur.script,
+        sample: Options.value < 0 ? "if saved.x ~= nil then hl.config({x=saved.x}) saved.x=nil end"
+            : "baseline('x') hl.config({x=" + Options.value + "})" """)
+    # Each simulated reload starts a fresh Lua state with a different default.
+    source = source.replace('kyma_originals = kyma_originals or {}',
+                            'reset_if_needed(${generation}) kyma_originals = kyma_originals or {}')
+    (home / "SettingsApply.qml").write_text(source)
+    shutil.copy(repo / "common/Blur.qml", home)
+    (home / "Options.qml").write_text("""pragma Singleton
+import QtQuick
+QtObject {
+    property bool ready: false
+    property bool saving: false
+    property bool blur: true
+    property real transparency: 1
+    property bool dockGlass: false
+    property bool liquid: false
+    property int value: 4
+    signal rawEvent(var event)
+}
+""")
+    fake = home / "hyprctl"
+    fake.write_text("""#!/usr/bin/lua
+assert(arg[1]=='eval')
+local dir=os.getenv('HOME')..'/'
+local function log(line)
+    local f=assert(io.open(dir..'calls','a'))
+    f:write(line,'\\n') f:close()
+end
+local x=7
+local function rule() return {set_enabled=function() end} end
+hl={layer_rule=rule,window_rule=rule,get_config=function() return x end,
+    config=function(t) x=t.x end}
+local state=loadfile(dir..'state')
+local generation=0
+if state then x,kyma_originals,generation=state() end
+function reset_if_needed(next)
+    if generation~=next then x,kyma_originals,generation=7+next,nil,next end
+end
+if arg[2]:find('kyma_dock_own') then
+    log('blur')
+    os.execute('sleep 0.05')
+end
+local result=assert(load(arg[2]))()
+if not arg[2]:find('kyma_dock_own') then log(tostring(x)) end
+if x==13 then os.exit(1) end
+local f=assert(io.open(dir..'state','w'))
+f:write('return ',x,',{sample={x=',tostring((kyma_originals.sample or {}).x),'}},',generation)
+f:close()
+print(x==14 and 'failed' or result)
+""")
+    fake.chmod(0o700)
+
+    def run(body, expected):
+        (home / "calls").write_text("")
+        (home / "shell.qml").write_text("""import QtQuick
+import Quickshell
+ShellRoot {
+    readonly property var service: SettingsApply
+    property int step: 0
+    function reload() { Options.rawEvent({name:"configreloaded"}) }
+    Timer {
+        interval: 30
+        running: true
+        repeat: true
+        onTriggered: {
+            if (SettingsApply.busy && step !== -1) return
+            switch (step++) {
+""" + body + """
+            default:
+                if (Object.keys(SettingsApply.errors).length) console.error("unexpected failure")
+                Qt.quit()
+            }
+        }
+    }
+}
+""")
+        result = subprocess.run(["qs", "-p", str(home / "shell.qml")], cwd=home, env=env,
+                                capture_output=True, text=True, timeout=8)
+        logs = result.stdout + result.stderr
+        calls = (home / "calls").read_text().splitlines()
+        assert not result.returncode and "ERROR" not in logs and calls == expected.split(), (logs, calls)
+
+    run("""
+    case 0: Options.value=3; Options.saving=true; Options.ready=true; break
+    case 1: Options.value=4; Options.saving=false; break
+    case 2: Options.value=5; Options.value=6; Options.blur=false; Options.liquid=true; break
+    case 3: Options.rawEvent({name:"monitoradded"}); break
+    case 4: Options.value=13; break
+    case 5:
+        if (SettingsApply.errors.sample!=="command") console.error("missing exit error")
+        Options.value=14; break
+    case 6:
+        if (SettingsApply.errors.sample!=="eval") console.error("missing eval error")
+        Options.value=8; break
+""", "blur 4 blur 6 13 14 8")
+    run("case 0: Options.value=-1; Options.ready=true; break", "blur 7")
+    run("""
+    case 0: Options.ready=true; step=-1; break
+    case -1: reload(); step=1; break
+    case 1: reload(); break
+    case 2: Options.value=-1; break
+""", "blur blur 4 blur 4 9")
+    print("SettingsApply passed")
