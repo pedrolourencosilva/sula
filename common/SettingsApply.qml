@@ -97,7 +97,7 @@ Singleton {
                 const reply = output.text.trim().replace(/^"(.*)"$/, "$1");
                 if (code !== 0 || status !== 0) {
                     next[job.name] = "command";
-                } else if (reply === "kyma-applied") {
+                } else if (reply === "ok" || reply === "kyma-applied") {   // Hyprland only says "ok"
                     delete next[job.name];
                 } else if (reply.startsWith("kyma-applied:")) {
                     try {
