@@ -13,6 +13,16 @@ Singleton {
     property var all: []     // the newest first
     property var shown: []   // the groups on show, the oldest first
 
+    readonly property string popupScreen: Options.stored("noticeScreen") ?? ""
+    readonly property var popupScreens: Quickshell.screens.map(screen => screen.name)
+    readonly property var resolvedPopupScreen: Quickshell.screens.find(screen => screen.name === popupScreen)
+        ?? Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name)
+        ?? Quickshell.screens[0] ?? null
+
+    function setPopupScreen(name) {
+        return (name === "" || popupScreens.includes(name)) && Options.set("noticeScreen", name);
+    }
+
     // The history is in view, so what arrives shows there.
     property bool watching: false
     onWatchingChanged: if (watching) shown.filter(g => !g.face.critical).forEach(leave)
@@ -62,8 +72,7 @@ Singleton {
     function clear() { [...all].forEach(n => n.dismiss()); }
 
     function show(notice, fresh = false) {
-        const name = Hyprland.focusedMonitor?.name;
-        const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
+        const screen = resolvedPopupScreen;
         if (!screen) return;
         if (!notice.critical && (quiet || watching || fullscreenOn(screen))) {
             if (notice.passing) notice.expire();
