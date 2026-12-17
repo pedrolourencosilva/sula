@@ -2,12 +2,48 @@
 
 // Reads calendars in the iCalendar format. Times with a time zone are taken as local.
 
+// Keep legacy webcal and webcals lines readable. Reject whitespace and controls
+// before passing a submitted address to the network worker.
+function address(value) {
+    if (typeof value !== "string") return "";
+    const text = value.trim().replace(/^webcals?:/i, "https:")
+        .replace(/^https?:/i, scheme => scheme.toLowerCase());
+    return /^https?:\/\/[^/?#\s\\]+[^\s\\]*$/.test(text) && !/[\x00-\x1f\x7f]/.test(text)
+        ? text : "";
+}
+
+function rows(text) {
+    return text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+}
+
+function readCalendar(text) {
+    const stack = [];
+    let started = false, calendarName = "";
+    for (const row of rows(text)) {
+        if (!row.trim()) continue;
+        const part = row.match(/^([A-Za-z0-9-]+)((?:;(?:"[^"]*"|[^":])*)?):(.*)$/);
+        if (!part) return null;
+        const key = part[1].toUpperCase(), value = part[3];
+        if (key === "BEGIN") {
+            if (!stack.length && (started || value !== "VCALENDAR")) return null;
+            started = true;
+            stack.push(value);
+        } else if (key === "END") {
+            if (!stack.length || stack.pop() !== value) return null;
+        } else {
+            if (!stack.length) return null;
+            if (stack.length === 1 && (key === "X-WR-CALNAME" || (key === "NAME" && !calendarName)))
+                calendarName = value.replace(/\\n/gi, " ").replace(/\\(.)/g, "$1");
+        }
+    }
+    return started && !stack.length ? { name: calendarName, events: parse(text) } : null;
+}
+
 // Text -> [{ uid, title, start, end, allDay, rule, skipped, replaces }]
 function parse(text) {
     const events = [];
     let event = null, nested = 0;
-    const rows = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n");
-    for (const row of rows) {
+    for (const row of rows(text)) {
         const m = row.match(/^([A-Za-z-]+)((?:;(?:"[^"]*"|[^":])*)?):(.*)$/);
         if (!m) continue;
         const name = m[1].toUpperCase(), value = m[3];

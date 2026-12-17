@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Read one calendar or atomically replace its private subscription file via stdin."""
+
+import fcntl
+import json
+import os
+from pathlib import Path
+import tempfile
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+MAX_FEED = 4 * 1024 * 1024
+
+
+def fetch(address):
+    try:
+        parts = urllib.parse.urlsplit(address)
+        if parts.scheme not in ("http", "https") or not parts.hostname or parts.port == 0:
+            return {"error": "invalid"}
+    except ValueError:
+        return {"error": "invalid"}
+
+    try:
+        # Never pass the address to another process or report provider exceptions.
+        with urllib.request.urlopen(address, timeout=10) as response:
+            if response.status != 200:
+                return {"error": "network"}
+            body = response.read(MAX_FEED + 1)
+        if len(body) > MAX_FEED:
+            return {"error": "invalidFeed"}
+        return {"body": body.decode("utf-8-sig")}
+    except TimeoutError:
+        return {"error": "timeout"}
+    except urllib.error.URLError as error:
+        return {"error": "timeout" if isinstance(error.reason, TimeoutError) else "network"}
+    except (OSError, ValueError):
+        return {"error": "network"}
+
+
+class HttpRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        if urllib.parse.urlsplit(new_url).scheme not in ("http", "https"):
+            raise ValueError("Unsupported calendar redirect")
+        return super().redirect_request(request, fp, code, message, headers, new_url)
+
+
+def save(path, before, after):
+    path = Path(path)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Serialize kyma writers and check the last observed document before replacing it.
+    lock_path = path.with_name(path.name + ".lock")
+    with os.fdopen(os.open(lock_path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600), "wb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            current = path.read_bytes()
+        except FileNotFoundError:
+            current = b""
+        if current != before.encode("utf-8"):
+            return {"error": "changed"}
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
+            try:
+                file.write(after.encode("utf-8"))
+                file.flush()
+                os.fsync(file.fileno())
+                os.replace(file.name, path)
+            finally:
+                Path(file.name).unlink(missing_ok=True)
+    return {}
+
+
+def main():
+    request = json.loads(sys.stdin.readline())
+    if request["action"] == "fetch":
+        urllib.request.install_opener(urllib.request.build_opener(HttpRedirects()))
+        return fetch(request["address"])
+    if request["action"] == "save":
+        try:
+            return save(request["path"], request["before"], request["after"])
+        except OSError:
+            return {"error": "write"}
+    return {"error": "command"}
+
+
+if __name__ == "__main__":
+    try:
+        result = main()
+    except Exception:
+        result = {"error": "command"}
+    print(json.dumps(result))
