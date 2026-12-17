@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'rm -rf -- "$fixture"' EXIT
+
+export HOME="$fixture/home"
+export XDG_CONFIG_HOME="$fixture/config" XDG_CONFIG_DIRS="$fixture/system-config"
+export XDG_DATA_HOME="$fixture/data" XDG_DATA_DIRS="$fixture/system-data"
+export XDG_CACHE_HOME="$fixture/cache" XDG_RUNTIME_DIR="$fixture/runtime"
+export QT_QPA_PLATFORM=offscreen
+unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$HOME" "$XDG_DATA_HOME/applications" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
+chmod 700 "$XDG_RUNTIME_DIR"
+cp "$root/common/DefaultApps.qml" "$fixture/common/"
+
+desktop() {
+    cat > "$XDG_DATA_HOME/applications/$1.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Same Name
+Exec=/bin/false
+NoDisplay=$2
+DESKTOP
+}
+desktop alpha false
+desktop beta false
+desktop hidden true
+desktop gone false
+
+cat > "$fixture/bin/query" <<'QUERY'
+#!/usr/bin/env bash
+case "${0##*/}:$*" in
+    "xdg-settings:get default-web-browser") echo alpha.desktop ;;
+    "xdg-mime:query default text/plain") echo hidden.desktop ;;
+    "xdg-mime:query default text/html") echo alpha.desktop ;;
+    "xdg-mime:query default image/png") echo gone.desktop ;;
+    "xdg-mime:query default application/x-unknown") ;;
+    "xdg-mime:query default audio/mpeg") exit 2 ;;
+    "gio:mime text/plain")
+        printf 'Registered applications:\n\talpha.desktop\n\tbeta.desktop\n\thidden.desktop\n\talpha.desktop\n'
+        ;;
+    gio:mime\ *) ;;
+    *) exit 99 ;;
+esac
+QUERY
+chmod +x "$fixture/bin/query"
+for command in xdg-settings xdg-mime gio; do
+    ln -s query "$fixture/bin/$command"
+done
+export PATH="$fixture/bin:$PATH"
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "common"
+
+Scope {
+    id: test
+    property int phase: 0
+
+    function check(condition, message) {
+        if (!condition) {
+            console.error(message);
+            Qt.exit(1);
+            throw new Error(message);
+        }
+    }
+
+    Component.onCompleted: {
+        check(DefaultApps.handler("browser") === null, "Queries must be lazy");
+        check(DefaultApps.refresh(["text/plain", "text/html", "image/png", "application/x-unknown",
+                                   "audio/mpeg", "--bad", "__proto__"]), "Refresh rejected");
+        check(!DefaultApps.refresh([]), "Overlapping refresh accepted");
+    }
+
+    Connections {
+        target: DefaultApps
+        function onBusyChanged() {
+            if (DefaultApps.busy)
+                return;
+            if (test.phase === 0) {
+                test.check(DefaultApps.handler("browser").id === "alpha.desktop", "Wrong browser");
+                const text = DefaultApps.handler("text/plain");
+                test.check(text.state === "set" && text.id === "hidden.desktop", "Hidden default lost");
+                test.check(text.candidates.map(app => app.id).join(",") === "alpha.desktop,beta.desktop",
+                           "Duplicate names or hidden candidates handled incorrectly");
+                test.check(DefaultApps.handler("application/x-unknown").state === "none", "Empty default lost");
+                test.check(DefaultApps.handler("--bad").state === "unsupported", "Invalid MIME type accepted");
+                test.check(DefaultApps.handler("__proto__").state === "unsupported", "Unsafe key handled incorrectly");
+                test.check(DefaultApps.handler("audio/mpeg").state === "query", "Query failure lost");
+                test.check(DefaultApps.group(["text/plain", "text/html"]).state === "mixed", "Mixed defaults lost");
+                test.check(DefaultApps.handler("image/png").state === "set", "Installed handler missing");
+                test.phase = 1;
+                remove.running = true;
+            } else {
+                test.check(DefaultApps.handler("image/png").state === "missing", "Removed handler lost");
+                test.check(DefaultApps.handler("text/plain") === null, "Stale result kept");
+                console.log("Default app discovery passed");
+                Qt.quit();
+            }
+        }
+        function onApplicationsChanged() {
+            if (test.phase === 1 && !DefaultApps.applications.some(app => app.id === "gone.desktop")) {
+                test.phase = 2;
+                DefaultApps.refresh(["image/png"]);
+            }
+        }
+    }
+
+    Process {
+        id: remove
+        command: ["unlink", Quickshell.env("XDG_DATA_HOME") + "/applications/gone.desktop"]
+        onExited: code => test.check(code === 0, "Fixture removal failed")
+    }
+}
+QML
+
+timeout 15s qs -p "$fixture/shell.qml" --no-color
