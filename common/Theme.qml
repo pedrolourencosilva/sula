@@ -137,6 +137,32 @@ Singleton {
     readonly property int settingsGap: 34      // between sections: the space alone tells them apart
     readonly property int settingsSwatch: 56   // the height of a colour to choose
     readonly property int settingsPicture: 78  // and of a picture
+    // The settings' pages (design of 2026-12-17, .claude/docs/settings.md)
+    readonly property int settingsBlock: 92       // the height of a block that opens something
+    readonly property int settingsChoice: 96      // of the drawn choices
+    readonly property int settingsMaterial: 124   // and of the materials
+    readonly property int settingsBanner: 196     // of the preview at the top of a page
+    readonly property int settingsItem: 52        // of a line in a list that unfolds, and of a field
+    readonly property int settingsButton: 28      // of a segmented button and a key
+    readonly property int settingsButtonRadius: 8
+    readonly property int settingsAction: 34      // of the button that stands out: Edit bar
+    readonly property int settingsInset: 16       // what is inside a line or a block, from its sides
+    readonly property int settingsLinePad: 10     // above and below what a line holds
+    // Right click menus
+    readonly property int contextWidth: 224       // at least
+    readonly property int contextRadius: 14
+    readonly property int contextPadding: 6
+    readonly property int contextRowRadius: 8
+    readonly property int contextAppIcon: 18      // in the header
+    readonly property int contextGap: 9           // where a separator goes
+    // Edit bar
+    readonly property int moduleMenuWidth: 260    // a module's settings
+    readonly property int editDoneWidth: 168
+    readonly property int editDoneHeight: 44
+    readonly property real editShade: 0.6         // over the screen, all but the bar
+    readonly property color editPlate: Qt.alpha(darkPopup, 0.92)   // under a module lifted or hovered
+    readonly property real editOutAlpha: 0.4      // of the menu's tone, in a module taken out
+
     readonly property int switcherCell: 88    // the window switcher: one card per window
     readonly property int switcherIcon: 52
     readonly property int switcherGap: 6      // between cards
