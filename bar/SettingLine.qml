@@ -11,17 +11,23 @@ Item {
     property string icon: ""
     property string value: ""        // dimmed, at the right
     property bool chevron: false     // "›": leaves the page
+    property bool unfolds: false     // "⌄": its choices come out under it
     property bool clickable: true
+    property bool usable: true       // false: nothing behind it yet, or nothing to act on now; drawn faded
+    property string key: text        // what the search calls it, where two have the same name
+    property int tall: 0             // of a control higher than the words; else the words set the height
     default property alias control: end.data
     signal chosen()
 
-    readonly property bool found: view.found === text
+    readonly property bool found: view.found === key
     onFoundChanged: if (found) view.reveal(line)
     Component.onCompleted: if (found) view.reveal(line)
     readonly property int indent: Theme.menuIndent + 4   // where every name starts, past the icon
 
     width: parent?.width ?? 0
-    height: Math.max(words.height, end.height) + 2 * Theme.settingsLinePad
+    height: Math.max(words.height, tall) + 2 * Theme.settingsLinePad
+    enabled: usable
+    opacity: usable ? 1 : Theme.disabled.a
 
     Rectangle {
         id: lit
@@ -30,7 +36,7 @@ Item {
         color: Theme.highlight
         opacity: glow.value
         transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
-        Spring { id: glow; target: line.clickable && line.enabled && mouse.containsMouse || line.found ? 1 : 0 }
+        Spring { id: glow; target: line.clickable && mouse.containsMouse || line.found ? 1 : 0 }
         PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
     }
     MouseArea {
@@ -44,15 +50,14 @@ Item {
         x: Theme.settingsInset
         anchors.verticalCenter: parent.verticalCenter
         path: line.icon
-        color: line.enabled ? Theme.text : Theme.disabled
     }
     Column {
         id: words
         x: Theme.settingsInset + line.indent
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
-        Label { text: line.text; font.weight: Theme.strongWeight; color: line.enabled ? Theme.text : Theme.disabled }
-        Label { visible: text !== ""; text: line.note; color: line.enabled ? Theme.dimmed : Theme.disabled }
+        Label { text: line.text; font.weight: Theme.strongWeight }
+        Label { visible: text !== ""; text: line.note; color: Theme.dimmed }
     }
     Row {
         id: end
@@ -69,9 +74,9 @@ Item {
     }
     Label {
         parent: end
-        visible: line.chevron
+        visible: line.chevron || line.unfolds
         anchors.verticalCenter: parent?.verticalCenter
-        text: "›"
+        text: line.unfolds ? "⌄" : "›"
         font.pixelSize: Theme.largeFontSize
         color: Theme.dimmed
     }

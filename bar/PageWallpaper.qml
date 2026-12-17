@@ -8,20 +8,22 @@ Column {
 
     SettingSection {
         title: "Picture"
-        SettingRows {
-            SettingLine {
+        SettingTiles {
+            SettingTile {
                 view: page.view
+                across: 2
                 text: "Change wallpaper"
+                note: WallpaperFile.path.split("/").pop()
                 icon: Icons.image
-                value: WallpaperFile.path.split("/").pop()
-                chevron: true
-                onChosen: { Cove.tap(); Wallpapers.toggle(); }
+                onChosen: Wallpapers.toggle()
             }
+            SettingTile { view: page.view; across: 2; text: "Folder"; note: "Where the pictures are"; icon: Icons.folder; usable: false }
         }
     }
     SettingSection {
         title: "Changing it"
         SettingRows {
+            SettingPick { view: page.view; text: "Change by itself"; icon: Icons.coffee; options: ["Never", "Hourly", "Daily"]; usable: false }
             SettingToggle {
                 view: page.view
                 text: "Fade"
@@ -30,6 +32,7 @@ Column {
                 on: WallpaperFile.transition !== "none"
                 onToggled: value => WallpaperFile.setOption("transition", value ? "fade" : "none")
             }
+            SettingToggle { view: page.view; text: "One per screen"; note: "Each monitor its own"; icon: Icons.computer; usable: false }
             SettingToggle {
                 view: page.view
                 visible: page.view.followsColors

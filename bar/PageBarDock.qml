@@ -6,6 +6,26 @@ Column {
     required property var view
     spacing: Theme.settingsGap
 
+    Item {   // the one thing here that opens something of its own: the white of "Done"
+        width: parent.width
+        height: Theme.settingsAction
+        Rectangle {
+            anchors.centerIn: parent
+            width: caption.width + 56
+            height: parent.height
+            radius: height / 2
+            color: Theme.text
+            opacity: Theme.disabled.a   // not built yet: the Edit bar
+            Row {
+                id: caption
+                anchors.centerIn: parent
+                spacing: 8
+                Icon { anchors.verticalCenter: parent.verticalCenter; size: Theme.smallIconSize; path: Icons.tune; color: Theme.dark }
+                Label { anchors.verticalCenter: parent.verticalCenter; text: "Edit bar"; font.weight: Theme.strongWeight; color: Theme.dark }
+            }
+        }
+        SettingFound { view: page.view; name: "Edit bar" }
+    }
     SettingSection {
         title: "Dock"
         AppBackground {
@@ -14,7 +34,10 @@ Column {
             switcher: false
             value: Options.dock
             onChosen: value => Options.set("dock", value)
-            SettingFound { view: page.view; name: "Dock" }
+            SettingFound { view: page.view; name: "Dock background" }
+        }
+        SettingRows {
+            SettingToggle { view: page.view; text: "Open on a free screen"; note: "Off, only under the pointer"; icon: Icons.eye; usable: false }
         }
     }
     SettingSection {
@@ -25,7 +48,7 @@ Column {
             switcher: true
             value: Options.switcher
             onChosen: value => Options.set("switcher", value)
-            SettingFound { view: page.view; name: "Window switcher" }
+            SettingFound { view: page.view; name: "Switcher background" }
         }
     }
     SettingSection {

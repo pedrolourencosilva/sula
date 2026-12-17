@@ -17,6 +17,7 @@ SettingLine {
         onSettled: at => level.settled(at)
     }
     Label {
+        opacity: level.usable ? 1 : 0   // no number where there is no level
         width: 36
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignRight

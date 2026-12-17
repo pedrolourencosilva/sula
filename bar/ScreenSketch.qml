@@ -6,12 +6,14 @@ import qs.common
 // drawn joined to it, with the curves of the menus.
 Item {
     id: screen
-    property string shows: "menu"   // "menu" or "window"
+    property string shows: "notice"   // "notice", "menu" or "window"
+    property real at: 0               // of a notice: left, centre, right
     readonly property real bar: 6
     readonly property real turn: 5
-    readonly property real l: 18
-    readonly property real r: 66
-    readonly property real b: 39
+    readonly property bool menu: shows === "menu"
+    readonly property real l: menu ? 18 : 5 + at * (84 - 10 - 32)
+    readonly property real r: l + (menu ? 48 : 32)
+    readonly property real b: menu ? 39 : 24
 
     Rectangle {
         anchors.centerIn: parent
@@ -19,7 +21,7 @@ Item {
         color: Theme.settingsTileColor
         Rectangle { width: parent.width; height: screen.bar; topLeftRadius: 6; topRightRadius: 6; color: Qt.alpha(Theme.text, 0.35) }
         Shape {
-            visible: screen.shows === "menu"
+            visible: screen.shows !== "window"
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {

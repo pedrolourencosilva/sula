@@ -9,6 +9,9 @@ Item {
     property var options: []   // { value, name } and either `color`, `art` (a component to draw) or `plate` (one that is the whole box)
     property string value: ""
     property int pictureHeight: Theme.settingsPicture
+    property bool usable: true   // false: nothing behind it yet; drawn faded
+    enabled: usable
+    opacity: usable ? 1 : Theme.disabled.a
     signal chosen(string value)
 
     readonly property int gap: pictureHeight > 40 ? Theme.settingsTileGap : 8

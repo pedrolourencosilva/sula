@@ -15,14 +15,14 @@ Item {
     readonly property var pages: [
         { name: "Appearance", icon: Icons.palette, content: appearance, picture: true },
         { name: "General", icon: Icons.tune, content: general, picture: false },
-        { name: "Accessibility", icon: Icons.eye, content: pending, picture: false },
+        { name: "Accessibility", icon: Icons.eye, content: accessibility, picture: false },
         { name: "Bar & dock", icon: Icons.widgets, content: barDock, picture: true },
-        { name: "Displays", icon: Icons.computer, content: pending, picture: false },
+        { name: "Displays", icon: Icons.computer, content: displays, picture: false },
         { name: "Wallpaper", icon: Icons.image, content: wallpaper, picture: true },
-        { name: "Notifications", icon: Icons.bell, content: pending, picture: false },
+        { name: "Notifications", icon: Icons.bell, content: notifications, picture: false },
         { name: "Sound", icon: Icons.volumeUp, content: sound, picture: false },
-        { name: "Power & lock", icon: Icons.lock, content: pending, picture: false },
-        { name: "Keyboard & mouse", icon: Icons.keyboard, content: pending, picture: false }
+        { name: "Power & lock", icon: Icons.lock, content: power, picture: false },
+        { name: "Keyboard & mouse", icon: Icons.keyboard, content: input, picture: false }
     ]
     // Under each name on the main menu, on every block: what is chosen where there is something to
     // say, else what the page holds.
@@ -40,21 +40,82 @@ Item {
         "Layouts, shortcuts and mouse"
     ]
 
-    // What the search finds: the pages and what is in them, by the name written there.
+    // What the search finds: the pages and what is in them, by the name written there. A line with the
+    // same name as another has its own `key`, given here after its words.
     readonly property var findable: {
         const list = pages.map((p, i) => ({ id: p.name, name: p.name, page: i, icon: p.icon, genericName: "", keywords: [] }));
-        const add = (page, name, words) => list.push({ id: name, name: name, page: page, icon: pages[page].icon, genericName: pages[page].name, keywords: words.split(" ") });
-        add(0, "Material", "color colour liquid glass dark solid tone theme tint bar menus dock");
-        add(0, "Transparency", "opacity solid clear see through glass");
-        add(0, "Blur", "glass soft background");
-        add(1, "Open settings as", "side panel window menu");
-        add(3, "Dock", "icons glass tall shelf background");
-        add(3, "Window switcher", "alt tab super windows icons glass tall shelf background");
-        add(3, "Artist in the bar", "music song media player");
-        add(5, "Change wallpaper", "background image picture");
-        add(5, "Fade", "transition animation background");
-        if (followsColors) add(5, "Colours in the apps", "colors matugen theme follow");
-        add(7, "Interface sounds", "audio volume clicks mute cove");
+        const add = (page, section, name, icon, words, key) => list.push({ id: key ?? name, name: name, page: page, icon: icon,
+            genericName: section ? pages[page].name + " · " + section : pages[page].name, keywords: words.split(" ") });
+        add(0, "", "Material", Icons.palette, "color colour liquid glass dark solid tone theme tint");
+        add(0, "Bar and menus", "Transparency", Icons.eye, "opacity solid clear see through glass");
+        add(0, "Bar and menus", "Blur", Icons.apps, "glass soft background");
+        add(0, "App windows", "Transparency", Icons.eye, "opacity windows see through", "Window transparency");
+        add(0, "App windows", "Blur", Icons.apps, "windows soft background", "Window blur");
+        add(0, "Text", "Font", Icons.text, "type letters family");
+        add(1, "Apps", "Default apps", Icons.apps, "browser files terminal images video text");
+        add(1, "Apps", "Start with the session", Icons.play, "autostart login startup");
+        add(1, "Apps", "Language and region", Icons.globe, "locale week dates");
+        add(1, "Apps", "About", Icons.computer, "version kernel graphics");
+        add(1, "", "Open settings as", Icons.tune, "window menu");
+        add(1, "", "Update notices", Icons.bolt, "updates version");
+        add(1, "Data", "Calendars", Icons.calculate, "events agenda ical");
+        add(1, "Data", "Screenshots folder", Icons.folder, "captures pictures");
+        add(1, "Data", "Clear the clipboard", Icons.clear, "history delete copy");
+        add(1, "Data", "Keep clipboard history", Icons.file, "copy paste");
+        add(2, "", "Text size", Icons.text, "large small font");
+        add(2, "", "Pointer", Icons.mouse, "cursor size");
+        add(2, "Effects", "Reduce motion", Icons.play, "animations");
+        add(2, "Effects", "Reduce transparency", Icons.eye, "solid glass");
+        add(2, "Effects", "Increase contrast", Icons.brightness, "text edges");
+        add(3, "", "Edit bar", Icons.tune, "modules pieces move");
+        add(3, "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
+        add(3, "Dock", "Open on a free screen", Icons.eye, "dock show hide");
+        add(3, "", "Switcher background", Icons.apps, "window switcher alt tab super");
+        add(3, "Bar", "Artist in the bar", Icons.music, "music song media player");
+        add(4, "Arrangement", "Mirror the laptop", Icons.devices, "monitor duplicate");
+        add(4, "Arrangement", "Use this screen", Icons.power, "monitor off");
+        add(4, "This screen", "Brightness", Icons.brightness, "light backlight");
+        add(4, "This screen", "Resolution", Icons.computer, "pixels monitor");
+        add(4, "This screen", "Refresh rate", Icons.speed, "hertz hz");
+        add(4, "This screen", "Scale", Icons.search, "size zoom");
+        add(4, "", "Rotation", Icons.devices, "portrait turn");
+        add(4, "Night light", "Night light", Icons.sleep, "warm blue evening");
+        add(4, "Night light", "Warmth", Icons.temperature, "night colour temperature");
+        add(5, "Picture", "Change wallpaper", Icons.image, "background image picture");
+        add(5, "Picture", "Folder", Icons.folder, "wallpapers pictures");
+        add(5, "Changing it", "Change by itself", Icons.coffee, "rotate hourly daily");
+        add(5, "Changing it", "Fade", Icons.play, "transition animation background");
+        add(5, "Changing it", "One per screen", Icons.computer, "monitor different");
+        if (followsColors) add(5, "Changing it", "Colours in the apps", Icons.palette, "colors matugen theme follow");
+        add(6, "", "Where they come out", Icons.bell, "position left right centre popup");
+        add(6, "Showing", "On", Icons.computer, "screen monitor popup");
+        add(6, "Showing", "Stay for", Icons.coffee, "duration time seconds");
+        add(6, "Showing", "Hide the text", Icons.eyeOff, "private privacy");
+        add(6, "Quiet", "Do not disturb", Icons.bellOff, "silence quiet");
+        add(6, "Quiet", "While sharing the screen", Icons.computer, "silence presentation");
+        add(6, "Quiet", "By app", Icons.apps, "silence mute");
+        add(7, "Devices", "Output", Icons.speaker, "speakers headphones");
+        add(7, "Devices", "Input", Icons.volumeUp, "microphone");
+        add(7, "Interface", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
+        add(7, "Interface", "Notification sound", Icons.bell, "audio chime");
+        add(7, "Interface", "Their volume", Icons.volumeDown, "sounds loudness");
+        add(8, "Power", "Power profile", Icons.speed, "performance battery saver");
+        add(8, "When idle", "Lock after", Icons.lock, "idle timeout");
+        add(8, "When idle", "Screen off after", Icons.computer, "idle timeout dpms");
+        add(8, "When idle", "Sleep after", Icons.sleep, "suspend idle");
+        add(8, "Battery", "Closing the lid", Icons.power, "laptop suspend");
+        add(8, "Battery", "Charge up to", Icons.batteryLimit, "battery limit health");
+        add(9, "Keyboard", "Layouts", Icons.keyboard, "language keys");
+        add(9, "Keyboard", "Shortcuts", Icons.search, "keys bindings");
+        add(9, "Keyboard", "Key repeat", Icons.speed, "delay rate");
+        add(9, "Mouse", "Speed", Icons.mouse, "sensitivity pointer");
+        add(9, "Mouse", "Primary button", Icons.mouse, "left right handed");
+        add(9, "Mouse", "Flat acceleration", Icons.speed, "pointer");
+        add(9, "Mouse", "Scroll with the content", Icons.play, "natural direction");
+        add(9, "Touchpad", "Natural scrolling", Icons.play, "direction");
+        add(9, "Touchpad", "Tap to click", Icons.check, "tap");
+        add(9, "Touchpad", "Off while typing", Icons.keyboard, "palm");
+        add(9, "Touchpad", "Gestures", Icons.more, "swipe fingers workspaces");
         return list;
     }
     readonly property bool followsColors: matugen.loaded
@@ -70,7 +131,7 @@ Item {
     property Item wanted: null   // the line of it, until the page has grown to show it
     Timer { id: forget; interval: Theme.settingsFound; onTriggered: settings.found = "" }
     function go(entry) {
-        found = entry.genericName === "" ? "" : entry.name;
+        found = entry.genericName === "" ? "" : entry.id;
         forget.restart();
         search.clear();
         Settings.page = entry.page;
@@ -397,5 +458,9 @@ Item {
     Component { id: barDock; PageBarDock { view: settings } }
     Component { id: wallpaper; PageWallpaper { view: settings } }
     Component { id: sound; PageSound { view: settings } }
-    Component { id: pending; PagePending {} }
+    Component { id: accessibility; PageAccessibility { view: settings } }
+    Component { id: displays; PageDisplays { view: settings } }
+    Component { id: notifications; PageNotifications { view: settings } }
+    Component { id: power; PagePower { view: settings } }
+    Component { id: input; PageInput { view: settings } }
 }

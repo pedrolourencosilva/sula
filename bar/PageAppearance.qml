@@ -50,9 +50,46 @@ Column {
                 text: "Blur"
                 note: "Softens what is behind the glass"
                 icon: Icons.apps
-                enabled: Options.transparency > 0   // solid, there is nothing to blur
-                on: Options.blur && enabled
+                usable: Options.transparency > 0   // solid, there is nothing to blur
+                on: Options.blur && usable
                 onToggled: value => Options.set("blur", value)
+            }
+        }
+    }
+    SettingSection {
+        title: "App windows"
+        note: "Applied over your Hyprland config"
+        SettingRows {
+            SettingToggle {
+                view: page.view
+                key: "Window transparency"
+                text: "Transparency"
+                note: "What is behind shows a little"
+                icon: Icons.eye
+                on: WindowOptions.transparency
+                onToggled: value => WindowOptions.setTransparency(value)
+            }
+            SettingToggle {
+                view: page.view
+                key: "Window blur"
+                text: "Blur"
+                note: "Softer, but harder on the graphics"
+                icon: Icons.apps
+                on: WindowOptions.blur
+                onToggled: value => WindowOptions.setBlur(value)
+            }
+        }
+    }
+    SettingSection {
+        title: "Text"
+        SettingRows {
+            SettingLine {
+                view: page.view
+                text: "Font"
+                icon: Icons.text
+                value: FontOptions.selectedFamily || "System default"
+                unfolds: true
+                usable: false
             }
         }
     }
