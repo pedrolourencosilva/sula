@@ -22,14 +22,18 @@ Item {
     readonly property real shown: Math.max(0, Math.min(1, reveal.value))   // the results, over the blocks
     Spring { id: reveal; target: search.searching ? 1 : 0 }
 
+    // The field has the keyboard from the start, so that one just writes, but shows no cursor until
+    // there is something written or it is clicked: nothing blinks while nobody is writing.
+    property bool clicked: false
+    readonly property bool writing: clicked || input.text !== ""
     function listen() { if (active) input.forceActiveFocus(); else input.focus = false; }
     onActiveChanged: listen()
     Component.onCompleted: Qt.callLater(listen)   // after ClickGuard
-    function clear() { input.text = ""; }
+    function clear() { input.text = ""; clicked = false; }
     function choose(entry) {
         if (!entry) return;
         Cove.tap();
-        input.text = "";
+        clear();
         chosen(entry);
     }
 
@@ -47,7 +51,7 @@ Item {
             Spring { id: glow; target: over.hovered ? 1 : 0 }
         }
         HoverHandler { id: over; cursorShape: Qt.IBeamCursor }
-        MouseArea { anchors.fill: parent; onPressed: input.forceActiveFocus() }
+        MouseArea { anchors.fill: parent; onPressed: { search.clicked = true; input.forceActiveFocus(); } }
         Icon {
             id: lens
             x: 11
@@ -67,7 +71,12 @@ Item {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
             font.weight: Theme.normalWeight
-            cursorDelegate: TextCursor { field: input }
+            cursorDelegate: TextCursor {
+                field: input
+                visible: search.writing
+                beating: field.activeFocus && search.writing
+            }
+            TapHandler { onPressedChanged: if (pressed) search.clicked = true }
             property int length0: 0
             onTextEdited: {
                 Cove.typed(text.length < length0);

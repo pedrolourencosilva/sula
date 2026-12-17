@@ -12,34 +12,19 @@ Item {
     property real outputScale: Screen.devicePixelRatio
     signal closed()              // its cross; the panel has none
 
+    // Under each name on the main menu goes what the page holds (`note`), never what is chosen in it.
     readonly property var pages: [
-        { name: "Appearance", icon: Icons.palette, content: appearance, picture: true },
-        { name: "General", icon: Icons.tune, content: general, picture: false },
-        { name: "Accessibility", icon: Icons.eye, content: accessibility, picture: false },
-        { name: "Bar & dock", icon: Icons.widgets, content: barDock, picture: true },
-        { name: "Displays", icon: Icons.computer, content: displays, picture: false },
-        { name: "Wallpaper", icon: Icons.image, content: wallpaper, picture: true },
-        { name: "Notifications", icon: Icons.bell, content: notifications, picture: false },
-        { name: "Sound", icon: Icons.volumeUp, content: sound, picture: false },
-        { name: "Power & lock", icon: Icons.lock, content: power, picture: false },
-        { name: "Keyboard & mouse", icon: Icons.keyboard, content: input, picture: false }
+        { name: "Appearance", note: "Material, glass and text", icon: Icons.palette, content: appearance, picture: true },
+        { name: "General", note: "Apps, data and system", icon: Icons.tune, content: general, picture: false },
+        { name: "Accessibility", note: "Motion, contrast and size", icon: Icons.eye, content: accessibility, picture: false },
+        { name: "Bar & dock", note: "Modules and dock", icon: Icons.widgets, content: barDock, picture: true },
+        { name: "Displays", note: "Screens and night light", icon: Icons.computer, content: displays, picture: false },
+        { name: "Wallpaper", note: "Picture and how it changes", icon: Icons.image, content: wallpaper, picture: true },
+        { name: "Notifications", note: "Popups and quiet", icon: Icons.bell, content: notifications, picture: false },
+        { name: "Sound", note: "Devices and sounds", icon: Icons.volumeUp, content: sound, picture: false },
+        { name: "Power & lock", note: "Lock, sleep and battery", icon: Icons.lock, content: power, picture: false },
+        { name: "Keyboard & mouse", note: "Layouts, shortcuts and mouse", icon: Icons.keyboard, content: input, picture: false }
     ]
-    // Under each name on the main menu, on every block: what is chosen where there is something to
-    // say, else what the page holds.
-    readonly property var states: [
-        (Options.liquid ? "Liquid glass" : Options.tone === "wallpaper" ? "Wallpaper" : "Dark")
-            + (Options.transparency === 0 ? ", solid" : Options.liquid ? "" : ", see-through"),
-        "Apps, data and system",
-        "Motion, contrast and size",
-        "Modules and dock",
-        Quickshell.screens.length === 1 ? "1 screen" : Quickshell.screens.length + " screens",
-        WallpaperFile.transition === "none" ? "No fade" : "With a fade",
-        "Under the bar, right",
-        Cove.enabled ? "Sounds on" : "Sounds off",
-        "Lock, sleep and battery",
-        "Layouts, shortcuts and mouse"
-    ]
-
     // What the search finds: the pages and what is in them, by the name written there. A line with the
     // same name as another has its own `key`, given here after its words.
     readonly property var findable: {
@@ -207,7 +192,7 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 18; rightMargin: 8; bottomMargin: 16 }
             spacing: 2
             Label { width: parent.width; text: settings.pages[parent.parent.index].name; font.weight: Theme.strongWeight; elide: Text.ElideRight }
-            Label { width: parent.width; visible: text !== ""; text: settings.states[parent.parent.index]; color: Theme.dimmed; elide: Text.ElideRight }
+            Label { width: parent.width; visible: text !== ""; text: settings.pages[parent.parent.index].note; color: Theme.dimmed; elide: Text.ElideRight }
         }
     }
 
