@@ -398,3 +398,47 @@ cat "$HOME/families"
     """)
     assert env_dir.read_text() == "blocked fixture"
     print("Locale options passed")
+
+    dock_table = """
+        for (const covered of [false, true]) {
+            for (const hover of [false, true]) {
+                for (const menu of [false, true]) {
+                    for (const drag of [false, true]) {
+                        const wanted = (Options.dockOpenOnFreeScreen && !covered) || hover || menu || drag;
+                        if (hover || menu || drag)
+                            check(wanted);
+                        else
+                            check(wanted === (covered ? false : expected));
+                    }
+                }
+            }
+        }
+    """
+    replace('{"dockOpenOnFreeScreen":"false","sounds":false}')
+    run("""
+    case 0: {
+        if (!Options.ready) return;
+        const expected = true;
+        check(Options.dockOpenOnFreeScreen && !Options.isSet("dockOpenOnFreeScreen"));
+    """ + dock_table + """
+        check(!Options.set("dockOpenOnFreeScreen", "false"));
+        check(Options.set("dockOpenOnFreeScreen", false));
+        break;
+    }
+    """)
+    assert json.loads(options.read_text()) == {"dockOpenOnFreeScreen": False, "sounds": False}
+    run("""
+    case 0: {
+        if (!Options.ready) return;
+        const expected = false;
+        check(!Options.dockOpenOnFreeScreen && Options.isSet("dockOpenOnFreeScreen"));
+    """ + dock_table + """
+        check(Options.unset("dockOpenOnFreeScreen"));
+        break;
+    }
+    case 1:
+        check(Options.dockOpenOnFreeScreen && !Options.isSet("dockOpenOnFreeScreen"));
+        break;
+    """)
+    assert json.loads(options.read_text()) == {"sounds": False}
+    print("Dock free-screen preference passed")
