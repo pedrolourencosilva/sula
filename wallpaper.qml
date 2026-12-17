@@ -17,32 +17,37 @@ ShellRoot {
     settings.watchFiles: false   // editing kyma does not blink the desktop
 
     property var windows: []
-    readonly property string path: WallpaperFile.path
-    onPathChanged: measure()
-    Component.onCompleted: if (!imageSize && !probe.running) measure()
+    // The pictures in use: one, or one for each screen ("One per screen").
+    readonly property var paths: [...new Set(windows.map(w => w.path).filter(path => path))].sort()
+    readonly property string wanted: paths.join("\n")
+    onWantedChanged: measure()
 
-    // Measure the file once; each output reads only enough pixels to cover itself.
-    property var imageSize: null
+    // Measure each file once; an output reads only enough pixels to cover itself.
+    property var sizes: null   // by path
     function measure() {
-        imageSize = null;
+        sizes = null;
         windows.forEach(w => { w.next?.destroy(); w.next = null; });   // the last one chosen wins
-        if (path) probe.exec(["sh", "-c", 'printf "%s\\n" "$1"; command -v magick >/dev/null && exec magick identify -ping -format "%w %h" "$1[0]"', "sh", path]);
+        if (paths.length) probe.exec(["sh", "-c", 'for f; do printf "%s\\t" "$f"; command -v magick >/dev/null && magick identify -ping -format "%w %h" "$f[0]"; echo; done', "sh", ...paths]);
     }
     Process {
         id: probe
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = text.split("\n");
-                if (lines[0] !== root.path) return;   // a file chosen since
-                const [width, height] = (lines[1] ?? "").split(" ").map(Number);
-                root.imageSize = Qt.size(width > 0 ? width : 0, height > 0 ? height : 0);
+                const found = {};
+                for (const line of text.split("\n")) {
+                    const [path, size] = line.split("\t");
+                    const [width, height] = (size ?? "").split(" ").map(Number);
+                    if (path) found[path] = Qt.size(width > 0 ? width : 0, height > 0 ? height : 0);
+                }
+                if (root.paths.some(path => !(path in found))) return;   // a file chosen since
+                root.sizes = found;
                 root.windows.forEach(w => w.load());
             }
         }
     }
     // All the screens change at once, when the last one has its image.
     function check() {
-        if (!imageSize || windows.some(w => w.next?.status === Image.Loading || w.capture)) return;
+        if (!sizes || windows.some(w => w.next?.status === Image.Loading || w.capture)) return;
         if (WallpaperFile.transition !== "none") windows.forEach(w => w.compact());
         if (windows.every(w => !w.capture)) windows.forEach(w => w.change());
     }
@@ -66,6 +71,7 @@ ShellRoot {
             property var shown: []    // bottom first: more than one only during a change
             property var next: null   // still loading
             property var capture: null
+            readonly property string path: WallpaperFile.pathFor(screen.name)
             Component.onCompleted: root.windows = [...root.windows, win]
             // Only once it is shown: before, Qt reads the image again when the window takes the
             // screen's scale.
@@ -83,15 +89,15 @@ ShellRoot {
                 Qt.callLater(root.check);
             }
             function load() {
-                if (!backingWindowVisible || !root.imageSize || outputSize.width < 1 || outputSize.height < 1) return;
-                const original = root.imageSize;
+                if (!backingWindowVisible || !root.sizes?.[path] || outputSize.width < 1 || outputSize.height < 1) return;
+                const original = root.sizes[path];
                 // Preserve the crop and let the GPU enlarge a small original. Without magick,
                 // bound the read to the output, as before.
                 const scale = Math.min(1, Math.max(outputSize.width / original.width, outputSize.height / original.height));
                 const bounded = original.width > 0 && original.height > 0
                     ? Qt.size(Math.max(1, Math.round(original.width * scale)), Math.max(1, Math.round(original.height * scale)))
                     : outputSize;
-                const url = "file://" + root.path.split("/").map(encodeURIComponent).join("/");
+                const url = "file://" + path.split("/").map(encodeURIComponent).join("/");
                 const current = next ?? shown[shown.length - 1];
                 if (current?.requestedSize === bounded && current.source.toString() === url) return;
                 next?.destroy();   // the last one chosen wins, with no queue

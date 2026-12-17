@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.common
 
 Column {
@@ -17,13 +18,29 @@ Column {
                 icon: Icons.image
                 onChosen: Wallpapers.toggle()
             }
-            SettingTile { view: page.view; across: 2; text: "Folder"; note: "Where the pictures are"; icon: Icons.folder; usable: false }
+            SettingTile {
+                view: page.view
+                across: 2
+                text: "Folder"
+                note: WallpaperFile.folderError !== "" ? "That folder cannot be used"
+                    : WallpaperFile.effectiveFolder.replace(Quickshell.env("HOME"), "~")
+                icon: Icons.folder
+                usable: !FolderChooser.busy && !WallpaperFile.folderBusy
+                onChosen: FolderChooser.choose("Where the wallpapers are", WallpaperFile.effectiveFolder, path => WallpaperFile.setFolder(path))
+            }
         }
     }
     SettingSection {
         title: "Changing it"
         SettingRows {
-            SettingPick { view: page.view; text: "Change by itself"; icon: Icons.coffee; options: ["Never", "Hourly", "Daily"]; usable: false }
+            SettingPick {
+                view: page.view
+                text: "Change by itself"
+                icon: Icons.coffee
+                options: ["Never", "Hourly", "Daily"]
+                value: WallpaperFile.rotation.charAt(0).toUpperCase() + WallpaperFile.rotation.slice(1)
+                onPicked: name => WallpaperFile.setRotation(name.toLowerCase())
+            }
             SettingToggle {
                 view: page.view
                 text: "Fade"
@@ -32,7 +49,15 @@ Column {
                 on: WallpaperFile.transition !== "none"
                 onToggled: value => WallpaperFile.setOption("transition", value ? "fade" : "none")
             }
-            SettingToggle { view: page.view; text: "One per screen"; note: "Each monitor its own"; icon: Icons.computer; usable: false }
+            SettingToggle {
+                view: page.view
+                visible: Quickshell.screens.length > 1
+                text: "One per screen"
+                note: "Each monitor its own"
+                icon: Icons.computer
+                on: WallpaperFile.perDisplay
+                onToggled: value => WallpaperFile.setPerDisplay(value)
+            }
             SettingToggle {
                 view: page.view
                 visible: page.view.followsColors

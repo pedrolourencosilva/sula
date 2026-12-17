@@ -269,7 +269,7 @@ Scope {
                     onTapped: {
                         if (!strip.open || picture.index < 0) return;
                         Wallpapers.selected = picture.index;
-                        Wallpapers.choose();
+                        Wallpapers.choose(Screen.name);
                     }
                 }
             }
