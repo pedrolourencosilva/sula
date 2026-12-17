@@ -68,7 +68,7 @@ def replace(data):
 with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
     (home / "common").mkdir()
-    for name in ("Options", "ChoicesFile", "WallpaperFile", "MediaOptions", "FontOptions"):
+    for name in ("Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions", "FontOptions"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
     config = home / ".config/kyma"
@@ -76,6 +76,7 @@ with tempfile.TemporaryDirectory() as directory:
     run("""
     case 0:
         check(Options.ready && !Options.isSet("blur") && Options.blur);
+        check(Options.settings === "menu" && !Options.isSet("settings") && !Settings.windowed);
         check(!Options.set("blur", 1) && !Options.set("dock", "bad"));
         check(!Options.show("transparency", NaN) && !Options.set("transparency", 2));
         Options.show("transparency", 0.4);
@@ -88,6 +89,32 @@ with tempfile.TemporaryDirectory() as directory:
     case 1: check(!Options.error && Options.isSet("blur")); break;
     """)
     assert json.loads(options.read_text()) == {"blur": True, "settings": "window"}
+    for mode in ("window", "side", "menu"):
+        replace(json.dumps({"settings": mode, "extra": 42}))
+        expected = "window" if mode == "window" else "menu"
+        run(f"""
+    case 0:
+        check(Options.isSet("settings") && Options.stored("settings") === "{expected}");
+        check(Options.settings === "{expected}" && Settings.windowed === (Options.settings === "window"));
+        check(!Options.set("settings", "bad"));
+        break;
+    """)
+        assert json.loads(options.read_text()) == {"settings": mode, "extra": 42}
+    run("""
+    case 0:
+        check(Options.show("settings", "window") && Settings.windowed);
+        check(Options.show("settings", "side") && Options.settings === "menu" && !Settings.windowed);
+        check(Options.set("settings", "window"));
+        break;
+    case 1:
+        check(Options.stored("settings") === "window" && Settings.windowed);
+        check(Options.set("settings", "side"));
+        break;
+    case 2:
+        check(Options.stored("settings") === "menu" && !Settings.windowed);
+        break;
+    """)
+    assert json.loads(options.read_text()) == {"settings": "menu", "extra": 42}
     replace('{"dock":"wallpaper","tone":"slate","blur":0,"switcher":"bad","extra":[42]}')
     run("""
     case 0:

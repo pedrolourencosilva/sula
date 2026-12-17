@@ -19,7 +19,7 @@ Singleton {
     readonly property var defaults: ({
         dock: "none", switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
-        settings: "side", sounds: true, fontFamily: ""
+        settings: "menu", sounds: true, fontFamily: ""
     })
     property var previews: ({})
 
@@ -28,7 +28,7 @@ Singleton {
         case "dock":
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
-        case "settings": return value === "side" || value === "window";
+        case "settings": return value === "menu" || value === "window";
         case "fontFamily":
             return typeof value === "string" && value.length > 0
                 && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
@@ -47,8 +47,12 @@ Singleton {
         return name === "transparency" && !liquid ? "solidTransparency" : name;
     }
 
+    function normalize(key, value) {
+        return key === "settings" && value === "side" ? "menu" : value;
+    }
+
     function stored(key) {
-        const value = file.current[key];
+        const value = normalize(key, file.current[key]);
         if (key === "dock" && value === "wallpaper") return "glass";
         return valid(key, value) ? value : undefined;
     }
@@ -64,6 +68,7 @@ Singleton {
 
     function show(name, value) {
         const key = keyFor(name);
+        value = normalize(key, value);
         if (!valid(key, value)) return false;
         previews = Object.assign({}, previews, { [key]: value });
         return true;
@@ -78,6 +83,7 @@ Singleton {
 
     function set(name, value) {
         const key = keyFor(name);
+        value = normalize(key, value);
         return valid(key, value) && commit(key, value);
     }
 
