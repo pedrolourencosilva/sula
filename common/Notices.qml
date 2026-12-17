@@ -14,6 +14,9 @@ Singleton {
     property var shown: []   // the groups on show, the oldest first
 
     readonly property string popupScreen: Options.stored("noticeScreen") ?? ""
+    readonly property string popupPosition: Options.stored("noticePosition") ?? Options.defaults.noticePosition
+    readonly property int popupDuration: Options.stored("noticeDuration") ?? Options.defaults.noticeDuration
+    readonly property bool popupHideText: Options.stored("noticeHideText") ?? Options.defaults.noticeHideText
     readonly property var popupScreens: Quickshell.screens.map(screen => screen.name)
     readonly property var resolvedPopupScreen: Quickshell.screens.find(screen => screen.name === popupScreen)
         ?? Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name)
@@ -22,6 +25,9 @@ Singleton {
     function setPopupScreen(name) {
         return (name === "" || popupScreens.includes(name)) && Options.set("noticeScreen", name);
     }
+    function setPopupPosition(position) { return Options.set("noticePosition", position); }
+    function setPopupDuration(seconds) { return Options.set("noticeDuration", seconds); }
+    function setPopupHideText(hide) { return Options.set("noticeHideText", hide); }
 
     // The history is in view, so what arrives shows there.
     property bool watching: false
@@ -143,15 +149,50 @@ Singleton {
             property bool leaving: false
             property bool held: false   // the pointer is on it, or a menu is over it
 
+            readonly property string popupApp: face?.app ?? ""
+            readonly property string popupTitle: notices.popupHideText ? popupApp : (face?.title ?? "")
+            readonly property string popupBody: notices.popupHideText ? "" : (face?.body ?? "")
+            readonly property string popupImage: notices.popupHideText ? "" : (face?.image ?? "")
+            readonly property string popupIcon: face?.icon ?? ""
+            readonly property var popupActions: face?.actions ?? []
+
+            readonly property bool expires: !leaving && face !== null && !face.critical
+            readonly property int durationMs: notices.popupDuration * 1000
+            property int remainingMs: durationMs
+            property double startedAt: 0
+
             function add(notice) {
                 list = [...list.filter(n => n !== notice), notice];
                 face = notice;
-                if (timer.running) timer.restart();
+                resetExpiry();
             }
+
+            function resetExpiry() {
+                timer.stop();
+                remainingMs = durationMs;
+                resumeExpiry();
+            }
+
+            function resumeExpiry() {
+                if (!expires || held) return;
+                timer.interval = Math.max(1, remainingMs);
+                startedAt = Date.now();
+                timer.start();
+            }
+
+            onExpiresChanged: resetExpiry()
+            onDurationMsChanged: resetExpiry()
+            onHeldChanged: {
+                if (!held) resumeExpiry();
+                else if (timer.running) {
+                    remainingMs = Math.max(0, remainingMs - Math.max(0, Date.now() - startedAt));
+                    timer.stop();
+                }
+            }
+            Component.onCompleted: resetExpiry()
+
             Timer {
                 id: timer
-                interval: Theme.noticeTime
-                running: !group.leaving && !group.held && !(group.face?.critical ?? false)
                 onTriggered: notices.leave(group)
             }
         }

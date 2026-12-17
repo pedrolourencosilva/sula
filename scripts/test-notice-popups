@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Exercise popup choices and expiry with synthetic notifications on a private bus."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import threading
+
+ROOT = Path(__file__).resolve().parents[1]
+
+SHELL = """
+import QtQuick
+import Quickshell
+import "common"
+
+ShellRoot {
+    Timer {
+        property int step: 0
+        property double since: 0
+        property var group: null
+        interval: 25
+        running: true
+        repeat: true
+
+        function check(ok) {
+            if (!ok) throw new Error("Failed step " + step);
+        }
+
+        onTriggered: {
+            try {
+                const elapsed = Date.now() - since;
+                switch (step) {
+                case 0:
+                    if (!Options.ready) return;
+                    check(Notices.popupPosition === "right" && Notices.popupDuration === 5 && !Notices.popupHideText);
+                    check(!Notices.setPopupPosition("top") && !Notices.setPopupDuration("3")
+                        && !Notices.setPopupHideText(1));
+                    check(Notices.setPopupPosition("center") && Notices.setPopupDuration(3)
+                        && Notices.setPopupHideText(true));
+                    break;
+                case 1:
+                    if (Options.saving) return;
+                    check(!Options.error && Notices.popupPosition === "center");
+                    console.log("SEND");
+                    break;
+                case 2:
+                    if (!Notices.shown.length) return;
+                    group = Notices.shown[0];
+                    check(group.popupTitle === "Fictional app" && group.popupBody === ""
+                        && group.popupImage === "" && group.popupActions[0]?.text === "First action");
+                    check(group.face.title === "First summary" && group.face.image !== "" && group.face.body !== "");
+                    console.log("REPLACE");
+                    break;
+                case 3:
+                    if (group.face.title !== "New summary") return;
+                    check(Notices.shown.length === 1 && Notices.all.length === 1
+                        && group.popupTitle === "Fictional app" && group.popupBody === ""
+                        && group.popupImage === "" && group.popupActions[0]?.text === "New action");
+                    break;
+                case 4:
+                    if (elapsed < 1000) return;
+                    group.held = true;
+                    break;
+                case 5:
+                    if (elapsed < 3200) return;
+                    check(!group.leaving);
+                    group.held = false;
+                    break;
+                case 6:
+                    if (elapsed < 2400) return;
+                    check(group.leaving);
+                    console.log("CRITICAL");
+                    break;
+                case 7:
+                    if (!Notices.shown.some(g => g.face.critical)) return;
+                    group = Notices.shown.find(g => g.face.critical);
+                    check(group.popupTitle === "Fictional app");
+                    check(Notices.setPopupHideText(false));
+                    break;
+                case 8:
+                    if (elapsed < 3200 || Options.saving) return;
+                    check(!group.leaving && group.popupTitle === "Critical summary"
+                        && group.popupBody === "Fictional body" && group.popupImage !== "");
+                    console.log("PASS");
+                    Qt.quit();
+                    return;
+                }
+                since = Date.now();
+                ++step;
+            } catch (e) {
+                console.log("FAIL", e.message);
+                Qt.quit();
+            }
+        }
+    }
+}
+"""
+
+
+def notify(env, replacement, summary, action, urgency):
+    result = subprocess.check_output([
+        "gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
+        "--object-path", "/org/freedesktop/Notifications", "--method",
+        "org.freedesktop.Notifications.Notify", "--", "Fictional app", str(replacement),
+        "/fictional/image.png", summary, "Fictional body", f"['test', '{action}']",
+        f"{{'urgency': <byte {urgency}>}}", "-1"
+    ], env=env, text=True, timeout=3)
+    return int(result.split()[1].rstrip(",)"))
+
+
+with tempfile.TemporaryDirectory() as directory:
+    home = Path(directory)
+    common = home / "common"
+    common.mkdir()
+    for name in ("Notice", "Options", "ChoicesFile"):
+        shutil.copy(ROOT / "common" / (name + ".qml"), common)
+    notices = (ROOT / "common/Notices.qml").read_text()
+    start = notices.index("    readonly property var resolvedPopupScreen:")
+    end = notices.index("\n\n", start)
+    notices = notices[:start] + '    readonly property var resolvedPopupScreen: ({ name: "test" })' + notices[end:]
+    start = notices.index("    function fullscreenOn(screen)")
+    end = notices.index("\n\n", start)
+    notices = notices[:start] + "    function fullscreenOn(screen) { return false; }" + notices[end:]
+    notices = notices.replace('Cove.play("notification");', 'console.log("CHIME");')
+    (common / "Notices.qml").write_text(notices)
+    (home / "shell.qml").write_text(SHELL)
+    (home / "bus.conf").write_text("""<busconfig>
+      <type>session</type><listen>unix:tmpdir=/tmp</listen>
+      <policy context="default">
+        <allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/>
+      </policy>
+    </busconfig>""")
+    config = home / ".config/kyma"
+    config.mkdir(parents=True)
+    env = dict(LANG="C.UTF-8", HOME=str(home), PATH=os.environ["PATH"], QT_QPA_PLATFORM="offscreen",
+               XDG_CONFIG_HOME=str(home / ".config"), XDG_RUNTIME_DIR=str(home),
+               XDG_DATA_HOME=str(home / "data"), XDG_DATA_DIRS=str(home / "system-data"),
+               XDG_CACHE_HOME=str(home / "cache"), XDG_STATE_HOME=str(home / "state"))
+    with subprocess.Popen(["dbus-daemon", "--nofork", "--print-address=1", "--config-file", str(home / "bus.conf")],
+                          stdout=subprocess.PIPE, text=True) as bus:
+        try:
+            env["DBUS_SESSION_BUS_ADDRESS"] = bus.stdout.readline().strip()
+            assert env["DBUS_SESSION_BUS_ADDRESS"]
+            with subprocess.Popen(["qs", "-p", str(home / "shell.qml")], env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as shell:
+                timeout = threading.Timer(18, shell.kill)
+                timeout.start()
+                log = []
+                try:
+                    for line in shell.stdout:
+                        log.append(line)
+                        if ": SEND" in line:
+                            first = notify(env, 0, "First summary", "First action", 1)
+                        if ": REPLACE" in line:
+                            assert notify(env, first, "New summary", "New action", 1) == first
+                        if ": CRITICAL" in line:
+                            notify(env, 0, "Critical summary", "New action", 2)
+                    assert shell.wait() == 0 and any(": PASS" in line for line in log), "".join(log)
+                finally:
+                    timeout.cancel()
+                    if shell.poll() is None:
+                        shell.kill()
+        finally:
+            bus.terminate()
+    assert json.loads((config / "options.json").read_text()) == {
+        "noticePosition": "center", "noticeDuration": 3, "noticeHideText": False
+    }
+print("Popup choices, privacy, replacement, hover and critical expiry passed.")

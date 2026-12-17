@@ -72,6 +72,9 @@ Scope {
         function onSummaryChanged() { Qt.callLater(notice.update); }
         function onBodyChanged() { Qt.callLater(notice.update); }
         function onImageChanged() { Qt.callLater(notice.update); }
+        function onAppIconChanged() { Qt.callLater(notice.update); }
+        function onActionsChanged() { Qt.callLater(notice.update); }
+        function onUrgencyChanged() { Qt.callLater(notice.update); }
         function onClosed() { notice.source = null; notice.closed(); }
     }
     Connections {   // the list of apps loads on first use

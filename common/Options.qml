@@ -32,7 +32,8 @@ Singleton {
         settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
-        nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: ""
+        nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
+        noticePosition: "right", noticeDuration: 5, noticeHideText: false
     })
     property var previews: ({})
 
@@ -52,6 +53,8 @@ Singleton {
         case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
         case "noticeScreen":
             return typeof value === "string" && !/[\x00-\x1f\x7f]/.test(value) && value === value.trim();
+        case "noticePosition": return ["left", "center", "right"].includes(value);
+        case "noticeDuration": return [3, 5, 10].includes(value);
         case "screenshotFolder":
             return typeof value === "string" && value.startsWith("/") && !/[\x00-\x1f\x7f]/.test(value);
         case "fontFamily":
@@ -66,6 +69,7 @@ Singleton {
         case "liquid":
         case "clipboardRecording":
         case "updateNotices":
+        case "noticeHideText":
         case "reduceMotion":
         case "reduceTransparency":
         case "increaseContrast":
