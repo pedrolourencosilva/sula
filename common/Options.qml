@@ -42,7 +42,11 @@ Singleton {
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
-        case "nightLightMode": return value === "off" || value === "always";
+        case "nightLightMode": return ["off", "night", "always"].includes(value);
+        case "nightLightLocation":
+            return value !== null && typeof value === "object" && !Array.isArray(value)
+                && Number.isFinite(value.latitude) && Math.abs(value.latitude) <= 90
+                && Number.isFinite(value.longitude) && Math.abs(value.longitude) <= 180;
         case "nightLightTemperature": return Number.isInteger(value) && value >= 2500 && value <= 6000;
         case "terminalId": return typeof value === "string" && /^[^/\s\x00-\x1f\x7f]+\.desktop$/.test(value);
         case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;

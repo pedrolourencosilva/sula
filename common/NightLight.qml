@@ -14,7 +14,9 @@ Singleton {
     readonly property bool owned: state.connected
     readonly property bool busy: probe.running || state.starting || state.stopping || ipc.running
     readonly property var appliedTemperature: state.applied
-    readonly property string error: state.failure
+    readonly property string error: state.failure || solarState.error
+    readonly property bool nightActive: solarState.night
+    readonly property var nextBoundary: solarState.boundary
 
     function setMode(value) { return Options.set("nightLightMode", value); }
     function resetMode() { return Options.unset("nightLightMode"); }
@@ -24,6 +26,7 @@ Singleton {
     function refresh() {
         if (busy) return false;
         state.failure = "";
+        if (mode === "night" && solarState.workerKey === "") restartSolar();
         state.attempted = undefined;
         if (!daemon.running) probe.running = true;
         else schedule();
@@ -33,7 +36,8 @@ Singleton {
     QtObject {
         id: state
         readonly property string helper: Quickshell.shellPath("scripts/night-light")
-        readonly property var desired: root.mode === "always" ? root.temperature : null
+        readonly property var desired: root.mode === "always"
+            || (root.mode === "night" && solarState.night) ? root.temperature : null
         property var attempted: undefined
         property var applied: null
         property var inFlight: null
@@ -44,6 +48,56 @@ Singleton {
         property bool stopping: false
         property string failure: ""
         onDesiredChanged: root.schedule()
+    }
+
+    QtObject {
+        id: solarState
+        readonly property string key: root.mode === "night"
+            ? JSON.stringify(Options.stored("nightLightLocation") ?? null) : ""
+        property string workerKey: ""
+        property bool stopping: false
+        property bool night: false
+        property var boundary: null
+        property string error: ""
+        onKeyChanged: Qt.callLater(root.restartSolar)
+    }
+
+    function restartSolar() {
+        if (solarState.workerKey === solarState.key) return;
+        solarState.error = "";
+        solarState.boundary = null;
+        if (solarState.key === "") solarState.night = false;
+        if (solarState.workerKey !== "") {
+            solarState.stopping = true;
+            solar.running = false;
+        } else if (solarState.key !== "") {
+            solarState.workerKey = solarState.key;
+            solar.command = ["bash", "-c", 'exec python3 "$@"', "night-light-solar",
+                Quickshell.shellPath("scripts/night-light-solar"), solarState.key];
+            solar.running = true;
+        }
+    }
+
+    Process {
+        id: solar
+        stdout: SplitParser {
+            onRead: line => {
+                if (solarState.stopping || solarState.workerKey !== solarState.key) return;
+                const result = JSON.parse(line);
+                solarState.night = result.night;
+                solarState.boundary = result.next === null ? null : result.next * 1000;
+                solarState.error = result.error;
+            }
+        }
+        onExited: {
+            const replaced = solarState.stopping || solarState.workerKey !== solarState.key;
+            solarState.stopping = false;
+            solarState.workerKey = "";
+            if (!replaced || solarState.key === "") solarState.night = false;
+            solarState.boundary = null;
+            solarState.error = replaced ? "" : "schedule";
+            if (replaced) Qt.callLater(root.restartSolar);
+        }
     }
 
     Connections {
