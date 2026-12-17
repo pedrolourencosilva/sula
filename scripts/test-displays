@@ -11,6 +11,7 @@ export KYMA_DISPLAYS_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/Fixture"
 chmod 700 "$XDG_RUNTIME_DIR"
+cp "$root/common/displayGeometry.js" "$fixture/common/"
 sed 's/^import Quickshell.Hyprland$/import Fixture/' "$root/common/Displays.qml" > "$fixture/common/Displays.qml"
 
 cat > "$fixture/Fixture/qmldir" <<'STUB'
@@ -40,7 +41,7 @@ case $call in
     1) cat panel ;;
     2) jq -s 'add' panel twins ;;
     3) jq -s '.[0] + [.[1][1]]' panel twins ;;
-    4) jq '.[0].name = "eDP-2"' panel ;;
+    4) jq '.[0].availableModes = ["2880x1800@60Hz"] | .[0].name = "eDP-2"' panel ;;
     5) echo 'invalid response' ;;
     6) exit 1 ;;
     7) echo '[]' ;;
@@ -54,7 +55,8 @@ cat > "$fixture/panel" <<'JSON'
 [
   {"name":"eDP-1","make":"Test","model":"Panel","serial":"001",
    "focused":true,"width":2880,"height":1800,"x":-1600,"y":0,"scale":1.8,"transform":0,
-   "refreshRate":59.951,"mirrorOf":"none","availableModes":["2880x1800@59.95Hz"]}
+   "refreshRate":59.951,"mirrorOf":"none","availableModes":["2880x1800@59.95Hz","2880x1800@59.96Hz",
+   "2880x1800@59.95Hz","3840x2160@60.001Hz","3840x2160@60.002Hz","bad","0x0@60Hz"]}
 ]
 JSON
 cat > "$fixture/twins" <<'JSON'
@@ -100,7 +102,21 @@ Scope {
                     check(panel.geometry.scale === 1.8 && panel.geometry.x === -1600
                           && panel.geometry.refreshRate === 59.951, "current geometry");
                     check(panel.modes[0] === "2880x1800@59.95Hz", "advertised modes");
+                    check(panel.resolutions.length === 2 && panel.currentRate === 59.95
+                          && panel.resolutions[0].rates.length === 2, "grouped modes and readback");
+                    const size = Displays.logicalSize(panelId, 2880, 1800, 59.95, 1.8, 0);
+                    check(size.width === 1600 && size.height === 1000, "panel scale");
+                    for (let t = 0; t < 8; ++t) {
+                        const rotated = Displays.logicalSize(panelId, 3840, 2160, 60.002, 1.5, t);
+                        check(rotated.width === (t % 2 ? 1440 : 2560)
+                              && rotated.height === (t % 2 ? 2560 : 1440), "4K transform");
+                    }
+                    check(Displays.logicalSize(panelId, 3840, 2160, 60.001, 1.5, 0), "close rate");
+                    for (const args of [[60.001, 1.8, 0], [59.951, 1.8, 0], [59.95, 1.7, 0],
+                                        [59.95, 1.8, 8], [59.95, 1.8, 0.5], [59.95, "1.8", 0]])
+                        check(Displays.logicalSize(panelId, 2880, 1800, ...args) === null, "invalid tuple");
                     Hyprland.rawEvent({name: "monitoradded"});
+                    check(!Displays.logicalSize(panelId, 2880, 1800, 59.95, 1.8, 0), "pending snapshot");
                     Hyprland.rawEvent({name: "monitoraddedv2"});
                     break;
                 case 1:
@@ -121,9 +137,12 @@ Scope {
                 case 3:
                     check(outputs.length === 1 && outputs[0].connector === "eDP-2"
                           && outputs[0].id === panelId, "unique serial follows connector change");
+                    check(!Displays.logicalSize(panelId, 2880, 1800, 59.95, 1.8, 0)
+                          && outputs[0].currentRate === null, "stale mode");
                     Displays.refresh();
                     break;
                 case 4:
+                    check(!Displays.logicalSize(panelId, 2880, 1800, 60, 1.8, 0), "failed snapshot");
                     check(Displays.error === "invalid" && outputs[0].id === panelId, "invalid response");
                     Displays.refresh();
                     break;

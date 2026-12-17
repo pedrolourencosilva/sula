@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import "displayGeometry.js" as Geometry
 
 Singleton {
     id: root
@@ -17,6 +18,13 @@ Singleton {
 
     function screenFor(connector: string): var {
         return Quickshell.screens.find(screen => screen.name === connector) ?? null;
+    }
+
+    function logicalSize(id, width, height, rate, scale, transform): var {
+        if (!ready || busy || error)
+            return null;
+        return Geometry.logicalSize(outputs.find(output => output.id === id),
+                                    width, height, rate, scale, transform);
     }
 
     function refresh(): void {
@@ -141,6 +149,11 @@ Singleton {
         }
 
         for (const output of next) {
+            output.resolutions = Geometry.resolutions(output.modes);
+            output.currentRate = Geometry.currentRate(output.resolutions, output.geometry);
+            for (const group of output.resolutions)
+                group.scales = Geometry.scales(group.width, group.height, output.geometry?.scale);
+
             // Remember collisions after unplug so the remaining twin keeps its ID.
             output.id = output.identified && !ambiguous.has(output.hardwareKey)
                 ? "hardware:" + output.hardwareKey
