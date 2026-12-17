@@ -44,6 +44,7 @@ Item {
     }
     ListView {
         id: view
+        acceptedButtons: Qt.NoButton   // a press is a click, also just after the wheel
         y: list.topMargin + list.head
         width: parent.width
         height: Math.min(list.cap, list.row * Math.max(1, list.options.length))

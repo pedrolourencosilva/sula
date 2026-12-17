@@ -129,7 +129,7 @@ Item {
     property string unfolded: ""
     onOpenedChanged: { unfolded = ""; search.listen(); }
     onUnfoldedChanged: if (unfolded === "") search.listen()   // one writes into the search again
-    function inSight(item, height) { flick.inSight(item, height); }
+    function inSight(item) { flick.inSight(item); }
 
     // Escape puts away what is out, one thing at a time; false when there is nothing of ours to put away.
     function dismiss() {
@@ -152,6 +152,7 @@ Item {
         target: Settings
         function onPageChanged() {
             settings.wanted = null;
+            flick.follow = null;
             settings.opened = "";
             settings.unfolded = "";
             if (Settings.page < 0) { grow.target = 0; return; }
@@ -345,6 +346,9 @@ Item {
 
             Flickable {
                 id: flick
+                // The mouse does not drag the page: a press just after the wheel stopped the page
+                // instead of clicking. The wheel and touch scroll it.
+                acceptedButtons: Qt.NoButton
                 // To what was searched for, if it is out of sight.
                 function reveal() {
                     const item = settings.wanted;
@@ -354,17 +358,27 @@ Item {
                     scroll.value = contentY;
                     scroll.target = Math.min(end, contentHeight) - height;
                 }
-                // What unfolds under the fold is brought up as it grows, its top staying in sight.
-                function inSight(item, full) {
+                // What unfolds under the fold is brought up as it grows: moved in the same step as the
+                // growth, with no spring of its own, or the two would disagree and the page would jump.
+                property Item follow: null
+                property real was: 0
+                function inSight(item) { scroll.stop(); follow = item; }
+                function catchUp() {
+                    const before = was;
+                    was = contentHeight;
+                    const item = follow, end = contentHeight - height;
+                    if (contentHeight <= before || !item || end <= contentY) return;
                     const top = item.mapToItem(contentItem, 0, 0).y;
-                    const end = top + full;
-                    if (end <= contentY + height) return;
-                    if (!scroll.running) scroll.value = contentY;
-                    scroll.target = Math.max(contentY, Math.min(end - height, top - Theme.settingsAction));
-                    scroll.start();
+                    // At the foot of the page it stays there; else only as far as what grows needs.
+                    const stuck = before > height && contentY >= before - height - 1;
+                    const want = Math.min(stuck ? end : top + item.height + Theme.settingsGap - height, end, top - Theme.settingsAction);
+                    if (want > contentY) contentY = want;
                 }
                 // Folding away what was at the end does not leave the page past it.
-                onContentHeightChanged: if (!scroll.running && contentY > 0 && contentY > contentHeight - height) contentY = Math.max(0, contentHeight - height)
+                onContentHeightChanged: {
+                    if (!scroll.running && contentY > 0 && contentY > contentHeight - height) contentY = Math.max(0, contentHeight - height);
+                    catchUp();
+                }
                 Spring { id: scroll; onValueChanged: if (running) flick.contentY = value }
                 onMovementStarted: scroll.stop()
                 Connections { target: settings; function onGrownChanged() { if (settings.grown === 1) flick.reveal(); } }
@@ -378,7 +392,9 @@ Item {
                 clip: true
 
                 // What goes on past an edge fades into it. A page that fits is drawn as it is.
-                layer.enabled: interactive
+                // Kept while the fade goes, so that it does not vanish at once when the page fits again.
+                readonly property bool faded: interactive || above.value > 0.01 || below.value > 0.01
+                layer.enabled: faded
                 layer.textureSize: Qt.size(Math.ceil(width * density), Math.ceil(height * density))
                 layer.effect: MultiEffect { maskEnabled: true; maskSource: edges; maskSpreadAtMin: 1; maskThresholdMin: 0.5 }
                 readonly property real density: Math.max(1, settings.scale) * settings.outputScale
@@ -390,7 +406,7 @@ Item {
                     width: flick.width
                     height: flick.height
                     visible: false
-                    layer.enabled: flick.interactive
+                    layer.enabled: flick.faded
                     Rectangle {
                         id: shade
                         anchors.fill: parent
