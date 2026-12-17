@@ -73,6 +73,7 @@ Item {
         if (commands.length === 0) return;
         contextMenu.commands = commands;
         clicked = device;
+        contextMenu.title = device.name;
         const p = row.mapToItem(menu, x, y);
         contextMenu.show(p.x, p.y);
     }
@@ -168,6 +169,8 @@ Item {
     ContextMenu {
         id: contextMenu
         area: menu
+        origin: Qt.point(0, Theme.barHeight)   // of the window of the menus
+        symbol: Icons.bluetooth
         onChosen: command => {
             if (command === "Disconnect") menu.clicked?.disconnect();
             else menu.clicked?.forget();

@@ -51,6 +51,7 @@ Item {
     function offer(network, row, x, y) {
         if (!network?.known) return;
         clicked = network;
+        contextMenu.title = network.name;
         contextMenu.commands = network.connected ? ["Disconnect", "Forget This Network"] : ["Forget This Network"];
         const p = row.mapToItem(menu, x, y);
         contextMenu.show(p.x, p.y);
@@ -196,6 +197,8 @@ Item {
     ContextMenu {
         id: contextMenu
         area: menu
+        origin: Qt.point(0, Theme.barHeight)   // of the window of the menus
+        symbol: Icons.wifi
         onChosen: command => {
             if (command === "Disconnect") menu.clicked?.disconnect();
             else menu.clicked?.forget();

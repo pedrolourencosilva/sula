@@ -311,6 +311,7 @@ Scope {
                 id: contextMenu
                 property var entry: null
                 area: backdrop
+                origin: Qt.point((panel.screen.width - panel.width) / 2, launcher.floating ? 0 : Theme.barHeight)
                 onChosen: command => {
                     if (command === "Delete") Clipboard.remove(entry);
                     else Clipboard.pin(entry);

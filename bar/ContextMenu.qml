@@ -1,59 +1,202 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
 import qs.common
 
-// A command or a few, offered at the pointer. Opened by a right click inside a menu.
+// A command or a few, offered at the pointer. Opened by a right click. Over them, whose menu it is.
+// With the liquid glass it is a thick one (common/thick.frag) over a picture of what is behind, taken
+// as it opens and dropped as it closes; else a matte plate in the tone of the menus.
 PopupWindow {
     id: menu
 
     property Item area: null   // what `show` coordinates are relative to
+    property point origin      // where its window is on the screen, for the picture of what is behind
     property string text: ""
     property var commands: [text]   // when there is more than one; an empty one is a gap
+    property string title: ""       // whose menu it is; none with no name
+    property string appIcon: ""     // its own icon, or
+    property string symbol: ""      // one of kyma's
+    property string note: ""        // at the right of the name
     property bool up: false   // opens upwards
     property bool open: false
     property real fade: 1   // of the menu it belongs to, when there is one: they go together
     signal chosen(string command)
 
-    property point at
-    function show(x, y) { Cove.tap(); at = Qt.point(Math.round(x), Math.round(y)); open = true; }
+    function symbolOf(command) {
+        const known = {
+            "New window": Icons.addBox, "Pin": Icons.pin, "Unpin": Icons.pin, "Close": Icons.close, "Close all": Icons.close,
+            "Quit": Icons.power, "Force Quit": Icons.warning, "Disconnect": Icons.offline,
+            "Forget This Network": Icons.clear, "Forget This Device": Icons.clear, "Delete": Icons.clear
+        };
+        return known[command] ?? (/private|incognito/i.test(command) ? Icons.eyeOff : /window/i.test(command) ? Icons.addBox : Icons.more);
+    }
 
-    Spring { id: reveal; target: menu.open ? 1 : 0 }
+    property point at
+    function show(x, y) {
+        Cove.tap();
+        at = Qt.point(Math.round(x), Math.round(y));
+        const corner = area.mapToItem(null, at.x, at.y);
+        cursor = Qt.point(origin.x + corner.x, origin.y + corner.y);
+        waited = false;
+        open = true;
+    }
+    property point cursor      // where it opens, on the screen
+    property bool waited: false
+    readonly property bool liquid: Options.liquid
+    readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
+    Timer { running: menu.open && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
+
+    Spring { id: reveal; target: menu.open && menu.ready ? 1 : 0 }
+
+    readonly property int pad: 34   // around the box, for its shadow
+    readonly property int boxWidth: Math.max(Theme.contextWidth, Math.ceil(lines.implicitWidth) + 2 * Theme.contextPadding)
+    readonly property int boxHeight: lines.implicitHeight + 2 * Theme.contextPadding
+    // Where the box ends up: at the pointer, slid to fit the screen.
+    // The room for the shadow slides with it, so the box stops `pad` short of an edge.
+    readonly property point place: Qt.point(Math.max(pad, Math.min(cursor.x, (screen?.width ?? 0) - boxWidth - pad)),
+        Math.max(pad, Math.min(up ? cursor.y - boxHeight : cursor.y, (screen?.height ?? 0) - boxHeight - pad)))
 
     visible: open || reveal.value > 0.005
     color: "transparent"
     anchor.item: area
-    anchor.rect { x: menu.at.x; y: menu.at.y; width: 1; height: 1 }
+    anchor.rect { x: menu.at.x - menu.pad; y: menu.at.y + (menu.up ? menu.pad : -menu.pad); width: 1; height: 1 }
     anchor.edges: Edges.Top | Edges.Left
     anchor.gravity: (up ? Edges.Top : Edges.Bottom) | Edges.Right
     anchor.adjustment: PopupAdjustment.Slide
-    implicitWidth: Math.ceil(lines.implicitWidth) + 12
-    implicitHeight: lines.implicitHeight + 12
+    implicitWidth: boxWidth + 2 * pad
+    implicitHeight: boxHeight + 2 * pad
+    mask: Region { item: box }
 
     ClickGuard {}
-    PopupGlass {
-        anchors.fill: parent
+
+    Loader {   // what is behind, as it was when this opened; it is not drawn yet
+        id: capture
+        active: menu.liquid && menu.visible
+        sourceComponent: Item {
+            readonly property bool hasContent: view.hasContent
+            readonly property alias soft: soft
+            readonly property int margin: 48   // for the blur
+            ScreencopyView { id: view; width: menu.screen.width; height: menu.screen.height; captureSource: menu.screen; live: false }
+            ShaderEffectSource {
+                id: crop
+                sourceItem: view
+                hideSource: true
+                visible: false
+                width: menu.boxWidth + 2 * parent.margin
+                height: menu.boxHeight + 2 * parent.margin
+                sourceRect: Qt.rect(menu.place.x - parent.margin, menu.place.y - parent.margin, width, height)
+                textureSize: Qt.size(width, height)
+                live: true
+            }
+            MultiEffect {
+                id: soft
+                width: crop.width; height: crop.height
+                source: crop
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blur: 1
+                blurMax: 48
+                visible: false
+                layer.enabled: true
+            }
+        }
+    }
+
+    Item {
+        id: box
+        x: menu.pad; y: menu.pad
+        width: menu.boxWidth
+        height: menu.boxHeight
         opacity: Math.max(0, Math.min(1, reveal.value)) * menu.fade
-        scale: 0.96 + 0.04 * reveal.value
+        scale: 0.7 + 0.3 * reveal.value
         transformOrigin: menu.up ? Item.BottomLeft : Item.TopLeft
+
+        Loader {
+            anchors.fill: parent
+            anchors.margins: -menu.pad
+            active: menu.liquid && !!capture.item && capture.item.hasContent
+            sourceComponent: ShaderEffect {
+                readonly property real pad: menu.pad
+                readonly property real radius: Theme.contextRadius
+                readonly property size size: Qt.size(menu.boxWidth, menu.boxHeight)
+                readonly property point origin: Qt.point(capture.item.margin, capture.item.margin)
+                readonly property size whole: Qt.size(menu.boxWidth + 2 * capture.item.margin, menu.boxHeight + 2 * capture.item.margin)
+                readonly property real through: BarTone.through
+                readonly property color tint: Theme.darkPopup
+                readonly property Item behind: menu.plate
+                fragmentShader: Qt.resolvedUrl("../common/thick.frag.qsb")
+            }
+        }
+        RectangularShadow {
+            visible: plateBox.visible
+            anchors.fill: parent
+            offset.y: Theme.shadowDrop
+            radius: Theme.contextRadius
+            blur: Theme.shadowReach / 2
+            color: Qt.rgba(0, 0, 0, Theme.shadowStrength)   // under what Hyprland blurs
+        }
+        Rectangle {
+            id: plateBox
+            visible: !menu.liquid || menu.waited && !(capture.item?.hasContent ?? false)
+            anchors.fill: parent
+            radius: Theme.contextRadius
+            color: menu.liquid ? Theme.darkPopup : BarTone.popup
+            border { width: 1; color: Theme.outline }
+        }
 
         ColumnLayout {
             id: lines
-            x: 6; y: 6
+            x: Theme.contextPadding; y: Theme.contextPadding
+            width: parent.width - 2 * x
             spacing: 0
+
+            Item {   // whose menu it is
+                visible: menu.title !== ""
+                Layout.fillWidth: true
+                implicitWidth: Theme.menuIndent + name.width + aside.implicitWidth + 36
+                implicitHeight: Theme.menuRowHeight + Theme.contextGap
+                IconImage {
+                    visible: menu.appIcon !== ""
+                    x: 9; y: (Theme.menuRowHeight - height) / 2
+                    width: Theme.contextAppIcon; height: width
+                    source: menu.appIcon
+                }
+                Icon { visible: menu.appIcon === "" && menu.symbol !== ""; x: 10; y: (Theme.menuRowHeight - height) / 2; path: menu.symbol; size: Theme.smallIconSize }
+                Label {
+                    id: name
+                    x: 8 + Theme.menuIndent
+                    height: Theme.menuRowHeight
+                    width: Math.min(implicitWidth, Theme.contextWidth)
+                    elide: Text.ElideRight
+                    text: menu.title
+                    font.weight: Theme.strongWeight
+                }
+                Label { id: aside; anchors { right: parent.right; rightMargin: 10 } height: Theme.menuRowHeight; text: menu.note; color: Theme.dimmed }
+                Rectangle { x: 10; y: Theme.menuRowHeight + 4; width: parent.width - 20; height: 1; color: Theme.outline }
+            }
             Repeater {
                 model: menu.commands
                 Item {
                     id: line
                     required property string modelData
                     Layout.fillWidth: true
-                    implicitWidth: label.implicitWidth + 20
-                    implicitHeight: modelData ? 26 : 8
+                    implicitWidth: Theme.menuIndent + label.implicitWidth + 20
+                    implicitHeight: modelData ? Theme.menuRowHeight : Theme.contextGap
 
                     Rectangle {
+                        visible: !line.modelData
+                        x: 10; width: parent.width - 20; height: 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.outline
+                    }
+                    Rectangle {
                         id: pressHighlight
+                        visible: line.modelData !== ""
                         anchors.fill: parent
-                        radius: 7
+                        radius: Theme.contextRowRadius
                         color: Theme.highlight
                         opacity: glow.value
                         transform: Scale {
@@ -63,7 +206,13 @@ PopupWindow {
                         PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
                         Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
                     }
-                    Label { id: label; x: 10; height: parent.height; text: line.modelData }
+                    Icon {
+                        visible: line.modelData !== ""
+                        x: 10; anchors.verticalCenter: parent.verticalCenter
+                        path: menu.symbolOf(line.modelData)
+                        size: Theme.smallIconSize
+                    }
+                    Label { id: label; x: 8 + Theme.menuIndent; height: parent.height; text: line.modelData }
                     MouseArea {
                         id: mouse
                         anchors.fill: parent
@@ -75,4 +224,5 @@ PopupWindow {
             }
         }
     }
+    readonly property var plate: capture.item?.soft ?? null
 }

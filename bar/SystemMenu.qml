@@ -223,6 +223,8 @@ Item {
         id: contextMenu
         area: menu
         commands: ["Quit", "Force Quit"]
+        origin: Qt.point(0, Theme.barHeight)   // of the window of the menus
+        symbol: Icons.apps
         onChosen: command => menu.end(menu.clicked, command === "Force Quit")
         onOpenChanged: if (!open) menu.clicked = null
     }
@@ -277,6 +279,7 @@ Item {
         onRightClicked: (x, y) => {
             if (!app?.safe) return;
             menu.clicked = modelData;
+            contextMenu.title = menu.nameOf(modelData);
             const p = row.mapToItem(menu, x, y);
             contextMenu.show(p.x, p.y);
         }
