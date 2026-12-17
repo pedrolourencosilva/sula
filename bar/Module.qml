@@ -16,7 +16,16 @@ Item {
     readonly property bool editable: Arrange.screen === row.screenName
     readonly property string zone: Arrange.zoneOf(key)
     readonly property real size: item && item.visible && item.width > 0 ? Math.ceil(item.width) + lead : 0
-    onSizeChanged: row.measure(key, size)
+    onSizeChanged: { row.measure(key, size); if (carried) Qt.callLater(picture); }
+    onCarriedChanged: if (carried) Qt.callLater(picture)
+
+    // What is carried shows this. Taken on every lift, also from the box of what is off, where the
+    // module has only just been loaded.
+    function picture() {
+        if (!carried || size <= 0) return;
+        holder.grabToImage(result => Arrange.shots = Object.assign({}, Arrange.shots, { [key]: result }),
+            Qt.size(Math.ceil(holder.width * Screen.devicePixelRatio), Math.ceil(holder.height * Screen.devicePixelRatio)));
+    }
 
     x: across.value
     z: carried ? 3 : 1
@@ -70,8 +79,6 @@ Item {
             if (!module.carried) {
                 if (Math.abs(p.x - start.x) < 4 && p.y < Theme.barHeight) return;
                 const centre = module.mapToItem(null, module.lead + (module.width - module.lead) / 2, module.height / 2);
-                holder.grabToImage(result => Arrange.shots = Object.assign({}, Arrange.shots, { [module.key]: result }),
-                    Qt.size(Math.ceil(holder.width * Screen.devicePixelRatio), Math.ceil(holder.height * Screen.devicePixelRatio)));
                 Arrange.lift(module.key, centre, start);
             }
             module.row.carry(module.key, p);

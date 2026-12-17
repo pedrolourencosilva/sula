@@ -87,7 +87,8 @@ Scope {
                                 const p = mapToItem(null, e.x, e.y), at = Qt.point(p.x, p.y + Theme.barHeight);
                                 if (Arrange.held !== chip.modelData) {
                                     const c = chip.mapToItem(null, chip.width / 2, chip.height / 2);
-                                    Arrange.shots = Object.assign({}, Arrange.shots, { [chip.modelData]: null });
+                                    if (!(chip.modelData in Arrange.shots))   // until its picture comes, the real one stays unseen
+                                        Arrange.shots = Object.assign({}, Arrange.shots, { [chip.modelData]: null });
                                     Arrange.lift(chip.modelData, Qt.point(c.x, c.y + Theme.barHeight), at);
                                 }
                                 host.row.carry(chip.modelData, at);
