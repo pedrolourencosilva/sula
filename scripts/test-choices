@@ -28,7 +28,7 @@ ShellRoot {
         }
         onTriggered: {
             try {
-                if (Options.saving) return;
+                if (Options.saving || MediaOptions.saving) return;
                 switch (step) {
 """ + body + """
                 default: console.log("PASS"); Qt.quit(); return;
@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
     (home / "common").mkdir()
     for name in ("BarLayout", "Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions",
-                 "FontOptions", "DefaultApps", "LocaleOptions", "Accessibility"):
+                 "FontOptions", "DefaultApps", "LocaleOptions", "Accessibility", "ModuleOptions"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
     config = home / ".config/kyma"
@@ -519,3 +519,59 @@ cat "$HOME/families"
     """)
     assert json.loads(layout.read_text())["extra"]
     print("Bar layout passed")
+
+    media = config / "media.json"
+    modules = config / "module-options.json"
+    media.write_text(json.dumps({"showArtist": False, "extra": 1}))
+    layout.write_text(json.dumps(dict(saved, removed=["media", "clock", "battery", "stats"],
+                                      left=[], centre=[], right=[])))
+    run("""
+    case 0:
+        if (!ModuleOptions.ready) return;
+        check(!BarLayout.isPlaced("media") && !BarLayout.isPlaced("clock")
+            && !BarLayout.isPlaced("battery") && !BarLayout.isPlaced("stats"));
+        check(!ModuleOptions.showArtist && !MediaOptions.showArtist);
+        check(ModuleOptions.showDate && !ModuleOptions.twelveHour
+            && !ModuleOptions.showWifiName && !ModuleOptions.showVolumeNumber
+            && ModuleOptions.showBatteryPercentage);
+        check(ModuleOptions.showMemory && ModuleOptions.showTemperature
+            && !ModuleOptions.showCpu && !ModuleOptions.showGpu);
+        check(!ModuleOptions.set("showDate", 0) && !ModuleOptions.set("showBatteryPercentage", null)
+            && !ModuleOptions.set("unknown", true) && !ModuleOptions.reset("constructor"));
+        check(ModuleOptions.set("showArtist", true));
+        check(ModuleOptions.set("showDate", false) && ModuleOptions.set("twelveHour", true)
+            && ModuleOptions.set("showWifiName", true) && ModuleOptions.set("showVolumeNumber", true)
+            && ModuleOptions.set("showBatteryPercentage", false) && ModuleOptions.set("showGpu", true));
+        break;
+    case 1:
+        if (ModuleOptions.saving) return;
+        check(!ModuleOptions.error && MediaOptions.showArtist);
+        check(MediaOptions.set("showArtist", false) && !ModuleOptions.showArtist);
+        break;
+    """)
+    assert json.loads(media.read_text()) == {"showArtist": False, "extra": 1}
+    assert json.loads(modules.read_text()) == {
+        "showDate": False, "twelveHour": True, "showWifiName": True, "showVolumeNumber": True,
+        "showBatteryPercentage": False, "showGpu": True,
+    }
+    run("""
+    case 0:
+        if (!ModuleOptions.ready) return;
+        check(!ModuleOptions.showArtist && !ModuleOptions.showDate && ModuleOptions.twelveHour
+            && ModuleOptions.showWifiName && ModuleOptions.showVolumeNumber
+            && !ModuleOptions.showBatteryPercentage && ModuleOptions.showGpu);
+        check(BarLayout.reset());
+        break;
+    case 1:
+        if (BarLayout.saving) return;
+        check(BarLayout.isPlaced("media") && !ModuleOptions.showArtist && ModuleOptions.showGpu);
+        check(ModuleOptions.reset("showArtist") && ModuleOptions.reset("showGpu"));
+        break;
+    case 2:
+        if (ModuleOptions.saving) return;
+        check(!ModuleOptions.error && MediaOptions.showArtist && !ModuleOptions.showGpu);
+        break;
+    """)
+    assert json.loads(media.read_text()) == {"extra": 1}
+    assert "showGpu" not in json.loads(modules.read_text())
+    print("Module choices passed")

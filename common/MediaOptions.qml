@@ -1,27 +1,22 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 // The options of the media item, in ~/.config/kyma/media.json (watched).
 Singleton {
-    property alias showArtist: options.showArtist   // the artist after the title, in the bar
+    readonly property bool showArtist: file.current.showArtist !== false
+    readonly property alias ready: file.ready
+    readonly property alias saving: file.saving
+    readonly property alias error: file.error
 
     function set(name, value) {
-        options[name] = value;
-        file.writeAdapter();
+        return name === "showArtist" && typeof value === "boolean" && file.save({ showArtist: value });
     }
 
-    FileView {
+    function reset() { return file.save({ showArtist: undefined }); }
+
+    ChoicesFile {
         id: file
         path: Quickshell.env("HOME") + "/.config/kyma/media.json"
-        blockLoading: true
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        JsonAdapter {
-            id: options
-            property bool showArtist: true
-        }
     }
 }
