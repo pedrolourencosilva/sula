@@ -46,7 +46,14 @@ Column {
             SettingFound { view: page.view; name: "Dock background" }
         }
         SettingRows {
-            SettingToggle { view: page.view; text: "Open on a free screen"; note: "Off, only under the pointer"; icon: Icons.eye; usable: false }
+            SettingToggle {
+                view: page.view
+                text: "Open on a free screen"
+                note: "Off, only under the pointer"
+                icon: Icons.eye
+                on: Options.dockOpenOnFreeScreen
+                onToggled: value => Options.set("dockOpenOnFreeScreen", value)
+            }
         }
     }
     SettingSection {
@@ -58,19 +65,6 @@ Column {
             value: Options.switcher
             onChosen: value => Options.set("switcher", value)
             SettingFound { view: page.view; name: "Switcher background" }
-        }
-    }
-    SettingSection {
-        title: "Bar"
-        SettingRows {   // goes into the menu of the music module, with the Edit bar
-            SettingToggle {
-                view: page.view
-                text: "Artist in the bar"
-                note: "After the name of the song"
-                icon: Icons.music
-                on: MediaOptions.showArtist
-                onToggled: value => MediaOptions.set("showArtist", value)
-            }
         }
     }
 }

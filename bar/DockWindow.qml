@@ -21,7 +21,8 @@ PanelWindow {
 
     readonly property int reach: Theme.dockFloat + Theme.dockHeight   // how high it gets
     readonly property bool free: !Dock.covered(screen, length + 2 * Theme.dockPadding, reach)
-    readonly property bool wanted: free || hover.hovered || menu.open || dragged !== ""
+    readonly property bool opensFree: free && Options.dockOpenOnFreeScreen
+    readonly property bool wanted: opensFree || hover.hovered || menu.open || dragged !== ""
     property bool grown: false
     property string dragged: ""   // the app in the hand
     property string pointed: ""   // and the one under the pointer
@@ -29,7 +30,7 @@ PanelWindow {
     onWantedChanged: {
         Dock.look();
         if (wanted) {
-            if (!grown && hover.hovered && !free) Cove.toggle(true);
+            if (!grown && hover.hovered && !opensFree) Cove.toggle(true);
             rest.stop();
             grown = true;
         }

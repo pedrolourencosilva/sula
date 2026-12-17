@@ -57,7 +57,6 @@ Item {
         add(3, "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
         add(3, "Dock", "Open on a free screen", Icons.eye, "dock show hide");
         add(3, "", "Switcher background", Icons.apps, "window switcher alt tab super");
-        add(3, "Bar", "Artist in the bar", Icons.music, "music song media player");
         add(4, "Arrangement", "Mirror the laptop", Icons.devices, "monitor duplicate");
         add(4, "Arrangement", "Use this screen", Icons.power, "monitor off");
         add(4, "This screen", "Brightness", Icons.brightness, "light backlight");
