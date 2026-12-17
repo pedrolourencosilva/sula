@@ -30,6 +30,7 @@ Singleton {
     // Opening
 
     property bool wanted: false
+    property bool refreshPending: false
     function toggle() {
         if (open || wanted) {
             wanted = false;
@@ -37,7 +38,7 @@ Singleton {
             return;
         }
         wanted = true;   // once read, so that the glass opens at its size
-        lister.running = true;
+        next();
     }
     function forget() {
         if (open) return;
@@ -61,12 +62,20 @@ Singleton {
         stdout: StdioCollector { id: listed }
         onExited: code => {
             clipboard.missing = code === 127;
-            if (!clipboard.wanted) return;
-            clipboard.wanted = false;
-            clipboard.query = "";
-            clipboard.entries = clipboard.read(listed.text);
-            clipboard.update();
-            Launch.show("clipboard");
+            if (clipboard.jobs.length > 0) {
+                clipboard.refreshPending = clipboard.open;
+            } else if (clipboard.wanted) {
+                clipboard.wanted = false;
+                clipboard.query = "";
+                clipboard.entries = clipboard.read(listed.text);
+                clipboard.update();
+                Launch.show("clipboard");
+            } else if (clipboard.open) {
+                clipboard.entries = clipboard.read(listed.text);
+                clipboard.unfolded = -1;
+                clipboard.filter();
+            }
+            clipboard.next();
         }
     }
 
@@ -175,7 +184,7 @@ Singleton {
     function path(place) { return folder + "/" + place.file; }
     function remove(entry) {
         const index = results.indexOf(entry);
-        if (index < 0 || entry.kind === "none") return;
+        if (clearBusy || index < 0 || entry.kind === "none") return;
         for (const place of entry.places)
             run([`printf '%s\\t\\n' "$2" | cliphist -db-path "$1" delete`, path(place), place.id]);
         entries = entries.filter(e => e !== entry);
@@ -183,48 +192,69 @@ Singleton {
         filter();
         removed(index);
     }
-    function clear() {   // all but what is pinned
-        run([`rm -f -- "$1"`, folder + "/clipboard"]);
-        entries = entries.filter(e => e.pinned).map(e => Object.assign({}, e, { places: e.places.filter(p => p.file === "pinned") }));
-        update();
+    readonly property bool clearBusy: clearPending
+    readonly property string clearError: lastClearError
+    property bool clearPending: false
+    property string lastClearError: ""
+    signal clearFinished(bool success)
+
+    function clear(): bool {
+        if (clearBusy) return false;
+        clearPending = true;
+        lastClearError = "";
+        run([`rm -f -- "$1" 2>/dev/null`, folder + "/clipboard"], true, true);
+        return true;
+    }
+
+    function finishClear(success: bool) {
+        if (success) {
+            entries = entries.filter(e => e.pinned).map(e => Object.assign({}, e, {
+                places: e.places.filter(p => p.file === "pinned")
+            }));
+            if (open) update();
+        }
+        lastClearError = success ? "" : "clear";
+        clearPending = false;
+        clearFinished(success);
     }
     // Goes to the other file, so the list is read again to know its new number there.
     function pin(entry) {
+        if (clearBusy) return;
         const from = entry.pinned ? "pinned" : "clipboard", to = entry.pinned ? "clipboard" : "pinned";
         const place = entry.places[0];
         run([`umask 077
             cliphist -db-path "$1" decode "$2" | cliphist -db-path "$3" -max-items ${limit} -max-dedupe-search ${limit} store || exit
             printf '%s\\t\\n' "$2" | cliphist -db-path "$1" delete`, folder + "/" + from, place.id, folder + "/" + to], true);
     }
-    // One at a time: cliphist locks its files.
+    // Keep reads and edits in order so an in-flight list cannot bring back cleared rows.
     property var jobs: []
-    function run(job, reload) {
-        jobs = [...jobs, { job: job, reload: reload === true }];
-        if (!worker.running) next();
+    function run(job, reload, clearsHistory) {
+        jobs = [...jobs, { job, reload: reload === true, clearsHistory: clearsHistory === true }];
+        next();
     }
     function next() {
-        if (jobs.length === 0) return;
-        worker.reload = jobs[0].reload;
-        worker.exec(["sh", "-c", jobs[0].job[0], "sh", ...jobs[0].job.slice(1)]);
-        jobs = jobs.slice(1);
-    }
-    Process {
-        id: worker
-        property bool reload: false
-        onExited: {
-            if (reload && clipboard.open && clipboard.jobs.length === 0) reloader.running = true;
-            clipboard.next();
+        if (worker.active || lister.running) return;
+        if (jobs.length > 0) {
+            worker.active = jobs[0];
+            jobs = jobs.slice(1);
+            const [script, ...args] = worker.active.job;
+            worker.exec(["sh", "-c", script, "sh", ...args]);
+        } else {
+            const shouldList = wanted || (open && refreshPending);
+            refreshPending = false;
+            if (shouldList) lister.running = true;
         }
     }
     Process {
-        id: reloader
-        command: lister.command
-        stdout: StdioCollector { id: relisted }
-        onExited: {
-            if (!clipboard.open) return;
-            clipboard.entries = clipboard.read(relisted.text);
-            clipboard.unfolded = -1;
-            clipboard.filter();
+        id: worker
+        property var active: null
+        onExited: (code, status) => {
+            const success = code === 0 && status === 0;
+            if (active.reload && (success || !active.clearsHistory) && clipboard.open)
+                clipboard.refreshPending = true;
+            if (active.clearsHistory) clipboard.finishClear(success);
+            active = null;
+            clipboard.next();
         }
     }
 
