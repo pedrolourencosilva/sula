@@ -19,6 +19,49 @@ Singleton {
     readonly property bool showGpu: choice("showGpu")
     readonly property bool showTemperature: choice("showTemperature")
 
+    readonly property var statsAvailable: Object.freeze({
+        showMemory: true,
+        showCpu: true,
+        showGpu: Sensors.gpuAvailable,
+        showTemperature: Sensors.temperatureAvailable
+    })
+    readonly property var statsShown: {
+        const selected = availableStats();
+        if (!Object.values(selected).some(Boolean)) selected.showMemory = true;
+        return Object.freeze(selected);
+    }
+
+    // Load one subscription per visible stats module. Destroy it when hidden.
+    readonly property Component statsSubscription: Component {
+        QtObject {
+            readonly property bool cpu: statsShown.showCpu
+            readonly property bool gpu: statsShown.showGpu
+            property var releaseCpu: null
+            property var releaseGpu: null
+
+            function update() {
+                if (cpu && !releaseCpu) releaseCpu = Sensors.acquire("cpu");
+                if (!cpu && releaseCpu) {
+                    releaseCpu();
+                    releaseCpu = null;
+                }
+                if (gpu && !releaseGpu) releaseGpu = Sensors.acquire("gpu");
+                if (!gpu && releaseGpu) {
+                    releaseGpu();
+                    releaseGpu = null;
+                }
+            }
+
+            onCpuChanged: update()
+            onGpuChanged: update()
+            Component.onCompleted: update()
+            Component.onDestruction: {
+                if (releaseCpu) releaseCpu();
+                if (releaseGpu) releaseGpu();
+            }
+        }
+    }
+
     readonly property var defaults: Object.freeze({
         showDate: true,
         twelveHour: false,
@@ -36,15 +79,29 @@ Singleton {
         return typeof value === "boolean" ? value : defaults[name];
     }
 
+    function availableStats(changedName, changedValue) {
+        const selected = {};
+        for (const name of Object.keys(statsAvailable))
+            selected[name] = statsAvailable[name] && (name === changedName ? changedValue : choice(name));
+        return selected;
+    }
+
+    function saveChoice(name, value) {
+        if (!Object.prototype.hasOwnProperty.call(defaults, name)) return false;
+        if (statsShown[name] && !(value ?? defaults[name])
+                && !Object.values(availableStats(name, false)).some(Boolean)) return false;
+        return file.save({ [name]: value });
+    }
+
     function set(name, value) {
         if (typeof value !== "boolean") return false;
         if (name === "showArtist") return MediaOptions.set(name, value);
-        return Object.prototype.hasOwnProperty.call(defaults, name) && file.save({ [name]: value });
+        return saveChoice(name, value);
     }
 
     function reset(name) {
         if (name === "showArtist") return MediaOptions.reset();
-        return Object.prototype.hasOwnProperty.call(defaults, name) && file.save({ [name]: undefined });
+        return saveChoice(name, undefined);
     }
 
     ChoicesFile {

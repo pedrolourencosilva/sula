@@ -13,12 +13,73 @@ Singleton {
     property var all: []     // the newest first
     property var shown: []   // the groups on show, the oldest first
 
+    readonly property string popupScreen: Options.stored("noticeScreen") ?? ""
+    readonly property string popupPosition: Options.stored("noticePosition") ?? Options.defaults.noticePosition
+    readonly property int popupDuration: Options.stored("noticeDuration") ?? Options.defaults.noticeDuration
+    readonly property bool popupHideText: Options.stored("noticeHideText") ?? Options.defaults.noticeHideText
+    readonly property var popupScreens: Quickshell.screens.map(screen => screen.name)
+    readonly property var resolvedPopupScreen: Quickshell.screens.find(screen => screen.name === popupScreen)
+        ?? Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name)
+        ?? Quickshell.screens[0] ?? null
+
+    function setPopupScreen(name) {
+        return (name === "" || popupScreens.includes(name)) && Options.set("noticeScreen", name);
+    }
+    function setPopupPosition(position) { return Options.set("noticePosition", position); }
+    function setPopupDuration(seconds) { return Options.set("noticeDuration", seconds); }
+    function setPopupHideText(hide) { return Options.set("noticeHideText", hide); }
+
+    property var seenApps: new Map()
+    readonly property var silencedApps: Options.stored("noticeSilencedApps") ?? Options.defaults.noticeSilencedApps
+    readonly property var silencedAppIds: new Set(silencedApps.map(app => app.id))
+    readonly property var notificationApps: {
+        const apps = new Map(silencedApps.map(app => [app.id, app]));
+        for (const [id, app] of seenApps) apps.set(id, app);
+        return Array.from(apps.values(), app => ({
+            id: app.id, name: app.name, silenced: silencedAppIds.has(app.id)
+        })).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    }
+
+    function setAppSilenced(id, silenced) {
+        if (typeof silenced !== "boolean") return false;
+        const app = seenApps.get(id) ?? silencedApps.find(app => app.id === id);
+        if (!app) return false;
+        if (silenced === silencedAppIds.has(id)) return true;
+        return Options.set("noticeSilencedApps", silenced ? [...silencedApps, app]
+            : silencedApps.filter(app => app.id !== id));
+    }
+
+    onSilencedAppIdsChanged: {
+        shown.filter(group => !group.leaving && silencedAppIds.has(group.key)).forEach(keepCritical);
+    }
+
     // The history is in view, so what arrives shows there.
     property bool watching: false
     onWatchingChanged: if (watching) shown.filter(g => !g.face.critical).forEach(leave)
 
     // Do not disturb: only the critical ones show.
     property bool quiet: false
+    readonly property bool quietWhileSharing: Options.stored("noticeQuietWhileSharing")
+        ?? Options.defaults.noticeQuietWhileSharing
+    readonly property bool sharingAvailable: ScreenSharing.available
+    readonly property bool sharingQuiet: quietWhileSharing && sharingAvailable && ScreenSharing.active
+    readonly property bool effectiveQuiet: quiet || sharingQuiet
+    property var releaseSharing: null
+
+    function setQuietWhileSharing(on) { return Options.set("noticeQuietWhileSharing", on); }
+    function watchSharing() {
+        if (quietWhileSharing && !releaseSharing) releaseSharing = ScreenSharing.acquire();
+        else if (!quietWhileSharing && releaseSharing) {
+            releaseSharing();
+            releaseSharing = null;
+        }
+    }
+    onQuietWhileSharingChanged: watchSharing()
+    onSharingQuietChanged: {
+        if (sharingQuiet) shown.filter(group => !group.leaving).forEach(keepCritical);
+    }
+    Component.onDestruction: if (releaseSharing) releaseSharing()
+
     function setQuiet(on) {
         quiet = on;
         saved.setText(on ? "on\n" : "off\n");
@@ -30,7 +91,12 @@ Singleton {
         blockLoading: true
         printErrors: false
     }
-    Component.onCompleted: quiet = saved.text().trim() === "on"
+    Component.onCompleted: {
+        quiet = saved.text().trim() === "on";
+        watchSharing();
+        // Start loading app identities before the first notification arrives.
+        DesktopEntries.applications;
+    }
 
     NotificationServer {
         keepOnReload: false
@@ -43,6 +109,7 @@ Singleton {
     function add(source) {
         source.tracked = true;
         const notice = noticeComponent.createObject(notices, { source: source });
+        if (!seenApps.has(notice.key)) seenApps = new Map(seenApps).set(notice.key, notice.sender);
         notice.closed.connect(() => notices.remove(notice));
         notice.changed.connect(() => notices.show(notice));
         all = [notice, ...all];
@@ -62,15 +129,21 @@ Singleton {
     function clear() { [...all].forEach(n => n.dismiss()); }
 
     function show(notice, fresh = false) {
-        const name = Hyprland.focusedMonitor?.name;
-        const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
+        const silenced = silencedAppIds.has(notice.key);
+        if ((silenced || sharingQuiet) && !notice.critical) {
+            // A replacement may have lost its critical urgency.
+            const group = shown.find(g => !g.leaving && g.list.includes(notice));
+            if (group) keepCritical(group);
+            if (silenced) return;
+        }
+        const screen = resolvedPopupScreen;
         if (!screen) return;
-        if (!notice.critical && (quiet || watching || fullscreenOn(screen))) {
+        if (!notice.critical && (effectiveQuiet || watching || fullscreenOn(screen))) {
             if (notice.passing) notice.expire();
             return;
         }
         // Replacements (such as progress updates) and silent requests stay quiet.
-        if (fresh && !quiet && notice.source.urgency !== NotificationUrgency.Low
+        if (fresh && !effectiveQuiet && !silenced && notice.source.urgency !== NotificationUrgency.Low
                 && !notice.source.hints["suppress-sound"] && !chime.running) {
             Cove.play("notification");
             chime.start();
@@ -87,10 +160,19 @@ Singleton {
     }
     Timer { id: chime; interval: 800 }   // one sound for a burst
 
-    function leave(group) {
+    function keepCritical(group) {
+        const critical = group.list.filter(notice => notice.critical);
+        if (critical.length === 0) leave(group, true);
+        else {
+            group.list = critical;
+            group.face = critical[critical.length - 1];
+        }
+    }
+
+    function leave(group, keepPassing = false) {
         if (group.leaving) return;
         group.leaving = true;
-        group.list.filter(n => n.passing).forEach(n => n.expire());
+        if (!keepPassing) group.list.filter(n => n.passing).forEach(n => n.expire());
     }
     function dismiss(group) {
         leave(group);
@@ -134,15 +216,50 @@ Singleton {
             property bool leaving: false
             property bool held: false   // the pointer is on it, or a menu is over it
 
+            readonly property string popupApp: face?.app ?? ""
+            readonly property string popupTitle: notices.popupHideText ? popupApp : (face?.title ?? "")
+            readonly property string popupBody: notices.popupHideText ? "" : (face?.body ?? "")
+            readonly property string popupImage: notices.popupHideText ? "" : (face?.image ?? "")
+            readonly property string popupIcon: face?.icon ?? ""
+            readonly property var popupActions: face?.actions ?? []
+
+            readonly property bool expires: !leaving && face !== null && !face.critical
+            readonly property int durationMs: notices.popupDuration * 1000
+            property int remainingMs: durationMs
+            property double startedAt: 0
+
             function add(notice) {
                 list = [...list.filter(n => n !== notice), notice];
                 face = notice;
-                if (timer.running) timer.restart();
+                resetExpiry();
             }
+
+            function resetExpiry() {
+                timer.stop();
+                remainingMs = durationMs;
+                resumeExpiry();
+            }
+
+            function resumeExpiry() {
+                if (!expires || held) return;
+                timer.interval = Math.max(1, remainingMs);
+                startedAt = Date.now();
+                timer.start();
+            }
+
+            onExpiresChanged: resetExpiry()
+            onDurationMsChanged: resetExpiry()
+            onHeldChanged: {
+                if (!held) resumeExpiry();
+                else if (timer.running) {
+                    remainingMs = Math.max(0, remainingMs - Math.max(0, Date.now() - startedAt));
+                    timer.stop();
+                }
+            }
+            Component.onCompleted: resetExpiry()
+
             Timer {
                 id: timer
-                interval: Theme.noticeTime
-                running: !group.leaving && !group.held && !(group.face?.critical ?? false)
                 onTriggered: notices.leave(group)
             }
         }

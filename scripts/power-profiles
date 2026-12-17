@@ -1,0 +1,120 @@
+#!/usr/bin/python3
+"""Watch the power profile daemon and relay selections from Quickshell."""
+
+import json
+import sys
+
+from gi.repository import Gio, GLib
+
+SERVICE = "net.hadess.PowerProfiles"
+PATH = "/net/hadess/PowerProfiles"
+PROPERTIES = "org.freedesktop.DBus.Properties"
+PROFILES = ("power-saver", "balanced", "performance")
+DENIED = {
+    "org.freedesktop.DBus.Error.AccessDenied",
+    "org.freedesktop.DBus.Error.AuthFailed",
+    "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired",
+    "org.freedesktop.PolicyKit1.Error.NotAuthorized",
+}
+
+
+def emit(kind, **fields):
+    print(json.dumps({"type": kind, **fields}), flush=True)
+
+
+class PowerProfiles:
+    def __init__(self):
+        self.loop = GLib.MainLoop()
+        self.snapshot = None
+        self.pending = False
+        Gio.DBusProxy.new_for_bus(
+            Gio.BusType.SYSTEM,
+            Gio.DBusProxyFlags.DO_NOT_AUTO_START
+            | Gio.DBusProxyFlags.GET_INVALIDATED_PROPERTIES,
+            None, SERVICE, PATH, SERVICE, None, self.connected,
+        )
+
+    def connected(self, _source, result):
+        try:
+            self.proxy = Gio.DBusProxy.new_for_bus_finish(result)
+        except GLib.Error:
+            emit("state", profiles=[], profile="", error="bus")
+            return
+
+        self.proxy.connect("g-properties-changed", self.publish)
+        self.proxy.connect("notify::g-name-owner", self.publish)
+        self.proxy.get_connection().connect("closed", self.disconnected)
+        GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT,
+                          GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.read)
+        self.publish()
+
+    def disconnected(self, *_args):
+        self.loop.quit()
+
+    def supported(self):
+        value = self.proxy.get_cached_property("Profiles")
+        if value is None or value.get_type_string() != "aa{sv}":
+            return []
+        offered = {entry.get("Profile") for entry in value.unpack()
+                   if isinstance(entry.get("Profile"), str)}
+        return [profile for profile in PROFILES if profile in offered]
+
+    def publish(self, *_args):
+        owner = self.proxy.get_name_owner()
+        profiles = self.supported() if owner else []
+        value = self.proxy.get_cached_property("ActiveProfile") if owner else None
+        active = value.unpack() if value is not None else ""
+        snapshot = {
+            "profiles": profiles,
+            "profile": active if active in profiles else "",
+            "error": "query" if owner and (not profiles or active not in profiles) else "",
+        }
+        if snapshot != self.snapshot:
+            self.snapshot = snapshot
+            emit("state", **snapshot)
+
+    def read(self, stream, condition):
+        if not condition & GLib.IO_IN:
+            self.loop.quit()
+            return GLib.SOURCE_REMOVE
+        line = stream.readline()
+        if not line:
+            self.loop.quit()
+            return GLib.SOURCE_REMOVE
+        profile = line.rstrip("\n")
+        owner = self.proxy.get_name_owner()
+        if self.pending:
+            emit("result", error="busy")
+        elif not owner:
+            emit("result", error="unavailable")
+        elif profile not in self.supported():
+            emit("result", error="unsupported")
+        else:
+            self.pending = True
+            self.proxy.get_connection().call(
+                owner, PATH, PROPERTIES, "Set",
+                GLib.Variant("(ssv)", (SERVICE, "ActiveProfile", GLib.Variant("s", profile))),
+                GLib.VariantType.new("()"), Gio.DBusCallFlags.NO_AUTO_START, 3000,
+                None, self.selected, owner,
+            )
+        return GLib.SOURCE_CONTINUE
+
+    def selected(self, connection, result, owner):
+        self.pending = False
+        error = ""
+        try:
+            connection.call_finish(result)
+        except GLib.Error as exc:
+            if Gio.DBusError.get_remote_error(exc) in DENIED:
+                error = "denied"
+            elif exc.matches(Gio.io_error_quark(), Gio.IOErrorEnum.TIMED_OUT):
+                error = "timeout"
+            else:
+                error = "set"
+        if owner != self.proxy.get_name_owner():
+            error = "unavailable"
+        emit("result", error=error)
+
+
+if __name__ == "__main__":
+    PowerProfiles().loop.run()

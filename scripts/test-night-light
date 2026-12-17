@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+python3 - "$root/scripts/night-light-solar" "$fixture" <<'PYTHON'
+from datetime import datetime
+import errno
+from pathlib import Path
+import runpy
+import sys
+from types import SimpleNamespace
+from unittest.mock import patch
+
+solar = runpy.run_path(sys.argv[1])
+schedule = solar["schedule"]
+fixture = Path(sys.argv[2])
+
+def stamp(value):
+    return int(datetime.fromisoformat(value).timestamp())
+
+# A DST change only changes display time, never the UTC deadline.
+position = (38.72, -9.14)
+before = stamp("2026-03-29T00:50:00+00:00")
+after = stamp("2026-03-29T02:05:00+01:00")
+night, sunrise = schedule(before, *position)
+assert night and schedule(after, *position) == (night, sunrise)
+assert stamp("2026-03-29T06:10:00+00:00") < sunrise < stamp("2026-03-29T06:40:00+00:00")
+day, sunset = schedule(sunrise, *position)
+assert not day and sunset > sunrise
+assert schedule(sunset - 1, *position) == (False, sunset)
+assert schedule(sunset, *position)[0]
+
+for date, expected in (("2026-06-21", False), ("2026-12-21", True)):
+    now = stamp(date + "T12:00:00+00:00")
+    for latitude in (78.22, 90):
+        night, boundary = schedule(now, latitude, 15.65)
+        assert night is expected and boundary > now + 20 * 86400
+        assert schedule(boundary, latitude, 15.65)[0] is not expected
+
+zones = fixture / "zoneinfo"
+zones.mkdir()
+(zones / "Fixture").touch()
+(zones / "zone1970.tab").write_text("XX\t+3843-00908\tFixture\n")
+localtime = fixture / "localtime"
+assert solar["location"](None, localtime, zones) is None
+localtime.symlink_to(zones / "Fixture")
+assert solar["location"](None, localtime, zones) == (38 + 43 / 60, -(9 + 8 / 60))
+assert solar["location"]({"latitude": 0, "longitude": 0}, localtime, zones) == (0, 0)
+assert solar["coordinates"]("+384318-0090824") == (38 + 43 / 60 + 18 / 3600, -(9 + 8 / 60 + 24 / 3600))
+
+# A late wake after sunrise and a subsequent backward wall-clock jump both
+# recompute from the current clock instead of replaying the previous deadline.
+monitor = solar["monitor"]
+timer_event = SimpleNamespace(data=solar["acknowledge_timer"], fd=7)
+with patch("selectors.DefaultSelector") as selector, patch("os.timerfd_create", return_value=7), \
+     patch("os.timerfd_settime") as arm, patch("time.time", side_effect=[before, sunrise + 600, before]), \
+     patch("os.read", side_effect=[b"12345678", OSError(errno.ECANCELED, "")]), \
+     patch("builtins.print") as output:
+    selector.return_value.__enter__.return_value.select.side_effect = [
+        [(timer_event, 1)], [(timer_event, 1)], StopIteration
+    ]
+    try:
+        monitor({"latitude": position[0], "longitude": position[1]})
+    except StopIteration:
+        pass
+    assert [call.kwargs["initial"] for call in arm.call_args_list] == [sunrise, sunset, sunrise]
+    assert output.call_count == 3
+PYTHON
+export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/run" XDG_CACHE_HOME="$fixture/cache"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
+export QT_QPA_PLATFORM=offscreen KYMA_NIGHT_LIGHT_FIXTURE="$fixture"
+export WAYLAND_DISPLAY=kyma-fake HYPRLAND_INSTANCE_SIGNATURE=fake
+unset DBUS_SESSION_BUS_ADDRESS DISPLAY
+mkdir -p "$fixture"/{bin,common,scripts,run/hypr} "$XDG_CONFIG_HOME/kyma"
+chmod 700 "$XDG_RUNTIME_DIR"
+cp "$root"/common/{NightLight,ChoicesFile,Options}.qml "$fixture/common/"
+cp "$root/scripts/night-light" "$fixture/scripts/"
+cat > "$fixture/scripts/night-light-solar" <<'STUB'
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+assert json.loads(sys.argv[1]) == {"latitude": 38.7, "longitude": -9.1}
+effects = Path(os.environ["KYMA_NIGHT_LIGHT_FIXTURE"]) / "effects"
+if os.environ["KYMA_SCENARIO"] == "location":
+    print('{"night":false,"next":null,"error":"location"}', flush=True)
+else:
+    print('{"night":true,"next":1900000000,"error":""}', flush=True)
+    while "temperature 3000" not in effects.read_text():
+        time.sleep(0.02)
+    print('{"night":false,"next":1900040000,"error":""}', flush=True)
+while True:
+    time.sleep(1)
+STUB
+export PATH="$fixture/bin:$PATH"
+
+cat > "$fixture/common/SettingsApply.qml" <<'QML'
+pragma Singleton
+import Quickshell
+Singleton {
+    readonly property bool ready: Options.ready && !Options.saving
+    property int generation: 0
+}
+QML
+cat > "$fixture/bin/pgrep" <<'STUB'
+#!/usr/bin/env bash
+[[ "$*" == "-u $UID -x hyprsunset" ]] || exit 2
+[[ $KYMA_SCENARIO == external ]]
+STUB
+cat > "$fixture/bin/hyprsunset" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ $HYPRLAND_INSTANCE_SIGNATURE == kyma_nightlight ]]
+[[ "$*" == "--config /dev/null --identity --verbose" ]]
+cd "$KYMA_NIGHT_LIGHT_FIXTURE"
+printf 'start\n' >> effects
+if [[ $KYMA_SCENARIO == daemon ]]; then exit 1; fi
+trap 'printf "stop\n" >> effects; exit 0' TERM
+printf '[LOG] hyprsunset socket started at fake (fd: 9)\n'
+while true; do sleep .05; done
+STUB
+cat > "$fixture/bin/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ $HYPRLAND_INSTANCE_SIGNATURE == kyma_nightlight && $1 == hyprsunset ]]
+shift
+printf '%s\n' "$*" >> "$KYMA_NIGHT_LIGHT_FIXTURE/effects"
+if [[ $KYMA_SCENARIO == ipc ]]; then printf 'rejected\n'; else printf 'ok\n'; fi
+STUB
+chmod +x "$fixture/bin/"*
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+
+Scope {
+    Timer {
+        property string scenario: Quickshell.env("KYMA_SCENARIO")
+        property int step: 0
+        interval: 20
+        running: true
+        repeat: true
+
+        function check(condition) {
+            if (!condition) throw new Error(scenario + " at step " + step + ": " + NightLight.error);
+        }
+
+        onTriggered: {
+            try {
+                if (!SettingsApply.ready || NightLight.busy) return;
+                if (scenario === "solar" || scenario === "location") {
+                    check(NightLight.mode === "night");
+                    if (scenario === "location") {
+                        if (!NightLight.error) return;
+                        check(NightLight.error === "location" && !NightLight.owned);
+                    } else {
+                        if (NightLight.error) check(false);
+                        if (NightLight.nextBoundary !== 1900040000000 || NightLight.owned) return;
+                        check(!NightLight.nightActive && NightLight.appliedTemperature === null);
+                    }
+                    check(NightLight.setMode("off"));
+                    console.log("PASS");
+                    Qt.quit();
+                    return;
+                }
+                switch (step) {
+                case 0:
+                    if (scenario !== "owned") return;
+                    check(!NightLight.modeSet && !NightLight.owned);
+                    check(!NightLight.setTemperature(2499) && !NightLight.setTemperature(6001));
+                    check(!NightLight.setMode("sunset"));
+                    check(NightLight.setMode("always"));
+                    break;
+                case 1:
+                    if (scenario !== "owned") {
+                        if (!NightLight.ready) return;
+                        check(NightLight.error === scenario && !NightLight.owned);
+                        check(NightLight.appliedTemperature === null);
+                        console.log("PASS");
+                        Qt.quit();
+                        return;
+                    }
+                    if (NightLight.appliedTemperature === null && !NightLight.error) return;
+                    check(NightLight.owned && NightLight.appliedTemperature === 4500);
+                    check(NightLight.setTemperature(3100));
+                    break;
+                case 2:
+                    if (NightLight.appliedTemperature === 4500 && !NightLight.error) return;
+                    check(NightLight.appliedTemperature === 3100);
+                    SettingsApply.generation++;
+                    break;
+                case 3:
+                    check(NightLight.setMode("off"));
+                    break;
+                case 4:
+                    if (NightLight.owned && !NightLight.error) return;
+                    check(NightLight.modeSet && !NightLight.owned && !NightLight.error);
+                    check(NightLight.resetMode());
+                    break;
+                default:
+                    check(!NightLight.modeSet && NightLight.appliedTemperature === null);
+                    console.log("PASS");
+                    Qt.quit();
+                    return;
+                }
+                step++;
+            } catch (error) {
+                console.error(error.message);
+                Qt.quit();
+            }
+        }
+
+        Component.onCompleted: {
+            if (scenario !== "owned") step = 1;
+        }
+    }
+}
+QML
+
+run() {
+    export KYMA_SCENARIO="$1"
+    : > "$fixture/effects"
+    timeout -k 2 10 qs -p "$fixture/shell.qml" > "$fixture/output" 2>&1 ||
+        { cat "$fixture/output"; return 1; }
+    if ! rg -q 'PASS' "$fixture/output"; then cat "$fixture/output"; return 1; fi
+    diff -u <(printf '%s' "$2") "$fixture/effects"
+}
+
+run owned $'start\ntemperature 4500\ntemperature 3100\ntemperature 3100\nidentity\nstop\n'
+printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+run external ''
+run daemon $'start\n'
+run ipc $'start\ntemperature 3000\nstop\n'
+printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+run solar $'start\ntemperature 3000\nidentity\nstop\n'
+printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+run location ''
+printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+mv "$fixture/bin/hyprsunset" "$fixture/hyprsunset-disabled"
+# Shadow any system installation while simulating a missing executable.
+export PATH="$fixture/bin"
+for tool in bash qs timeout rg diff find; do /usr/bin/ln -s "/usr/bin/$tool" "$fixture/bin/$tool"; done
+run missing ''
+export PATH="/usr/bin:$PATH"
+printf 'Night light fixtures passed.\n'

@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo=$(cd -- "$(dirname -- "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'find "$tmp" -depth -delete' EXIT
+export HOME="$tmp" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache"
+export XDG_DATA_HOME="$tmp/data" XDG_STATE_HOME="$tmp/state" XDG_RUNTIME_DIR="$tmp/run"
+export QT_QPA_PLATFORM=offscreen
+unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$XDG_RUNTIME_DIR" "$tmp/common" "$tmp/scripts"
+chmod 700 "$XDG_RUNTIME_DIR"
+cp "$repo/common/PowerOptions.qml" "$tmp/common/"
+cp "$repo/scripts/power-profiles" "$tmp/scripts/"
+
+cat > "$tmp/fake.py" <<'PY'
+from gi.repository import Gio, GLib
+
+service = "net.hadess.PowerProfiles"
+path = "/net/hadess/PowerProfiles"
+properties = "org.freedesktop.DBus.Properties"
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+active = "balanced"
+supported = ["balanced", "power-saver"]
+owner = None
+requests = 0
+
+
+def values():
+    return {
+        "ActiveProfile": GLib.Variant("s", active),
+        "Profiles": GLib.Variant("aa{sv}", [
+            {"Profile": GLib.Variant("s", profile)} for profile in supported
+        ]),
+    }
+
+
+def changed():
+    bus.emit_signal(None, path, properties, "PropertiesChanged",
+                    GLib.Variant("(sa{sv}as)", (service, values(), [])))
+
+
+def own():
+    global owner
+    owner = Gio.bus_own_name_on_connection(bus, service, Gio.BusNameOwnerFlags.NONE)
+    return GLib.SOURCE_REMOVE
+
+
+def replace_service():
+    global active
+    Gio.bus_unown_name(owner)
+    active = "performance"
+    supported.append(active)
+    GLib.timeout_add(300, own)
+    return GLib.SOURCE_REMOVE
+
+
+def external_change():
+    global active
+    active = "power-saver"
+    changed()
+    return GLib.SOURCE_REMOVE
+
+
+def called(_bus, _sender, _path, _interface, method, parameters, invocation):
+    global active, requests
+    if method == "GetAll":
+        invocation.return_value(GLib.Variant("(a{sv})", (values(),)))
+        return
+
+    interface, prop, profile = parameters.unpack()
+    assert interface == service and prop == "ActiveProfile"
+    requests += 1
+    if requests == 1 and profile == "power-saver":
+        invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "Synthetic denial")
+        GLib.timeout_add(150, external_change)
+    elif requests == 2 and profile == "balanced":
+        active = profile
+        changed()
+        invocation.return_value(None)
+        GLib.timeout_add(150, replace_service)
+    else:
+        invocation.return_dbus_error("org.freedesktop.DBus.Error.InvalidArgs", "Unexpected test request")
+
+
+xml = f"""<node><interface name="{properties}">
+  <method name="GetAll"><arg type="s" direction="in"/><arg type="a{{sv}}" direction="out"/></method>
+  <method name="Set"><arg type="s" direction="in"/><arg type="s" direction="in"/>
+    <arg type="v" direction="in"/></method>
+</interface></node>"""
+bus.register_object(path, Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0], called)
+GLib.timeout_add(1200, own)
+GLib.MainLoop().run()
+PY
+
+cat > "$tmp/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+
+Scope {
+    id: test
+    property int step: 0
+    property var release
+    property var second
+
+    Component.onCompleted: {
+        release = PowerOptions.acquire();
+        second = PowerOptions.acquire();
+    }
+
+    function check(condition, message) {
+        if (condition) return;
+        console.error(message);
+        Qt.exit(1);
+    }
+
+    Timer {
+        interval: 20
+        running: true
+        repeat: true
+        onTriggered: {
+            const power = PowerOptions;
+            if (test.step === 0 && power.ready) {
+                test.check(!power.available && power.profiles.length === 0, "Missing service");
+                test.check(power.set("balanced") === "unavailable", "Unavailable selection");
+                test.release();
+                test.release();
+                test.step++;
+            } else if (test.step === 1 && power.available) {
+                test.check(power.profile === "balanced", "Missing initial profile without battery");
+                test.check(power.profiles.join() === "power-saver,balanced", "Unexpected profiles");
+                test.check(power.set("performance") === "unsupported", "Unsupported selection");
+                test.check(power.set("power-saver") === "" && power.setting, "Request did not start");
+                test.check(power.set("balanced") === "busy", "Concurrent selection accepted");
+                test.step++;
+            } else if (test.step === 2 && !power.setting) {
+                test.check(power.error === "denied" && power.profile === "balanced", "Denial lost");
+                test.step++;
+            } else if (test.step === 3 && power.profile === "power-saver") {
+                test.check(power.set("balanced") === "", "Valid selection refused");
+                test.step++;
+            } else if (test.step === 4 && !power.setting && power.profile === "balanced") {
+                test.check(power.error === "", "Successful request reported failure");
+                test.step++;
+            } else if (test.step === 5 && !power.available) {
+                test.check(power.profile === "", "Lost service retained profile");
+                test.step++;
+            } else if (test.step === 6 && power.profile === "performance") {
+                test.check(power.profiles.includes("performance"), "New capability missing");
+                test.second();
+                test.step++;
+            } else if (test.step === 7 && !power.ready) {
+                test.release = power.acquire();
+                test.step++;
+            } else if (test.step === 8 && power.available) {
+                test.check(power.profile === "performance", "Reopened state missing");
+                console.log("Power options checks passed");
+                Qt.quit();
+            }
+        }
+    }
+}
+QML
+
+dbus-run-session -- bash -euc '
+    set -o pipefail
+    export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+    /usr/bin/python3 "$HOME/fake.py" &
+    fake=$!
+    trap '\''kill "$fake"; wait "$fake" || true'\'' EXIT
+    timeout 12s qs --no-color -p "$HOME/shell.qml" | tee "$HOME/test.log"
+    rg -q "Power options checks passed" "$HOME/test.log"
+'

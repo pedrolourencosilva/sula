@@ -1,0 +1,379 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
+export XDG_CACHE_HOME="$fixture/cache" QT_QPA_PLATFORM=offscreen
+export KYMA_DISPLAYS_FIXTURE="$fixture"
+unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/Fixture"
+chmod 700 "$XDG_RUNTIME_DIR"
+cp "$root/common/displayGeometry.js" "$root/common/ChoicesFile.qml" "$fixture/common/"
+sed 's/^import Quickshell.Hyprland$/import Fixture/' "$root/common/Displays.qml" > "$fixture/common/Displays.qml"
+
+cat > "$fixture/Fixture/qmldir" <<'STUB'
+module Fixture
+singleton Hyprland Hyprland.qml
+STUB
+cat > "$fixture/Fixture/Hyprland.qml" <<'STUB'
+pragma Singleton
+import QtQml
+QtObject {
+    property var focusedMonitor: null
+    signal rawEvent(var event)
+}
+STUB
+cat > "$fixture/bin/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ "$#" == 3 && "$*" == "-j monitors all" ]]
+cd "$KYMA_DISPLAYS_FIXTURE"
+call=1
+if [[ -f calls ]]; then
+    read -r call < calls
+    call=$((call + 1))
+fi
+printf '%s\n' "$call" > calls
+case $call in
+    1) cat panel ;;
+    2) jq -s 'add' panel twins ;;
+    3) jq -s '.[0] + [.[1][1]]' panel twins ;;
+    4) jq '.[0].availableModes = ["2880x1800@60Hz"] | .[0].name = "eDP-2"' panel ;;
+    5) echo 'invalid response' ;;
+    6) exit 1 ;;
+    7) jq '[range(4) as $i | .[0] | .name = ("DP-" + ($i|tostring)) |
+          .serial = ($i|tostring) | .x = (($i - 1) * 1600)] +
+          [.[0] | .name = "DP-5" | .mirrorOf = "DP-1"]' panel ;;
+    8) echo '[]' ;;
+    *) exit 99 ;;
+esac
+STUB
+chmod +x "$fixture/bin/hyprctl"
+export PATH="$fixture/bin:$PATH" QML_IMPORT_PATH="$fixture"
+
+cat > "$fixture/panel" <<'JSON'
+[
+  {"name":"eDP-1","make":"Test","model":"Panel","serial":"001",
+   "focused":true,"width":2880,"height":1800,"x":-1600,"y":0,"scale":1.8,"transform":0,
+   "refreshRate":59.951,"mirrorOf":"none","availableModes":["2880x1800@59.95Hz","2880x1800@59.96Hz",
+   "2880x1800@59.95Hz","3840x2160@60.001Hz","3840x2160@60.002Hz","bad","0x0@60Hz"]}
+]
+JSON
+cat > "$fixture/twins" <<'JSON'
+[
+  {"name":"DP-1","make":"Test","model":"Twin","serial":"002","disabled":true},
+  {"name":"DP-2","make":"Test","model":"Twin","serial":"002","disabled":true},
+  {"name":"DP-3","make":"Test","model":"Twin","serial":"","disabled":true},
+  {"name":"DP-4","make":"Test","model":"Twin","disabled":true}
+]
+JSON
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Fixture
+import "common"
+
+Scope {
+    property int step: 0
+    property string panelId
+    property string twinId
+
+    function check(condition, message) {
+        if (!condition)
+            throw new Error(message);
+    }
+
+    function arrangements(outputs) {
+        const id = outputs[1].id;
+        function propose(x, y, tolerance = 0, mode = null) {
+            const layout = Displays.arrangement(id, x, y, tolerance, mode);
+            check(layout.length === 4, "exclude mirrors");
+            const connected = new Set([layout[0]]);
+            for (const a of connected) {
+                for (const b of layout) {
+                    if (a === b)
+                        continue;
+                    const w = Math.min(a.x+a.width, b.x+b.width) - Math.max(a.x, b.x);
+                    const h = Math.min(a.y+a.height, b.y+b.height) - Math.max(a.y, b.y);
+                    check(w <= 0 || h <= 0, "no overlap");
+                    if (w*h === 0 && w+h > 0)
+                        connected.add(b);
+                }
+            }
+            check(connected.size === layout.length, "shared sides connect all outputs");
+            return layout;
+        }
+        const original = JSON.stringify(outputs);
+        const bridge = propose(-1400, -3000);
+        check(bridge[1].x === -1400 && bridge[1].y === -1000, "distant drop above left");
+        check(bridge[0].x === -1600 && bridge[3].x - bridge[2].x === 1600, "move island together");
+        check(JSON.stringify(bridge) === JSON.stringify(propose(-1400, -3000)), "repeatable landing");
+        const far = propose(9000, 3000);
+        check(far[1].x === 4800 && far[1].y === 999, "nearest side beyond corner");
+        check(propose(4800, -4, 4)[1].y === 0 && propose(4800, -5, 4)[1].y === -5, "alignment tolerance");
+        const portrait = { width: 3840, height: 2160, rate: 60.002, scale: 1.5, transform: 1 };
+        const turned = propose(4800, -778, 3, portrait)[1];
+        check(turned.width === 1440 && turned.height === 2560 && turned.y === -780, "align centres");
+        check(propose(4800, -1559, 2, portrait)[1].y === -1560, "align bottoms");
+        propose(0, 0, 0, portrait);
+        for (let x = -2000; x <= 5000; x += 389)
+            for (let y = -1300; y <= 1300; y += 293)
+                propose(x, y, 8);
+        check(!Displays.arrangement(id, 0, 0, 0, {}) && !Displays.arrangement(id, NaN, 0)
+              && !Displays.arrangement(outputs[4].id, 0, 0), "invalid proposal");
+        check(JSON.stringify(outputs) === original, "preview preserves snapshot");
+    }
+
+    Timer {
+        interval: 20
+        running: true
+        repeat: true
+        onTriggered: {
+            if (Displays.busy)
+                return;
+            try {
+                const outputs = Displays.outputs;
+                switch (step++) {
+                case 0:
+                    check(Displays.ready && outputs.length === 1, "initial panel");
+                    const panel = outputs[0];
+                    panelId = panel.id;
+                    check(panel.internal && panel.enabled && Displays.focusedOutput === panel, "panel and focus");
+                    check(panel.geometry.scale === 1.8 && panel.geometry.x === -1600
+                          && panel.geometry.refreshRate === 59.951, "current geometry");
+                    check(panel.modes[0] === "2880x1800@59.95Hz", "advertised modes");
+                    check(panel.resolutions.length === 2 && panel.currentRate === 59.95
+                          && panel.resolutions[0].rates.length === 2, "grouped modes and readback");
+                    const size = Displays.logicalSize(panelId, 2880, 1800, 59.95, 1.8, 0);
+                    check(size.width === 1600 && size.height === 1000, "panel scale");
+                    for (let t = 0; t < 8; ++t) {
+                        const rotated = Displays.logicalSize(panelId, 3840, 2160, 60.002, 1.5, t);
+                        check(rotated.width === (t % 2 ? 1440 : 2560)
+                              && rotated.height === (t % 2 ? 2560 : 1440), "4K transform");
+                    }
+                    check(Displays.logicalSize(panelId, 3840, 2160, 60.001, 1.5, 0), "close rate");
+                    for (const args of [[60.001, 1.8, 0], [59.951, 1.8, 0], [59.95, 1.7, 0],
+                                        [59.95, 1.8, 8], [59.95, 1.8, 0.5], [59.95, "1.8", 0]])
+                        check(Displays.logicalSize(panelId, 2880, 1800, ...args) === null, "invalid tuple");
+                    check(Displays.arrangement(panelId, -10.2, 70)[0].x === -10, "single display");
+                    Hyprland.rawEvent({name: "monitoradded"});
+                    check(!Displays.arrangement(panelId, 0, 0), "pending layout");
+                    check(!Displays.logicalSize(panelId, 2880, 1800, 59.95, 1.8, 0), "pending snapshot");
+                    Hyprland.rawEvent({name: "monitoraddedv2"});
+                    break;
+                case 1:
+                    check(outputs.length === 5 && new Set(outputs.map(output => output.id)).size === 5,
+                          "duplicate and absent serials need distinct IDs");
+                    check(outputs.slice(1).every(output => !output.enabled && output.geometry === null
+                          && !output.internal && output.id.startsWith("connector:")), "disabled outputs");
+                    twinId = outputs[2].id;
+                    Hyprland.focusedMonitor = {name: "DP-2"};
+                    check(Displays.focusedOutput === null, "focus cannot resolve to a disabled output");
+                    Hyprland.focusedMonitor = null;
+                    Hyprland.rawEvent({name: "monitorremoved"});
+                    break;
+                case 2:
+                    check(outputs.length === 2 && outputs[1].id === twinId, "remaining twin keeps ID");
+                    Hyprland.rawEvent({name: "configreloaded"});
+                    break;
+                case 3:
+                    check(outputs.length === 1 && outputs[0].connector === "eDP-2"
+                          && outputs[0].id === panelId, "unique serial follows connector change");
+                    check(!Displays.logicalSize(panelId, 2880, 1800, 59.95, 1.8, 0)
+                          && outputs[0].currentRate === null, "stale mode");
+                    Displays.refresh();
+                    break;
+                case 4:
+                    check(!Displays.logicalSize(panelId, 2880, 1800, 60, 1.8, 0), "failed snapshot");
+                    check(Displays.error === "invalid" && outputs[0].id === panelId, "invalid response");
+                    Displays.refresh();
+                    break;
+                case 5:
+                    check(Displays.error === "query" && outputs[0].id === panelId, "failed query");
+                    Hyprland.rawEvent({name: "monitorremovedv2"});
+                    break;
+                case 6:
+                    arrangements(outputs);
+                    Hyprland.rawEvent({name: "monitorremoved"});
+                    break;
+                case 7:
+                    check(!Displays.arrangement(panelId, 0, 0), "unplugged display");
+                    check(Displays.error === "" && outputs.length === 0 && Displays.focusedOutput === null,
+                          "disconnect clears output and focus");
+                    break;
+                case 10:
+                    console.info("Displays fixtures passed");
+                    Qt.quit();
+                    break;
+                default:
+                    check(outputs.length === 0 && Displays.error === "", "idle should not query again");
+                }
+            } catch (error) {
+                console.error(error.message);
+                Qt.exit(1);
+            }
+        }
+    }
+}
+QML
+
+timeout --kill-after=1s 10s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
+    cat "$fixture/log"
+    exit 1
+}
+rg -q 'Displays fixtures passed' "$fixture/log"
+[[ $(cat "$fixture/calls") == 8 ]]
+echo "Displays fixtures passed"
+
+# Exercise the real dispatcher and Lua specs with synthetic readbacks.
+mkdir -p "$HOME/.config/kyma"
+sed 's/^import Quickshell.Hyprland$/import Fixture/
+    /blur: Blur.script,/d; /windowTransparency: WindowOptions/d; /windowBlur: WindowOptions/d' \
+    "$root/common/SettingsApply.qml" > "$fixture/common/SettingsApply.qml"
+cat > "$fixture/common/Options.qml" <<'QML'
+pragma Singleton
+import QtQml
+QtObject {
+    readonly property bool ready: true
+    readonly property bool saving: false
+}
+QML
+cat > "$fixture/apply.lua" <<'LUA'
+local ports = {{name="eDP-1", serial="001"}, {name="DP-1", serial="002"}}
+local seen = {}
+hl = {
+    get_monitors = function(options) assert(options.all) return ports end,
+    monitor = function(spec)
+        assert(not seen[spec.output] and spec.vrr == nil and spec.cm == nil)
+        seen[spec.output] = true
+        if spec.output == "eDP-1" then assert(not spec.disabled) end
+        if not spec.disabled then
+            assert(spec.mode == "2880x1800@59.95" and spec.scale == 1.8)
+            assert(spec.position and spec.transform == 0)
+        end
+        if spec.output == "DP-1" then
+            local file = assert(io.open("writes", "a"))
+            file:write(spec.disabled and "off" or spec.mirror ~= "" and spec.mirror or spec.position, "\n")
+            file:close()
+        end
+    end
+}
+print(assert(load(arg[1]))())
+LUA
+cat > "$fixture/bin/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+cd "$KYMA_DISPLAYS_FIXTURE"
+if [[ $1 == eval ]]; then exec lua apply.lua "$2"; fi
+[[ "$*" == "-j monitors all" ]]
+count=0
+if [[ -f writes ]]; then count=$(wc -l < writes); fi
+case $count in
+    0|2|4) cat pair ;;
+    1|6) jq '.[1].mirrorOf="eDP-1"' pair ;;
+    5) if [[ -f reset ]]; then cat pair; else touch reset; jq '.[1].mirrorOf="eDP-1"' pair; fi ;;
+    3) jq '.[1].x=71' pair ;;
+    7) if [[ -f restart ]]; then cat pair; else cat panel; fi ;;
+    8) jq '.[1].mirrorOf="eDP-1"' pair ;;
+    *) exit 99 ;;
+esac
+STUB
+jq '. + [.[0] | .name="DP-1" | .serial="002" | .x=0]' "$fixture/panel" > "$fixture/pair"
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Fixture
+import "common"
+Scope {
+    property int step: 0
+    function check(ok) { if (!ok) throw new Error("layout step " + step) }
+    Timer {
+        interval: 30
+        running: true
+        repeat: true
+        onTriggered: {
+            if (!SettingsApply.ready || !Displays.ready || Displays.busy || Displays.layoutBusy) return;
+            const rows = Displays.snapshot();
+            const rev = Displays.revision;
+            switch (step++) {
+            case 0:
+                check(!Displays.applyLayout(rows, rev - 1));
+                rows[1].mirror = "gone";
+                check(!Displays.applyLayout(rows, rev));
+                rows[1].mirror = rows[0].id;
+                rows[0].mirror = rows[1].id;
+                check(!Displays.applyLayout(rows, rev));
+                rows[0].mirror = "";
+                check(Displays.applyLayout(rows, rev));
+                break;
+            case 1:
+                check(!Displays.layoutError && rows[1].mirror && Displays.restoreLayout());
+                break;
+            case 2:
+                check(!Displays.layoutError && !rows[1].mirror);
+                rows[1].enabled = false;
+                check(Displays.applyLayout(rows, rev));
+                break;
+            case 3:
+                check(Displays.layoutError === "verify" && rows[1].x === 0);
+                rows[1].mirror = rows[0].id;
+                check(Displays.applyLayout(rows, rev));
+                break;
+            case 4:
+                check(!Displays.layoutError && rows[1].mirror);
+                Hyprland.rawEvent({name:"configreloaded"});
+                Hyprland.rawEvent({name:"configreloaded"});
+                break;
+            case 5:
+                check(!Displays.layoutError);
+                rows[1].mirror = "";
+                check(Displays.applyLayout(rows, rev));
+                break;
+            case 6:
+                check(Displays.layoutError === "stale" && rows.length === 1);
+                rows[0].enabled = false;
+                check(!Displays.applyLayout(rows, rev));
+                console.log("Layouts passed");
+                Qt.quit();
+            }
+        }
+    }
+}
+QML
+timeout 10s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
+    cat "$fixture/log"
+    exit 1
+}
+rg -q 'Layouts passed' "$fixture/log"
+diff -u <(printf '%s\n' eDP-1 0x0 off 0x0 eDP-1 eDP-1 0x0) "$fixture/writes"
+echo "Layouts passed"
+
+# A fresh process must recover the verified mirror, not the interrupted edit.
+touch "$fixture/restart"
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+Scope {
+    Timer {
+        interval: 30
+        running: true
+        repeat: true
+        onTriggered: {
+            if (SettingsApply.ready && Displays.ready && !Displays.busy && !Displays.layoutBusy
+                    && !Displays.layoutError && Displays.outputs[1]?.mirrorOf === "eDP-1")
+                Qt.quit();
+        }
+    }
+}
+QML
+timeout 5s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
+    cat "$fixture/log"
+    exit 1
+}
+[[ $(wc -l < "$fixture/writes") == 8 && $(tail -1 "$fixture/writes") == eDP-1 ]]
+echo "Layout restart passed"

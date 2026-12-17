@@ -7,23 +7,37 @@ import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
 
 // One listener for the shell, regardless of the number of bars. PipeWire opens
-// a stream only for the length of a cue. scripts/cove and sddm/Refusal.qml share this gain.
+// a stream only for the length of a cue.
 Singleton {
     id: cove
     readonly property bool allowed: Quickshell.env("KYMA_SOUNDS") !== "0"   // in this session
-    readonly property bool enabled: allowed && Options.sounds
+    readonly property bool interfaceSounds: Options.sounds
+    readonly property bool notificationSounds: Options.notificationSounds
+    readonly property real volume: Options.soundVolume
+    readonly property bool enabled: allowed && interfaceSounds
+    readonly property bool notificationEnabled: allowed && notificationSounds
+    readonly property bool interfaceAudible: enabled && volume > 0
     readonly property string streamName: "kyma-cove"
 
+    function setInterfaceSounds(on) { return Options.set("interfaceSounds", on); }
+    function setNotificationSounds(on) { return Options.set("notificationSounds", on); }
+    function setVolume(value) { return Options.set("soundVolume", value); }
+
     property real lastPlayed: 0
-    function play(cue, volume = 0.6) {
-        if (!enabled || !Pipewire.defaultAudioSink) return;
+    function play(cue, cueVolume = 0.6) {
+        const enabledForCue = cue === "notification" ? notificationEnabled : enabled;
+        const gain = cueVolume * volume;
+        if (!enabledForCue || !Options.ready || !Pipewire.defaultAudioSink || !(gain > 0)) return;
         // After a silence the output may be asleep; the script checks, and wakes it before the cue.
         const now = Date.now(), rested = now - lastPlayed > 4500;
         lastPlayed = now;
-        if (rested) { Quickshell.execDetached([Quickshell.shellDir + "/scripts/cove", cue, String(volume)]); return; }
+        if (rested) {
+            Quickshell.execDetached([Quickshell.shellDir + "/scripts/cove", cue, String(gain), "--resolved"]);
+            return;
+        }
         Quickshell.execDetached(["pw-play", "--media-role", "Notification",
             "--properties", "{ node.name = " + streamName + " }",
-            "--latency", "10ms", "--volume", String(volume),
+            "--latency", "10ms", "--volume", String(gain),
             Quickshell.shellDir + "/sounds/cove/" + cue + ".wav"]);
     }
 
@@ -48,7 +62,7 @@ Singleton {
 
     // Coalesce dragging and key repeat, including the last change in a burst.
     function level() {
-        if (!enabled) return;
+        if (!interfaceAudible) return;
         if (spacing.running) { spacing.pending = true; return; }
         tap();
         spacing.start();
@@ -66,7 +80,7 @@ Singleton {
 
     // One udev event per physical device, not one per interface on a hub.
     Process {
-        running: cove.enabled
+        running: cove.interfaceAudible
         command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device"]
         stdout: SplitParser {
             onRead: line => {
@@ -78,7 +92,7 @@ Singleton {
 
     // Collapse bursts from hubs and several devices going away together.
     function device(added) {
-        if (startup.running || devices.running) return;
+        if (!interfaceAudible || startup.running || devices.running) return;
         play(added ? "connect" : "disconnect");
         devices.start();
     }
@@ -90,16 +104,16 @@ Singleton {
     readonly property int charge: Math.ceil((battery?.percentage ?? 0) * 100)
     property var lastUnplugged: null
     property bool warned: false
-    onHasBatteryChanged: powerChange.restart()
-    onUnpluggedChanged: powerChange.restart()
-    onChargeChanged: powerChange.restart()
+    onHasBatteryChanged: if (interfaceAudible) powerChange.restart()
+    onUnpluggedChanged: if (interfaceAudible) powerChange.restart()
+    onChargeChanged: if (interfaceAudible) powerChange.restart()
     Timer {
         id: powerChange
         interval: 350
         onTriggered: if (!startup.running) cove.updatePower()
     }
     function updatePower() {
-        if (!enabled || !hasBattery) { lastUnplugged = null; warned = false; return; }
+        if (!interfaceAudible || !hasBattery) { lastUnplugged = null; warned = false; return; }
         const changed = lastUnplugged !== null && lastUnplugged !== unplugged;
         lastUnplugged = unplugged;
         if (!unplugged || charge > 6) warned = false;
@@ -110,12 +124,24 @@ Singleton {
     }
 
     // Ignore initial discovery and transient profile changes during pairing.
-    readonly property var connected: enabled ? Bluetooth.devices.values
+    readonly property var connected: interfaceAudible ? Bluetooth.devices.values
         .filter(d => d.connected && !d.pairing)
         .map(d => d.dbusPath).sort() : []
     property var known: []
-    onConnectedChanged: settle.restart()
-    Component.onCompleted: startup.start()
+    onInterfaceAudibleChanged: {
+        spacing.stop();
+        spacing.pending = false;
+        lastUnplugged = null;
+        if (interfaceAudible) startup.restart();
+        else {
+            startup.stop();
+            settle.stop();
+            devices.stop();
+            powerChange.stop();
+        }
+    }
+    onConnectedChanged: if (interfaceAudible) settle.restart()
+    Component.onCompleted: if (interfaceAudible) startup.start()
     Timer {
         id: startup
         interval: 1500

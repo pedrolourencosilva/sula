@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$fixture/cache"
+export XDG_DATA_HOME="$fixture/data" XDG_STATE_HOME="$fixture/state"
+export QT_QPA_PLATFORM=offscreen KYMA_SENSOR_FIXTURE="$fixture"
+unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -m 700 "$XDG_RUNTIME_DIR"
+mkdir -p "$fixture/common" "$fixture/sys/class/hwmon/hwmon0"
+
+sed -e "s|/proc/|$fixture/proc/|g" -e "s|/sys/|$fixture/sys/|g" \
+    -e 's/2000 : 5000/80 : 160/' \
+    -e '/if (!load.cpuActive) return;/a\            console.info("CPU sample");' \
+    -e '/if (!load.gpuActive) return;/a\            console.info("GPU sample");' \
+    "$root/common/Sensors.qml" > "$fixture/common/Sensors.qml"
+mkdir -p "$fixture/proc" "$fixture/sys/class/drm/card0/device"
+cat > "$fixture/proc/meminfo" <<'MEMINFO'
+MemTotal:       4194304 kB
+MemAvailable:   1048576 kB
+SwapTotal:      2097152 kB
+SwapFree:       1048576 kB
+MEMINFO
+hwmon="$fixture/sys/class/hwmon/hwmon0"
+printf 'coretemp\n' > "$hwmon/name"
+printf '52000\n' > "$hwmon/temp1_input"
+gpu="$fixture/sys/class/drm/card0/device/gpu_busy_percent"
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "common"
+
+Scope {
+    id: test
+    readonly property bool withGpu: Quickshell.env("KYMA_TEST_GPU") === "yes"
+    property var releaseCpu
+    property var releaseSecondCpu
+    property var releaseGpu
+    property int step: 0
+    Component.onCompleted: test.check(Sensors.cpuPercent === -1, "CPU sampled at startup")
+
+    function check(ok, message) {
+        if (!ok) {
+            console.error(message);
+            Qt.exit(1);
+        }
+    }
+
+    FileView {
+        id: fixtureCpu
+        path: Quickshell.env("KYMA_SENSOR_FIXTURE") + "/proc/stat"
+        preload: false
+    }
+
+    Timer {
+        interval: 100
+        running: true
+        repeat: true
+        onTriggered: {
+            switch (++test.step) {
+            case 2:
+                test.check(Sensors.memoryAvailable && Sensors.usedGib === 3
+                           && Sensors.swapUsedGib === 1, "Memory fixture not loaded");
+                test.check(Sensors.temperatureAvailable && Sensors.degrees === 52,
+                           "Temperature fixture not loaded");
+                test.check(Sensors.gpuAvailable === test.withGpu, "Wrong GPU availability");
+                test.check(Sensors.acquire("typo") === null, "Unknown metric accepted");
+                console.info("CPU attach");
+                test.releaseCpu = Sensors.acquire("cpu");
+                test.releaseSecondCpu = Sensors.acquire("cpu");
+                break;
+            case 3:
+                test.check(Sensors.cpuPercent === -1, "CPU must wait for two samples");
+                test.releaseCpu();
+                test.releaseCpu();
+                fixtureCpu.setText("cpu 130 0 0 870 0 0 0 0 0 0\n");
+                break;
+            case 6:
+                test.check(Sensors.cpuPercent === 30, "Remaining consumer missed CPU delta");
+                test.releaseSecondCpu();
+                test.check(Sensors.cpuPercent === -1, "CPU value retained after last detach");
+                console.info("CPU detach");
+                break;
+            case 8:
+                console.info("GPU attach");
+                test.releaseGpu = Sensors.acquire("gpu");
+                break;
+            case 10:
+                test.check(Sensors.gpuPercent === (test.withGpu ? 47 : -1), "Wrong GPU sample");
+                test.releaseGpu();
+                test.check(Sensors.gpuPercent === -1, "GPU value retained after detach");
+                console.info("GPU detach");
+                break;
+            case 13:
+                console.info("PASS");
+                Qt.quit();
+                break;
+            }
+        }
+    }
+}
+QML
+
+for mode in yes no; do
+    printf 'cpu 100 0 0 800 0 0 0 0 0 0\n' > "$fixture/proc/stat"
+    if [[ "$mode" == yes ]]; then printf '47\n' > "$gpu"; else mv "$gpu" "$gpu.disabled"; fi
+    if ! KYMA_TEST_GPU="$mode" timeout 8s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1; then
+        cat "$fixture/log"
+        exit 1
+    fi
+    awk -v gpu="$mode" '
+        /CPU attach/ { cpuActive = 1 }
+        /CPU detach/ { cpuActive = 0 }
+        /GPU attach/ { gpuActive = 1 }
+        /GPU detach/ { gpuActive = 0 }
+        /CPU sample/ { cpuReads++; if (!cpuActive) bad = 1 }
+        /GPU sample/ { gpuReads++; if (!gpuActive || gpu != "yes") bad = 1 }
+        /PASS/ { passed = 1 }
+        END { exit !(passed && !bad && cpuReads >= 2 && (gpu != "yes" || gpuReads > 0)) }
+    ' "$fixture/log" || { cat "$fixture/log"; exit 1; }
+done
+echo "Sensors tests passed"

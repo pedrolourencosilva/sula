@@ -5,7 +5,7 @@ import Quickshell.Io
 import "search.js" as Find
 
 // The wallpaper picker: finds the images and chooses one. It opens in the launcher's field, with a
-// strip of its own under the bar (WallpaperStrip). The list is read only when it opens. The small
+// strip of its own under the bar (WallpaperStrip). The list is read only for an open or opening picker. The small
 // images are made the first time they are seen, and kept in the cache.
 Singleton {
     id: wallpapers
@@ -14,7 +14,9 @@ Singleton {
     readonly property bool open: Launch.open && Launch.mode === "wallpapers"
 
     property string query: ""
-    property string folder: ""    // where it looked
+    readonly property string effectiveFolder: WallpaperFile.effectiveFolder
+    readonly property string folder: effectiveFolder.startsWith(WallpaperFile.home + "/")
+        ? "~" + effectiveFolder.slice(WallpaperFile.home.length) : effectiveFolder
     property var entries: []      // { path, name, key, words }
     property var results: []
     property int selected: 0
@@ -35,57 +37,181 @@ Singleton {
             return;
         }
         wanted = true;   // once read, so that nothing shows up late
-        lister.running = true;
+        list();
     }
     function forget() {
         if (open) return;
+        clearList();
+    }
+    function clearList() {
         entries = [];
         results = [];
         small = {};
     }
+    function list() {
+        if ((!open && !wanted) || !WallpaperFile.folderReady || lister.running) return;
+        lister.generation = folderGeneration;
+        lister.command = ["sh", "-c", lister.script, "sh", effectiveFolder, cache];
+        lister.running = true;
+    }
+    property int folderGeneration: 0
+    onEffectiveFolderChanged: {
+        ++folderGeneration;
+        clearList();
+        Qt.callLater(list);
+        rotation.reset();
+    }
+    Connections {
+        target: WallpaperFile
+        function onFolderReadyChanged() {
+            Qt.callLater(wallpapers.list);
+            rotation.reset();
+        }
+        function onPathChanged() { rotation.reset(); }
+        function onSelectionSaved() { rotation.reset(); }
+    }
     Process {
         id: lister
-        command: ["sh", "-c", `
+        property int generation: 0
+        readonly property string script: `
             folder=$1
-            [ -n "$folder" ] || folder=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Wallpapers
             mkdir -p "$2"
-            echo "$folder"
             ls "$2"
             echo /
-            find -L "$folder" -maxdepth 3 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%T@ %p\\n' 2>/dev/null
-        `, "sh", WallpaperFile.folder.replace(/^~/, Quickshell.env("HOME")), wallpapers.cache]
+            ${wallpapers.findImages}
+        `
         stdout: StdioCollector { id: listed }
         onExited: {
-            if (!wallpapers.wanted) return;
-            wallpapers.wanted = false;
+            if (generation !== wallpapers.folderGeneration) {
+                Qt.callLater(wallpapers.list);
+                return;
+            }
+            if (!wallpapers.wanted && !wallpapers.open) return;
             wallpapers.read(listed.text);
-            Launch.show("wallpapers");
+            if (wallpapers.wanted) {
+                wallpapers.wanted = false;
+                Launch.show("wallpapers");
+            }
         }
     }
-    function read(text) {
-        const lines = text.split("\n");
-        const split = lines.indexOf("/");
-        const made = new Set(lines.slice(1, split).map(name => name.replace(/\.jpg$/, "")));
+    readonly property string findImages: `find -L "$folder" -maxdepth 3 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%T@ %p\\0' 2>/dev/null`
+
+    function images(text) {
         const found = [];
-        for (const line of lines.slice(split + 1)) {
+        for (const line of text.split("\0")) {
             const parts = line.match(/^([\d.]+) (.*)$/);
-            if (!parts) continue;
+            if (!parts || /[\r\n]/.test(line)) continue;
             const name = parts[2].replace(/^.*\//, "").replace(/\.\w+$/, "");
             found.push({ path: parts[2], name: name, key: String(Qt.md5(line)), words: Find.plain(name) });
         }
-        found.sort((a, b) => a.name.localeCompare(b.name) || (a.path < b.path ? -1 : 1));
+        return found.sort((a, b) => a.name.localeCompare(b.name) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    }
+    function read(text) {
+        const split = text.indexOf("\n/\n");
+        const start = text.startsWith("/\n") ? 2 : split < 0 ? text.length : split + 3;
+        const made = new Set(text.slice(0, start).split("\n").filter(name => /^[a-f0-9]{32}\.jpg$/.test(name))
+            .map(name => name.slice(0, -4)));
+        const found = images(text.slice(start));
         const kept = {};
         for (const entry of found) if (made.has(entry.key)) kept[entry.key] = true;
         const old = [...made].filter(key => !kept[key]);   // of images that are gone or changed
         if (found.length > 0 && old.length > 0) Quickshell.execDetached(["rm", "-f", "--", ...old.map(smallPath)]);
-        folder = lines[0].replace(Quickshell.env("HOME"), "~");
         small = kept;
+        const filter = open ? query : "";
         query = "";
         entries = found;
         results = found;
         selected = Math.max(0, found.findIndex(e => e.path === WallpaperFile.path));
+        if (filter) type(filter);
     }
     function smallPath(key) { return cache + "/" + key + ".jpg"; }
+
+    // Rotation runs independently of the picker and never opens it or cleans its cache.
+    readonly property double rotationInterval: WallpaperFile.rotation === "hourly" ? 3600000
+        : WallpaperFile.rotation === "daily" ? 86400000 : 0
+    onRotationIntervalChanged: rotation.reset()
+
+    Timer {
+        id: rotation
+        property int generation: 0
+        property double fallbackAnchor: 0
+        property double retryAt: 0
+
+        function reset() {
+            retryAt = 0;
+            reschedule();
+        }
+        function reschedule() {
+            ++generation;
+            stop();
+            if (wallpapers.rotationInterval && WallpaperFile.folderReady) Qt.callLater(probe);
+        }
+        function probe() {
+            if (!wallpapers.rotationInterval || !WallpaperFile.folderReady || modified.running || candidates.running) return;
+            modified.generation = generation;
+            modified.running = true;
+        }
+        function arm(anchor) {
+            const now = Date.now();
+            const due = Math.max(anchor + wallpapers.rotationInterval, retryAt);
+            interval = Math.max(1, due - now);
+            restart();
+        }
+        onTriggered: {
+            candidates.generation = generation;
+            candidates.command = ["sh", "-c", 'folder=$1; ' + wallpapers.findImages, "sh", wallpapers.effectiveFolder];
+            candidates.running = true;
+        }
+    }
+
+    Process {
+        id: modified
+        property int generation: 0
+        command: ["stat", "-c", "%Y", "--", WallpaperFile.selectionFile]
+        stdout: StdioCollector { id: timestamp }
+        onExited: code => {
+            if (generation !== rotation.generation) {
+                Qt.callLater(rotation.probe);
+                return;
+            }
+            const now = Date.now();
+            if (!rotation.fallbackAnchor) rotation.fallbackAnchor = now;
+            const mtime = code === 0 ? Number(timestamp.text.trim()) * 1000 : NaN;
+            rotation.arm(Number.isFinite(mtime) ? Math.min(mtime, now) : rotation.fallbackAnchor);
+        }
+    }
+
+    Process {
+        id: candidates
+        property int generation: 0
+        stdout: StdioCollector { id: candidatesOutput }
+        onExited: code => {
+            if (generation !== rotation.generation) {
+                Qt.callLater(rotation.probe);
+                return;
+            }
+            const found = code === 0 ? wallpapers.images(candidatesOutput.text) : [];
+            const previous = found.findIndex(entry => entry.path === WallpaperFile.path);
+            const next = found.length ? found[(previous + 1) % found.length] : null;
+            const now = Date.now();
+            rotation.retryAt = now + wallpapers.rotationInterval;
+            if (next && next.path !== WallpaperFile.path) wallpapers.apply(next);
+            rotation.arm(now);
+        }
+    }
+
+    // Qt's timer can pause during suspend. Re-read the deadline after logind reports resume.
+    Process {
+        running: wallpapers.rotationInterval > 0
+        command: ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1",
+            "--object-path", "/org/freedesktop/login1"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.endsWith("org.freedesktop.login1.Manager.PrepareForSleep (false,)"))
+                    rotation.reschedule();
+            }
+        }
+    }
 
     // Searching
 
@@ -102,19 +228,40 @@ Singleton {
 
     // Choosing
 
-    function choose() {
-        if (!current) return;
+    property var pendingChoice: null
+    Connections {
+        target: WallpaperFile
+        function onDisplayBusyChanged() {
+            if (WallpaperFile.displayBusy || !wallpapers.pendingChoice) return;
+            const entry = wallpapers.pendingChoice;
+            wallpapers.pendingChoice = null;
+            if (!WallpaperFile.displayError) wallpapers.apply(entry);
+        }
+    }
+
+    function choose(connector = "") {
+        if (!current) return false;
+        if (WallpaperFile.perDisplay) {
+            if (!WallpaperFile.assign(connector, current.path)) return false;
+            pendingChoice = current;
+        } else {
+            apply(current);
+        }
         Cove.tap();
-        WallpaperFile.set(current.path);
+        Launch.close();
+        return true;
+    }
+
+    function apply(entry) {
+        WallpaperFile.set(entry.path);
         draw();
-        const image = small[current.key] ? smallPath(current.key) : current.path;
+        const image = small[entry.key] ? smallPath(entry.key) : entry.path;
         if (WallpaperFile.colors) {
             recolor.image = image;
             recolor.restart();
         }
         login.image = image;
         login.restart();
-        Launch.close();
     }
 
     // The colours of other programs, through matugen and the templates the user gave it: without
@@ -154,5 +301,8 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", `MALLOC_CONF=narenas:1,tcache:false,dirty_decay_ms:0,muzzy_decay_ms:0 exec "$2" "$(command -v qs || command -v quickshell)" --no-duplicate --daemonize --path "$(readlink -f "$1")"`,
             "sh", Quickshell.shellDir + "/wallpaper.qml", Quickshell.shellDir + "/scripts/no-hugepages"]);
     }
-    Component.onCompleted: draw()
+    Component.onCompleted: {
+        draw();
+        rotation.reschedule();
+    }
 }

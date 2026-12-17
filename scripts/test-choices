@@ -28,7 +28,7 @@ ShellRoot {
         }
         onTriggered: {
             try {
-                if (Options.saving || MediaOptions.saving) return;
+                if (Options.saving || MediaOptions.saving || WallpaperFile.folderBusy) return;
                 switch (step) {
 """ + body + """
                 default: console.log("PASS"); Qt.quit(); return;
@@ -77,6 +77,7 @@ with tempfile.TemporaryDirectory() as directory:
         shutil.copy(source, home / "common")
     config = home / ".config/kyma"
     options = config / "options.json"
+    (home / "Test Pictures").mkdir()
     run("""
     case 0:
         check(Options.ready && !Options.isSet("blur") && Options.blur);
@@ -87,7 +88,7 @@ with tempfile.TemporaryDirectory() as directory:
         check(Options.transparency === 0.4 && !Options.isSet("transparency"));
         for (let i = 0; i < 100; ++i) check(Options.set("blur", i % 2 === 1));
         Qt.callLater(() => Options.set("settings", "window"));
-        WallpaperFile.setOption("folder", "test");
+        check(WallpaperFile.setOption("folder", "~/Test Pictures"));
         MediaOptions.set("showArtist", false);
         break;
     case 1: check(!Options.error && Options.isSet("blur")); break;
@@ -164,7 +165,7 @@ with tempfile.TemporaryDirectory() as directory:
     run("""
     case 0:
         if (MediaOptions.showArtist) return;
-        check(WallpaperFile.folder === "test" && !MediaOptions.showArtist);
+        check(WallpaperFile.folder === "~/Test Pictures" && !MediaOptions.showArtist);
         check(Options.dock === "glass" && Options.tone === "dark" && Options.switcher === "none");
         check(Options.blur && !Options.isSet("blur"));
         Options.set("transparency", 0.2);
@@ -522,6 +523,23 @@ cat "$HOME/families"
 
     media = config / "media.json"
     modules = config / "module-options.json"
+    (home / "common/Sensors.qml").write_text("""
+pragma Singleton
+import QtQuick
+import Quickshell
+
+Singleton {
+    property bool gpuAvailable: true
+    property bool temperatureAvailable: true
+    property int cpuUsers: 0
+    property int gpuUsers: 0
+    function acquire(metric) {
+        const key = metric === "cpu" ? "cpuUsers" : "gpuUsers";
+        this[key]++;
+        return () => this[key]--;
+    }
+}
+""")
     media.write_text(json.dumps({"showArtist": False, "extra": 1}))
     layout.write_text(json.dumps(dict(saved, removed=["media", "clock", "battery", "stats"],
                                       left=[], centre=[], right=[])))
@@ -575,3 +593,280 @@ cat "$HOME/families"
     assert json.loads(media.read_text()) == {"extra": 1}
     assert "showGpu" not in json.loads(modules.read_text())
     print("Module choices passed")
+
+    modules.write_text(json.dumps({"showMemory": False, "showTemperature": False, "showGpu": True}))
+    run("""
+    case 0:
+        if (!ModuleOptions.ready) return;
+        check(ModuleOptions.statsShown.showGpu && !ModuleOptions.statsShown.showMemory);
+        check(!ModuleOptions.set("showGpu", false) && !ModuleOptions.reset("showGpu"));
+        check(Sensors.cpuUsers === 0 && Sensors.gpuUsers === 0);
+        first.active = true;
+        second.active = true;
+        break;
+    case 1:
+        check(Sensors.gpuUsers === 2);
+        first.active = false;
+        Sensors.gpuAvailable = false;
+        break;
+    case 2:
+        check(Sensors.gpuUsers === 0 && ModuleOptions.showGpu && !ModuleOptions.showMemory);
+        check(ModuleOptions.statsShown.showMemory && !ModuleOptions.statsShown.showGpu);
+        check(!ModuleOptions.set("showMemory", false));
+        Sensors.gpuAvailable = true;
+        break;
+    case 3:
+        check(Sensors.gpuUsers === 1 && !ModuleOptions.statsShown.showMemory);
+        check(ModuleOptions.set("showCpu", true) && ModuleOptions.set("showGpu", false));
+        check(!ModuleOptions.set("showCpu", false));
+        break;
+    case 4:
+        if (ModuleOptions.saving) return;
+        check(Sensors.cpuUsers === 1 && Sensors.gpuUsers === 0);
+        second.active = false;
+        break;
+    case 5:
+        check(Sensors.cpuUsers === 0 && Sensors.gpuUsers === 0);
+        Sensors.temperatureAvailable = false;
+        check(ModuleOptions.set("showTemperature", true));
+        check(!ModuleOptions.reset("showCpu"));
+        Sensors.temperatureAvailable = true;
+        check(ModuleOptions.reset("showCpu"));
+        break;
+    case 6:
+        if (ModuleOptions.saving) return;
+        check(ModuleOptions.statsShown.showTemperature && !ModuleOptions.statsShown.showCpu);
+        Sensors.temperatureAvailable = false;
+        check(ModuleOptions.statsShown.showMemory && ModuleOptions.showTemperature);
+        break;
+    """, fixtures="""
+    Loader { id: first; active: false; sourceComponent: ModuleOptions.statsSubscription }
+    Loader { id: second; active: false; sourceComponent: ModuleOptions.statsSubscription }
+    """)
+    assert json.loads(modules.read_text()) == {
+        "showMemory": False, "showTemperature": True, "showGpu": False,
+    }
+    print("Stats selection passed")
+
+    # Keep every wallpaper effect inside the fixture, including cache cleanup.
+    picker = (ROOT / "common/Wallpapers.qml").read_text()
+    (home / "common/Wallpapers.qml").write_text(picker.replace(
+        "Quickshell.execDetached(", "recordEffect(").replace(
+        "    // Opening", '    function recordEffect(args) { console.log("ARGV", JSON.stringify(args)); }\n\n    // Opening'))
+    shutil.copy(ROOT / "common/search.js", home / "common")
+    (home / "common/Launch.qml").write_text("""
+pragma Singleton
+import Quickshell
+Singleton {
+    property bool open: false
+    property string mode: ""
+    property int shown: 0
+    function show(value) { mode = value; open = true; ++shown; }
+    function close() { open = false; }
+}
+""")
+    (home / "common/Cove.qml").write_text("""
+pragma Singleton
+import Quickshell
+Singleton { function tap() {} }
+""")
+    for name, script in {
+        "xdg-user-dir": 'printf "%s\\n" "$HOME/My Pictures"',
+        "find": 'case "$2" in */"Test Pictures") sleep 0.3 ;; esac\nexec /usr/bin/find "$@"',
+    }.items():
+        executable = home / "bin" / name
+        executable.write_text("#!/bin/sh\n" + script + "\n")
+        executable.chmod(0o755)
+    default = home / "My Pictures/Wallpapers"
+    default.mkdir(parents=True)
+    (default / "Default.png").touch()
+    (home / "Test Pictures/Old.png").touch()
+    cache = home / "cache/kyma/wallpapers"
+    cache.mkdir(parents=True, exist_ok=True)
+    stale = cache / ("f" * 32 + ".jpg")
+    stale.touch()
+    effects = run("""
+    case 0:
+        if (!WallpaperFile.folderReady) return;
+        check(WallpaperFile.folder === "~/Test Pictures");
+        check(Wallpapers.effectiveFolder === WallpaperFile.home + "/Test Pictures");
+        check(!WallpaperFile.setFolder("~other/Test"));
+        check(WallpaperFile.folderError === "invalid-folder");
+        check(WallpaperFile.setFolder("~/Missing"));
+        break;
+    case 1:
+        check(WallpaperFile.folderError === "unavailable-folder");
+        check(WallpaperFile.folder === "~/Test Pictures");
+        Wallpapers.toggle();
+        check(WallpaperFile.resetFolder());
+        break;
+    case 2:
+        check(WallpaperFile.folder === "");
+        check(WallpaperFile.effectiveFolder === WallpaperFile.home + "/My Pictures/Wallpapers");
+        check(Wallpapers.folder === "~/My Pictures/Wallpapers");
+        if (!Wallpapers.open) return;
+        check(Launch.shown === 1 && Wallpapers.entries.length === 1);
+        check(Wallpapers.current.name === "Default");
+        check(WallpaperFile.setFolder(WallpaperFile.home + "/Test Pictures"));
+        break;
+    case 3:
+        if (!Wallpapers.current) return;
+        check(Launch.shown === 1 && Wallpapers.current.name === "Old");
+        break;
+    """)
+    assert effects == [["rm", "-f", "--", str(stale)]] * 2
+    assert stale.exists()
+    print("Wallpaper folders passed")
+
+    # Fake the wall clock and selection mtimes. Resume signals arrive through the
+    # same Process/SplitParser as in the shell, without connecting to logind.
+    picker = home / "common/Wallpapers.qml"
+    picker.write_text(picker.read_text().replace("Date.now()", "Launch.clock")
+        .replace("Number(timestamp.text.trim()) * 1000", "Launch.anchor")
+        .replace("function onSelectionSaved() { rotation.reset(); }",
+                 "function onSelectionSaved() { Launch.anchor = Launch.clock; rotation.reset(); }")
+        .replace("interval: 1500", "interval: 25"))
+    launch = home / "common/Launch.qml"
+    launch.write_text(launch.read_text().replace("    property bool open:", """
+    property double anchor: 1000000000
+    property double clock: 1000000000
+    property bool open:"""))
+    resume = home / "resume"
+    os.mkfifo(resume)
+    monitor = home / "bin/gdbus"
+    monitor.write_text('#!/bin/sh\nexec 3<>"$HOME/resume"\nexec cat <&3\n')
+    monitor.chmod(0o755)
+    selection = home / "state/kyma/wallpaper"
+    selection.parent.mkdir(parents=True, exist_ok=True)
+    rotation_folder = home / "Rotation"
+    rotation_folder.mkdir()
+    a = rotation_folder / "A first.png"
+    z = rotation_folder / "Z last.png"
+    settings = config / "wallpaper.json"
+    settings.write_text('{"colors":true,"folder":"~/Rotation"}')
+    with open(os.open(resume, os.O_RDWR), "wb", buffering=0) as signals:
+        def wake():
+            signals.write(b"/org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep (false,)\n")
+
+        effects = run("""
+    case 0:
+        if (!WallpaperFile.folderReady) return;
+        check(WallpaperFile.rotation === "never" && Wallpapers.rotationInterval === 0);
+        check(!WallpaperFile.setRotation("weekly") && WallpaperFile.setRotation("hourly"));
+        break;
+    case 1:
+        if (WallpaperFile.rotation !== "hourly") return;
+        if (++ticks < 5) return;
+        Launch.clock += 3600000;
+        console.log("NEXT");
+        break;
+    case 2:
+        if (++ticks < 15) return;
+        check(WallpaperFile.path === "" && !Wallpapers.open && !Launch.shown);
+        Launch.clock += 3600000;
+        console.log("NEXT");
+        break;
+    case 3:
+        if (WallpaperFile.path === "") return;
+        check(WallpaperFile.path.endsWith("/A first.png"));
+        if (++ticks < 25) return;
+        Launch.clock += 3600000;
+        console.log("NEXT");
+        break;
+    case 4:
+        if (++ticks < 35) return;
+        check(WallpaperFile.path.endsWith("/A first.png"));
+        Launch.clock += 3600000;
+        console.log("NEXT");
+        break;
+    case 5:
+        if (WallpaperFile.path.endsWith("/A first.png")) return;
+        check(WallpaperFile.path.endsWith("/Z last.png") && !Wallpapers.open && !Launch.shown);
+        if (++ticks < 45) return;
+        break;
+    """, actions=(
+        lambda: wake(),
+        lambda: (a.touch(), wake()),
+        lambda: wake(),
+        lambda: (z.touch(), wake()),
+    ), fixtures="    property int ticks: 0")
+    assert selection.read_text().strip() == str(z)
+    assert [args[4] for args in effects if len(args) == 5] == [str(a), str(a), str(z), str(z)]
+    assert all(args[0] != "rm" for args in effects)
+
+    launch.write_text(launch.read_text().replace("clock: 1000000000", "clock: 1003600000"))
+    effects = run("""
+    case 0:
+        if (!WallpaperFile.folderReady) return;
+        check(WallpaperFile.rotation === "hourly");
+        break;
+    case 1:
+        if (WallpaperFile.path.endsWith("/Z last.png")) return;
+        check(WallpaperFile.path.endsWith("/A first.png") && WallpaperFile.setRotation("never"));
+        break;
+    case 2:
+        check(WallpaperFile.rotation === "never" && Wallpapers.rotationInterval === 0);
+        if (++ticks < 10) return;
+        break;
+    """, fixtures="    property int ticks: 0\n    readonly property var wallpapers: Wallpapers")
+    assert [args[4] for args in effects if len(args) == 5] == [str(a), str(a)]
+    print("Wallpaper rotation passed")
+
+    (home / "common/Displays.qml").write_text("""
+pragma Singleton
+import Quickshell
+Singleton {
+    property bool ready: true
+    property bool busy: false
+    property string error: ""
+    property var panel: ({ id: "panel", enabled: true, connector: "internal" })
+    property var outputs: [panel, { id: "desk", enabled: true, connector: "DP-1" }]
+    function screenFor(name) { return outputs.find(o => o.connector === name); }
+}
+""")
+    effects = run("""
+    case 0:
+        if (!WallpaperFile.folderReady) return;
+        check(!WallpaperFile.perDisplay && WallpaperFile.pathFor("internal").endsWith("A first.png"));
+        check(WallpaperFile.setPerDisplay(true));
+        Wallpapers.toggle();
+        break;
+    case 1:
+        if (!Wallpapers.open) return;
+        Wallpapers.move(1);
+        check(!Wallpapers.choose("gone") && Wallpapers.choose("internal"));
+        break;
+    case 2:
+        if (!WallpaperFile.path.endsWith("Z last.png") || !WallpaperFile.pathFor("DP-1").endsWith("A first.png")) return;
+        check(WallpaperFile.pathFor("internal") === WallpaperFile.path);
+        Displays.outputs = [Displays.panel];
+        check(WallpaperFile.pathFor("DP-1") === WallpaperFile.path);
+        break;
+    case 3:
+        if (++ticks < 10) return;
+        break;
+    """, fixtures="    property int ticks: 0")
+    assert [args[4] for args in effects if len(args) == 5] == [str(z), str(z)]
+    assert selection.read_text() == str(z) + "\n"
+    stamp = selection.stat().st_mtime_ns
+    effects = run("""
+    case 0:
+        if (!WallpaperFile.perDisplay) return;
+        Displays.outputs = [Displays.panel, { id: "desk", enabled: true, connector: "DP-2" }];
+        break;
+    case 1:
+        if (!deskPath.endsWith("A first.png")) return;
+        console.log("NEXT");
+        break;
+    case 2:
+        if (deskPath !== WallpaperFile.path) return;
+        check(WallpaperFile.setPerDisplay(false));
+        break;
+    case 3:
+        check(!WallpaperFile.perDisplay && deskPath.endsWith("Z last.png"));
+        break;
+    """, actions=(lambda: a.rename(home / "removed.png"),),
+        fixtures='    readonly property string deskPath: WallpaperFile.pathFor("DP-2")')
+    assert not effects and selection.stat().st_mtime_ns == stamp
+    assert "displayPaths" not in json.loads(settings.read_text())
+    print("Per-display wallpapers passed")

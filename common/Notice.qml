@@ -10,7 +10,8 @@ Scope {
     property var source: null   // null once it is gone
     readonly property date time: new Date()
 
-    property string key: ""    // the same for all those of an app
+    property var sender: null  // the identity of the original notification, including on replacement
+    readonly property string key: sender?.id ?? ""
     property string app: ""
     property string title: ""
     property string body: ""
@@ -28,9 +29,18 @@ Scope {
 
     function read() {
         if (!source) return;
-        const entry = DesktopEntries.heuristicLookup(source.desktopEntry || source.appName);
-        key = (source.desktopEntry || source.appName || "?").toLowerCase();
+        const hintedId = source.desktopEntry.trim().replace(/\.desktop$/i, "");
+        const name = source.appName.trim();
+        const entry = (hintedId ? DesktopEntries.byId(hintedId) ?? DesktopEntries.heuristicLookup(hintedId) : null)
+            ?? (name ? DesktopEntries.heuristicLookup(name) : null)
+            ?? entryForName(hintedId, name);
         app = entry?.name ?? (source.appName || "Unknown app");
+        if (!sender) {
+            const desktopId = (entry?.id ?? hintedId).toLowerCase().replace(/[\x00-\x1f\x7f]/g, "").trim();
+            const appName = name.toLowerCase().replace(/[\x00-\x1f\x7f]/g, "").trim();
+            const id = desktopId ? "desktop:" + desktopId : appName ? "name:" + appName : "unknown";
+            sender = { id, name: entry?.name || (appName ? name : "Unknown app") };
+        }
         title = plain(source.summary) || app;
         body = plain(source.body);
         critical = source.urgency === NotificationUrgency.Critical;
@@ -44,6 +54,18 @@ Scope {
         if (image.startsWith("/")) image = "file://" + image.split("/").map(encodeURIComponent).join("/");
         const named = given.filter(s => !isPicture(s));
         icon = [entry?.icon ?? "", ...named].filter(s => s !== "").map(s => Quickshell.iconPath(s, true)).find(s => s !== "") ?? "";
+    }
+
+    function entryForName(hintedId, name) {
+        const id = hintedId.toLowerCase();
+        const alias = name.toLowerCase();
+        if (!id && !alias) return null;
+        const entries = DesktopEntries.applications.values;
+        const exact = id ? entries.find(entry => entry.id.toLowerCase() === id) : null;
+        if (exact || !alias) return exact;
+        const matches = entries.filter(entry => entry.name.toLowerCase() === alias
+            || entry.startupClass.toLowerCase() === alias);
+        return matches.length === 1 ? matches[0] : null;
     }
 
     // Apps send a bit of HTML, whether or not they are told it is welcome.
@@ -72,6 +94,10 @@ Scope {
         function onSummaryChanged() { Qt.callLater(notice.update); }
         function onBodyChanged() { Qt.callLater(notice.update); }
         function onImageChanged() { Qt.callLater(notice.update); }
+        function onAppIconChanged() { Qt.callLater(notice.update); }
+        function onActionsChanged() { Qt.callLater(notice.update); }
+        function onUrgencyChanged() { Qt.callLater(notice.update); }
+        function onTransientChanged() { Qt.callLater(notice.update); }
         function onClosed() { notice.source = null; notice.closed(); }
     }
     Connections {   // the list of apps loads on first use

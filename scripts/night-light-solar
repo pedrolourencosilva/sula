@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Emit the current solar state and the next transition as newline-delimited JSON."""
+
+import ctypes
+from datetime import datetime, timezone
+import errno
+import json
+import math
+import os
+from pathlib import Path
+import re
+import selectors
+import struct
+import sys
+import time
+
+DAY = 86400
+ZONEINFO = Path("/usr/share/zoneinfo")
+LOCALTIME = Path("/etc/localtime")
+HORIZON = math.sin(math.radians(-0.833))
+
+
+def coordinates(encoded):
+    match = re.fullmatch(r"([+-])(\d{2})(\d{2})(\d{2})?([+-])(\d{3})(\d{2})(\d{2})?", encoded)
+    if not match:
+        raise ValueError("Invalid zone coordinates")
+
+    def angle(sign, degrees, minutes, seconds):
+        return (-1 if sign == "-" else 1) * (
+            int(degrees) + int(minutes) / 60 + int(seconds or 0) / 3600
+        )
+
+    return angle(*match.groups()[:4]), angle(*match.groups()[4:])
+
+
+def location(override, localtime=LOCALTIME, zoneinfo=ZONEINFO):
+    if override is not None:
+        return override["latitude"], override["longitude"]
+    try:
+        zone = str(localtime.resolve(strict=True).relative_to(zoneinfo.resolve()))
+        for line in (zoneinfo / "zone1970.tab").read_text(encoding="utf-8").splitlines():
+            fields = line.split("\t")
+            if not line.startswith("#") and len(fields) >= 3 and fields[2] == zone:
+                return coordinates(fields[1])
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def solar_height(timestamp, sin_latitude, cos_latitude, longitude):
+    # NOAA General Solar Position Calculations, using UTC throughout.
+    utc = datetime.fromtimestamp(timestamp, timezone.utc)
+    year_days = (datetime(utc.year + 1, 1, 1) - datetime(utc.year, 1, 1)).days
+    minute = timestamp % DAY / 60
+    gamma = math.tau / year_days * (utc.timetuple().tm_yday - 1 + (minute - 720) / 1440)
+    sin1, cos1 = math.sin(gamma), math.cos(gamma)
+    sin2, cos2 = math.sin(2 * gamma), math.cos(2 * gamma)
+    equation = 229.18 * (0.000075 + 0.001868 * cos1 - 0.032077 * sin1
+                         - 0.014615 * cos2 - 0.040849 * sin2)
+    declination = (0.006918 - 0.399912 * cos1 + 0.070257 * sin1
+                   - 0.006758 * cos2 + 0.000907 * sin2
+                   - 0.002697 * math.cos(3 * gamma) + 0.00148 * math.sin(3 * gamma))
+    hour_angle = math.radians((minute + equation + 4 * longitude) / 4 - 180)
+    return (sin_latitude * math.sin(declination)
+            + cos_latitude * math.cos(declination) * math.cos(hour_angle))
+
+
+def schedule(now, latitude, longitude):
+    latitude = math.radians(latitude)
+    sin_latitude, cos_latitude = math.sin(latitude), math.cos(latitude)
+
+    def height(timestamp):
+        return solar_height(timestamp, sin_latitude, cos_latitude, longitude)
+
+    now = math.floor(now)
+    night = height(now) < HORIZON
+    # Look for the next crossing between solar extrema. Around the polar circle
+    # a daylight or darkness interval can be much shorter than an hourly sample.
+    half_day = DAY // 2
+    offset = round(longitude / 360 * DAY)
+    index = (now + offset - DAY // 4) // half_day
+    previous = now
+    for step in range(index, index + 740):
+        start = step * half_day - offset + DAY // 4
+        end = start + half_day
+        low, high = max(start, now), end
+        direction = 1 if step % 2 == 0 else -1
+        while high - low > 2:
+            left = low + (high - low) // 3
+            right = high - (high - low) // 3
+            if direction * height(left) < direction * height(right):
+                low = left
+            else:
+                high = right
+        extreme = max(range(low, high + 1), key=lambda at: direction * height(at))
+        for point in (extreme, end):
+            if (height(point) < HORIZON) != night:
+                low, high = previous, point
+                while high - low > 1:
+                    middle = (low + high) // 2
+                    if (height(middle) < HORIZON) == night:
+                        low = middle
+                    else:
+                        high = middle
+                return night, high
+            previous = point
+    return night, None
+
+
+def watch_timezone():
+    # Watch the directory so atomic replacement of /etc/localtime is visible.
+    libc = ctypes.CDLL(None, use_errno=True)
+    fd = libc.inotify_init1(os.O_CLOEXEC)
+    if fd < 0:
+        raise OSError(ctypes.get_errno(), "inotify_init1")
+    changes = 0x4 | 0x8 | 0x40 | 0x80 | 0x100 | 0x200  # attrib, write, move, create, delete
+    if libc.inotify_add_watch(fd, os.fsencode(LOCALTIME.parent), changes) < 0:
+        os.close(fd)
+        raise OSError(ctypes.get_errno(), "inotify_add_watch")
+    return fd
+
+
+def timezone_changed(fd):
+    events = os.read(fd, 65536)
+    offset = 0
+    changed = False
+    while offset < len(events):
+        _, mask, _, size = struct.unpack_from("iIII", events, offset)
+        offset += 16
+        changed |= bool(mask & 0x4000) or events[offset:offset + size].rstrip(b"\0") == b"localtime"
+        offset += size
+    return changed
+
+
+def acknowledge_timer(fd):
+    try:
+        os.read(fd, 8)
+    except OSError as error:
+        if error.errno != errno.ECANCELED:
+            raise
+
+
+def monitor(override):
+    with selectors.DefaultSelector() as selector:
+        timer = os.timerfd_create(time.CLOCK_REALTIME)
+        selector.register(timer, selectors.EVENT_READ, acknowledge_timer)
+        if override is None:
+            selector.register(watch_timezone(), selectors.EVENT_READ, timezone_changed)
+        flags = os.TFD_TIMER_ABSTIME | os.TFD_TIMER_CANCEL_ON_SET
+        while True:
+            position = location(override)
+            night, boundary = schedule(time.time(), *position) if position else (False, None)
+            # Even without a location, leave the timer eligible for clock cancellation.
+            os.timerfd_settime(timer, flags=flags, initial=boundary or 0)
+            print(json.dumps({"night": night, "next": boundary,
+                              "error": "" if position else "location"}), flush=True)
+            while True:
+                changed = False
+                for event, _ in selector.select():
+                    changed |= event.data(event.fd) is not False
+                if changed:
+                    break
+
+
+if __name__ == "__main__":
+    try:
+        monitor(json.loads(sys.argv[1]))
+    except (AttributeError, OSError):
+        sys.exit(1)
