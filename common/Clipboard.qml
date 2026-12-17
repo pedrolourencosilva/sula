@@ -232,6 +232,11 @@ Singleton {
     // marked them as secret. Only those with state "data": on "clear", cliphist would delete the
     // last entry. What was already copied when it starts is left out, or it would bring back
     // something deleted. What is offered as text and as image (cells of a spreadsheet) is text.
+    readonly property bool recording: Options.ready && Options.clipboardRecording
+    function setRecording(enabled: bool): bool {
+        return Options.set("clipboardRecording", enabled);
+    }
+
     readonly property string record: `
         [ "$CLIPBOARD_STATE" = data ] && [ $(($(date +%s) - $3)) -ge 2 ] || exit 0
         types=$(wl-paste --list-types 2>/dev/null)
@@ -245,8 +250,19 @@ Singleton {
     component Recorder: Process {
         id: recorder
         required property string kind
+        readonly property bool enabled: clipboard.recording
         property int tries: 0
-        running: true
+        property bool stopping: false
+        onEnabledChanged: {
+            if (enabled) {
+                if (!stopping) running = true;
+            } else {
+                again.stop();
+                tries = 0;
+                stopping = stopping || running;
+                running = false;
+            }
+        }
         // It ends when kyma does, even in a crash.
         command: ["sh", "-c", `
             for program in cliphist wl-copy wl-paste; do command -v $program >/dev/null || exit 127; done
@@ -255,10 +271,19 @@ Singleton {
             exec "$@"
         `, "sh", kind, clipboard.folder, clipboard.record]
         onExited: code => {
+            if (stopping) {
+                stopping = false;
+                if (enabled) running = true;
+                return;
+            }
+            if (!enabled) return;
             if (code === 127 || tries >= 5) return;   // not installed
             tries++;
             again.start();
         }
-        property Timer again: Timer { interval: 5000; onTriggered: recorder.running = true }
+        property Timer again: Timer {
+            interval: 5000
+            onTriggered: if (recorder.enabled) recorder.running = true
+        }
     }
 }

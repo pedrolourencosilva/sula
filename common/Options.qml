@@ -15,11 +15,13 @@ Singleton {
     readonly property bool blur: choice("blur")
     readonly property string settings: choice("settings")
     readonly property bool sounds: choice("sounds")
+    // Recording follows the last successful read or write, never a preview or a pending save.
+    readonly property bool clipboardRecording: file.document.clipboardRecording !== false
 
     readonly property var defaults: ({
         dock: "none", switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
-        settings: "menu", sounds: true, fontFamily: "", terminalId: ""
+        settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true
     })
     property var previews: ({})
 
@@ -39,6 +41,7 @@ Singleton {
         case "windowTransparency":
         case "windowBlur":
         case "liquid":
+        case "clipboardRecording":
         case "sounds": return typeof value === "boolean";
         default: return false;
         }
