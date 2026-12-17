@@ -15,8 +15,44 @@ Scope {
 
     readonly property bool busy: queue.length > 0
 
+    // These emulators support the launcher's -e convention.
+    readonly property list<string> terminalExecutables: ["kitty", "foot", "alacritty", "ghostty", "konsole", "xterm"]
+    readonly property var terminals: applications.filter(app => terminalExecutable(app.id) !== "")
+    readonly property string terminalId: Options.stored("terminalId") ?? ""
+    readonly property string terminalState: !terminalId ? "automatic"
+        : terminals.some(app => app.id === terminalId) ? "set" : "missing"
+
     property var results: Object.create(null)
     property var queue: []
+
+    function terminalExecutable(id) {
+        const executable = DesktopEntries.byId(id.slice(0, -8))?.command[0] ?? "";
+        const name = executable.split("/").pop();
+        return (executable === name || executable.startsWith("/")) && terminalExecutables.includes(name)
+            ? executable : "";
+    }
+
+    function setTerminal(id) {
+        return terminals.some(app => app.id === id) && Options.set("terminalId", id);
+    }
+
+    function resetTerminal() {
+        return Options.unset("terminalId");
+    }
+
+    function terminalCommand(command) {
+        const selected = terminalState === "set" ? terminalExecutable(terminalId) : "";
+        return ["sh", "-c", `
+            selected=$1
+            shift
+            command -v xdg-terminal-exec >/dev/null && exec xdg-terminal-exec "$@"
+            for terminal in "$selected" "$TERMINAL" ${terminalExecutables.join(" ")}; do
+                case "$terminal" in ""|-*) continue ;; esac
+                command -v "$terminal" >/dev/null && exec "$terminal" -e "$@"
+            done
+            exit 127
+        `, "sh", selected, ...command];
+    }
 
     function validType(type) {
         return typeof type === "string" && /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/i.test(type);

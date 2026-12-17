@@ -41,7 +41,8 @@ ShellRoot {
     env = dict(LANG="C.UTF-8", HOME=str(home), PATH=os.pathsep.join((str(home / "bin"), os.environ["PATH"])),
                QT_QPA_PLATFORM="offscreen",
                XDG_CONFIG_HOME=str(home / ".config"), XDG_RUNTIME_DIR=str(home),
-               XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"),
+               XDG_DATA_HOME=str(home / "data"), XDG_DATA_DIRS=str(home / "system-data"),
+               XDG_CACHE_HOME=str(home / "cache"),
                XDG_STATE_HOME=str(home / "state"), DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
     with subprocess.Popen(["qs", "-p", str(home / "shell.qml")], env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
@@ -55,6 +56,7 @@ ShellRoot {
                 if ": NEXT" in line:
                     next(events)()
             assert proc.wait() == 0 and any(": PASS" in line for line in log), "".join(log)
+            return [json.loads(line.split(": ARGV ", 1)[1]) for line in log if ": ARGV " in line]
         finally:
             timeout.cancel()
 
@@ -68,7 +70,7 @@ def replace(data):
 with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
     (home / "common").mkdir()
-    for name in ("Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions", "FontOptions"):
+    for name in ("Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions", "FontOptions", "DefaultApps"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
     config = home / ".config/kyma"
@@ -216,3 +218,62 @@ cat "$HOME/families"
         break;
     """)
     print("Font options passed")
+
+    apps = home / "data/applications"
+    apps.mkdir(parents=True)
+    terminal = apps / "fixture.desktop"
+    terminal.write_text("[Desktop Entry]\nType=Application\nName=Fixture\nExec=foot\n")
+    (apps / "other.desktop").write_text("[Desktop Entry]\nType=Application\nName=Other\nExec=other\n")
+    run("""
+    case 0:
+        if (!DefaultApps.applications.some(app => app.id === "other.desktop")) return;
+        check(DefaultApps.terminalState === "automatic");
+        check(DefaultApps.terminals.map(app => app.id).join(",") === "fixture.desktop");
+        check(!DefaultApps.setTerminal("other.desktop") && !DefaultApps.setTerminal("../fixture.desktop"));
+        check(DefaultApps.setTerminal("fixture.desktop"));
+        break;
+    case 1: check(!Options.error && DefaultApps.terminalState === "set"); break;
+    """)
+    command, = run("""
+    case 0:
+        if (!DefaultApps.applications.some(app => app.id === "other.desktop")) return;
+        check(DefaultApps.terminalId === "fixture.desktop" && DefaultApps.terminalState === "set");
+        console.log("ARGV", JSON.stringify(DefaultApps.terminalCommand(["app", "two words", ";$HOME"])));
+        break;
+    """)
+    terminal.unlink()
+    fallback, = run("""
+    case 0:
+        if (!DefaultApps.applications.some(app => app.id === "other.desktop")) return;
+        check(DefaultApps.terminalId === "fixture.desktop" && DefaultApps.terminalState === "missing");
+        console.log("ARGV", JSON.stringify(DefaultApps.terminalCommand(["app", "two words", ";$HOME"])));
+        check(DefaultApps.resetTerminal());
+        break;
+    case 1: check(!Options.error && DefaultApps.terminalState === "automatic"); break;
+    """)
+    assert json.loads(options.read_text()) == {"sounds": False}
+
+    recorders = home / "recorders"
+    recorders.mkdir()
+
+    def recorder(name):
+        executable = recorders / name
+        executable.write_text('#!/bin/sh\nprintf "%s\\n" "${0##*/}" "$@"\n')
+        executable.chmod(0o700)
+        return executable
+
+    def terminal_run(argv):
+        return subprocess.run(argv, executable="/bin/sh", env={"PATH": str(recorders), "TERMINAL": "custom"},
+                              capture_output=True, text=True, timeout=2)
+
+    args = ["app", "two words", ";$HOME"]
+    assert terminal_run(fallback).returncode == 127
+    recorder("kitty")
+    assert terminal_run(command).stdout.splitlines() == ["kitty", "-e", *args]
+    recorder("custom")
+    recorder("foot")
+    assert terminal_run(command).stdout.splitlines() == ["foot", "-e", *args]
+    assert terminal_run(fallback).stdout.splitlines() == ["custom", "-e", *args]
+    recorder("xdg-terminal-exec")
+    assert terminal_run(command).stdout.splitlines() == ["xdg-terminal-exec", *args]
+    print("Terminal options passed")
