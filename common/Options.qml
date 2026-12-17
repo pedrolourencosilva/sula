@@ -18,10 +18,14 @@ Singleton {
     // Recording follows the last successful read or write, never a preview or a pending save.
     readonly property bool clipboardRecording: file.document.clipboardRecording !== false
 
+    readonly property string screenshotFolder: valid("screenshotFolder", file.document.screenshotFolder)
+        ? file.document.screenshotFolder : ""
+
     readonly property var defaults: ({
         dock: "none", switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
-        settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true
+        settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
+        screenshotFolder: ""
     })
     property var previews: ({})
 
@@ -32,6 +36,8 @@ Singleton {
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
         case "terminalId": return typeof value === "string" && /^[^/\s\x00-\x1f\x7f]+\.desktop$/.test(value);
+        case "screenshotFolder":
+            return typeof value === "string" && value.startsWith("/") && !/[\x00-\x1f\x7f]/.test(value);
         case "fontFamily":
             return typeof value === "string" && value.length > 0
                 && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
