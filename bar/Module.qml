@@ -83,7 +83,10 @@ Item {
             }
             module.row.carry(module.key, p);
         }
-        onReleased: Arrange.release()
+        onReleased: {
+            if (module.carried) Arrange.release();
+            else if (containsMouse) module.row.openMenu(module.key, holder);
+        }
         onCanceled: Arrange.release()
     }
 }

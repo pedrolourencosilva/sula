@@ -81,6 +81,23 @@ Item {
         if (JSON.stringify(tight) !== JSON.stringify(Arrange.tight)) Arrange.tight = tight;
     }
 
+    // --- the menu of a piece ---
+
+    // Two of the same, taken in turns: from one piece to another the menu fades as between two menus.
+    Component { id: menuA; ModuleMenu { onRemoved: modules.takeOut(key) } }
+    Component { id: menuB; ModuleMenu { onRemoved: modules.takeOut(key) } }
+    property bool other: false
+    function openMenu(key, item) {
+        if (key === "mark") return;   // it stays in the bar, with nothing to set
+        if (menus.openItem !== item && menus.open) other = !other;
+        Arrange.selected = key;
+        menus.toggle(item, other ? menuB : menuA);
+    }
+    function takeOut(key) {
+        menus.close();
+        Arrange.remove(key);
+    }
+
     // --- the pieces ---
 
     readonly property var pieces: ({

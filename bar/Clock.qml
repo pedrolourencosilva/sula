@@ -12,7 +12,8 @@ BarItem {
     readonly property string month: Qt.locale().monthName(now.getMonth(), Locale.ShortFormat).slice(0, 3)
 
     fontWeight: Theme.strongWeight
-    text: day + " " + Qt.formatDate(now, "dd") + " " + month + "   " + Qt.formatTime(now, "HH:mm")
+    text: (ModuleOptions.showDate ? day + " " + Qt.formatDate(now, "dd") + " " + month + "   " : "")
+        + Qt.formatTime(now, ModuleOptions.twelveHour ? "h:mm AP" : "HH:mm")
     active: menus.openItem === item
     onLeftClicked: menus.toggle(item, calendar)
     Component { id: calendar; CalendarMenu {} }

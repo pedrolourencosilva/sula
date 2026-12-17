@@ -14,6 +14,7 @@ Component { id: soundMenu; SoundMenu {} }
     readonly property int volume: Math.round((audio?.volume ?? 0) * 100)
 
     icon: Icons.volume(audio?.volume ?? 0, audio?.muted ?? true)
+    text: ModuleOptions.showVolumeNumber ? volume + "%" : ""
     tooltip: "Volume " + volume + "%"
     active: item.menus.openItem === item
     onLeftClicked: item.menus.toggle(item, soundMenu)

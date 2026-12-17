@@ -15,8 +15,9 @@ Component { id: batteryMenu; BatteryMenu {} }
     // At 0, 25, 50, 75 and 100%. While charging it is drawn instead.
     readonly property var icons: ["􀛪", "􀛩", "􀺶", "􀺸", "􀛨"]
 
-    text: !battery?.isPresent ? ""
-         : (charging ? "" : icons[Math.round(charge / 25)] + "  ") + charge + "%"
+    readonly property string glyph: charging ? "" : icons[Math.round(charge / 25)]
+    visible: battery?.isPresent ?? false
+    text: !ModuleOptions.showBatteryPercentage ? glyph : (glyph ? glyph + "  " : "") + charge + "%"
     color: charge <= 15 && !charging ? Theme.alert : Theme.text
     active: item.menus.openItem === item
     onLeftClicked: item.menus.toggle(item, batteryMenu)

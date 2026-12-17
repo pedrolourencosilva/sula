@@ -15,6 +15,7 @@ Component { id: networkMenu; NetworkMenu {} }
     readonly property var network: wifi?.networks.values.find(n => n.connected) ?? null
 
     icon: wired ? Icons.ethernet : wifi ? Icons.wifi : Icons.offline
+    text: ModuleOptions.showWifiName && !wired && network ? network.name : ""
     tooltip: wired ? "Wired"
         : network ? network.name + "  " + Math.round(network.signalStrength * 100) + "%"
         : wifi ? "Wi-Fi" : "Offline"

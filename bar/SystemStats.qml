@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.common
 
 // RAM usage and CPU temperature. Both open the same menu.
@@ -7,20 +8,44 @@ Row {
     required property MenuHost menus
 
     Component { id: systemMenu; SystemMenu {} }
+    // CPU and graphics are read only while their piece is shown.
+    LazyLoader { active: stats.visible; component: ModuleOptions.statsSubscription }
+
+    component Load: BarItem {
+        id: load
+        required property int percent
+        text: percent < 0 ? "" : percent + "%"
+        color: Theme.dimmed
+        active: stats.menus.openItem === load
+        onLeftClicked: stats.menus.toggle(load, systemMenu)
+    }
 
     BarItem {
         id: memory
+        visible: ModuleOptions.statsShown.showMemory
         text: "􀫦  " + Math.floor(100 * Sensors.usedGib / Math.max(1, Sensors.totalGib)) + "%"
         tooltip: Sensors.usedGib.toFixed(1) + " of " + Sensors.totalGib.toFixed(1) + " GiB"
         color: Theme.dimmed
         active: stats.menus.openItem === memory
         onLeftClicked: stats.menus.toggle(memory, systemMenu)
     }
+    Load {
+        icon: Icons.cpu
+        visible: ModuleOptions.statsShown.showCpu
+        percent: Sensors.cpuPercent
+        tooltip: "CPU"
+    }
+    Load {
+        icon: Icons.gpu
+        visible: ModuleOptions.statsShown.showGpu
+        percent: Sensors.gpuPercent
+        tooltip: "GPU"
+    }
     BarItem {
         id: temperature
         icon: Icons.temperature
         iconTrim: 5
-        visible: Sensors.degrees > 0
+        visible: ModuleOptions.statsShown.showTemperature
         text: Sensors.degrees + "°"
         color: Sensors.degrees >= 90 ? Theme.alert : Theme.dimmed
         active: stats.menus.openItem === temperature

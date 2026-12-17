@@ -34,6 +34,7 @@ PanelWindow {
     EditShade { screen: bar.modelData; row: modules }
     Connections {
         target: Arrange
+        function onHeldChanged() { if (Arrange.held !== "") menuHost.close(); }
         function onScreenChanged() { if (Arrange.screen === bar.modelData.name) menuHost.close(); }
     }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
