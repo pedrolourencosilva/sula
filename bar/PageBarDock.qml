@@ -15,7 +15,9 @@ Column {
             height: parent.height
             radius: height / 2
             color: Theme.text
-            opacity: Theme.disabled.a   // not built yet: the Edit bar
+            scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
+            PressSpring { id: press; held: over.pressed }
+            MouseArea { id: over; anchors.fill: parent; onClicked: { Cove.tap(); Arrange.start(page.Screen.name); } }
             Row {
                 id: caption
                 anchors.centerIn: parent

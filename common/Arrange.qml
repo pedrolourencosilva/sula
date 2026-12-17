@@ -1,0 +1,81 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+// The bar being arranged ("Edit bar"): on which screen, and what is being dragged. Where the modules
+// are is kept by BarLayout; while one is carried, `order` shows where it would go.
+Singleton {
+    id: arrange
+
+    property string screen: ""        // the one being edited, "" when none is
+    readonly property bool editing: screen !== ""
+    property var order: null          // BarLayout as it would be with what is carried put down here
+    readonly property var layout: order ?? BarLayout.layout
+    property var tight: ({})          // by zone: its long texts are cut to make room
+
+    property string held: ""          // being dragged
+    property string ghost: ""         // drawn over everything, from the press to where it settles
+    property point pointer            // on the screen
+    property point grab               // from the pointer to the centre of what is held
+    property var shots: ({})          // a picture of each module, as in the bar
+    property var slots: ({})          // where the box of each one taken out is, on the screen
+    property bool refused: false      // over a zone with no room
+    signal refusal()
+
+    readonly property var names: ({
+        mark: "kyma", workspaces: "Workspaces", appName: "Active app", tray: "Tray", media: "Music", clock: "Clock",
+        stats: "System stats", network: "Network", bluetooth: "Bluetooth", sound: "Sound", battery: "Battery",
+        notices: "Notifications", control: "Control centre"
+    })
+    readonly property var keys: Object.keys(names)
+
+    function zoneOf(key, of) { const at = of ?? layout; return BarLayout.zones.find(zone => at[zone].includes(key)); }
+
+    // The settings window goes while the bar is edited and comes back on the same page (a menu takes
+    // care of itself, in SettingsPanel).
+    property bool window: false
+    function start(on) {
+        if (editing || !on) return;
+        window = Settings.open;
+        Settings.open = false;
+        screen = on;
+    }
+    function stop() {
+        if (!editing) return;
+        release();
+        screen = "";
+        ghost = "";
+        if (window) Settings.open = true;
+        window = false;
+    }
+
+    function lift(key, centre, at) {
+        grab = Qt.point(centre.x - at.x, centre.y - at.y);
+        pointer = at;
+        refused = false;
+        order = BarLayout.layout;
+        held = key;
+        ghost = key;
+    }
+    function release() {
+        if (held === "") return;
+        const key = held, zone = zoneOf(key);
+        held = "";
+        if (refused) {
+            order = null;
+            refused = false;
+            refusal();
+            return;
+        }
+        const index = order[zone].indexOf(key);
+        const before = BarLayout.layout;
+        if (zoneOf(key, before) !== zone || before[zone].indexOf(key) !== index) BarLayout.move(key, zone, index);
+        order = null;
+    }
+    function remove(key) { BarLayout.remove(key); }
+
+    Connections {
+        target: Launch
+        function onOpenChanged() { if (Launch.open) arrange.stop(); }
+    }
+}

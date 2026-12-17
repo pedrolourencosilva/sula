@@ -1,0 +1,27 @@
+import QtQuick
+import Quickshell.Networking
+import qs.common
+
+// The network in use, in the bar.
+BarItem {
+    id: item
+    required property MenuHost menus
+
+Component { id: networkMenu; NetworkMenu {} }
+
+    readonly property var connectedDevices: Networking.devices.values.filter(d => d.connected)
+    readonly property bool wired: connectedDevices.some(d => d.type === DeviceType.Wired)
+    readonly property var wifi: connectedDevices.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var network: wifi?.networks.values.find(n => n.connected) ?? null
+
+    icon: wired ? Icons.ethernet : wifi ? Icons.wifi : Icons.offline
+    tooltip: wired ? "Wired"
+        : network ? network.name + "  " + Math.round(network.signalStrength * 100) + "%"
+        : wifi ? "Wi-Fi" : "Offline"
+    active: item.menus.openItem === item
+    onLeftClicked: item.menus.toggle(item, networkMenu)
+    Connections {   // the shortcut
+        target: Menus
+        function onAsked(name) { item.menus.answer(name, "network", item, networkMenu); }
+    }
+}

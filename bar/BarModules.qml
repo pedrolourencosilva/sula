@@ -1,0 +1,145 @@
+import QtQuick
+import Quickshell.Hyprland
+import qs.common
+
+// The modules of the bar, each placed where BarLayout has it: left, centre or right. One of each,
+// never made anew when they move.
+Item {
+    id: modules
+    required property string screenName
+    required property var monitor
+    required property MenuHost menus
+    required property var settingsMenu
+    required property var field        // the launcher: what is under it fades out of its way
+
+    property Item markItem: null       // the settings menu hangs from it
+    property var sizes: ({})           // the width of each, with the space before it
+    property var full: ({})            // the same with nothing cut
+    function measure(key, size) {
+        sizes = Object.assign({}, sizes, { [key]: size });
+        if (key === "appName") appShown = size > 0;
+        if (key === "tray") trayShown = size > 0;
+        if (size > 0 && !Arrange.tight[Arrange.zoneOf(key)]) full = Object.assign({}, full, { [key]: size });
+    }
+    function total(list) { return list.reduce((sum, key) => sum + (sizes[key] ?? 0), 0); }
+
+    readonly property var positions: {
+        const layout = Arrange.layout, found = {};
+        const place = (list, from) => { for (const key of list) { found[key] = from; from += sizes[key] ?? 0; } };
+        place(layout.left, 6);
+        place(layout.centre, (width - total(layout.centre)) / 2);
+        place(layout.right, width - 8 - total(layout.right));
+        return found;
+    }
+    readonly property real leftEnd: 6 + total(Arrange.layout.left)
+    readonly property real rightStart: width - 8 - total(Arrange.layout.right)
+
+    // Set as the widths come, not bound to them: a width hangs on its lead, which hangs on these.
+    property bool appShown: false
+    property bool trayShown: false
+    function leadOf(key) {
+        if (key === "workspaces") return 5;
+        if (key === "appName") return 16;
+        if (key === "tray") return appShown ? 11 : 13;
+        if (key === "media") return trayShown ? 3 : 8;
+        return 0;
+    }
+
+    // --- dragging ---
+
+    // A zone has the width the screen leaves it: the music's title and the app's name are cut first,
+    // and what still does not fit is refused.
+    readonly property var cuts: ({ appName: 110, media: 150 })
+    function need(list, cut) {
+        return list.reduce((sum, key) => {
+            const size = full[key] ?? sizes[key] ?? 40;
+            return sum + (cut && cuts[key] ? Math.min(size, cuts[key]) : size);
+        }, 0);
+    }
+    function room(zone, order, cut) {
+        if (zone === "centre") return width - 2 * Math.max(need(order.left, cut) + 6, need(order.right, cut) + 8) - 32;
+        return (width - need(order.centre, cut)) / 2 - 24;
+    }
+    function carry(key, at) {
+        if (Arrange.held !== key) return;
+        Arrange.pointer = at;
+        let zone = "";
+        if (at.y < Theme.barHeight + 6) zone = at.x < width * 0.38 ? "left" : at.x > width * 0.62 ? "right" : "centre";
+        else if (at.y > Theme.barHeight + 12 && key !== "mark") zone = "removed";
+        if (zone === "") return;
+        const next = {};
+        for (const name of BarLayout.zones) next[name] = Arrange.order[name].filter(other => other !== key);
+        let index = next[zone].length;
+        if (zone !== "removed") index = next[zone].filter(other => at.x > (positions[other] ?? 0) + (sizes[other] ?? 0) / 2).length;
+        next[zone].splice(index, 0, key);
+        Arrange.refused = zone !== "removed" && Arrange.zoneOf(key, BarLayout.layout) !== zone
+            && need(next[zone], true) > room(zone, next, true);
+        if (Arrange.refused || JSON.stringify(next) === JSON.stringify(Arrange.order)) return;
+        Arrange.order = next;
+        const tight = {};
+        for (const name of ["left", "centre", "right"]) tight[name] = need(next[name], false) > room(name, next, true);
+        if (JSON.stringify(tight) !== JSON.stringify(Arrange.tight)) Arrange.tight = tight;
+    }
+
+    // --- the pieces ---
+
+    readonly property var pieces: ({
+        mark: mark, workspaces: workspaces, appName: appName, tray: tray, media: media, clock: clock,
+        stats: stats, network: network, bluetooth: bluetooth, sound: sound, battery: battery,
+        notices: notices, control: control
+    })
+    Repeater {
+        model: Arrange.keys
+        Module {
+            required property string modelData
+            readonly property real centreFade: modules.field.floating ? 1 : Math.max(0, Math.min(1, 1 - modules.field.shown * 1.6))
+            readonly property bool under: zone === "centre"
+                || (zone === "left" && modules.leftEnd > modules.field.joinLeft)
+                || (zone === "right" && modules.rightStart < modules.field.joinRight)
+            key: modelData
+            row: modules
+            piece: modules.pieces[modelData]
+            lead: modules.leadOf(modelData)
+            at: modules.positions[modelData] ?? at
+            enabled: zone !== "centre" || !modules.field.writing
+            // What is carried is drawn elsewhere; it stays here, unseen, or it would lose the pointer.
+            opacity: editable && Arrange.ghost === key && Arrange.shots[key] !== undefined ? 0 : under ? centreFade : 1
+        }
+    }
+
+    Component {
+        id: mark
+        BarItem {
+            id: markItem
+            Component.onCompleted: modules.markItem = markItem
+            icon: Icons.kyma
+            tooltip: AppNames.settingsName
+            active: modules.settingsMenu.open || Settings.open
+            onLeftClicked: modules.settingsMenu.toggle()
+            Connections {
+                target: Menus
+                function onAsked(name) { if (name === "settings" && Hyprland.focusedMonitor === modules.monitor) modules.settingsMenu.toggle(); }
+            }
+        }
+    }
+    Component { id: workspaces; Workspaces { monitor: modules.monitor } }
+    Component {
+        id: appName
+        AppName {
+            monitor: modules.monitor
+            width: Math.min(implicitWidth, Arrange.tight[Arrange.zoneOf("appName")] ? modules.cuts.appName - 16 : 320)
+            height: Theme.barHeight
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+    Component { id: tray; Tray { menus: modules.menus } }
+    Component { id: media; Media { menus: modules.menus; tight: !!Arrange.tight[Arrange.zoneOf("media")] } }
+    Component { id: clock; Clock { menus: modules.menus } }
+    Component { id: stats; SystemStats { menus: modules.menus } }
+    Component { id: network; NetworkItem { menus: modules.menus } }
+    Component { id: bluetooth; BluetoothItem { menus: modules.menus } }
+    Component { id: sound; SoundItem { menus: modules.menus } }
+    Component { id: battery; BatteryItem { menus: modules.menus } }
+    Component { id: notices; NoticeItem { menus: modules.menus } }
+    Component { id: control; ControlItem { menus: modules.menus } }
+}

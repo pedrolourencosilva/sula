@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
@@ -32,8 +31,13 @@ PanelWindow {
     FreeUploads { inside: strip; running: true }
 
     MenuHost { id: menuHost; window: bar }
+    EditShade { screen: bar.modelData; row: modules }
+    Connections {
+        target: Arrange
+        function onScreenChanged() { if (Arrange.screen === bar.modelData.name) menuHost.close(); }
+    }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
-    SettingsPanel { id: settings; window: bar; opener: mark }
+    SettingsPanel { id: settings; window: bar; opener: modules.markItem }
     LevelPopup { id: levelPopup; screen: bar.modelData }
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
     // The password prompt, drawn by a process of its own (polkit.qml), in the middle.
@@ -128,41 +132,6 @@ PanelWindow {
             }
         }
 
-        RowLayout {   // left
-            id: left
-            opacity: x + width > launcher.joinLeft ? clock.opacity : 1   // out of the way of the launcher
-            anchors { left: parent.left; leftMargin: 6; top: parent.top; bottom: parent.bottom }
-            spacing: 0
-
-            BarItem {
-                id: mark
-                icon: Icons.kyma
-                tooltip: AppNames.settingsName
-                active: settings.open || Settings.open
-                onLeftClicked: settings.toggle()
-                Connections {
-                    target: Menus
-                    function onAsked(name) { if (name === "settings" && Hyprland.focusedMonitor === bar.monitor) settings.toggle(); }
-                }
-            }
-            Workspaces { monitor: bar.monitor; Layout.leftMargin: 5 }
-            AppName {
-                monitor: bar.monitor
-                Layout.leftMargin: 16
-                Layout.rightMargin: -2
-                Layout.maximumWidth: 320
-            }
-            Tray { id: tray; menus: menuHost; Layout.leftMargin: 13 }
-            Media { menus: menuHost; Layout.leftMargin: tray.visible ? 3 : 8 }
-        }
-
-        Clock {
-            id: clock
-            menus: menuHost
-            anchors.centerIn: parent
-            enabled: !launcher.writing
-            opacity: launcher.floating ? 1 : Math.max(0, Math.min(1, 1 - launcher.shown * 1.6))
-        }
         Loader {   // the launcher, in the place of the clock
             active: !launcher.floating && (launcher.open || launcher.shown > 0.005)
             x: launcher.joinLeft
@@ -172,13 +141,14 @@ PanelWindow {
             sourceComponent: LauncherField { swapped: launcher.swapped; turned: launcher.turned }
         }
 
-        RowLayout {   // right
-            opacity: x < launcher.joinRight ? clock.opacity : 1
-            anchors { right: parent.right; rightMargin: 8; top: parent.top; bottom: parent.bottom }
-            spacing: 0
-
-            SystemStats { menus: menuHost }
-            Status { menus: menuHost }
+        BarModules {   // every piece of the bar, placed by BarLayout
+            id: modules
+            anchors.fill: parent
+            screenName: bar.modelData.name
+            monitor: bar.monitor
+            menus: menuHost
+            settingsMenu: settings
+            field: launcher
         }
 
         // Clicking anywhere else on a bar closes the menu. On release and not on press:
@@ -190,6 +160,7 @@ PanelWindow {
                 acceptedButtons: Qt.AllButtons
                 property point pressed
                 onActiveChanged: {
+                    if (Arrange.editing) return;
                     if (active) { pressed = point.pressPosition; return; }
                     // A menu of another screen stays: only clicks on its own screen close it.
                     const host = Menus.host;

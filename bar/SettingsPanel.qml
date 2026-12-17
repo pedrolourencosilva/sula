@@ -57,6 +57,14 @@ Scope {
     // The folder chooser is a window, which would open under the menu: it goes up for it, and comes
     // down again on the same page.
     property bool away: false
+    // The same while the bar is edited: up into the bar, and down again at Done.
+    Connections {
+        target: Arrange
+        function onScreenChanged() {
+            if (Arrange.editing && host.open) { host.away = true; host.close(); }
+            else if (!Arrange.editing && host.away) { host.away = false; host.show(); }
+        }
+    }
     Connections {
         target: FolderChooser
         function onBusyChanged() {
