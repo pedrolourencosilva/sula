@@ -41,7 +41,8 @@ ShellRoot {
     env = dict(LANG="C.UTF-8", HOME=str(home), PATH=os.pathsep.join((str(home / "bin"), os.environ["PATH"])),
                QT_QPA_PLATFORM="offscreen",
                XDG_CONFIG_HOME=str(home / ".config"), XDG_RUNTIME_DIR=str(home),
-               XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"),
+               XDG_DATA_HOME=str(home / "data"), XDG_DATA_DIRS=str(home / "system-data"),
+               XDG_CACHE_HOME=str(home / "cache"),
                XDG_STATE_HOME=str(home / "state"), DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
     with subprocess.Popen(["qs", "-p", str(home / "shell.qml")], env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
@@ -55,6 +56,7 @@ ShellRoot {
                 if ": NEXT" in line:
                     next(events)()
             assert proc.wait() == 0 and any(": PASS" in line for line in log), "".join(log)
+            return [json.loads(line.split(": ARGV ", 1)[1]) for line in log if ": ARGV " in line]
         finally:
             timeout.cancel()
 
@@ -68,7 +70,7 @@ def replace(data):
 with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
     (home / "common").mkdir()
-    for name in ("Options", "ChoicesFile", "WallpaperFile", "MediaOptions", "FontOptions"):
+    for name in ("Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions", "FontOptions", "DefaultApps", "LocaleOptions"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
     config = home / ".config/kyma"
@@ -76,6 +78,7 @@ with tempfile.TemporaryDirectory() as directory:
     run("""
     case 0:
         check(Options.ready && !Options.isSet("blur") && Options.blur);
+        check(Options.settings === "menu" && !Options.isSet("settings") && !Settings.windowed);
         check(!Options.set("blur", 1) && !Options.set("dock", "bad"));
         check(!Options.show("transparency", NaN) && !Options.set("transparency", 2));
         Options.show("transparency", 0.4);
@@ -88,6 +91,32 @@ with tempfile.TemporaryDirectory() as directory:
     case 1: check(!Options.error && Options.isSet("blur")); break;
     """)
     assert json.loads(options.read_text()) == {"blur": True, "settings": "window"}
+    for mode in ("window", "side", "menu"):
+        replace(json.dumps({"settings": mode, "extra": 42}))
+        expected = "window" if mode == "window" else "menu"
+        run(f"""
+    case 0:
+        check(Options.isSet("settings") && Options.stored("settings") === "{expected}");
+        check(Options.settings === "{expected}" && Settings.windowed === (Options.settings === "window"));
+        check(!Options.set("settings", "bad"));
+        break;
+    """)
+        assert json.loads(options.read_text()) == {"settings": mode, "extra": 42}
+    run("""
+    case 0:
+        check(Options.show("settings", "window") && Settings.windowed);
+        check(Options.show("settings", "side") && Options.settings === "menu" && !Settings.windowed);
+        check(Options.set("settings", "window"));
+        break;
+    case 1:
+        check(Options.stored("settings") === "window" && Settings.windowed);
+        check(Options.set("settings", "side"));
+        break;
+    case 2:
+        check(Options.stored("settings") === "menu" && !Settings.windowed);
+        break;
+    """)
+    assert json.loads(options.read_text()) == {"settings": "menu", "extra": 42}
     replace('{"dock":"wallpaper","tone":"slate","blur":0,"switcher":"bad","extra":[42]}')
     run("""
     case 0:
@@ -189,3 +218,141 @@ cat "$HOME/families"
         break;
     """)
     print("Font options passed")
+
+    apps = home / "data/applications"
+    apps.mkdir(parents=True)
+    terminal = apps / "fixture.desktop"
+    terminal.write_text("[Desktop Entry]\nType=Application\nName=Fixture\nExec=foot\n")
+    (apps / "other.desktop").write_text("[Desktop Entry]\nType=Application\nName=Other\nExec=other\n")
+    run("""
+    case 0:
+        if (!DefaultApps.applications.some(app => app.id === "other.desktop")) return;
+        check(DefaultApps.terminalState === "automatic");
+        check(DefaultApps.terminals.map(app => app.id).join(",") === "fixture.desktop");
+        check(!DefaultApps.setTerminal("other.desktop") && !DefaultApps.setTerminal("../fixture.desktop"));
+        check(DefaultApps.setTerminal("fixture.desktop"));
+        break;
+    case 1: check(!Options.error && DefaultApps.terminalState === "set"); break;
+    """)
+    command, = run("""
+    case 0:
+        if (!DefaultApps.applications.some(app => app.id === "other.desktop")) return;
+        check(DefaultApps.terminalId === "fixture.desktop" && DefaultApps.terminalState === "set");
+        console.log("ARGV", JSON.stringify(DefaultApps.terminalCommand(["app", "two words", ";$HOME"])));
+        break;
+    """)
+    terminal.unlink()
+    fallback, = run("""
+    case 0:
+        if (!DefaultApps.applications.some(app => app.id === "other.desktop")) return;
+        check(DefaultApps.terminalId === "fixture.desktop" && DefaultApps.terminalState === "missing");
+        console.log("ARGV", JSON.stringify(DefaultApps.terminalCommand(["app", "two words", ";$HOME"])));
+        check(DefaultApps.resetTerminal());
+        break;
+    case 1: check(!Options.error && DefaultApps.terminalState === "automatic"); break;
+    """)
+    assert json.loads(options.read_text()) == {"sounds": False}
+
+    recorders = home / "recorders"
+    recorders.mkdir()
+
+    def recorder(name):
+        executable = recorders / name
+        executable.write_text('#!/bin/sh\nprintf "%s\\n" "${0##*/}" "$@"\n')
+        executable.chmod(0o700)
+        return executable
+
+    def terminal_run(argv):
+        return subprocess.run(argv, executable="/bin/sh", env={"PATH": str(recorders), "TERMINAL": "custom"},
+                              capture_output=True, text=True, timeout=2)
+
+    args = ["app", "two words", ";$HOME"]
+    assert terminal_run(fallback).returncode == 127
+    recorder("kitty")
+    assert terminal_run(command).stdout.splitlines() == ["kitty", "-e", *args]
+    recorder("custom")
+    recorder("foot")
+    assert terminal_run(command).stdout.splitlines() == ["foot", "-e", *args]
+    assert terminal_run(fallback).stdout.splitlines() == ["custom", "-e", *args]
+    recorder("xdg-terminal-exec")
+    assert terminal_run(command).stdout.splitlines() == ["xdg-terminal-exec", *args]
+    print("Terminal options passed")
+
+    bin_dir = home / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    fake_locale = bin_dir / "locale"
+    fake_locale.write_text("#!/bin/sh\n[ \"$1\" = -a ] || exit 1\nprintf '%s\\n' C en_US.utf8 pt_PT.utf8 en_US.utf8 'bad=entry'\n")
+    fake_locale.chmod(0o700)
+    env_dir = home / ".config/environment.d"
+    locale_file = env_dir / "kyma-locale.conf"
+
+    run("""
+    case 0:
+        if (!LocaleOptions.ready) return;
+        check(LocaleOptions.locales.join(",") === "C,en_US.utf8,pt_PT.utf8");
+        check(LocaleOptions.activation === "next-login");
+        check(LocaleOptions.language === "" && LocaleOptions.region === "");
+        check(LocaleOptions.firstWeekday === Qt.locale().firstDayOfWeek);
+        check(!LocaleOptions.setLocales("unsupported", "pt_PT.utf8"));
+        check(!LocaleOptions.setLocales("C", "C\\nLC_ALL=C"));
+        check(LocaleOptions.error === "unsupported");
+        check(!LocaleOptions.setFirstWeekday(7) && !LocaleOptions.setFirstWeekday("0"));
+        check(LocaleOptions.setFirstWeekday(0));
+        check(LocaleOptions.setLocales("pt_PT.utf8", "en_US.utf8"));
+        check(LocaleOptions.saving && !LocaleOptions.setLocales("C", "C"));
+        break;
+    case 1:
+        if (LocaleOptions.saving) return;
+        check(!LocaleOptions.error && LocaleOptions.language === "pt_PT.utf8");
+        check(LocaleOptions.region === "en_US.utf8" && LocaleOptions.firstWeekday === 0);
+        break;
+    """)
+    saved_locale = locale_file.read_text()
+    assert saved_locale.splitlines()[1:] == [
+        "LC_MESSAGES=pt_PT.utf8",
+        *[f"LC_{key}=en_US.utf8" for key in ("NUMERIC", "TIME", "MONETARY", "MEASUREMENT", "PAPER")],
+    ]
+    assert json.loads(options.read_text()) == {"sounds": False, "calendarFirstWeekday": 0}
+    run("""
+    case 0:
+        if (!LocaleOptions.ready) return;
+        check(LocaleOptions.language === "pt_PT.utf8" && LocaleOptions.region === "en_US.utf8");
+        check(LocaleOptions.firstWeekday === 0 && LocaleOptions.resetFirstWeekday());
+        check(LocaleOptions.setLocales("", ""));
+        break;
+    case 1:
+        if (LocaleOptions.saving) return;
+        check(!LocaleOptions.error && LocaleOptions.region === "" && LocaleOptions.language === "");
+        check(LocaleOptions.firstWeekday === Qt.locale().firstDayOfWeek);
+        break;
+    """)
+    assert locale_file.read_text().splitlines() == [saved_locale.splitlines()[0]]
+    assert json.loads(options.read_text()) == {"sounds": False}
+
+    locale_file.write_text("LC_ALL=C\n")
+    run("""
+    case 0:
+        if (!LocaleOptions.error) return;
+        check(LocaleOptions.error === "invalid" && !LocaleOptions.ready);
+        check(!LocaleOptions.setLocales("C", ""));
+        break;
+    """)
+    assert locale_file.read_text() == "LC_ALL=C\n"
+    locale_file.unlink()
+    env_dir.rmdir()
+    env_dir.write_text("blocked fixture")
+    run("""
+    case 0:
+        if (!LocaleOptions.ready && !LocaleOptions.error) return;
+        // An ancestor that is a file is either unreadable or fails directory creation.
+        if (LocaleOptions.error === "read") break;
+        check(LocaleOptions.setLocales("C", ""));
+        break;
+    case 1:
+        if (LocaleOptions.saving) return;
+        check(LocaleOptions.error === "read" || LocaleOptions.error === "write");
+        check(LocaleOptions.language === "");
+        break;
+    """)
+    assert env_dir.read_text() == "blocked fixture"
+    print("Locale options passed")

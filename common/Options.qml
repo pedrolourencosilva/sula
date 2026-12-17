@@ -15,11 +15,20 @@ Singleton {
     readonly property bool blur: choice("blur")
     readonly property string settings: choice("settings")
     readonly property bool sounds: choice("sounds")
+    // Recording follows the last successful read or write, never a preview or a pending save.
+    readonly property bool clipboardRecording: file.document.clipboardRecording !== false
+
+    readonly property string screenshotFolder: valid("screenshotFolder", file.document.screenshotFolder)
+        ? file.document.screenshotFolder : ""
+
+    readonly property var calendarFirstWeekday: valid("calendarFirstWeekday", file.document.calendarFirstWeekday)
+        ? file.document.calendarFirstWeekday : undefined
 
     readonly property var defaults: ({
         dock: "none", switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
-        settings: "side", sounds: true, fontFamily: ""
+        settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
+        screenshotFolder: "", calendarFirstWeekday: undefined
     })
     property var previews: ({})
 
@@ -28,7 +37,11 @@ Singleton {
         case "dock":
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
-        case "settings": return value === "side" || value === "window";
+        case "settings": return value === "menu" || value === "window";
+        case "terminalId": return typeof value === "string" && /^[^/\s\x00-\x1f\x7f]+\.desktop$/.test(value);
+        case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
+        case "screenshotFolder":
+            return typeof value === "string" && value.startsWith("/") && !/[\x00-\x1f\x7f]/.test(value);
         case "fontFamily":
             return typeof value === "string" && value.length > 0
                 && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
@@ -38,6 +51,7 @@ Singleton {
         case "windowTransparency":
         case "windowBlur":
         case "liquid":
+        case "clipboardRecording":
         case "sounds": return typeof value === "boolean";
         default: return false;
         }
@@ -47,8 +61,12 @@ Singleton {
         return name === "transparency" && !liquid ? "solidTransparency" : name;
     }
 
+    function normalize(key, value) {
+        return key === "settings" && value === "side" ? "menu" : value;
+    }
+
     function stored(key) {
-        const value = file.current[key];
+        const value = normalize(key, file.current[key]);
         if (key === "dock" && value === "wallpaper") return "glass";
         return valid(key, value) ? value : undefined;
     }
@@ -64,6 +82,7 @@ Singleton {
 
     function show(name, value) {
         const key = keyFor(name);
+        value = normalize(key, value);
         if (!valid(key, value)) return false;
         previews = Object.assign({}, previews, { [key]: value });
         return true;
@@ -78,6 +97,7 @@ Singleton {
 
     function set(name, value) {
         const key = keyFor(name);
+        value = normalize(key, value);
         return valid(key, value) && commit(key, value);
     }
 

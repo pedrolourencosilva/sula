@@ -16,6 +16,11 @@ Singleton {
     property string screenName: ""   // where the drag started
     property rect region: Qt.rect(0, 0, 0, 0)   // in that screen's coordinates, whole logical pixels
     property point start
+    readonly property string folder: Options.screenshotFolder
+    property string error: ""
+
+    function setFolder(path) { return Options.set("screenshotFolder", path); }
+    function resetFolder() { return Options.unset("screenshotFolder"); }
 
     function toggle() {
         if (open || locate.running) cancel();
@@ -55,6 +60,7 @@ Singleton {
         if (region.width < 2 || region.height < 2) { cancel(); return; }
         // grim takes the layout's logical coordinates.
         geometry = `${screen.x + region.x},${screen.y + region.y} ${region.width}x${region.height}`;
+        error = "";
         taking = true;
         later.restart();
     }
@@ -89,10 +95,10 @@ Singleton {
     Timer { id: later; interval: 100; onTriggered: grim.running = true }
     Process {
         id: grim
-        // Compression 3: a 4K screen in ~0.3 s against ~0.8 s at grim's default 6, for a file 10 % bigger.
-        command: ["bash", "-o", "pipefail", "-c", 'grim -g "$1" -l 3 - | wl-copy --type image/png', "sh", shot.geometry]
+        command: [Quickshell.shellPath("scripts/screenshot"), "geometry", shot.geometry]
         onExited: code => {
-            if (code === 0) Cove.play("capture");
+            shot.error = ({ 0: "", 3: "save", 4: "copy", 5: "save-and-copy" })[code] ?? "capture";
+            if (code === 0 || code === 3) Cove.play("capture");
             shot.open = false;
             shot.taking = false;
             shot.shown = false;

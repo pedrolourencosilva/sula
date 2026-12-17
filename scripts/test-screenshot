@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Exercise the screenshot entry points with fake captures and clipboard writes."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+IMAGE = b"fake screenshot"
+
+
+def executable(path, body):
+    path.write_text("#!/bin/sh\n" + body + "\n")
+    path.chmod(0o700)
+
+
+with tempfile.TemporaryDirectory() as directory:
+    home = Path(directory)
+    scripts = home / "scripts"
+    commands = home / "bin"
+    common = home / "common"
+    runtime = home / "runtime"
+    options = home / ".config/kyma/options.json"
+    for folder in (scripts, commands, common, runtime, options.parent):
+        folder.mkdir(parents=True)
+    runtime.chmod(0o700)
+    script = Path(shutil.copy(ROOT / "scripts/screenshot", scripts))
+    executable(scripts / "cove", "exit 0")
+    executable(commands / "grim", '''
+printf '%s\n' "$@" > "$HOME/grim-args"
+printf 'fake screenshot'
+[ "${FAIL_GRIM:-0}" = 0 ]
+''')
+    executable(commands / "wl-copy", '''
+cat > "$HOME/copied"
+[ "${FAIL_COPY:-0}" = 0 ]
+''')
+    executable(commands / "hyprctl", """printf '%s' '[{"focused":true,"name":"fake-output"}]'""")
+    executable(commands / "slurp", """printf '%s' '1,2 30x40'""")
+    executable(commands / "xdg-user-dir", """printf '%s\n' "$HOME/Test Pictures" """)
+    executable(commands / "date", "printf '%s\n' '2026-12-17 12-00-00'")
+    # Exclude an installed hyprpicker so the fallback cannot freeze real screens.
+    for name in ("bash", "jq", "cat", "mkdir", "mktemp", "unlink", "cp", "dirname", "readlink"):
+        (commands / name).symlink_to(shutil.which(name))
+    env = dict(HOME=directory, PATH=str(commands), TMPDIR=directory, LANG="C.UTF-8",
+               QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=str(runtime),
+               XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / "cache"),
+               DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
+    copied = home / "copied"
+
+    def run(*args, expected=0, **extra_env):
+        result = subprocess.run([script, *args], env=dict(env, **extra_env),
+                                capture_output=True, timeout=5)
+        assert result.returncode == expected, result.stderr.decode()
+
+    default = home / "Test Pictures/Screenshots"
+    run("screen")
+    assert copied.read_bytes() == IMAGE
+    assert (home / "grim-args").read_text().splitlines()[:2] == ["-o", "fake-output"]
+    first, = default.glob("*.png")
+    first.write_bytes(b"existing screenshot")
+    run("region")
+    assert (home / "grim-args").read_text().splitlines()[:2] == ["-g", "1,2 30x40"]
+    assert sorted(p.read_bytes() for p in default.glob("*.png")) == [b"existing screenshot", IMAGE]
+
+    blocked = home / "blocked"
+    blocked.touch()
+    options.write_text(json.dumps({"screenshotFolder": str(blocked / "subfolder")}))
+    copied.unlink()
+    run("screen", expected=3)
+    assert copied.read_bytes() == IMAGE
+    copied.unlink()
+    run("screen", expected=1, FAIL_GRIM="1")
+    assert not copied.exists()
+
+    chosen = home / "Chosen Screenshots"
+    options.write_text(json.dumps({"screenshotFolder": str(chosen)}))
+    run("screen", expected=4, FAIL_COPY="1")
+    assert [p.read_bytes() for p in chosen.glob("*.png")] == [IMAGE]
+
+    for name in ("Options", "ChoicesFile", "Screenshot"):
+        shutil.copy(ROOT / "common" / (name + ".qml"), common)
+    (common / "Cove.qml").write_text("""
+pragma Singleton
+import Quickshell
+Singleton { function play(cue) {} }
+""")
+    (home / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+import "common"
+ShellRoot {
+    Timer {
+        interval: 20
+        running: true
+        repeat: true
+        property int step: 0
+
+        onTriggered: {
+            if (!Options.ready || Options.saving || Screenshot.taking) return;
+            if (step === 0) {
+                if (!Screenshot.folder.endsWith("/Chosen Screenshots") || Screenshot.setFolder("relative"))
+                    throw new Error("Invalid folder state");
+                Screenshot.begin("fake-output", 1, 2);
+                Screenshot.drag(31, 42, 100, 100);
+                Screenshot.end({ x: -10, y: 0 });
+            } else if (step === 1) {
+                if (Screenshot.error || !Screenshot.resetFolder())
+                    throw new Error("Capture or reset failed");
+            } else {
+                if (Screenshot.folder !== "" || Options.error)
+                    throw new Error("Folder reset was not persisted");
+                console.log("PASS");
+                Qt.quit();
+            }
+            step++;
+        }
+    }
+}
+""")
+    copied.unlink()
+    result = subprocess.run([shutil.which("qs"), "-p", home / "shell.qml"], env=env,
+                            capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0 and ": PASS" in result.stdout + result.stderr, result
+    assert copied.read_bytes() == IMAGE
+    assert (home / "grim-args").read_text().splitlines()[:2] == ["-g", "-9,2 30x40"]
+    assert sorted(p.read_bytes() for p in chosen.glob("*.png")) == [IMAGE, IMAGE]
+    assert "screenshotFolder" not in json.loads(options.read_text())
+    print("Screenshot tests passed")

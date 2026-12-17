@@ -229,21 +229,12 @@ Singleton {
     function openApp(entry, action) {
         const command = (action ?? entry).command;
         remember(entry.id);
-        run(entry.runInTerminal ? inTerminal(command) : command, entry.workingDirectory);
+        run(entry.runInTerminal ? DefaultApps.terminalCommand(command) : command, entry.workingDirectory);
     }
     function run(command, folder) {
         const clean = ["env", "-u", "MALLOC_CONF", ...command];   // scripts/start's, for kyma alone
         Quickshell.execDetached(folder ? { command: clean, workingDirectory: folder } : { command: clean });
     }
-    function inTerminal(command) {
-        return ["sh", "-c", `
-            command -v xdg-terminal-exec >/dev/null && exec xdg-terminal-exec "$@"
-            for terminal in "$TERMINAL" kitty foot alacritty ghostty konsole xterm; do
-                [ -n "$terminal" ] && command -v "$terminal" >/dev/null && exec "$terminal" -e "$@"
-            done
-        `, "sh", ...command];
-    }
-
     // How much each app is used: { id: { count, time } }
     property var used: ({})
     function remember(id) {
