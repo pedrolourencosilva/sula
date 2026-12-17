@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.common
 
@@ -11,10 +12,31 @@ Item {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
 
-    // Serpantinum's virtual sink and HDMI ports with no screen are left out.
+    // An output with nothing plugged in it is left out.
     readonly property var otherSinks: Pipewire.nodes.values.filter(n =>
-        n.type === PwNodeType.AudioSink && n !== sink && !n.name.startsWith("serpantinum")
-        && !(n.name.includes("HDMI") && !n.description.includes("[")))
+        n.type === PwNodeType.AudioSink && n !== sink && portOf(n)?.availability !== "not available")
+
+    // The ports of the sound cards, by card and port: whether anything is there, and the screen's name.
+    // Pipewire's nodes, as Quickshell gives them, have neither. Read once, as the menu opens.
+    property var ports: []
+    Process {
+        running: true
+        command: ["pactl", "-f", "json", "list", "cards"]
+        environment: ({ LC_ALL: "C" })
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text === "") return;   // no pactl: the outputs keep the system's names
+                menu.ports = JSON.parse(text).reduce((all, card) => all.concat(Object.entries(card.ports).map(([name, port]) => ({   // no flatMap in this engine
+                    card: card.name.replace("alsa_card.", ""), name, availability: port.availability,
+                    screen: port.properties["device.product.name"] ?? ""
+                }))), []);
+            }
+        }
+    }
+    function portOf(node) {
+        const route = node.name.match(/__(.+?)__sink$/)?.[1];   // alsa_output.<card>.HiFi__HDMI1__sink
+        return route ? ports.find(p => node.name.includes(p.card + ".") && p.name.endsWith("] " + route)) : undefined;
+    }
 
     readonly property var otherSources: Pipewire.nodes.values.filter(n =>
         n.type === PwNodeType.AudioSource && n !== source)
@@ -54,8 +76,8 @@ Item {
 
     function sinkName(node) {
         if (!node) return "No output";
-        const screen = node.description.match(/\[(.+?)\]/);
-        if (screen) return screen[1];
+        const screen = portOf(node)?.screen || node.description.match(/\[(.+?)\]/)?.[1];
+        if (screen) return screen;
         if (node.name.includes("Speaker")) return "Speakers";
         return node.nickname || node.description;
     }
