@@ -11,7 +11,8 @@ Singleton {
     readonly property var overrides: ({
         blur: Blur.script,
         windowTransparency: WindowOptions.transparencyScript,
-        windowBlur: WindowOptions.blurScript
+        windowBlur: WindowOptions.blurScript,
+        displays: Displays.layoutScript || undefined
     })
     readonly property bool ready: Options.ready && !Options.saving
     readonly property bool busy: active !== null
@@ -110,6 +111,11 @@ Singleton {
                 }
                 root.results = results;
                 root.errors = next;
+            }
+            if (job.name === "displays") {
+                delete root.attempted.displays;
+                if (job.generation === root.generation)
+                    Displays.completed(job.script, root.errors.displays || "");
             }
             root.active = null;
             root.schedule();

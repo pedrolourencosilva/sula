@@ -11,7 +11,7 @@ export KYMA_DISPLAYS_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/Fixture"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$root/common/displayGeometry.js" "$fixture/common/"
+cp "$root/common/displayGeometry.js" "$root/common/ChoicesFile.qml" "$fixture/common/"
 sed 's/^import Quickshell.Hyprland$/import Fixture/' "$root/common/Displays.qml" > "$fixture/common/Displays.qml"
 
 cat > "$fixture/Fixture/qmldir" <<'STUB'
@@ -228,3 +228,152 @@ timeout --kill-after=1s 10s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || 
 rg -q 'Displays fixtures passed' "$fixture/log"
 [[ $(cat "$fixture/calls") == 8 ]]
 echo "Displays fixtures passed"
+
+# Exercise the real dispatcher and Lua specs with synthetic readbacks.
+mkdir -p "$HOME/.config/kyma"
+sed 's/^import Quickshell.Hyprland$/import Fixture/
+    /blur: Blur.script,/d; /windowTransparency: WindowOptions/d; /windowBlur: WindowOptions/d' \
+    "$root/common/SettingsApply.qml" > "$fixture/common/SettingsApply.qml"
+cat > "$fixture/common/Options.qml" <<'QML'
+pragma Singleton
+import QtQml
+QtObject {
+    readonly property bool ready: true
+    readonly property bool saving: false
+}
+QML
+cat > "$fixture/apply.lua" <<'LUA'
+local ports = {{name="eDP-1", serial="001"}, {name="DP-1", serial="002"}}
+local seen = {}
+hl = {
+    get_monitors = function(options) assert(options.all) return ports end,
+    monitor = function(spec)
+        assert(not seen[spec.output] and spec.vrr == nil and spec.cm == nil)
+        seen[spec.output] = true
+        if spec.output == "eDP-1" then assert(not spec.disabled) end
+        if not spec.disabled then
+            assert(spec.mode == "2880x1800@59.95" and spec.scale == 1.8)
+            assert(spec.position and spec.transform == 0)
+        end
+        if spec.output == "DP-1" then
+            local file = assert(io.open("writes", "a"))
+            file:write(spec.disabled and "off" or spec.mirror ~= "" and spec.mirror or spec.position, "\n")
+            file:close()
+        end
+    end
+}
+print(assert(load(arg[1]))())
+LUA
+cat > "$fixture/bin/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+cd "$KYMA_DISPLAYS_FIXTURE"
+if [[ $1 == eval ]]; then exec lua apply.lua "$2"; fi
+[[ "$*" == "-j monitors all" ]]
+count=0
+if [[ -f writes ]]; then count=$(wc -l < writes); fi
+case $count in
+    0|2|4) cat pair ;;
+    1|6) jq '.[1].mirrorOf="eDP-1"' pair ;;
+    5) if [[ -f reset ]]; then cat pair; else touch reset; jq '.[1].mirrorOf="eDP-1"' pair; fi ;;
+    3) jq '.[1].x=71' pair ;;
+    7) if [[ -f restart ]]; then cat pair; else cat panel; fi ;;
+    8) jq '.[1].mirrorOf="eDP-1"' pair ;;
+    *) exit 99 ;;
+esac
+STUB
+jq '. + [.[0] | .name="DP-1" | .serial="002" | .x=0]' "$fixture/panel" > "$fixture/pair"
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Fixture
+import "common"
+Scope {
+    property int step: 0
+    function check(ok) { if (!ok) throw new Error("layout step " + step) }
+    Timer {
+        interval: 30
+        running: true
+        repeat: true
+        onTriggered: {
+            if (!SettingsApply.ready || !Displays.ready || Displays.busy || Displays.layoutBusy) return;
+            const rows = Displays.snapshot();
+            const rev = Displays.revision;
+            switch (step++) {
+            case 0:
+                check(!Displays.applyLayout(rows, rev - 1));
+                rows[1].mirror = "gone";
+                check(!Displays.applyLayout(rows, rev));
+                rows[1].mirror = rows[0].id;
+                rows[0].mirror = rows[1].id;
+                check(!Displays.applyLayout(rows, rev));
+                rows[0].mirror = "";
+                check(Displays.applyLayout(rows, rev));
+                break;
+            case 1:
+                check(!Displays.layoutError && rows[1].mirror && Displays.restoreLayout());
+                break;
+            case 2:
+                check(!Displays.layoutError && !rows[1].mirror);
+                rows[1].enabled = false;
+                check(Displays.applyLayout(rows, rev));
+                break;
+            case 3:
+                check(Displays.layoutError === "verify" && rows[1].x === 0);
+                rows[1].mirror = rows[0].id;
+                check(Displays.applyLayout(rows, rev));
+                break;
+            case 4:
+                check(!Displays.layoutError && rows[1].mirror);
+                Hyprland.rawEvent({name:"configreloaded"});
+                Hyprland.rawEvent({name:"configreloaded"});
+                break;
+            case 5:
+                check(!Displays.layoutError);
+                rows[1].mirror = "";
+                check(Displays.applyLayout(rows, rev));
+                break;
+            case 6:
+                check(Displays.layoutError === "stale" && rows.length === 1);
+                rows[0].enabled = false;
+                check(!Displays.applyLayout(rows, rev));
+                console.log("Layouts passed");
+                Qt.quit();
+            }
+        }
+    }
+}
+QML
+timeout 10s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
+    cat "$fixture/log"
+    exit 1
+}
+rg -q 'Layouts passed' "$fixture/log"
+diff -u <(printf '%s\n' eDP-1 0x0 off 0x0 eDP-1 eDP-1 0x0) "$fixture/writes"
+echo "Layouts passed"
+
+# A fresh process must recover the verified mirror, not the interrupted edit.
+touch "$fixture/restart"
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+Scope {
+    Timer {
+        interval: 30
+        running: true
+        repeat: true
+        onTriggered: {
+            if (SettingsApply.ready && Displays.ready && !Displays.busy && !Displays.layoutBusy
+                    && !Displays.layoutError && Displays.outputs[1]?.mirrorOf === "eDP-1")
+                Qt.quit();
+        }
+    }
+}
+QML
+timeout 5s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
+    cat "$fixture/log"
+    exit 1
+}
+[[ $(wc -l < "$fixture/writes") == 8 && $(tail -1 "$fixture/writes") == eDP-1 ]]
+echo "Layout restart passed"

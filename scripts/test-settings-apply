@@ -22,6 +22,7 @@ with tempfile.TemporaryDirectory() as directory:
     source = source.replace('kyma_originals = kyma_originals or {}',
                             'reset_if_needed(${generation}) kyma_originals = kyma_originals or {}')
     (home / "SettingsApply.qml").write_text(source)
+    (home / "Displays.qml").write_text('pragma Singleton\nimport QtQml\nQtObject { property string layoutScript: "" }')
     for name in ("Blur.qml", "WindowOptions.qml"):
         shutil.copy(repo / "common" / name, home)
     (home / "Options.qml").write_text("""pragma Singleton
