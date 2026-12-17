@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+export HOME="$fixture" XDG_RUNTIME_DIR="$fixture" XDG_CONFIG_HOME="$fixture/config"
+export XDG_CACHE_HOME="$fixture/cache" XDG_DATA_HOME="$fixture/data" XDG_STATE_HOME="$fixture/state"
+export QT_QPA_PLATFORM=offscreen PATH="$fixture:$PATH" PIPEWIRE_RUNTIME_DIR="$fixture"
+unset DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS
+mkdir "$fixture/common"
+cp "$root/common/ScreenSharing.qml" "$fixture/common/"
+cat > "$fixture/busctl" <<'SH'
+#!/bin/sh
+echo probe >> "$HOME/probes"
+echo "${CAPS:-u 7}"
+SH
+cat > "$fixture/pw-dump" <<'PY'
+#!/usr/bin/env python3
+import json, os, signal, time
+from pathlib import Path
+log = Path.home() / "sessions"
+with log.open("a") as f:
+    print(os.getpid(), file=f)
+def emit(*events):
+    print(json.dumps(events, indent=2), flush=True)
+    time.sleep(.09)
+def node(i, state="running", name="xdph-streaming-test", kind="Video/Source"):
+    return dict(id=i, type="PipeWire:Interface:Node",
+                info=dict(state=state, props={"media.class":kind, "media.name":name}))
+core = dict(id=0, type="PipeWire:Interface:Core", info={})
+if len(log.read_text().splitlines()) == 1:
+    emit(core, node(1,name="camera"), node(2,kind="Stream/Output/Video"),
+         node(3,name="kyma"), node(4,name=None), node(5,"idle"))
+    emit(dict(id=5,type="PipeWire:Interface:Node",info=dict(state="running")))
+    emit(node(6))
+    emit(node(5,"suspended"))
+    emit(dict(id=6,info=None))
+    emit(node(7))
+else:
+    emit(core, node(8), node(9))
+    signal.pause()
+PY
+chmod +x "$fixture/busctl" "$fixture/pw-dump"
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+Scope {
+    id: test
+    property var first
+    property var second
+    property int step: 0
+    property var expected: Quickshell.env("RESTART") ? [2] : [0,1,2,1,0,1,-1,2]
+    Component.onCompleted: {
+        first = ScreenSharing.acquire();
+        second = ScreenSharing.acquire();
+        first();
+        first();
+    }
+    Timer {
+        interval: 10
+        running: true
+        repeat: true
+        onTriggered: {
+            if (Quickshell.env("CAPS")) {
+                if (ScreenSharing.error === "portal" && !ScreenSharing.available) {
+                    test.second();
+                    console.info("PASS");
+                    Qt.quit();
+                }
+                return;
+            }
+            const value = ScreenSharing.available ? ScreenSharing.count : -1;
+            if (value !== test.expected[test.step] || ScreenSharing.active !== (value > 0)) return;
+            if (++test.step < test.expected.length) return;
+            test.second();
+            if (ScreenSharing.active || ScreenSharing.available) Qt.exit(1);
+            else {
+                console.info("PASS");
+                Qt.quit();
+            }
+        }
+    }
+}
+QML
+run_test() {
+    timeout 7 qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 && grep -q PASS "$fixture/log" ||
+        { cat "$fixture/log"; exit 1; }
+}
+CAPS="u 1" run_test
+test ! -f "$fixture/sessions"
+run_test
+RESTART=yes run_test
+test "$(wc -l < "$fixture/sessions")" = 3
+test "$(wc -l < "$fixture/probes")" = 4
+while read -r pid; do
+    if kill -0 "$pid" 2>/dev/null; then exit 1; fi
+done < "$fixture/sessions"
+echo "Screen sharing tests passed"
