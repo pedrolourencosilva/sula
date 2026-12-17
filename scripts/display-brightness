@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Read or set VCP luminance for one unambiguous DRM connector."""
+import fcntl
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+DRM = Path("/sys/class/drm")
+
+
+def identity(connector, serial):
+    # A bus number can point to another display by the time setvcp runs.
+    # Require a unique base EDID and let ddcutil select by those same bytes.
+    screens = []
+    for port in DRM.glob("card[0-9]*-*"):
+        if (port / "status").read_text().strip() != "connected":
+            continue
+        block = (port / "edid").read_bytes()[:128]
+        if len(block) != 128 or sum(block) % 256 or not block.startswith(bytes.fromhex("00ffffffffffff00")):
+            raise ValueError("invalid")
+        screens.append((port.name.split("-", 1)[1], block))
+    matches = [block for name, block in screens if name == connector]
+    if not matches:
+        raise ValueError("stale")
+    block = matches[0]
+    if len(matches) != 1 or sum(other == block for _, other in screens) != 1:
+        raise ValueError("ambiguous")
+    numbers = {str(int.from_bytes(block[12:16], "little"))}
+    for offset in range(54, 126, 18):
+        if block[offset:offset + 5] == b"\0\0\0\xff\0":
+            numbers.add(block[offset + 5:offset + 18].decode("ascii", "replace").strip(" \n\0"))
+    if serial and serial not in numbers:
+        raise ValueError("stale")
+    return block.hex()
+
+
+def run():
+    connector, serial, expected, raw = sys.argv[1:]
+    edid = identity(connector, serial)
+    if raw:
+        if expected != edid or not raw.isdecimal() or not 0 <= int(raw) <= 65535:
+            raise ValueError("stale")
+        args = ["setvcp", "10", raw, "--verify"]
+    else:
+        args = ["getvcp", "10", "--terse"]
+    result = subprocess.run(["ddcutil", "--noconfig", "--edid", edid, *args],
+                            capture_output=True, timeout=8)
+    if result.returncode:
+        raise ValueError("write" if raw else "read")
+    if identity(connector, serial) != edid:
+        raise ValueError("stale")
+    if raw:
+        return {"raw": int(raw)}
+    match = re.search(rb"^VCP 10 C\s+(\d+)\s+(\d+)[ \t]*$", result.stdout, re.M)
+    if not match:
+        raise ValueError("invalid")
+    value, maximum = map(int, match.groups())
+    if value > maximum or not 0 < maximum <= 65535:
+        raise ValueError("invalid")
+    return {"edid": edid, "raw": value, "maximum": maximum}
+
+
+try:
+    # Do not overlap an outstanding transaction from a previous shell generation.
+    with open(__file__) as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        print(json.dumps(run()))
+except subprocess.TimeoutExpired:
+    print('{"error":"timeout"}')
+except ValueError as error:
+    print(json.dumps({"error": str(error)}))
+except OSError:
+    print('{"error":"unavailable"}')

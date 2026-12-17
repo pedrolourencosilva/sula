@@ -155,3 +155,113 @@ timeout 8s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
 }
 grep -F 'Internal brightness fixtures passed' "$fixture/log"
 [[ $(cat "$fixture/writes") == $'40\n75\n120' ]]
+
+mkdir "$fixture/scripts" "$fixture/drm"
+sed -e "s|/sys/class/drm|$fixture/drm|" -e 's/timeout=8/timeout=0.4/' \
+    "$root/scripts/display-brightness" > "$fixture/scripts/display-brightness"
+chmod +x "$fixture/scripts/display-brightness"
+cat > "$fixture/bin/ddcutil" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+cd "$KYMA_BRIGHTNESS_FIXTURE"
+[[ "$1" == --noconfig && "$2" == --edid && ${#3} == 256 && "$5" == 10 ]]
+id=${3:24:2}
+echo "$id $4 $6" >> calls
+case "$id" in
+    02) echo "Permission denied" >&2; exit 1 ;;
+    03) exec sleep 2 ;;
+    04) sleep 0.15 ;;
+esac
+if [[ "$4" == getvcp && "$6" == --terse ]]; then
+    echo 'VCP 10 C 50 200'
+else
+    [[ "$4" == setvcp && "$7" == --verify ]]
+    sleep 0.08
+fi
+STUB
+chmod +x "$fixture/bin/ddcutil"
+cd "$fixture"
+python3 - <<'PY'
+from pathlib import Path
+for n in range(1, 7):
+    path = Path(f"drm/card0-DP-{n}")
+    path.mkdir()
+    (path / "status").write_text("connected")
+    data = bytearray(128)
+    data[:8] = bytes.fromhex("00ffffffffffff00")
+    data[12] = min(n, 5)
+    data[-1] = -sum(data) % 256
+    (path / "edid").write_bytes(data)
+PY
+cat > shell.qml <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+
+Scope {
+    property int step: 0
+    property var service: DisplayBrightness
+    property var boundFirst: service.external("1")
+    property int waitTicks: 0
+    function output(n) {
+        return { id: String(n), connector: "DP-" + n, serial: String(n), enabled: true, internal: false };
+    }
+    function check(ok, label) {
+        if (!ok) throw new Error(label);
+    }
+    Component.onCompleted: Displays.outputs = [1, 2, 3, 4, 5].map(output)
+    Timer {
+        interval: 20
+        running: true
+        repeat: true
+        onTriggered: {
+            const first = boundFirst;
+            switch (step) {
+            case 0:
+                if (!first?.available) return;
+                check(first.maximum === 200 && first.level === 0.25, "probe");
+                check(service.set("1", 0.4) && service.set("1", 0.75), "coalesce");
+                break;
+            case 1:
+                if (!service.external("4").busy || service.external("3").busy) return;
+                check(service.external("2").error === "read", "permission");
+                if (++waitTicks < 5) return;
+                check(service.external("3").error === "timeout", "timeout");
+                Displays.outputs = [1, 2, 3, 5].map(output);
+                check(!service.external("4") && !service.set("4", 1), "unplug");
+                break;
+            case 2:
+                if (service.external("5").busy || first.busy) return;
+                check(service.external("5").error === "ambiguous", "duplicate EDID");
+                check(!service.external("4") && first.level === 0.75, "stale completion");
+                for (let i = 0; i < 10; ++i) {
+                    Displays.outputs = [1, 2, 3, 5].map(output);
+                    check(!service.external("2").busy && service.external("1").available, "cached");
+                }
+                check(service.set("1", 0.2), "start write");
+                break;
+            case 3:
+                check(service.set("1", 0.3) && service.set("1", 0.5), "during write");
+                break;
+            case 4:
+                if (first.busy) return;
+                check(first.level === 0.5, "latest write");
+                console.log("External brightness fixtures passed");
+                Qt.quit();
+                break;
+            }
+            step++;
+        }
+    }
+}
+QML
+timeout 8s qs -p "$fixture/shell.qml" > log 2>&1 || { head -25 log; exit 1; }
+grep -F 'External brightness fixtures passed' log
+[[ $(grep -c getvcp calls) == 4 ]]
+[[ $(grep setvcp calls) == $'01 setvcp 150\n01 setvcp 40\n01 setvcp 100' ]]
+# A different display took the same connector and bus between probe and write.
+old=$(od -An -v -tx1 drm/card0-DP-1/edid | tr -d ' \n')
+cp drm/card0-DP-2/edid drm/card0-DP-1/edid
+echo disconnected > drm/card0-DP-2/status
+scripts/display-brightness DP-1 '' "$old" 80 | grep -q stale
+[[ $(wc -l < calls) == 7 ]]
