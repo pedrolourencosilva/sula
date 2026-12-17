@@ -5,8 +5,8 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
 
-// The notifications that just arrived: one piece of glass that flows down from the right end of
-// the bar, and grows as more come. Nothing exists while there are none.
+// The notifications that just arrived: one piece of glass that flows down from the bar (at
+// the right end, or where the settings say), and grows as more come. Nothing exists while there are none.
 Scope {
     id: popup
     required property var screen
@@ -16,11 +16,15 @@ Scope {
     readonly property bool fullscreen: groups.length > 0 && Notices.fullscreenOn(screen)
     // A menu that needs the room: they go back up until it closes.
     readonly property bool blocked: menus !== null && menus.joined && menus.joinRight + 2 * Theme.menuRadius > joinLeft
+        && menus.joinLeft - 2 * Theme.menuRadius < joinRight
 
     // Where the glass meets the bar, for the bar's bottom line.
     readonly property bool joined: loader.item !== null && (!blocked || loader.item.glassHeight > 0)
-    readonly property real joinLeft: joinRight - Theme.noticeWidth
-    readonly property real joinRight: screen.width - Theme.menuRadius
+    readonly property string position: Notices.popupPosition
+    readonly property real joinLeft: position === "left" ? Theme.menuRadius
+        : position === "center" ? Math.round((screen.width - Theme.noticeWidth) / 2)
+        : screen.width - Theme.menuRadius - Theme.noticeWidth
+    readonly property real joinRight: joinLeft + Theme.noticeWidth
     readonly property real joinCorner: loader.item?.corner ?? 0
 
     LazyLoader {
@@ -38,8 +42,9 @@ Scope {
             visible: true
             color: "transparent"
             screen: popup.screen
-            anchors { top: true; right: true }
-            implicitWidth: margin + Theme.noticeWidth + Theme.menuRadius
+            anchors { top: true; left: true }
+            margins.left: popup.joinLeft - margin   // room for the shadow at each side
+            implicitWidth: 2 * margin + Theme.noticeWidth
             implicitHeight: Theme.menuMaxHeight + margin
             // Over a full screen window the bar is not there: it comes out of the edge.
             exclusionMode: popup.fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
@@ -52,7 +57,7 @@ Scope {
             MenuGlass {
                 anchors.fill: parent
                 screen: panel.screen
-                across: panel.screen.width - panel.width
+                across: popup.joinLeft - panel.margin
                 down: popup.fullscreen ? 0 : Theme.barHeight
                 l: panel.margin
                 r: l + Theme.noticeWidth
@@ -150,8 +155,8 @@ Scope {
                                 Layout.alignment: Qt.AlignTop
                                 Layout.preferredWidth: Theme.iconSize
                                 Layout.preferredHeight: Theme.iconSize
-                                sourceComponent: row.notice.icon !== "" && !row.notice.critical ? appIcon : bell
-                                Component { id: appIcon; MonoIcon { size: Theme.iconSize; source: row.notice.icon } }
+                                sourceComponent: row.modelData.popupIcon !== "" && !row.notice.critical ? appIcon : bell
+                                Component { id: appIcon; MonoIcon { size: Theme.iconSize; source: row.modelData.popupIcon } }
                                 Component {
                                     id: bell
                                     Icon {
@@ -167,7 +172,7 @@ Scope {
                                     spacing: 10
                                     Label {
                                         Layout.fillWidth: true
-                                        text: row.notice.title
+                                        text: row.modelData.popupTitle
                                         font.weight: Theme.strongWeight
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
@@ -188,7 +193,7 @@ Scope {
                                 Label {
                                     Layout.fillWidth: true
                                     visible: text !== ""
-                                    text: row.notice.body
+                                    text: row.modelData.popupBody
                                     color: Theme.dimmed
                                     wrapMode: Text.Wrap
                                     elide: Text.ElideRight
@@ -196,7 +201,7 @@ Scope {
                                 }
                             }
                             ClippingRectangle {
-                                visible: row.notice.image !== "" && picture.status !== Image.Error
+                                visible: row.modelData.popupImage !== "" && picture.status !== Image.Error
                                 Layout.alignment: Qt.AlignTop
                                 Layout.preferredWidth: 40
                                 Layout.preferredHeight: 40
@@ -205,7 +210,7 @@ Scope {
                                 Image {
                                     id: picture
                                     anchors.fill: parent
-                                    source: row.notice.image
+                                    source: row.modelData.popupImage
                                     sourceSize: Qt.size(80, 80)
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
@@ -214,17 +219,17 @@ Scope {
                         }
 
                         Unfold {
-                            open: row.opened && row.notice.actions.length > 0
+                            open: row.opened && row.modelData.popupActions.length > 0
                             contentHeight: 8 + Theme.menuRowHeight
                             Row {
                                 id: buttons
-                                readonly property int count: Math.min(3, row.notice.actions.length)
+                                readonly property int count: Math.min(3, row.modelData.popupActions.length)
                                 x: 8 + Theme.menuIndent
                                 y: 8
                                 width: parent.width - x - 8
                                 spacing: 6
                                 Repeater {
-                                    model: row.notice.actions.slice(0, 3)
+                                    model: row.modelData.popupActions.slice(0, 3)
                                     Button {
                                         group: row.modelData
                                         width: (buttons.width - (buttons.count - 1) * buttons.spacing) / buttons.count
