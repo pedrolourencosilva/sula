@@ -15,7 +15,10 @@ Singleton {
     readonly property real transparency: choice("transparency")
     readonly property bool blur: choice("blur")
     readonly property string settings: choice("settings")
-    readonly property bool sounds: choice("sounds")
+    // Keep the existing interface-sound binding while callers migrate to Cove.
+    readonly property bool sounds: choice("interfaceSounds")
+    readonly property bool notificationSounds: choice("notificationSounds")
+    readonly property real soundVolume: choice("soundVolume")
     // Recording follows the last successful read or write, never a preview or a pending save.
     readonly property bool clipboardRecording: file.document.clipboardRecording !== false
     readonly property bool updateNotices: file.document.updateNotices === true
@@ -29,7 +32,8 @@ Singleton {
     readonly property var defaults: ({
         dock: "none", dockOpenOnFreeScreen: true, switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
-        settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
+        settings: "menu", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
+        fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
@@ -66,6 +70,7 @@ Singleton {
             return typeof value === "string" && value.length > 0
                 && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
         case "transparency":
+        case "soundVolume":
         case "solidTransparency": return typeof value === "number" && value >= 0 && value <= 1;
         case "blur":
         case "dockOpenOnFreeScreen":
@@ -79,12 +84,15 @@ Singleton {
         case "reduceMotion":
         case "reduceTransparency":
         case "increaseContrast":
+        case "interfaceSounds":
+        case "notificationSounds":
         case "sounds": return typeof value === "boolean";
         default: return false;
         }
     }
 
     function keyFor(name) {
+        if (name === "sounds") return "interfaceSounds";
         return name === "transparency" && !liquid ? "solidTransparency" : name;
     }
 
@@ -104,6 +112,8 @@ Singleton {
 
     function choice(name) {
         const key = keyFor(name);
+        if (key === "interfaceSounds" || key === "notificationSounds")
+            return previews[key] ?? stored(key) ?? stored("sounds") ?? defaults[key];
         return previews[key] ?? stored(key) ?? defaults[key];
     }
 

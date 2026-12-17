@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Exercise Cove offscreen with recorded audio commands and isolated options."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+SHELL = """
+import QtQuick
+import Quickshell
+import "common"
+ShellRoot {
+    Timer {
+        property int step: 0
+        interval: 20
+        running: true
+        repeat: true
+        function check(ok) {
+            if (!ok) throw new Error("Failed step " + step);
+        }
+        onTriggered: {
+            if (!Options.ready || Options.saving) return;
+            try {
+                switch (step++) {
+                case 0:
+                    check(!Cove.interfaceSounds && !Cove.notificationSounds && Cove.volume === 1);
+                    Cove.play("notification");
+                    Cove.tap();
+                    check(Options.set("sounds", true));
+                    check(!Cove.setVolume(-1) && !Cove.setVolume(true) && !Cove.setVolume(NaN));
+                    check(Cove.setVolume(0.5));
+                    break;
+                case 1:
+                    check(Cove.interfaceSounds && !Cove.notificationSounds && Cove.volume === 0.5);
+                    Cove.tap();
+                    Cove.switcherStep();
+                    Cove.play("notification");
+                    check(Cove.setInterfaceSounds(false) && Cove.setNotificationSounds(true));
+                    break;
+                case 2:
+                    check(!Cove.interfaceSounds && Cove.notificationSounds);
+                    Cove.tap();
+                    Cove.lastPlayed = 0;
+                    Cove.play("notification");
+                    Cove.play("notification");
+                    check(Cove.setVolume(0));
+                    break;
+                case 3:
+                    Cove.play("notification");
+                    check(Cove.setInterfaceSounds(true));
+                    break;
+                case 4:
+                    Cove.tap();
+                    console.log("PASS");
+                    Qt.quit();
+                }
+            } catch (e) { console.log("FAIL", e.message); Qt.quit(); }
+        }
+    }
+}
+"""
+
+
+with tempfile.TemporaryDirectory() as directory:
+    home = Path(directory)
+    for folder in ("common", "bin", "scripts", ".config/kyma", "runtime"):
+        (home / folder).mkdir(parents=True)
+    (home / "runtime").chmod(0o700)
+    for name in ("ChoicesFile.qml", "Options.qml"):
+        shutil.copy(ROOT / "common" / name, home / "common")
+    cove = (ROOT / "common/Cove.qml").read_text()
+    cove = "\n".join(line for line in cove.splitlines()
+                     if not line.startswith(("import Quickshell.Services.", "import Quickshell.Bluetooth")))
+    cove = cove.replace("UPower.displayDevice", "null").replace("UPower.onBattery", "false")
+    cove = cove.replace("Bluetooth.devices.values", "[]").replace("Pipewire.defaultAudioSink", "true")
+    cove = cove.replace("Quickshell.execDetached(", "record(")
+    cove = cove.replace("    id: cove", '    id: cove\n    function record(args) { console.log("ARGV", JSON.stringify(args)); }')
+    (home / "common/Cove.qml").write_text(cove)
+    shutil.copy(ROOT / "scripts/cove", home / "scripts")
+    (home / "sounds").symlink_to(ROOT / "sounds")
+    for command, source in {
+        "pw-play": '#!/bin/sh\nprintf "%s\\n" "$@" >> "$HOME/player.log"\n',
+        "pactl": '#!/bin/sh\ncase "$1" in get-default-sink) echo test_HDMI;; list) echo test_HDMI SUSPENDED;; esac\n',
+        "udevadm": "#!/bin/sh\nexit 0\n",
+    }.items():
+        target = home / "bin" / command
+        target.write_text(source)
+        target.chmod(0o700)
+    env = dict(HOME=str(home), PATH=f"{home / 'bin'}:{os.environ['PATH']}", LANG="C.UTF-8",
+               QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=str(home / "runtime"),
+               XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / "cache"),
+               XDG_DATA_HOME=str(home / "data"), XDG_STATE_HOME=str(home / "state"),
+               XDG_DATA_DIRS=str(home / "data"), DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
+    options = home / ".config/kyma/options.json"
+    player = home / "player.log"
+    shell = home / "shell.qml"
+    script = str(home / "scripts/cove")
+    shell.write_text(SHELL)
+
+    def start_shell(**overrides):
+        options.write_text('{"sounds": false, "other": 7}')
+        result = subprocess.run(["qs", "-p", str(shell)], env=env | overrides, timeout=5,
+                                check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        assert ": PASS" in result.stdout, result.stdout
+        assert json.loads(options.read_text()) == dict(sounds=False, other=7, interfaceSounds=True,
+                                                       notificationSounds=True, soundVolume=0)
+        return [json.loads(line.split(": ARGV ", 1)[1])
+                for line in result.stdout.splitlines() if ": ARGV " in line]
+
+    calls = start_shell()
+    assert len(calls) == 4, calls
+    assert calls[0] == [script, "volume", "0.3", "--resolved"]
+    assert calls[2] == [script, "notification", "0.3", "--resolved"]
+    for args, cue, gain in ((calls[1], "key-1", "0.15"), (calls[3], "notification", "0.3")):
+        assert args[0] == "pw-play" and args[-3:] == [
+            "--volume", gain, str(home / f"sounds/cove/{cue}.wav")]
+    assert not start_shell(KYMA_SOUNDS="0")
+
+    def volumes(args, **overrides):
+        player.write_text("")
+        subprocess.run(args, env=env | overrides, timeout=4, check=True)
+        lines = player.read_text().splitlines()
+        return sorted(float(lines[i + 1]) for i, line in enumerate(lines) if line == "--volume")
+
+    options.write_text('{"sounds": false}')
+    assert volumes([script, "capture"]) == volumes([script, "notification"]) == []
+    options.write_text('{"sounds": false, "interfaceSounds": true, "soundVolume": 0.5}')
+    assert volumes([script, "login", "0.4"]) == [0, 0.2]
+    assert volumes([script, "notification"]) == []
+    options.write_text('{"interfaceSounds": false, "notificationSounds": true, "soundVolume": 0.5}')
+    assert volumes([script, "logout"]) == []
+    assert volumes([script, "notification"]) == [0, 0.3]
+    assert volumes([script, "notification"], KYMA_SOUNDS="0") == []
+    assert volumes(calls[2], KYMA_SOUNDS="0") == []
+    assert volumes(calls[2]) == [0, 0.3]
+    assert volumes(calls[3]) == [0.3]
+    options.write_text('{"soundVolume": 0}')
+    assert volumes([script, "capture"]) == []
+    options.write_text('{"unrelated": {"sounds": false}, "soundVolume": true}')
+    assert volumes([script, "capture"]) == [0, 0.6]
+
+print("Cove category switches, legacy mute and cold, warm and external gains passed.")
