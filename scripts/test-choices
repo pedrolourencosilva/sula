@@ -28,7 +28,7 @@ ShellRoot {
         }
         onTriggered: {
             try {
-                if (Options.saving || MediaOptions.saving) return;
+                if (Options.saving || MediaOptions.saving || WallpaperFile.folderBusy) return;
                 switch (step) {
 """ + body + """
                 default: console.log("PASS"); Qt.quit(); return;
@@ -77,6 +77,7 @@ with tempfile.TemporaryDirectory() as directory:
         shutil.copy(source, home / "common")
     config = home / ".config/kyma"
     options = config / "options.json"
+    (home / "Test Pictures").mkdir()
     run("""
     case 0:
         check(Options.ready && !Options.isSet("blur") && Options.blur);
@@ -87,7 +88,7 @@ with tempfile.TemporaryDirectory() as directory:
         check(Options.transparency === 0.4 && !Options.isSet("transparency"));
         for (let i = 0; i < 100; ++i) check(Options.set("blur", i % 2 === 1));
         Qt.callLater(() => Options.set("settings", "window"));
-        WallpaperFile.setOption("folder", "test");
+        check(WallpaperFile.setOption("folder", "~/Test Pictures"));
         MediaOptions.set("showArtist", false);
         break;
     case 1: check(!Options.error && Options.isSet("blur")); break;
@@ -164,7 +165,7 @@ with tempfile.TemporaryDirectory() as directory:
     run("""
     case 0:
         if (MediaOptions.showArtist) return;
-        check(WallpaperFile.folder === "test" && !MediaOptions.showArtist);
+        check(WallpaperFile.folder === "~/Test Pictures" && !MediaOptions.showArtist);
         check(Options.dock === "glass" && Options.tone === "dark" && Options.switcher === "none");
         check(Options.blur && !Options.isSet("blur"));
         Options.set("transparency", 0.2);
@@ -646,3 +647,73 @@ Singleton {
         "showMemory": False, "showTemperature": True, "showGpu": False,
     }
     print("Stats selection passed")
+
+    # Keep every wallpaper effect inside the fixture, including cache cleanup.
+    picker = (ROOT / "common/Wallpapers.qml").read_text()
+    (home / "common/Wallpapers.qml").write_text(picker.replace(
+        "Quickshell.execDetached(", "recordEffect(").replace(
+        "    // Opening", '    function recordEffect(args) { console.log("ARGV", JSON.stringify(args)); }\n\n    // Opening'))
+    shutil.copy(ROOT / "common/search.js", home / "common")
+    (home / "common/Launch.qml").write_text("""
+pragma Singleton
+import Quickshell
+Singleton {
+    property bool open: false
+    property string mode: ""
+    property int shown: 0
+    function show(value) { mode = value; open = true; ++shown; }
+    function close() { open = false; }
+}
+""")
+    (home / "common/Cove.qml").write_text("""
+pragma Singleton
+import Quickshell
+Singleton { function tap() {} }
+""")
+    for name, script in {
+        "xdg-user-dir": 'printf "%s\\n" "$HOME/My Pictures"',
+        "find": 'case "$2" in */"Test Pictures") sleep 0.3 ;; esac\nexec /usr/bin/find "$@"',
+    }.items():
+        executable = home / "bin" / name
+        executable.write_text("#!/bin/sh\n" + script + "\n")
+        executable.chmod(0o755)
+    default = home / "My Pictures/Wallpapers"
+    default.mkdir(parents=True)
+    (default / "Default.png").touch()
+    (home / "Test Pictures/Old.png").touch()
+    cache = home / "cache/kyma/wallpapers"
+    cache.mkdir(parents=True, exist_ok=True)
+    stale = cache / ("f" * 32 + ".jpg")
+    stale.touch()
+    effects = run("""
+    case 0:
+        if (!WallpaperFile.folderReady) return;
+        check(WallpaperFile.folder === "~/Test Pictures");
+        check(Wallpapers.effectiveFolder === WallpaperFile.home + "/Test Pictures");
+        check(!WallpaperFile.setFolder("~other/Test"));
+        check(WallpaperFile.folderError === "invalid-folder");
+        check(WallpaperFile.setFolder("~/Missing"));
+        break;
+    case 1:
+        check(WallpaperFile.folderError === "unavailable-folder");
+        check(WallpaperFile.folder === "~/Test Pictures");
+        Wallpapers.toggle();
+        check(WallpaperFile.resetFolder());
+        break;
+    case 2:
+        check(WallpaperFile.folder === "");
+        check(WallpaperFile.effectiveFolder === WallpaperFile.home + "/My Pictures/Wallpapers");
+        check(Wallpapers.folder === "~/My Pictures/Wallpapers");
+        if (!Wallpapers.open) return;
+        check(Launch.shown === 1 && Wallpapers.entries.length === 1);
+        check(Wallpapers.current.name === "Default");
+        check(WallpaperFile.setFolder(WallpaperFile.home + "/Test Pictures"));
+        break;
+    case 3:
+        if (!Wallpapers.current) return;
+        check(Launch.shown === 1 && Wallpapers.current.name === "Old");
+        break;
+    """)
+    assert effects == [["rm", "-f", "--", str(stale)]] * 2
+    assert stale.exists()
+    print("Wallpaper folders passed")

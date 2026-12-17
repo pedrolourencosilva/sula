@@ -5,7 +5,7 @@ import Quickshell.Io
 import "search.js" as Find
 
 // The wallpaper picker: finds the images and chooses one. It opens in the launcher's field, with a
-// strip of its own under the bar (WallpaperStrip). The list is read only when it opens. The small
+// strip of its own under the bar (WallpaperStrip). The list is read only for an open or opening picker. The small
 // images are made the first time they are seen, and kept in the cache.
 Singleton {
     id: wallpapers
@@ -14,7 +14,9 @@ Singleton {
     readonly property bool open: Launch.open && Launch.mode === "wallpapers"
 
     property string query: ""
-    property string folder: ""    // where it looked
+    readonly property string effectiveFolder: WallpaperFile.effectiveFolder
+    readonly property string folder: effectiveFolder.startsWith(WallpaperFile.home + "/")
+        ? "~" + effectiveFolder.slice(WallpaperFile.home.length) : effectiveFolder
     property var entries: []      // { path, name, key, words }
     property var results: []
     property int selected: 0
@@ -35,37 +37,62 @@ Singleton {
             return;
         }
         wanted = true;   // once read, so that nothing shows up late
-        lister.running = true;
+        list();
     }
     function forget() {
         if (open) return;
+        clearList();
+    }
+    function clearList() {
         entries = [];
         results = [];
         small = {};
     }
+    function list() {
+        if ((!open && !wanted) || !WallpaperFile.folderReady || lister.running) return;
+        lister.generation = folderGeneration;
+        lister.command = ["sh", "-c", lister.script, "sh", effectiveFolder, cache];
+        lister.running = true;
+    }
+    property int folderGeneration: 0
+    onEffectiveFolderChanged: {
+        ++folderGeneration;
+        clearList();
+        Qt.callLater(list);
+    }
+    Connections {
+        target: WallpaperFile
+        function onFolderReadyChanged() { Qt.callLater(wallpapers.list); }
+    }
     Process {
         id: lister
-        command: ["sh", "-c", `
+        property int generation: 0
+        readonly property string script: `
             folder=$1
-            [ -n "$folder" ] || folder=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Wallpapers
             mkdir -p "$2"
-            echo "$folder"
             ls "$2"
             echo /
             find -L "$folder" -maxdepth 3 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%T@ %p\\n' 2>/dev/null
-        `, "sh", WallpaperFile.folder.replace(/^~/, Quickshell.env("HOME")), wallpapers.cache]
+        `
         stdout: StdioCollector { id: listed }
         onExited: {
-            if (!wallpapers.wanted) return;
-            wallpapers.wanted = false;
+            if (generation !== wallpapers.folderGeneration) {
+                Qt.callLater(wallpapers.list);
+                return;
+            }
+            if (!wallpapers.wanted && !wallpapers.open) return;
             wallpapers.read(listed.text);
-            Launch.show("wallpapers");
+            if (wallpapers.wanted) {
+                wallpapers.wanted = false;
+                Launch.show("wallpapers");
+            }
         }
     }
     function read(text) {
         const lines = text.split("\n");
         const split = lines.indexOf("/");
-        const made = new Set(lines.slice(1, split).map(name => name.replace(/\.jpg$/, "")));
+        const made = new Set(lines.slice(0, split).filter(name => /^[a-f0-9]{32}\.jpg$/.test(name))
+            .map(name => name.slice(0, -4)));
         const found = [];
         for (const line of lines.slice(split + 1)) {
             const parts = line.match(/^([\d.]+) (.*)$/);
@@ -78,12 +105,13 @@ Singleton {
         for (const entry of found) if (made.has(entry.key)) kept[entry.key] = true;
         const old = [...made].filter(key => !kept[key]);   // of images that are gone or changed
         if (found.length > 0 && old.length > 0) Quickshell.execDetached(["rm", "-f", "--", ...old.map(smallPath)]);
-        folder = lines[0].replace(Quickshell.env("HOME"), "~");
         small = kept;
+        const filter = open ? query : "";
         query = "";
         entries = found;
         results = found;
         selected = Math.max(0, found.findIndex(e => e.path === WallpaperFile.path));
+        if (filter) type(filter);
     }
     function smallPath(key) { return cache + "/" + key + ".jpg"; }
 
