@@ -75,6 +75,8 @@ Scope {
                             Arrange.slots = Object.assign({}, Arrange.slots, { [modelData]: Qt.point(p.x, p.y + Theme.barHeight) });
                         }
                         onXChanged: if (visible) Qt.callLater(tell)
+                        readonly property real rowAt: parent?.x ?? 0   // the row is centred: it moves as boxes come and go
+                        onRowAtChanged: if (visible) Qt.callLater(tell)
                         onVisibleChanged: if (visible) Qt.callLater(tell)
                         Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: chipMouse.containsMouse ? Theme.text : Theme.dimmed }
                         MouseArea {

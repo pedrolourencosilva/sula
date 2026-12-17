@@ -31,7 +31,7 @@ Item {
     property string seen: ""     // the text on screen
     property string former: ""   // the one fading out
     property bool counted: false
-    readonly property bool fading: former !== "" && turn.running
+    readonly property bool fading: turn.running
     onTextChanged: {
         const turns = morphs && text.length !== seen.length;
         former = turns ? seen : "";
@@ -55,7 +55,7 @@ Item {
     Spring { id: turn; target: 1 }
 
     visible: (text !== "" || icon !== "" || iconSource !== "") && (shown || wide.value > 0.5)
-    opacity: Math.max(0, Math.min(1, presence.value))
+    opacity: Math.max(0, Math.min(1, 2 * presence.value - 1))
     clip: wide.running || turn.running
     implicitWidth: Math.ceil(wide.value)
     implicitHeight: Theme.barHeight
@@ -114,7 +114,7 @@ Item {
                 opacity: item.fading ? Math.max(0, Math.min(1, 2 * turn.value - 1)) : 1
             }
             Label {
-                visible: item.fading
+                visible: item.fading && item.former !== ""
                 height: parent.height
                 text: item.former
                 color: item.color

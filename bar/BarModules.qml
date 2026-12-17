@@ -93,9 +93,16 @@ Item {
         Arrange.selected = key;
         menus.toggle(item, other ? menuB : menuA);
     }
+    // It flies to its box as when dropped there: a picture of it takes over, then it leaves.
     function takeOut(key) {
+        const module = menus.openItem?.parent;
         menus.close();
-        Arrange.remove(key);
+        if (!module) { Arrange.remove(key); return; }
+        module.grab(() => {
+            Arrange.pointer = module.mapToItem(null, module.lead + (module.width - module.lead) / 2, module.height / 2);
+            Arrange.ghost = key;
+            Qt.callLater(() => Arrange.remove(key));
+        });
     }
 
     // --- the pieces ---

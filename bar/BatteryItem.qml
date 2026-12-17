@@ -4,7 +4,7 @@ import qs.common
 
 // The battery in the bar.
 BarItem {
-    id: item
+    id: cell
     required property MenuHost menus
 
 Component { id: batteryMenu; BatteryMenu {} }
@@ -17,14 +17,25 @@ Component { id: batteryMenu; BatteryMenu {} }
 
     readonly property string glyph: charging ? "" : icons[Math.round(charge / 25)]
     visible: battery?.isPresent ?? false
-    text: !ModuleOptions.showBatteryPercentage ? glyph : (glyph ? glyph + "  " : "") + charge + "%"
+    text: ModuleOptions.showBatteryPercentage ? charge + "%" : ""
     color: charge <= 15 && !charging ? Theme.alert : Theme.text
-    active: item.menus.openItem === item
-    onLeftClicked: item.menus.toggle(item, batteryMenu)
+    active: cell.menus.openItem === cell
+    onLeftClicked: cell.menus.toggle(cell, batteryMenu)
 
-    lead: charging ? chargingIcon : null
+    // The drawing stays put while the number comes and goes.
+    lead: charging ? chargingIcon : glyphIcon
+    TextMetrics { id: gap; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSize; text: "  " }
+    Component {
+        id: glyphIcon
+        Label {
+            height: Theme.barHeight
+            text: cell.glyph
+            color: cell.color
+            rightPadding: cell.text !== "" ? gap.advanceWidth - 5 : 0   // two spaces from the number
+        }
+    }
     Component {
         id: chargingIcon
-        ChargingBattery { charge: item.charge; color: item.color; height: Theme.barHeight }
+        ChargingBattery { charge: cell.charge; color: cell.color; height: Theme.barHeight }
     }
 }

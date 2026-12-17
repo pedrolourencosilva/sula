@@ -21,10 +21,12 @@ Item {
 
     // What is carried shows this. Taken on every lift, also from the box of what is off, where the
     // module has only just been loaded.
-    function picture() {
-        if (!carried || size <= 0) return;
-        holder.grabToImage(result => Arrange.shots = Object.assign({}, Arrange.shots, { [key]: result }),
-            Qt.size(Math.ceil(holder.width * Screen.devicePixelRatio), Math.ceil(holder.height * Screen.devicePixelRatio)));
+    function picture() { if (carried && size > 0) grab(); }
+    function grab(done) {
+        holder.grabToImage(result => {
+            Arrange.shots = Object.assign({}, Arrange.shots, { [key]: result });
+            if (done) done();
+        }, Qt.size(Math.ceil(holder.width * Screen.devicePixelRatio), Math.ceil(holder.height * Screen.devicePixelRatio)));
     }
 
     x: across.value
