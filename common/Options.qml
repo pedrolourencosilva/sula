@@ -7,6 +7,7 @@ Singleton {
     readonly property alias saving: file.saving
     readonly property alias error: file.error
     readonly property string dock: choice("dock")
+    readonly property bool dockOpenOnFreeScreen: file.document.dockOpenOnFreeScreen !== false
     readonly property string switcher: choice("switcher")
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
     readonly property string tone: choice("tone")
@@ -17,6 +18,7 @@ Singleton {
     readonly property bool sounds: choice("sounds")
     // Recording follows the last successful read or write, never a preview or a pending save.
     readonly property bool clipboardRecording: file.document.clipboardRecording !== false
+    readonly property bool updateNotices: file.document.updateNotices === true
 
     readonly property string screenshotFolder: valid("screenshotFolder", file.document.screenshotFolder)
         ? file.document.screenshotFolder : ""
@@ -25,10 +27,11 @@ Singleton {
         ? file.document.calendarFirstWeekday : undefined
 
     readonly property var defaults: ({
-        dock: "none", switcher: "none", tone: "dark", liquid: false,
+        dock: "none", dockOpenOnFreeScreen: true, switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", sounds: true, fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", calendarFirstWeekday: undefined
+        screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
+        reduceMotion: false, reduceTransparency: false, increaseContrast: false
     })
     property var previews: ({})
 
@@ -48,10 +51,15 @@ Singleton {
         case "transparency":
         case "solidTransparency": return typeof value === "number" && value >= 0 && value <= 1;
         case "blur":
+        case "dockOpenOnFreeScreen":
         case "windowTransparency":
         case "windowBlur":
         case "liquid":
         case "clipboardRecording":
+        case "updateNotices":
+        case "reduceMotion":
+        case "reduceTransparency":
+        case "increaseContrast":
         case "sounds": return typeof value === "boolean";
         default: return false;
         }

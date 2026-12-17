@@ -11,12 +11,13 @@ import threading
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(body, actions=()):
+def run(body, actions=(), fixtures=""):
     (home / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
 import "common"
 ShellRoot {
+""" + fixtures + """
     Timer {
         property int step: 0
         interval: 20
@@ -27,7 +28,7 @@ ShellRoot {
         }
         onTriggered: {
             try {
-                if (Options.saving) return;
+                if (Options.saving || MediaOptions.saving) return;
                 switch (step) {
 """ + body + """
                 default: console.log("PASS"); Qt.quit(); return;
@@ -70,7 +71,8 @@ def replace(data):
 with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
     (home / "common").mkdir()
-    for name in ("Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions", "FontOptions", "DefaultApps", "LocaleOptions"):
+    for name in ("BarLayout", "Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions",
+                 "FontOptions", "DefaultApps", "LocaleOptions", "Accessibility", "ModuleOptions"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
     config = home / ".config/kyma"
@@ -91,6 +93,47 @@ with tempfile.TemporaryDirectory() as directory:
     case 1: check(!Options.error && Options.isSet("blur")); break;
     """)
     assert json.loads(options.read_text()) == {"blur": True, "settings": "window"}
+    material = {"tone": "wallpaper", "liquid": True, "blur": True,
+                "transparency": 0.8, "solidTransparency": 0.2}
+    replace(json.dumps(material))
+    run("""
+    case 0:
+        check(!Accessibility.reduceMotion && !Accessibility.reduceTransparency && !Accessibility.increaseContrast);
+        check(!Accessibility.setReduceMotion(1) && !Accessibility.setReduceTransparency("true")
+            && !Accessibility.setIncreaseContrast(null));
+        break;
+    case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8:
+        const mask = step - 1;
+        const previous = Math.max(0, mask - 1);
+        check(Accessibility.reduceMotion === Boolean(previous & 1)
+            && Accessibility.reduceTransparency === Boolean(previous & 2)
+            && Accessibility.increaseContrast === Boolean(previous & 4));
+        check(!Options.error && Options.tone === "wallpaper" && Options.liquid && Options.transparency === 0.8);
+        check(Accessibility.setReduceMotion(Boolean(mask & 1)));
+        check(Accessibility.setReduceTransparency(Boolean(mask & 2)));
+        check(Accessibility.setIncreaseContrast(Boolean(mask & 4)));
+        break;
+    """)
+    assert json.loads(options.read_text()) == dict(material, reduceMotion=True,
+                                                   reduceTransparency=True, increaseContrast=True)
+    run("""
+    case 0:
+        check(Accessibility.reduceMotion && Accessibility.reduceTransparency && Accessibility.increaseContrast);
+        console.log("NEXT");
+        break;
+    case 1:
+        if (Accessibility.reduceMotion) return;
+        check(!Accessibility.reduceTransparency && Accessibility.increaseContrast);
+        check(!Options.isSet("reduceTransparency") && !Options.error);
+        check(Accessibility.setIncreaseContrast(false));
+        break;
+    case 2:
+        check(!Accessibility.reduceMotion && !Accessibility.reduceTransparency && !Accessibility.increaseContrast);
+        break;
+    """, [lambda: replace(json.dumps(dict(material, reduceMotion=False,
+                                            reduceTransparency="true", increaseContrast=True)))])
+    assert json.loads(options.read_text()) == dict(material, reduceMotion=False,
+                                                   reduceTransparency="true", increaseContrast=False)
     for mode in ("window", "side", "menu"):
         replace(json.dumps({"settings": mode, "extra": 42}))
         expected = "window" if mode == "window" else "menu"
@@ -356,3 +399,179 @@ cat "$HOME/families"
     """)
     assert env_dir.read_text() == "blocked fixture"
     print("Locale options passed")
+
+    dock_table = """
+        for (const covered of [false, true]) {
+            for (const hover of [false, true]) {
+                for (const menu of [false, true]) {
+                    for (const drag of [false, true]) {
+                        const wanted = (Options.dockOpenOnFreeScreen && !covered) || hover || menu || drag;
+                        if (hover || menu || drag)
+                            check(wanted);
+                        else
+                            check(wanted === (covered ? false : expected));
+                    }
+                }
+            }
+        }
+    """
+    replace('{"dockOpenOnFreeScreen":"false","sounds":false}')
+    run("""
+    case 0: {
+        if (!Options.ready) return;
+        const expected = true;
+        check(Options.dockOpenOnFreeScreen && !Options.isSet("dockOpenOnFreeScreen"));
+    """ + dock_table + """
+        check(!Options.set("dockOpenOnFreeScreen", "false"));
+        check(Options.set("dockOpenOnFreeScreen", false));
+        break;
+    }
+    """)
+    assert json.loads(options.read_text()) == {"dockOpenOnFreeScreen": False, "sounds": False}
+    run("""
+    case 0: {
+        if (!Options.ready) return;
+        const expected = false;
+        check(!Options.dockOpenOnFreeScreen && Options.isSet("dockOpenOnFreeScreen"));
+    """ + dock_table + """
+        check(Options.unset("dockOpenOnFreeScreen"));
+        break;
+    }
+    case 1:
+        check(Options.dockOpenOnFreeScreen && !Options.isSet("dockOpenOnFreeScreen"));
+        break;
+    """)
+    assert json.loads(options.read_text()) == {"sounds": False}
+    print("Dock free-screen preference passed")
+
+    layout = config / "bar-layout.json"
+    run("""
+    case 0:
+        check(BarLayout.ready && !BarLayout.error);
+        check(JSON.stringify(BarLayout.layout) === JSON.stringify(BarLayout.defaults));
+        check(!BarLayout.remove("mark") && !BarLayout.remove("unknown"));
+        check(!BarLayout.move("clock", "bad") && !BarLayout.move("clock", "left", -1));
+        check(!BarLayout.move("clock", "left", 6) && !BarLayout.move("clock", "left", 1.5));
+        check(BarLayout.move("mark", "centre"));
+        check(BarLayout.move("media", "left", 0));
+        check(BarLayout.remove("clock") && BarLayout.remove("network"));
+        break;
+    case 1:
+        if (BarLayout.saving) return;
+        check(!BarLayout.error && BarLayout.removed.join() === "clock,network");
+        break;
+    """)
+    saved = json.loads(layout.read_text())
+    run("""
+    case 0:
+        check(BarLayout.left.join() === "media,workspaces,appName,tray");
+        check(BarLayout.centre.join() === "mark" && !BarLayout.isPlaced("clock"));
+        check(!BarLayout.isPlaced("network") && !BarLayout.isPlaced("unknown"));
+        check(BarLayout.move("network", "left", 1));
+        break;
+    case 1:
+        if (BarLayout.saving) return;
+        check(BarLayout.isPlaced("network") && BarLayout.removed.join() === "clock");
+        break;
+    """)
+    assert json.loads(layout.read_text())["left"][1] == "network"
+    run("""
+    case 0:
+        check(outputs.count === 0 && BarLayout.left[1] === "network");
+        outputs.model = 2;
+        break;
+    case 1:
+        check(outputs.count === 2 && outputs.objectAt(1).order === outputs.objectAt(0).order);
+        outputs.model = 0;
+        break;
+    case 2:
+        check(outputs.count === 0);
+        outputs.model = 1;
+        break;
+    case 3:
+        check(outputs.objectAt(0).order === "media,network,workspaces,appName,tray");
+        check(!outputs.objectAt(0).clockLoaded);
+        break;
+    """, fixtures="""
+    Instantiator {
+        id: outputs
+        model: 0
+        delegate: QtObject {
+            readonly property string order: BarLayout.left.join()
+            readonly property bool clockLoaded: BarLayout.isPlaced("clock")
+        }
+    }
+    """)
+    layout.write_text(json.dumps(dict(saved, left=["unknown", "media", "media", None],
+                                      centre=False, removed=["mark", "clock", "media"], extra=True)))
+    run("""
+    case 0: {
+        const all = BarLayout.zones.reduce((a, z) => a.concat(BarLayout.layout[z]), []);
+        check(all.length === 13 && new Set(all).size === 13 && !all.includes("unknown"));
+        check(BarLayout.left[0] === "mark" && BarLayout.removed.join() === "clock");
+        check(BarLayout.reset());
+        break;
+    }
+    case 1:
+        if (BarLayout.saving) return;
+        check(JSON.stringify(BarLayout.layout) === JSON.stringify(BarLayout.defaults));
+        break;
+    """)
+    assert json.loads(layout.read_text())["extra"]
+    print("Bar layout passed")
+
+    media = config / "media.json"
+    modules = config / "module-options.json"
+    media.write_text(json.dumps({"showArtist": False, "extra": 1}))
+    layout.write_text(json.dumps(dict(saved, removed=["media", "clock", "battery", "stats"],
+                                      left=[], centre=[], right=[])))
+    run("""
+    case 0:
+        if (!ModuleOptions.ready) return;
+        check(!BarLayout.isPlaced("media") && !BarLayout.isPlaced("clock")
+            && !BarLayout.isPlaced("battery") && !BarLayout.isPlaced("stats"));
+        check(!ModuleOptions.showArtist && !MediaOptions.showArtist);
+        check(ModuleOptions.showDate && !ModuleOptions.twelveHour
+            && !ModuleOptions.showWifiName && !ModuleOptions.showVolumeNumber
+            && ModuleOptions.showBatteryPercentage);
+        check(ModuleOptions.showMemory && ModuleOptions.showTemperature
+            && !ModuleOptions.showCpu && !ModuleOptions.showGpu);
+        check(!ModuleOptions.set("showDate", 0) && !ModuleOptions.set("showBatteryPercentage", null)
+            && !ModuleOptions.set("unknown", true) && !ModuleOptions.reset("constructor"));
+        check(ModuleOptions.set("showArtist", true));
+        check(ModuleOptions.set("showDate", false) && ModuleOptions.set("twelveHour", true)
+            && ModuleOptions.set("showWifiName", true) && ModuleOptions.set("showVolumeNumber", true)
+            && ModuleOptions.set("showBatteryPercentage", false) && ModuleOptions.set("showGpu", true));
+        break;
+    case 1:
+        if (ModuleOptions.saving) return;
+        check(!ModuleOptions.error && MediaOptions.showArtist);
+        check(MediaOptions.set("showArtist", false) && !ModuleOptions.showArtist);
+        break;
+    """)
+    assert json.loads(media.read_text()) == {"showArtist": False, "extra": 1}
+    assert json.loads(modules.read_text()) == {
+        "showDate": False, "twelveHour": True, "showWifiName": True, "showVolumeNumber": True,
+        "showBatteryPercentage": False, "showGpu": True,
+    }
+    run("""
+    case 0:
+        if (!ModuleOptions.ready) return;
+        check(!ModuleOptions.showArtist && !ModuleOptions.showDate && ModuleOptions.twelveHour
+            && ModuleOptions.showWifiName && ModuleOptions.showVolumeNumber
+            && !ModuleOptions.showBatteryPercentage && ModuleOptions.showGpu);
+        check(BarLayout.reset());
+        break;
+    case 1:
+        if (BarLayout.saving) return;
+        check(BarLayout.isPlaced("media") && !ModuleOptions.showArtist && ModuleOptions.showGpu);
+        check(ModuleOptions.reset("showArtist") && ModuleOptions.reset("showGpu"));
+        break;
+    case 2:
+        if (ModuleOptions.saving) return;
+        check(!ModuleOptions.error && MediaOptions.showArtist && !ModuleOptions.showGpu);
+        break;
+    """)
+    assert json.loads(media.read_text()) == {"extra": 1}
+    assert "showGpu" not in json.loads(modules.read_text())
+    print("Module choices passed")
