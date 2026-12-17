@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -188,11 +189,42 @@ Singleton {
         } else if (result.kind === "file") {
             run(["xdg-open", result.path], "");
         } else if (result.kind === "web") {
-            run(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(result.text)], "");
+            browserLookup.createObject(launch, { query: result.text });
         } else if (result.kind === "sum") {
             Quickshell.clipboardText = result.text;
         }
         close();
+    }
+    Component {
+        id: browserLookup
+
+        Process {
+            id: lookup
+            required property string query
+            command: ["xdg-settings", "get", "default-web-browser"]
+            running: true
+            stdout: StdioCollector { id: browserId }
+            onExited: code => {
+                launch.searchWeb(code === 0 ? browserId.text.trim().replace(/\.desktop$/, "") : "", lookup.query);
+                lookup.destroy();
+            }
+        }
+    }
+    function searchWeb(id, text) {
+        const browser = id ? DesktopEntries.byId(id) : null;
+        if (browser?.command.length) {
+            const name = id.toLowerCase();
+            if (/^(zen|app\.zen_browser\.zen|firefox(-esr|-nightly|-developer-edition)?|org\.mozilla\.firefox|librewolf|io\.gitlab\.librewolf-community)$/.test(name)) {
+                // Gecko treats a leading dash as an option, even after --search.
+                run([...browser.command, "--search", text.startsWith("-") ? " " + text : text], browser.workingDirectory);
+                return;
+            }
+            if (/^(chromium(-browser)?|org\.chromium\.chromium|google-chrome(-stable|-beta|-unstable)?|com\.google\.chrome|brave(-browser|-origin)?|com\.brave\.browser|vivaldi(-stable|-snapshot)?|com\.vivaldi\.vivaldi)$/.test(name)) {
+                run([...browser.command, "? " + text], browser.workingDirectory);
+                return;
+            }
+        }
+        run(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(text)], "");
     }
     function openApp(entry, action) {
         const command = (action ?? entry).command;
