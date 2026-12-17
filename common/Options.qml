@@ -18,7 +18,8 @@ Singleton {
 
     readonly property var defaults: ({
         dock: "none", switcher: "none", tone: "dark", liquid: false,
-        transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, settings: "side", sounds: true
+        transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
+        settings: "side", sounds: true
     })
     property var previews: ({})
 
@@ -32,6 +33,7 @@ Singleton {
         case "solidTransparency": return typeof value === "number" && value >= 0 && value <= 1;
         case "blur":
         case "windowTransparency":
+        case "windowBlur":
         case "liquid":
         case "sounds": return typeof value === "boolean";
         default: return false;

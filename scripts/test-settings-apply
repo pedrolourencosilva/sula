@@ -35,10 +35,11 @@ QtObject {
     property bool liquid: false
     property int value: 4
     property var windowTransparency
-    function stored(name) { return windowTransparency }
-    function isSet(name) { return windowTransparency !== undefined }
-    function set(name, value) { if (typeof value !== "boolean") return false; windowTransparency = value; return true }
-    function unset(name) { windowTransparency = undefined; return true }
+    property var windowBlur
+    function stored(name) { return this[name] }
+    function isSet(name) { return stored(name) !== undefined }
+    function set(name, value) { if (typeof value !== "boolean") return false; this[name] = value; return true }
+    function unset(name) { this[name] = undefined; return true }
     signal rawEvent(var event)
 }
 """)
@@ -51,29 +52,56 @@ local function log(line)
     f:write(line,'\\n') f:close()
 end
 local x,active,inactive=7,0.8,0.6
+local function owned_rule(enabled)
+    return {
+        is_enabled=function() return enabled end,
+        set_enabled=function(_, wanted)
+            local denied=io.open(dir..'deny-rule', 'r')
+            if denied then denied:close() return end
+            enabled=wanted
+            log('app-blur-rule='..tostring(enabled))
+        end
+    }
+end
 local function rule() return {set_enabled=function() end} end
-hl={layer_rule=rule,window_rule=rule,get_config=function(key)
+local function window_rule(spec)
+    if spec.name == 'kyma-sharp-window' or spec.name == 'kyma-window' then return rule() end
+    assert(spec.name == 'kyma-app-window-no-blur' and not kyma_app_window_no_blur)
+    assert(spec.match.class == 'negative:^org[.]quickshell$' and spec.no_blur == true)
+    log('app-blur-rule-created')
+    return owned_rule(true)
+end
+hl={layer_rule=rule,window_rule=window_rule,get_config=function(key)
         if key=='decoration.active_opacity' then return active end
         if key=='decoration.inactive_opacity' then return inactive end
         return x
     end,
     config=function(t)
-        if not t.decoration then x=t.x return end
+        if not t.decoration then assert(t.x ~= nil) x=t.x return end
         active,inactive=t.decoration.active_opacity,t.decoration.inactive_opacity
         log('opacity='..active..','..inactive)
     end}
 local state=loadfile(dir..'state')
 local generation=0
-if state then x,kyma_originals,generation,active,inactive=state() end
+if state then
+    local enabled
+    x,kyma_originals,generation,active,inactive,enabled=state()
+    if enabled ~= nil then kyma_app_window_no_blur=owned_rule(enabled) end
+end
 function reset_if_needed(next)
-    if generation~=next then x,kyma_originals,generation=7+next,nil,next active,inactive=0.9,0.7 end
+    if generation~=next then
+        x,kyma_originals,generation=7+next,nil,next
+        active,inactive=0.9,0.7
+        kyma_app_window_no_blur=nil
+    end
 end
 if arg[2]:find('kyma_dock_own') then
     log('blur')
     os.execute('sleep 0.05')
 end
-local result=assert(load(arg[2]))()
-if not arg[2]:find('kyma_dock_own') and not arg[2]:find('activeKey') then log(tostring(x)) end
+local ok,result=pcall(assert(load(arg[2])))
+if not arg[2]:find('kyma_dock_own') and not arg[2]:find('activeKey')
+    and not arg[2]:find('kyma_app_window_no_blur') then log(tostring(x)) end
 if x==13 then os.exit(1) end
 local f=assert(io.open(dir..'state','w'))
 f:write('return ',x,',{')
@@ -83,8 +111,9 @@ for owner, saved in pairs(kyma_originals) do
     f:write('},')
 end
 f:write('},',generation,',',active,',',inactive)
+if kyma_app_window_no_blur then f:write(',',tostring(kyma_app_window_no_blur:is_enabled())) end
 f:close()
-print(x==14 and 'failed' or result)
+print((not ok or x==14) and 'failed' or result)
 """)
     fake.chmod(0o700)
 
@@ -104,6 +133,11 @@ ShellRoot {
             console.error("wrong opacity readback", JSON.stringify(data))
     }
     function reload() { Options.rawEvent({name:"configreloaded"}) }
+    function expectBlur(overridden, explicit) {
+        if (WindowOptions.blurOverridden !== overridden || WindowOptions.blur === overridden ||
+            WindowOptions.blurSet !== explicit || WindowOptions.blurError)
+            console.error("wrong app window blur state")
+    }
     Timer {
         interval: 30
         running: true
@@ -163,4 +197,43 @@ ShellRoot {
     case 4: expectOpacity(true, 0.9, 0.7); WindowOptions.resetTransparency(); break
     case 5: expectOpacity(false, 0.9, 0.7); break
 """, "blur 4 opacity=1,1 blur 4 opacity=1,1 opacity=0.9,0.7 opacity=1,1 opacity=0.9,0.7")
+    (home / "state").unlink()
+    run("""
+    case 0: Options.ready=true; break
+    case 1:
+        expectBlur(false, false); expectOpacity(false, 0.8, 0.6)
+        if (WindowOptions.setBlur("false")) console.error("accepted invalid blur choice")
+        WindowOptions.setBlur(false); break
+    case 2:
+        expectBlur(true, true); expectOpacity(false, 0.8, 0.6)
+        WindowOptions.setTransparency(false); break
+    case 3:
+        expectBlur(true, true); expectOpacity(true, 0.8, 0.6)
+        WindowOptions.setBlur(true); break
+    case 4:
+        expectBlur(false, true); expectOpacity(true, 0.8, 0.6)
+        WindowOptions.setBlur(false); break
+    case 5: reload(); break
+    case 6: expectBlur(true, true); reload(); break
+    case 7: expectBlur(true, true); break
+""", "blur 4 app-blur-rule-created opacity=1,1 app-blur-rule=false app-blur-rule=true "
+     "blur 4 opacity=1,1 app-blur-rule-created blur 4 opacity=1,1 app-blur-rule-created")
+    # A compositor handle may survive a shell restart. Restore only that rule.
+    (home / "deny-rule").touch()
+    run("""
+    case 0:
+        SettingsApply.generation=2
+        WindowOptions.setBlur(false); Options.ready=true; break
+    case 1: expectBlur(true, true); WindowOptions.resetBlur(); break
+    case 2:
+        if (WindowOptions.blurOverridden !== null || WindowOptions.blurError !== "eval")
+            console.error("missing failed blur readback")
+        WindowOptions.setBlur(false); break
+    case 3: expectBlur(true, true); break
+""", "blur 4 opacity=0.9,0.7")
+    (home / "deny-rule").unlink()
+    run("""
+    case 0: SettingsApply.generation=2; Options.ready=true; break
+    case 1: expectBlur(false, false); break
+""", "blur 4 app-blur-rule=false")
     print("SettingsApply passed")

@@ -18,6 +18,15 @@ Singleton {
     }
     readonly property string transparencyError: SettingsApply.errors.windowTransparency ?? ""
 
+    readonly property bool blur: Options.stored("windowBlur") ?? true
+    readonly property bool blurSet: Options.isSet("windowBlur")
+    readonly property string blurError: SettingsApply.errors.windowBlur ?? ""
+    readonly property var blurOverridden: {
+        const values = SettingsApply.results.windowBlur;
+        if (!values || Boolean(values[0]) === blur) return null;
+        return Boolean(values[0]);
+    }
+
     function setTransparency(enabled) {
         return Options.set("windowTransparency", enabled);
     }
@@ -25,6 +34,32 @@ Singleton {
     function resetTransparency() {
         return Options.unset("windowTransparency");
     }
+
+    function setBlur(enabled) {
+        return Options.set("windowBlur", enabled);
+    }
+
+    function resetBlur() {
+        return Options.unset("windowBlur");
+    }
+
+    readonly property string blurScript: `
+        local wanted = ${!blur}
+        if wanted and not kyma_app_window_no_blur then
+            kyma_app_window_no_blur = assert(hl.window_rule({
+                name = "kyma-app-window-no-blur",
+                match = { class = "negative:^org[.]quickshell$" },
+                no_blur = true
+            }))
+        end
+        local rule = kyma_app_window_no_blur
+        if rule and rule:is_enabled() ~= wanted then
+            rule:set_enabled(wanted)
+        end
+        local overridden = rule ~= nil and rule:is_enabled()
+        assert(overridden == wanted, "app window blur rule readback mismatch")
+        result = overridden and "kyma-applied:[1]" or "kyma-applied:[0]"
+    `
 
     readonly property string transparencyScript: `
         local activeKey = "decoration.active_opacity"
