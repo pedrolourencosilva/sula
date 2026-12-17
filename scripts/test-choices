@@ -11,12 +11,13 @@ import threading
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(body, actions=()):
+def run(body, actions=(), fixtures=""):
     (home / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
 import "common"
 ShellRoot {
+""" + fixtures + """
     Timer {
         property int step: 0
         interval: 20
@@ -70,7 +71,7 @@ def replace(data):
 with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
     (home / "common").mkdir()
-    for name in ("Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions",
+    for name in ("BarLayout", "Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions",
                  "FontOptions", "DefaultApps", "LocaleOptions", "Accessibility"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
@@ -442,3 +443,79 @@ cat "$HOME/families"
     """)
     assert json.loads(options.read_text()) == {"sounds": False}
     print("Dock free-screen preference passed")
+
+    layout = config / "bar-layout.json"
+    run("""
+    case 0:
+        check(BarLayout.ready && !BarLayout.error);
+        check(JSON.stringify(BarLayout.layout) === JSON.stringify(BarLayout.defaults));
+        check(!BarLayout.remove("mark") && !BarLayout.remove("unknown"));
+        check(!BarLayout.move("clock", "bad") && !BarLayout.move("clock", "left", -1));
+        check(!BarLayout.move("clock", "left", 6) && !BarLayout.move("clock", "left", 1.5));
+        check(BarLayout.move("mark", "centre"));
+        check(BarLayout.move("media", "left", 0));
+        check(BarLayout.remove("clock") && BarLayout.remove("network"));
+        break;
+    case 1:
+        if (BarLayout.saving) return;
+        check(!BarLayout.error && BarLayout.removed.join() === "clock,network");
+        break;
+    """)
+    saved = json.loads(layout.read_text())
+    run("""
+    case 0:
+        check(BarLayout.left.join() === "media,workspaces,appName,tray");
+        check(BarLayout.centre.join() === "mark" && !BarLayout.isPlaced("clock"));
+        check(!BarLayout.isPlaced("network") && !BarLayout.isPlaced("unknown"));
+        check(BarLayout.move("network", "left", 1));
+        break;
+    case 1:
+        if (BarLayout.saving) return;
+        check(BarLayout.isPlaced("network") && BarLayout.removed.join() === "clock");
+        break;
+    """)
+    assert json.loads(layout.read_text())["left"][1] == "network"
+    run("""
+    case 0:
+        check(outputs.count === 0 && BarLayout.left[1] === "network");
+        outputs.model = 2;
+        break;
+    case 1:
+        check(outputs.count === 2 && outputs.objectAt(1).order === outputs.objectAt(0).order);
+        outputs.model = 0;
+        break;
+    case 2:
+        check(outputs.count === 0);
+        outputs.model = 1;
+        break;
+    case 3:
+        check(outputs.objectAt(0).order === "media,network,workspaces,appName,tray");
+        check(!outputs.objectAt(0).clockLoaded);
+        break;
+    """, fixtures="""
+    Instantiator {
+        id: outputs
+        model: 0
+        delegate: QtObject {
+            readonly property string order: BarLayout.left.join()
+            readonly property bool clockLoaded: BarLayout.isPlaced("clock")
+        }
+    }
+    """)
+    layout.write_text(json.dumps(dict(saved, left=["unknown", "media", "media", None],
+                                      centre=False, removed=["mark", "clock", "media"], extra=True)))
+    run("""
+    case 0: {
+        const all = BarLayout.zones.reduce((a, z) => a.concat(BarLayout.layout[z]), []);
+        check(all.length === 13 && new Set(all).size === 13 && !all.includes("unknown"));
+        check(BarLayout.left[0] === "mark" && BarLayout.removed.join() === "clock");
+        check(BarLayout.reset());
+        break;
+    }
+    case 1:
+        if (BarLayout.saving) return;
+        check(JSON.stringify(BarLayout.layout) === JSON.stringify(BarLayout.defaults));
+        break;
+    """)
+    assert json.loads(layout.read_text())["extra"]
+    print("Bar layout passed")
