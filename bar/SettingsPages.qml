@@ -357,7 +357,7 @@ Item {
                 // What unfolds under the fold is brought up as it grows, its top staying in sight.
                 function inSight(item, full) {
                     const top = item.mapToItem(contentItem, 0, 0).y;
-                    const end = top + full + Theme.settingsGap;
+                    const end = top + full;
                     if (end <= contentY + height) return;
                     if (!scroll.running) scroll.value = contentY;
                     scroll.target = Math.max(contentY, Math.min(end - height, top - Theme.settingsAction));
@@ -370,8 +370,9 @@ Item {
                 Connections { target: settings; function onGrownChanged() { if (settings.grown === 1) flick.reveal(); } }
                 y: sheet.page.picture ? Theme.settingsBanner : 0
                 width: parent.width
-                height: parent.height - y
-                contentHeight: content.height + content.y + Theme.settingsGap
+                // Stops short of the edge, as the main menu does: nothing is cut against the outline.
+                height: parent.height - y - settings.margin
+                contentHeight: content.height + content.y
                 interactive: contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
