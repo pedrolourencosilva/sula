@@ -36,7 +36,7 @@ Scope {
             return;
         if (!Options.set("updateAnnounced", signature))
             return;
-        notice.command = ["notify-send", "--app-name=Kyma", "--icon=kyma", "Kyma update",
+        notice.command = ["notify-send", "--app-name=Kyma", "--icon=" + Quickshell.shellPath("common/settings.svg"), "Kyma update",
                           count + (count === 1 ? " new change" : " new changes") + " on GitHub"];
         notice.running = true;
     }
