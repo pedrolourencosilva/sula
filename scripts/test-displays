@@ -232,7 +232,7 @@ echo "Displays fixtures passed"
 # Exercise the real dispatcher and Lua specs with synthetic readbacks.
 mkdir -p "$HOME/.config/kyma"
 sed 's/^import Quickshell.Hyprland$/import Fixture/
-    /blur: Blur.script,/d; /windowTransparency: WindowOptions/d; /windowBlur: WindowOptions/d; /pointerSize: Accessibility/d; /mouseScroll: MouseOptions/d' \
+    /blur: Blur.script,/d; /windowTransparency: WindowOptions/d; /windowBlur: WindowOptions/d; /pointerSize: Accessibility/d; /mouseScroll: MouseOptions/d; /: TouchpadOptions.overrideScript/d' \
     "$root/common/SettingsApply.qml" > "$fixture/common/SettingsApply.qml"
 cat > "$fixture/common/KeyboardOptions.qml" <<'QML'
 pragma Singleton

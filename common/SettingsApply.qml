@@ -16,7 +16,10 @@ Singleton {
         pointerSize: Accessibility.pointerOverride,
         keyboardLayouts: KeyboardOptions.layoutOverride,
         keyboardRepeat: KeyboardOptions.repeatOverride,
-        mouseScroll: MouseOptions.scrollOverride
+        mouseScroll: MouseOptions.scrollOverride,
+        touchpadNaturalScroll: TouchpadOptions.overrideScript("naturalScroll"),
+        touchpadTapToClick: TouchpadOptions.overrideScript("tapToClick"),
+        touchpadDisableWhileTyping: TouchpadOptions.overrideScript("disableWhileTyping")
     })
     readonly property bool ready: Options.ready && !Options.saving
     readonly property bool busy: active !== null
@@ -139,6 +142,8 @@ Singleton {
                 KeyboardOptions.refresh();
             if (job.name === "mouseScroll" && job.generation === root.generation)
                 MouseOptions.refresh();
+            if (job.name.startsWith("touchpad") && job.generation === root.generation)
+                TouchpadOptions.refresh();
             root.active = null;
             root.schedule();
         }

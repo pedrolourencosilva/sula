@@ -41,7 +41,8 @@ Singleton {
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
         noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default",
-        mouseNaturalScroll: undefined
+        mouseNaturalScroll: undefined, touchpadNaturalScroll: undefined,
+        touchpadTapToClick: undefined, touchpadDisableWhileTyping: undefined
     })
     property var previews: ({})
 
@@ -87,6 +88,9 @@ Singleton {
         case "solidTransparency": return typeof value === "number" && value >= 0 && value <= 1;
         case "blur":
         case "mouseNaturalScroll":
+        case "touchpadNaturalScroll":
+        case "touchpadTapToClick":
+        case "touchpadDisableWhileTyping":
         case "dockOpenOnFreeScreen":
         case "windowTransparency":
         case "windowBlur":
