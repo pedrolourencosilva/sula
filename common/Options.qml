@@ -37,6 +37,7 @@ Singleton {
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
+        lidActions: ["sleep", "sleep"],
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
         noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default"
@@ -45,6 +46,8 @@ Singleton {
 
     function valid(key, value) {
         switch (key) {
+        case "lidActions": return Array.isArray(value) && value.length === 2
+            && value.every(action => ["sleep", "lock", "nothing"].includes(action));
         case "dock":
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
