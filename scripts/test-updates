@@ -26,7 +26,7 @@ case "$*" in
         echo git >> "$KYMA_UPDATES_FIXTURE/calls"
         [[ $mode != local ]]
         echo 1111111111111111111111111111111111111111 ;;
-    'fetch --quiet --no-tags origin main')
+    'fetch --quiet origin main')
         echo fetch >> "$KYMA_UPDATES_FIXTURE/calls"
         [[ $GIT_TERMINAL_PROMPT == 0 && $GIT_SSH_COMMAND == *BatchMode=yes* ]]
         case $mode in offline) exit 128 ;; slow) exec sleep 30 ;; esac ;;

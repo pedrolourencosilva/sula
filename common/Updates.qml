@@ -159,7 +159,7 @@ Scope {
         property string base
         environment: ({ GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: "ssh -o BatchMode=yes -o ConnectTimeout=5" })
         command: ["timeout", "--kill-after=1s", "20s", "git", "--git-dir", Quickshell.shellPath(".git"),
-                  "fetch", "--quiet", "--no-tags", "origin", "main"]
+                  "fetch", "--quiet", "origin", "main"]
         stderr: StdioCollector {}
         onExited: (code, status) => {
             if (root.discardCancelled())
