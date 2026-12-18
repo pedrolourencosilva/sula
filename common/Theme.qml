@@ -4,7 +4,10 @@ import Quickshell
 
 // Everything that defines the look lives here: one colour, two weights, three intensities.
 Singleton {
-    readonly property int barHeight: 32
+    // Accessibility (Pedro, 2026-12-18): text can be larger; what holds text grows with it, never smaller.
+    readonly property real textScale: Accessibility.textScale
+    readonly property real grow: Math.max(1, textScale)
+    readonly property int barHeight: Math.round(32 * grow)
     readonly property color background: Qt.rgba(12/255, 16/255, 18/255, 0.38)
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
@@ -40,21 +43,23 @@ Singleton {
     readonly property real tintPopupLightness: 0.19
     readonly property real tintSaturation: 0.4        // and at most this strong: it covers large areas
     readonly property real sharpAlpha: 0.94           // the least dense any glass gets without blur: the text behind must not read
-    readonly property color hairline: Qt.rgba(1, 1, 1, 0.07)
-    readonly property color outline: Qt.rgba(1, 1, 1, 0.12)
+    // Increase contrast (Pedro, 2026-12-18): the same white, stronger.
+    readonly property bool strong: Accessibility.increaseContrast
+    readonly property color hairline: Qt.rgba(1, 1, 1, strong ? 0.18 : 0.07)
+    readonly property color outline: Qt.rgba(1, 1, 1, strong ? 0.30 : 0.12)
 
-    readonly property color text: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color dimmed: Qt.rgba(1, 1, 1, Options.liquid ? 0.75 : 0.60)   // stronger on the liquid glass, which is lighter
-    readonly property color disabled: Qt.rgba(1, 1, 1, 0.35)
+    readonly property color text: Qt.rgba(1, 1, 1, strong ? 1 : 0.92)
+    readonly property color dimmed: Qt.rgba(1, 1, 1, strong ? 0.85 : Options.liquid ? 0.75 : 0.60)   // stronger on the liquid glass, which is lighter
+    readonly property color disabled: Qt.rgba(1, 1, 1, strong ? 0.55 : 0.35)
     readonly property color inverse: "#0c1012"   // text on something white
-    readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
+    readonly property color highlight: Qt.rgba(1, 1, 1, strong ? 0.22 : 0.14)
     readonly property color alert: "#ff6961"
 
     // The system's font, through fontconfig (Pedro, 2026-12-15): sula ships none of its own.
     readonly property string fontFamily: FontOptions.family   // "sans-serif" unless one was chosen
     // Text and symbol sizes. App icons use launcherIcon, dockIcon and switcherIcon.
-    readonly property int fontSize: 13
-    readonly property int largeFontSize: 16   // lyrics, the calendar's arrows
+    readonly property int fontSize: Math.round(13 * textScale)
+    readonly property int largeFontSize: Math.round(16 * textScale)   // lyrics, the calendar's arrows
     readonly property int smallIconSize: 15
     readonly property int iconSize: 17
     readonly property int largeIconSize: 24   // previous and next
@@ -70,9 +75,9 @@ Singleton {
     readonly property int shadowDrop: 10
     readonly property int trayMenuWidth: 256   // longer text is cut
     readonly property int menuMaxHeight: 640
-    readonly property int menuRowHeight: 28
+    readonly property int menuRowHeight: Math.round(28 * grow)
     readonly property int menuIndent: iconSize + 10   // under the text of a line with an icon
-    readonly property int tileHeight: 40
+    readonly property int tileHeight: Math.round(40 * grow)
     readonly property int tileRadius: 10
     readonly property int menuListHeight: 210   // a long list scrolls; half a row hints at more
     readonly property int lyricsHeight: 132
@@ -132,7 +137,7 @@ Singleton {
     readonly property int settingsFound: 1600        // how long what was searched for stays lit, in ms
     readonly property int settingsTile: 116    // the main menu: the height of a block
     readonly property int settingsTileGap: 12  // between blocks; their corners are menuRadius
-    readonly property color settingsTileColor: Qt.rgba(1, 1, 1, 0.09)   // with no outline: the tone alone draws them
+    readonly property color settingsTileColor: Qt.rgba(1, 1, 1, strong ? 0.14 : 0.09)   // with no outline: the tone alone draws them
     readonly property int settingsRadius: 12   // of the pictures to choose: smaller than a block, so less round
     readonly property int settingsGap: 34      // between sections: the space alone tells them apart
     readonly property int settingsSwatch: 56   // the height of a colour to choose
@@ -179,13 +184,14 @@ Singleton {
     readonly property real pressInkLimit: 1.2   // largest multiplier from the symbol's fill
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
-    readonly property real springStiffness: 247
-    readonly property real springDamping: 28
+    // Reduce motion (Pedro, 2026-12-18): quicker (about 0.1 s) and with no bounce; still interruptible.
+    readonly property real springStiffness: Accessibility.reduceMotion ? 900 : 247
+    readonly property real springDamping: Accessibility.reduceMotion ? 60 : 28
     // The shake of a wrong password, as people know it from everywhere: about three swings in half a
     // second, ~10 px (the only motion with another spring).
     readonly property real shakeStiffness: 1936
     readonly property real shakeDamping: 17
-    readonly property real shakeSpeed: 620
+    readonly property real shakeSpeed: Accessibility.reduceMotion ? 0 : 620   // with reduced motion only the red glow shows
     // The red that comes and goes with the shake (RefusedGlow), on the usual spring.
     readonly property real refusedTint: 0.4    // of `alert`, at its strongest
     readonly property real refusedSpeed: 40    // the push that takes it there, in about 70 ms

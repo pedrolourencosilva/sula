@@ -6,14 +6,22 @@ Singleton {
     readonly property alias ready: file.ready
     readonly property alias saving: file.saving
     readonly property alias error: file.error
-    readonly property string dock: choice("dock")
+    // Reduce transparency (Pedro, 2026-12-18): what is drawn is solid, what was chosen stays saved. The
+    // `...Chosen` ones are for the settings, which show the choice; everything else draws what follows.
+    readonly property bool solid: Accessibility.reduceTransparency
+    readonly property string dockChosen: choice("dock")
+    readonly property string dock: solid ? "none" : dockChosen
     readonly property bool dockOpenOnFreeScreen: file.document.dockOpenOnFreeScreen !== false
-    readonly property string switcher: choice("switcher")
+    readonly property string switcherChosen: choice("switcher")
+    readonly property string switcher: solid ? "none" : switcherChosen
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
     readonly property string tone: choice("tone")
-    readonly property bool liquid: choice("liquid")
-    readonly property real transparency: choice("transparency")
-    readonly property bool blur: choice("blur")
+    readonly property bool liquidChosen: choice("liquid")
+    readonly property real transparencyChosen: choice("transparency")
+    readonly property bool blurChosen: choice("blur")
+    readonly property bool liquid: !solid && liquidChosen
+    readonly property real transparency: solid ? 0 : transparencyChosen
+    readonly property bool blur: !solid && blurChosen
     readonly property string settings: choice("settings")
     // Keep the existing interface-sound binding while callers migrate to Cove.
     readonly property bool sounds: choice("interfaceSounds")
@@ -116,7 +124,7 @@ Singleton {
 
     function keyFor(name) {
         if (name === "sounds") return "interfaceSounds";
-        return name === "transparency" && !liquid ? "solidTransparency" : name;
+        return name === "transparency" && !liquidChosen ? "solidTransparency" : name;
     }
 
     function normalize(key, value) {

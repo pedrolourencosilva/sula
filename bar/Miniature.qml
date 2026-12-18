@@ -46,7 +46,7 @@ Item {
     MultiEffect {
         anchors.fill: parent
         source: photo
-        visible: desktop.visible && Options.blur
+        visible: desktop.visible && Options.blurChosen
         opacity: photo.arrived
         autoPaddingEnabled: false
         blurEnabled: true
@@ -142,8 +142,8 @@ Item {
             radius: 3 * mini.unit
             opacity: 1 - switcher.clear
         }
-        Spring { id: plate; target: Options.switcher === "glass" ? 1 : 0 }
-        Spring { id: shelf; target: Options.switcher === "shelf" ? 1 : 0 }
+        Spring { id: plate; target: Options.switcherChosen === "glass" ? 1 : 0 }
+        Spring { id: shelf; target: Options.switcherChosen === "shelf" ? 1 : 0 }
         AppShelf {
             id: switcherShelf
             width: parent.width

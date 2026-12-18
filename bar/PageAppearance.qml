@@ -16,7 +16,7 @@ Column {
                 { value: "wallpaper", name: "Wallpaper", art: tinted },
                 { value: "liquid", name: "Liquid", art: liquid }
             ]
-            value: Options.liquid ? "liquid" : Options.tone
+            value: Options.liquidChosen ? "liquid" : Options.tone
             onChosen: value => Options.setMaterial(value)
             Component { id: dark; MaterialSample { solid: Theme.dark } }
             Component { id: tinted; MaterialSample { solid: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.darkPopup } }
@@ -31,11 +31,11 @@ Column {
                 view: page.view
                 text: "Transparency"
                 icon: Icons.eye
-                level_: Options.transparency
+                level_: Options.transparencyChosen
                 function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
                 onMoved: at => {
                     const value = whole(at);
-                    if (value === Options.transparency) return;
+                    if (value === Options.transparencyChosen) return;
                     Options.show("transparency", value);
                     Cove.level();
                 }
@@ -46,8 +46,8 @@ Column {
                 text: "Blur"
                 note: "Softens what is behind the glass"
                 icon: Icons.apps
-                usable: Options.transparency > 0   // solid, there is nothing to blur
-                on: Options.blur && usable
+                usable: Options.transparencyChosen > 0   // solid, there is nothing to blur
+                on: Options.blurChosen && usable
                 onToggled: value => Options.set("blur", value)
             }
         }

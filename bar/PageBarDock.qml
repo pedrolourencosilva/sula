@@ -41,7 +41,7 @@ Column {
             width: parent.width
             pictureHeight: Theme.settingsChoice
             switcher: false
-            value: Options.dock
+            value: Options.dockChosen
             onChosen: value => Options.set("dock", value)
             SettingFound { view: page.view; name: "Dock background" }
         }
@@ -62,7 +62,7 @@ Column {
             width: parent.width
             pictureHeight: Theme.settingsChoice
             switcher: true
-            value: Options.switcher
+            value: Options.switcherChosen
             onChosen: value => Options.set("switcher", value)
             SettingFound { view: page.view; name: "Switcher background" }
         }

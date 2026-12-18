@@ -11,10 +11,11 @@ Column {
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice
-            usable: false
+            value: String([0.9, 1, 1.15, 1.3].indexOf(Accessibility.textScale))
+            onChosen: value => Accessibility.setTextScale([0.9, 1, 1.15, 1.3][Number(value)])
             options: [{ value: "0", name: "Small", art: small }, { value: "1", name: "Default", art: usual }, { value: "2", name: "Large", art: large }, { value: "3", name: "Larger", art: larger }]
-            Component { id: small; Item { Label { anchors.centerIn: parent; text: "Aa"; font.pixelSize: Theme.fontSize } } }
-            Component { id: usual; Item { Label { anchors.centerIn: parent; text: "Aa"; font.pixelSize: Theme.largeFontSize } } }
+            Component { id: small; Item { Label { anchors.centerIn: parent; text: "Aa"; font.pixelSize: Theme.fontSize / Accessibility.textScale } } }
+            Component { id: usual; Item { Label { anchors.centerIn: parent; text: "Aa"; font.pixelSize: Theme.largeFontSize / Accessibility.textScale } } }
             Component { id: large; Item { Label { anchors.centerIn: parent; text: "Aa"; font.pixelSize: Theme.iconSize + 4 } } }
             Component { id: larger; Item { Label { anchors.centerIn: parent; text: "Aa"; font.pixelSize: Theme.largeIconSize + 2 } } }
             SettingFound { view: page.view; name: "Text size" }
@@ -38,9 +39,9 @@ Column {
     SettingSection {
         title: "Effects"
         SettingRows {
-            SettingToggle { view: page.view; text: "Reduce motion"; note: "Things fade instead of moving"; icon: Icons.play; usable: false }
-            SettingToggle { view: page.view; text: "Reduce transparency"; note: "Solid instead of glass"; icon: Icons.eye; usable: false }
-            SettingToggle { view: page.view; text: "Increase contrast"; note: "Stronger text and edges"; icon: Icons.brightness; usable: false }
+            SettingToggle { view: page.view; text: "Reduce motion"; note: "Quick, with no bounce"; icon: Icons.play; on: Accessibility.reduceMotion; onToggled: value => Accessibility.setReduceMotion(value) }
+            SettingToggle { view: page.view; text: "Reduce transparency"; note: "Solid instead of glass"; icon: Icons.eye; on: Accessibility.reduceTransparency; onToggled: value => Accessibility.setReduceTransparency(value) }
+            SettingToggle { view: page.view; text: "Increase contrast"; note: "Stronger text and edges"; icon: Icons.brightness; on: Accessibility.increaseContrast; onToggled: value => Accessibility.setIncreaseContrast(value) }
         }
     }
 }

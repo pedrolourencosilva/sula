@@ -4,10 +4,12 @@ import Quickshell
 
 Singleton {
     readonly property bool transparency: Options.stored("windowTransparency") ?? true
+    // Reduce transparency (Pedro, 2026-12-18) draws the windows solid while it is on; the choice stays saved.
+    readonly property bool appliedTransparency: transparency && !Accessibility.reduceTransparency
     readonly property bool transparencySet: Options.isSet("windowTransparency")
     readonly property var transparencyReadback: {
         const values = SettingsApply.results.windowTransparency;
-        if (!values || Boolean(values[0]) === transparency) return null;
+        if (!values || Boolean(values[0]) === appliedTransparency) return null;
         return {
             overridden: Boolean(values[0]),
             configuredActive: values[1],
@@ -19,11 +21,12 @@ Singleton {
     readonly property string transparencyError: SettingsApply.errors.windowTransparency ?? ""
 
     readonly property bool blur: Options.stored("windowBlur") ?? true
+    readonly property bool appliedBlur: blur && !Accessibility.reduceTransparency
     readonly property bool blurSet: Options.isSet("windowBlur")
     readonly property string blurError: SettingsApply.errors.windowBlur ?? ""
     readonly property var blurOverridden: {
         const values = SettingsApply.results.windowBlur;
-        if (!values || Boolean(values[0]) === blur) return null;
+        if (!values || Boolean(values[0]) === appliedBlur) return null;
         return Boolean(values[0]);
     }
 
@@ -44,7 +47,7 @@ Singleton {
     }
 
     readonly property string blurScript: `
-        local wanted = ${!blur}
+        local wanted = ${!appliedBlur}
         if wanted and not sula_app_window_no_blur then
             sula_app_window_no_blur = assert(hl.window_rule({
                 name = "sula-app-window-no-blur",
@@ -70,7 +73,7 @@ Singleton {
             return value
         end
 
-        local overridden = ${!transparency}
+        local overridden = ${!appliedTransparency}
         local configuredActive, configuredInactive
         if overridden then
             configuredActive = baseline(activeKey)
