@@ -22,26 +22,49 @@ Type=Application
 Name=Same Name
 Exec=/bin/false
 NoDisplay=$2
+MimeType=${3:-}
 DESKTOP
 }
-desktop alpha false
-desktop beta false
+desktop alpha false 'text/plain;text/html;x-scheme-handler/http;x-scheme-handler/https;'
+desktop beta false 'text/plain;image/png;image/jpeg;image/webp;'
 desktop hidden true
 desktop gone false
 
 cat > "$fixture/bin/query" <<'QUERY'
 #!/usr/bin/env bash
 case "${0##*/}:$*" in
-    "xdg-settings:get default-web-browser") echo alpha.desktop ;;
+    "xdg-settings:get default-web-browser") cat "$HOME/browser" 2>/dev/null || echo alpha.desktop ;;
+    "xdg-settings:set default-web-browser alpha.desktop")
+        printf '%s\n' "$*" >> "$HOME/writes"
+        echo alpha.desktop > "$HOME/browser"
+        ;;
+    "xdg-settings:check default-web-browser alpha.desktop") echo yes ;;
     "xdg-mime:query default text/plain") echo hidden.desktop ;;
     "xdg-mime:query default text/html") echo alpha.desktop ;;
-    "xdg-mime:query default image/png") echo gone.desktop ;;
+    "xdg-mime:query default image/png") cat "$HOME/png" 2>/dev/null || echo gone.desktop ;;
+    "xdg-mime:query default image/jpeg"|"xdg-mime:query default image/webp") ;;
+    "xdg-mime:default beta.desktop image/png")
+        printf '%s\n' "$*" >> "$HOME/writes"
+        echo beta.desktop > "$HOME/png"
+        ;;
+    "xdg-mime:default beta.desktop image/jpeg")
+        printf '%s\n' "$*" >> "$HOME/writes"
+        exit 2
+        ;;
+    "xdg-mime:default beta.desktop image/webp")
+        printf '%s\n' "$*" >> "$HOME/writes"
+        ;;
     "xdg-mime:query default application/x-unknown") ;;
     "xdg-mime:query default audio/mpeg") exit 2 ;;
     "gio:mime text/plain")
         printf 'Registered applications:\n\talpha.desktop\n\tbeta.desktop\n\thidden.desktop\n\talpha.desktop\n'
         ;;
+    "gio:mime image/png") printf 'Registered applications:\n\tbeta.desktop\n' ;;
     gio:mime\ *) ;;
+    *:default\ *|*:set\ *)
+        printf 'Unexpected write: %s\n' "$*" >> "$HOME/writes"
+        exit 99
+        ;;
     *) exit 99 ;;
 esac
 QUERY
@@ -79,8 +102,10 @@ Scope {
     Connections {
         target: DefaultApps
         function onBusyChanged() {
-            if (DefaultApps.busy)
-                return;
+            if (!DefaultApps.busy)
+                Qt.callLater(checkResult);
+        }
+        function checkResult() {
             if (test.phase === 0) {
                 test.check(DefaultApps.handler("browser").id === "alpha.desktop", "Wrong browser");
                 const text = DefaultApps.handler("text/plain");
@@ -95,10 +120,40 @@ Scope {
                 test.check(DefaultApps.handler("image/png").state === "set", "Installed handler missing");
                 test.phase = 1;
                 remove.running = true;
-            } else {
+            } else if (test.phase === 2) {
                 test.check(DefaultApps.handler("image/png").state === "missing", "Removed handler lost");
                 test.check(DefaultApps.handler("text/plain") === null, "Stale result kept");
-                console.log("Default app discovery passed");
+                test.check(DefaultApps.setDefault("__proto__", "beta.desktop") === "invalid-category",
+                           "Invalid category accepted");
+                for (const id of ["-bad.desktop", "../alpha.desktop", "hidden.desktop", "gone.desktop", null])
+                    test.check(DefaultApps.setDefault("images", id) === "invalid-app", "Invalid ID accepted");
+                test.phase = 3;
+                test.check(DefaultApps.refreshCategory("images"), "Category refresh rejected");
+            } else if (test.phase === 3) {
+                test.check(DefaultApps.categoryCandidates("images").map(app => app.id).join(",") === "beta.desktop",
+                           "Category candidates lost");
+                test.phase = 4;
+                test.check(DefaultApps.setDefault("images", "alpha.desktop") === "", "Inspection rejected");
+                test.check(DefaultApps.setDefault("images", "beta.desktop") === "busy", "Overlapping write accepted");
+            } else if (test.phase === 4) {
+                test.check(DefaultApps.lastChange.error === "unsupported", "Undeclared types accepted");
+                test.phase = 5;
+                test.check(DefaultApps.setDefault("images", "beta.desktop") === "", "Image selection rejected");
+            } else if (test.phase === 5) {
+                const change = DefaultApps.lastChange;
+                test.check(change.error === "partial", "Partial failure lost");
+                test.check(change.types["image/png"].status === "applied", "Successful readback lost");
+                test.check(change.types["image/jpeg"].status === "set", "Setter failure lost");
+                test.check(change.types["image/webp"].status === "mismatch", "Readback mismatch lost");
+                test.check(change.types["image/gif"].status === "skipped"
+                           && change.types["image/bmp"].status === "skipped", "Undeclared types not skipped");
+                test.check(DefaultApps.handler("image/png").id === "beta.desktop", "Handler cache not updated");
+                test.phase = 6;
+                test.check(DefaultApps.setDefault("browser", "alpha.desktop") === "", "Browser selection rejected");
+            } else {
+                test.check(DefaultApps.lastChange.error === ""
+                           && DefaultApps.lastChange.types.browser.status === "applied", "Browser readback failed");
+                console.log("Default app discovery and selection passed");
                 Qt.quit();
             }
         }
@@ -119,3 +174,9 @@ Scope {
 QML
 
 timeout 15s qs -p "$fixture/shell.qml" --no-color
+diff -u - "$HOME/writes" <<'WRITES'
+default beta.desktop image/png
+default beta.desktop image/jpeg
+default beta.desktop image/webp
+set default-web-browser alpha.desktop
+WRITES
