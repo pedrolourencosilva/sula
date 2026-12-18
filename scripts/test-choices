@@ -96,7 +96,30 @@ with tempfile.TemporaryDirectory() as directory:
     assert json.loads(options.read_text()) == {"blur": True, "settings": "window"}
     material = {"tone": "wallpaper", "liquid": True, "blur": True,
                 "transparency": 0.8, "solidTransparency": 0.2}
-    replace(json.dumps(material))
+    replace(json.dumps(dict(material, tone="dark")))
+    run("""
+    case 0:
+        check(Options.liquid && Options.tone === "dark" && Options.transparency === 0.8);
+        check(!Options.setMaterial("invalid"));
+        check(Options.setMaterial("wallpaper"));
+        check(!Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.2);
+        break;
+    case 1:
+        check(!Options.error);
+        break;
+    """)
+    assert json.loads(options.read_text()) == dict(material, liquid=False)
+    run("""
+    case 0:
+        check(!Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.2);
+        check(Options.setMaterial("liquid"));
+        check(Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.8);
+        break;
+    case 1:
+        check(!Options.error);
+        break;
+    """)
+    assert json.loads(options.read_text()) == material
     run("""
     case 0:
         check(!Accessibility.reduceMotion && !Accessibility.reduceTransparency && !Accessibility.increaseContrast);
@@ -240,9 +263,10 @@ with tempfile.TemporaryDirectory() as directory:
         """, [lambda: config.chmod(0o755)])
     finally:
         config.chmod(0o755)
-    assert json.loads(options.read_text()) == {"sounds": False}
+    assert json.loads(options.read_text()) == {"interfaceSounds": False}
     print("Choices passed")
 
+    replace('{"sounds":false}')
     (home / "bin").mkdir()
     fc_list = home / "bin/fc-list"
     fc_list.write_text(r"""#!/bin/sh

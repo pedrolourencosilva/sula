@@ -17,11 +17,7 @@ Column {
                 { value: "liquid", name: "Liquid", art: liquid }
             ]
             value: Options.liquid ? "liquid" : Options.tone
-            onChosen: value => {   // the liquid glass keeps the colour of before, for when it is not all clear
-                if (value === "liquid") { Options.set("liquid", true); return; }
-                Options.show("liquid", false);
-                Options.set("tone", value);
-            }
+            onChosen: value => Options.setMaterial(value)
             Component { id: dark; MaterialSample { solid: Theme.dark } }
             Component { id: tinted; MaterialSample { solid: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.darkPopup } }
             Component { id: liquid; MaterialSample { glass: true } }
