@@ -29,7 +29,8 @@ notification sounds, including critical notifications. The battery warning is se
 it sounds once at 5% or below on battery, and resets on AC or above 6%.
 
 Bluetooth and charger changes come from BlueZ and UPower. USB uses one
-`udevadm monitor` listener for physical devices. `scripts/start` plays the login cue
+`udevadm monitor` listener and skips devices on an entirely hardwired port chain.
+Ports of unknown type keep their sound. `scripts/start` plays the login cue
 once per Hyprland session. Log out in the control centre plays the matching cue
 before requesting logout. Set `KYMA_SOUNDS=0` in the session environment to
 disable Cove. The lock cues depend on hyprlock's log reaching

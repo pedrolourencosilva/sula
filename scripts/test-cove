@@ -76,9 +76,22 @@ with tempfile.TemporaryDirectory() as directory:
                      if not line.startswith(("import Quickshell.Services.", "import Quickshell.Bluetooth")))
     cove = cove.replace("UPower.displayDevice", "null").replace("UPower.onBattery", "false")
     cove = cove.replace("Bluetooth.devices.values", "[]").replace("Pipewire.defaultAudioSink", "true")
+    cove = cove.replace('"/sys" + topology[1]', 'Quickshell.shellDir + "/sys" + topology[1]')
     cove = cove.replace("Quickshell.execDetached(", "record(")
     cove = cove.replace("    id: cove", '    id: cove\n    function record(args) { console.log("ARGV", JSON.stringify(args)); }')
     (home / "common/Cove.qml").write_text(cove)
+    usb_root = home / "sys/devices/pci0000:00/controller/usb3"
+    for port, kind in {
+        "3-0:1.0/usb3-port2": "hardwired",
+        "3-0:1.0/usb3-port3": "hotplug",
+        "3-0:1.0/usb3-port4": "unknown",
+        "3-2/3-2:1.0/3-2-port1": "hotplug",
+        "3-2/3-2:1.0/3-2-port2": "hardwired",
+        "3-3/3-3:1.0/3-3-port1": "hardwired",
+    }.items():
+        attribute = usb_root / port / "connect_type"
+        attribute.parent.mkdir(parents=True)
+        attribute.write_text(kind + "\n")
     shutil.copy(ROOT / "scripts/cove", home / "scripts")
     (home / "sounds").symlink_to(ROOT / "sounds")
     for command, source in {
@@ -87,17 +100,21 @@ with tempfile.TemporaryDirectory() as directory:
         "udevadm": """#!/bin/sh
 [ "$COVE_TEST_USB" = 1 ] || exit 0
 event() {
-    printf 'UDEV  [42.000] %s /devices/test (usb)\nACTION=%s\nPRODUCT=%s\n\n' "$1" "$1" "$2"
+    printf 'UDEV  [42.000] %s /devices/pci0000:00/controller/usb3%s (usb)\n' "$1" "$2"
 }
 printf 'monitor will print the received events for:\nUDEV - the event which udev sends out after rule processing\n\n'
 sleep 1.7
-event remove 2808/a658/110
+event remove /3-2
 sleep 0.6
-event add 2808/a658/110
+event add /3-2/3-2.2
 sleep 0.6
-event add 1234/5678/100
+event add /3-2/3-2.1
 sleep 0.6
-event remove 1234/5678/100
+event remove /3-3/3-3.1
+sleep 0.6
+event add /3-4
+sleep 0.6
+event remove /3-5
 """,
     }.items():
         target = home / "bin" / command
@@ -140,16 +157,17 @@ import Quickshell
 import "common"
 ShellRoot {
     property bool sounds: Cove.interfaceSounds
-    Timer { running: true; interval: 4200; onTriggered: Qt.quit() }
+    Timer { running: true; interval: 5400; onTriggered: Qt.quit() }
 }
 """)
-    usb = subprocess.run(["qs", "-p", str(shell)], env=env | {"COVE_TEST_USB": "1"}, timeout=6,
+    usb = subprocess.run(["qs", "-p", str(shell)], env=env | {"COVE_TEST_USB": "1"}, timeout=8,
                          check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     usb_calls = [json.loads(line.split(": ARGV ", 1)[1])
                  for line in usb.stdout.splitlines() if ": ARGV " in line]
-    assert len(usb_calls) == 2, usb.stdout
+    assert len(usb_calls) == 4, usb.stdout
     assert usb_calls[0] == [script, "connect", "0.6", "--resolved"], usb_calls
-    assert usb_calls[1][-1] == str(home / "sounds/cove/disconnect.wav"), usb_calls
+    for args, cue in zip(usb_calls[1:], ("disconnect", "connect", "disconnect")):
+        assert args[-1] == str(home / f"sounds/cove/{cue}.wav"), usb_calls
 
     def volumes(args, **overrides):
         player.write_text("")

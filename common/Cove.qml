@@ -78,18 +78,36 @@ Singleton {
         }
     }
 
+    // Read the upstream port, which is still present when its device is removed.
+    // An external hub can itself have hardwired devices, so check the whole route.
+    FileView { id: usbPort; blockAllReads: true; printErrors: false }
+    function internalUsbDevice(path) {
+        const topology = path.match(/^(\/devices\/\S*\/usb(\d+))((?:\/\d+-\d+(?:\.\d+)*)*)$/);
+        if (!topology) return false;
+        if (!topology[3]) return true; // A USB root hub represents the controller itself.
+
+        let parentPath = "/sys" + topology[1];
+        let hub = "usb" + topology[2];
+        let hubInterface = topology[2] + "-0:1.0";
+        for (const child of topology[3].slice(1).split("/")) {
+            const port = child.match(/[-.](\d+)$/)[1];
+            usbPort.path = parentPath + "/" + hubInterface + "/" + hub + "-port" + port + "/connect_type";
+            if (usbPort.text().trim() !== "hardwired") return false;
+            parentPath += "/" + child;
+            hub = child;
+            hubInterface = child + ":1.0";
+        }
+        return true;
+    }
+
     // One udev event per physical device, not one per interface on a hub.
     Process {
         running: cove.interfaceAudible
-        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb/usb_device"]
+        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device"]
         stdout: SplitParser {
-            splitMarker: "\n\n"
-            onRead: block => {
-                const event = block.match(/^\s*UDEV\s*\[[^\]]+\]\s+(add|remove)\s/);
-                if (!event) return;
-                // This built-in fingerprint reader can re-enumerate while idle.
-                if (/^PRODUCT=2808\/a658\//mi.test(block)) return;
-                cove.device(event[1] === "add");
+            onRead: line => {
+                const event = line.match(/^UDEV\s*\[[^\]]+\]\s+(add|remove)\s+(\/devices\/\S+)\s+\(usb\)\s*$/);
+                if (event && !cove.internalUsbDevice(event[2])) cove.device(event[1] === "add");
             }
         }
     }
