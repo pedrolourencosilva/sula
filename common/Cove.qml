@@ -81,11 +81,15 @@ Singleton {
     // One udev event per physical device, not one per interface on a hub.
     Process {
         running: cove.interfaceAudible
-        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device"]
+        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb/usb_device"]
         stdout: SplitParser {
-            onRead: line => {
-                const event = line.match(/^UDEV\s*\[[^\]]+\]\s+(add|remove)\s/);
-                if (event) cove.device(event[1] === "add");
+            splitMarker: "\n\n"
+            onRead: block => {
+                const event = block.match(/^\s*UDEV\s*\[[^\]]+\]\s+(add|remove)\s/);
+                if (!event) return;
+                // This built-in fingerprint reader can re-enumerate while idle.
+                if (/^PRODUCT=2808\/a658\//mi.test(block)) return;
+                cove.device(event[1] === "add");
             }
         }
     }

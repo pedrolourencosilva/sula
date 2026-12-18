@@ -84,7 +84,21 @@ with tempfile.TemporaryDirectory() as directory:
     for command, source in {
         "pw-play": '#!/bin/sh\nprintf "%s\\n" "$@" >> "$HOME/player.log"\n',
         "pactl": '#!/bin/sh\ncase "$1" in get-default-sink) echo test_HDMI;; list) echo test_HDMI SUSPENDED;; esac\n',
-        "udevadm": "#!/bin/sh\nexit 0\n",
+        "udevadm": """#!/bin/sh
+[ "$COVE_TEST_USB" = 1 ] || exit 0
+event() {
+    printf 'UDEV  [42.000] %s /devices/test (usb)\nACTION=%s\nPRODUCT=%s\n\n' "$1" "$1" "$2"
+}
+printf 'monitor will print the received events for:\nUDEV - the event which udev sends out after rule processing\n\n'
+sleep 1.7
+event remove 2808/a658/110
+sleep 0.6
+event add 2808/a658/110
+sleep 0.6
+event add 1234/5678/100
+sleep 0.6
+event remove 1234/5678/100
+""",
     }.items():
         target = home / "bin" / command
         target.write_text(source)
@@ -119,6 +133,24 @@ with tempfile.TemporaryDirectory() as directory:
             "--volume", gain, str(home / f"sounds/cove/{cue}.wav")]
     assert not start_shell(KYMA_SOUNDS="0")
 
+    options.write_text('{"interfaceSounds": true}')
+    shell.write_text("""
+import QtQuick
+import Quickshell
+import "common"
+ShellRoot {
+    property bool sounds: Cove.interfaceSounds
+    Timer { running: true; interval: 4200; onTriggered: Qt.quit() }
+}
+""")
+    usb = subprocess.run(["qs", "-p", str(shell)], env=env | {"COVE_TEST_USB": "1"}, timeout=6,
+                         check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    usb_calls = [json.loads(line.split(": ARGV ", 1)[1])
+                 for line in usb.stdout.splitlines() if ": ARGV " in line]
+    assert len(usb_calls) == 2, usb.stdout
+    assert usb_calls[0] == [script, "connect", "0.6", "--resolved"], usb_calls
+    assert usb_calls[1][-1] == str(home / "sounds/cove/disconnect.wav"), usb_calls
+
     def volumes(args, **overrides):
         player.write_text("")
         subprocess.run(args, env=env | overrides, timeout=4, check=True)
@@ -142,4 +174,4 @@ with tempfile.TemporaryDirectory() as directory:
     options.write_text('{"unrelated": {"sounds": false}, "soundVolume": true}')
     assert volumes([script, "capture"]) == [0, 0.6]
 
-print("Cove category switches, legacy mute and cold, warm and external gains passed.")
+print("Cove category switches, USB cues, legacy mute and cold, warm and external gains passed.")
