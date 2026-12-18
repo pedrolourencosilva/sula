@@ -64,6 +64,7 @@ Scope {
             cancelled = phase !== "";
             local.running = false;
             remote.running = false;
+            counting.running = false;
         }
     }
 
@@ -82,26 +83,14 @@ Scope {
         phase = "";
     }
 
-    function readComparison(output, base) {
-        try {
-            const data = JSON.parse(output);
-            if (data.base_commit?.sha !== base)
-                return "response";
-            if (data.status === "diverged")
-                return "diverged";
-            const ahead = data.ahead_by;
-            const behind = data.behind_by;
-            if (!Number.isSafeInteger(ahead) || !Number.isSafeInteger(behind)
-                || ahead < 0 || behind < 0
-                || data.status !== (ahead > 0 ? "ahead" : behind > 0 ? "behind" : "identical")
-                || (ahead > 0 && behind > 0))
-                return "response";
-            result = { count: ahead, checkedAt: new Date() };
-            announce(base, ahead);
-            return "";
-        } catch (_) {
+    // How many changes the remote has that this copy has not: whatever is only here is not news.
+    function readCount(output, base) {
+        const text = output.trim();
+        if (!/^[0-9]{1,9}$/.test(text))
             return "response";
-        }
+        result = { count: Number(text), checkedAt: new Date() };
+        announce(base, result.count);
+        return "";
     }
 
     Component.onCompleted: Qt.callLater(refresh)
@@ -126,20 +115,36 @@ Scope {
         }
     }
 
+    // Through git, so that it works with a private repository (the ssh key) as with a public one.
+    // Nothing is asked of the user: no prompt, and it gives up on its own.
     Process {
         id: remote
         property string base
-        // GitHub only returns the changed files on the first page.
-        command: ["curl", "-q", "--fail", "--silent", "--connect-timeout", "4", "--max-time", "8",
-                  "--max-filesize", "1048576", "--header", "Accept: application/vnd.github+json",
-                  "https://api.github.com/repos/pedrolourencosilva/kyma/compare/"
-                  + base + "...main?per_page=1&page=2"]
-        stdout: StdioCollector { id: comparison }
+        environment: ({ GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: "ssh -o BatchMode=yes -o ConnectTimeout=5" })
+        command: ["timeout", "--kill-after=1s", "20s", "git", "--git-dir", Quickshell.shellPath(".git"),
+                  "fetch", "--quiet", "--no-tags", "origin", "main"]
+        stderr: StdioCollector {}
+        onExited: (code, status) => {
+            if (root.discardCancelled())
+                return;
+            if (status !== 0 || code !== 0) {
+                root.finish("query");
+                return;
+            }
+            root.phase = "count";
+            counting.running = true;
+        }
+    }
+
+    Process {
+        id: counting
+        command: ["timeout", "--kill-after=1s", "3s", "git", "--git-dir", Quickshell.shellPath(".git"),
+                  "rev-list", "--count", "HEAD..origin/main"]
+        stdout: StdioCollector { id: counted }
         stderr: StdioCollector {}
         onExited: (code, status) => {
             if (!root.discardCancelled())
-                root.finish(status === 0 && code === 0
-                    ? root.readComparison(comparison.text, base) : "query");
+                root.finish(status === 0 && code === 0 ? root.readCount(counted.text, remote.base) : "query");
         }
     }
 }

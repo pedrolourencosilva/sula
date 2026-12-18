@@ -18,37 +18,30 @@ cp "$root/common/"{Updates,Options,ChoicesFile}.qml "$fixture/common/"
 cat > "$fixture/bin/git" <<'GIT'
 #!/usr/bin/env bash
 set -eu
-[[ "$#" == 5 && "$1" == --git-dir && "$2" == "$KYMA_UPDATES_FIXTURE/.git" &&
-   "$3" == rev-parse && "$4" == --verify && "$5" == 'HEAD^{commit}' ]]
-echo git >> "$KYMA_UPDATES_FIXTURE/calls"
-[[ $(< "$KYMA_UPDATES_FIXTURE/mode") != local ]]
-echo 1111111111111111111111111111111111111111
-GIT
-
-cat > "$fixture/bin/curl" <<'CURL'
-#!/usr/bin/env bash
-set -eu
-sha=1111111111111111111111111111111111111111
-[[ "${!#}" == "https://api.github.com/repos/pedrolourencosilva/kyma/compare/$sha...main?per_page=1&page=2" ]]
-echo curl >> "$KYMA_UPDATES_FIXTURE/calls"
-case $(< "$KYMA_UPDATES_FIXTURE/mode") in
-    ahead) status=ahead ahead=3 behind=0 ;;
-    same) status=identical ahead=0 behind=0 ;;
-    behind) status=behind ahead=0 behind=2 ;;
-    diverged) status=diverged ahead=3 behind=2 ;;
-    invalid) status=ahead ahead=0 behind=0 ;;
-    offline) exit 28 ;;
-    slow) exec sleep 30 ;;
+[[ "$1" == --git-dir && "$2" == "$KYMA_UPDATES_FIXTURE/.git" ]]
+shift 2
+mode=$(< "$KYMA_UPDATES_FIXTURE/mode")
+case "$*" in
+    'rev-parse --verify HEAD^{commit}')
+        echo git >> "$KYMA_UPDATES_FIXTURE/calls"
+        [[ $mode != local ]]
+        echo 1111111111111111111111111111111111111111 ;;
+    'fetch --quiet --no-tags origin main')
+        echo fetch >> "$KYMA_UPDATES_FIXTURE/calls"
+        [[ $GIT_TERMINAL_PROMPT == 0 && $GIT_SSH_COMMAND == *BatchMode=yes* ]]
+        case $mode in offline) exit 128 ;; slow) exec sleep 30 ;; esac ;;
+    'rev-list --count HEAD..origin/main')
+        echo count >> "$KYMA_UPDATES_FIXTURE/calls"
+        case $mode in ahead) echo 3 ;; same|behind) echo 0 ;; invalid) echo x ;; *) exit 99 ;; esac ;;
     *) exit 99 ;;
 esac
-printf '{"base_commit":{"sha":"%s"},"status":"%s","ahead_by":%s,"behind_by":%s}\n' \
-    "$sha" "$status" "$ahead" "$behind"
-CURL
+GIT
+
 cat > "$fixture/bin/notify-send" <<'NOTIFY'
 #!/usr/bin/env bash
 echo notify >> "$KYMA_UPDATES_FIXTURE/calls"
 NOTIFY
-chmod +x "$fixture/bin/"{git,curl,notify-send}
+chmod +x "$fixture/bin/"{git,notify-send}
 export PATH="$fixture/bin:$PATH"
 
 cat > "$fixture/shell.qml" <<'QML'
@@ -111,25 +104,21 @@ Scope {
             case 4:
                 if (Updates.checkedAt?.getTime() === test.lastCheck || Updates.busy) return;
                 test.check(Updates.state === "current" && Updates.count === 0, "Local commits caused an alert");
-                test.refresh("diverged");
-                break;
-            case 5:
-                if (Updates.error !== "diverged") return;
                 test.refresh("invalid");
                 break;
-            case 6:
+            case 5:
                 if (Updates.error !== "response") return;
                 test.refresh("local");
                 break;
-            case 7:
+            case 6:
                 if (Updates.error !== "local") return;
                 test.refresh("slow");
                 break;
-            case 8:
+            case 7:
                 if (Updates.phase !== "remote") return;
                 test.check(!Updates.refresh() && Updates.setEnabled(false), "Cannot disable an active check");
                 break;
-            case 9:
+            case 8:
                 if (Updates.state !== "disabled" || Updates.phase !== "") return;
                 test.check(Updates.count === null && Updates.checkedAt === null && !Updates.error
                            && !Updates.refresh(), "Disabled check leaked its result");
@@ -150,6 +139,7 @@ if rg 'WARN|ERROR' "$fixture/log" |
     rg -v 'Quickshell was built against Qt|quickshell.ipc: Failed to start IPC server'; then
     exit 1
 fi
-[[ $(rg -c '^git$' "$fixture/calls") == 8 ]]
-[[ $(rg -c '^curl$' "$fixture/calls") == 7 ]]
+[[ $(rg -c '^git$' "$fixture/calls") == 7 ]]
+[[ $(rg -c '^fetch$' "$fixture/calls") == 6 ]]
+[[ $(rg -c '^count$' "$fixture/calls") == 4 ]]
 [[ $(rg -c '^notify$' "$fixture/calls") == 1 ]]
