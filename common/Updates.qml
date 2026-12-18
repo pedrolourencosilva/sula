@@ -109,7 +109,7 @@ Scope {
         // GitHub only returns the changed files on the first page.
         command: ["curl", "-q", "--fail", "--silent", "--connect-timeout", "4", "--max-time", "8",
                   "--max-filesize", "1048576", "--header", "Accept: application/vnd.github+json",
-                  "https://api.github.com/repos/pedrolourencosilva/kyma/compare/"
+                  "https://api.github.com/repos/pedrolourencosilva/sula/compare/"
                   + base + "...main?per_page=1&page=2"]
         stdout: StdioCollector { id: comparison }
         stderr: StdioCollector {}
