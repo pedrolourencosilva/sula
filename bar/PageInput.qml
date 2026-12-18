@@ -10,6 +10,19 @@ Column {
     Component.onCompleted: release = InputDevices.acquire()
     Component.onDestruction: if (release) release()
 
+    function unfold(name) { view.opened = view.opened === name ? "" : name; }
+    component Card: SettingUnfold {   // under a row of blocks
+        property string name
+        view: page.view
+        out: page.view.opened === name
+        width: parent?.width ?? 0
+        lead: Theme.settingsTileGap
+    }
+    component Block: SettingTile {
+        view: page.view
+        open: page.view.opened === text
+        onChosen: page.unfold(text)
+    }
     component Touch: SettingToggle {
         property string field
         view: page.view
@@ -20,9 +33,14 @@ Column {
 
     SettingSection {
         title: "Keyboard"
-        SettingTiles {
-            SettingTile { view: page.view; across: 2; text: "Layouts"; note: "What you type on"; icon: Icons.keyboard; usable: false }
-            SettingTile { view: page.view; across: 2; text: "Shortcuts"; note: "Read and change"; icon: Icons.search; usable: false }
+        Column {
+            width: parent.width
+            SettingTiles {
+                Block { across: 2; text: "Layouts"; note: "What you type on"; icon: Icons.keyboard; usable: KeyboardOptions.available }
+                Block { across: 2; text: "Shortcuts"; note: "Read and change"; icon: Icons.search }
+            }
+            Card { name: "Layouts"; content: CardLayouts { view: page.view } }
+            Card { name: "Shortcuts"; content: CardShortcuts { view: page.view } }
         }
         SettingRows {
             SettingPick {

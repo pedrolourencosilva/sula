@@ -1,0 +1,82 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.common
+
+// The keys of one shortcut, as a key to click. A click waits for the new keys (the modifiers show as
+// they go down); Escape or another click gives up. Keys that are refused shake the key, with a soft red
+// glow, and say why under the name. The checking is Shortcuts', which never changes anything until
+// the keys are free.
+Item {
+    id: chip
+    required property string actionId
+    property string value
+    property var ownerName: collision => "another shortcut"   // who has the keys asked for
+    property bool waiting: false
+    property string held: ""           // the modifiers down now
+    property string note: ""
+    implicitWidth: label.implicitWidth + 24
+    implicitHeight: Theme.settingsButton
+
+    function toggle() {
+        if (waiting) { stop(); return; }
+        Cove.tap();
+        waiting = true;
+        held = "";
+        note = "";
+        forceActiveFocus();
+    }
+    function stop() { waiting = false; held = ""; note = ""; Shortcuts.cancel(); }
+    function refuse(text) { note = text; shake.velocity = -Theme.shakeSpeed; shake.start(); glow.flash(); }
+    function mods(m) {
+        return [m & Qt.MetaModifier ? "Super" : "", m & Qt.ControlModifier ? "Ctrl" : "", m & Qt.AltModifier ? "Alt" : "",
+                m & Qt.ShiftModifier ? "Shift" : ""].filter(t => t !== "");
+    }
+
+    onActiveFocusChanged: if (!activeFocus && waiting) stop()
+    Keys.onShortcutOverride: event => event.accepted = waiting
+    Keys.onPressed: event => {
+        if (!waiting) return;
+        event.accepted = true;
+        const result = Shortcuts.validate(actionId, event.key, event.modifiers, event.nativeScanCode, event.isAutoRepeat);
+        if (result === "cancelled") stop();
+        else if (result === "ignored") held = mods(event.modifiers).join(" + ");
+        else if (result === "needs-modifier") refuse("Add Super, Ctrl or Alt");
+        else if (result === "reserved" || result === "unsupported" || result === "invalid-action") refuse("Those keys cannot be used");
+    }
+    Keys.onReleased: event => { if (waiting) held = mods(event.modifiers).join(" + "); }
+    ShortcutInhibitor { window: chip.QsWindow.window; enabled: chip.waiting }   // or Hyprland keeps its own
+
+    Connections {
+        target: Shortcuts
+        enabled: chip.waiting
+        function onValidated(result) {
+            if (result.actionId !== chip.actionId) return;
+            if (result.status === "free") {
+                if (Shortcuts.assign()) chip.stop(); else chip.refuse("That did not work");
+            } else if (result.status === "unavailable") {
+                chip.refuse("The shortcuts could not be read");
+            } else {
+                chip.refuse("Used by " + chip.ownerName(result.collisions[0]));
+            }
+        }
+    }
+
+    Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.settingsButtonRadius
+        color: over.containsMouse || chip.waiting ? Theme.highlight : Theme.settingsTileColor   // a key, at rest too
+        border { width: chip.waiting ? 1 : 0; color: Theme.text }
+        transform: Translate { x: shake.value }
+        RefusedGlow { id: glow }
+    }
+    Label {
+        id: label
+        anchors.centerIn: parent
+        transform: Translate { x: shake.value }
+        text: !chip.waiting ? chip.value : chip.held !== "" ? chip.held + " + …" : "Press the new keys"
+        color: chip.waiting ? Theme.text : Theme.dimmed
+    }
+    MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: chip.toggle() }
+}
