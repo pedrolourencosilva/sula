@@ -93,14 +93,10 @@ Item {
         add(9, "Keyboard", "Layouts", Icons.keyboard, "language keys");
         add(9, "Keyboard", "Shortcuts", Icons.search, "keys bindings");
         add(9, "Keyboard", "Key repeat", Icons.speed, "delay rate");
-        add(9, "Mouse", "Speed", Icons.mouse, "sensitivity pointer");
-        add(9, "Mouse", "Primary button", Icons.mouse, "left right handed");
-        add(9, "Mouse", "Flat acceleration", Icons.speed, "pointer");
         add(9, "Mouse", "Scroll with the content", Icons.play, "natural direction");
         add(9, "Touchpad", "Natural scrolling", Icons.play, "direction");
         add(9, "Touchpad", "Tap to click", Icons.check, "tap");
         add(9, "Touchpad", "Off while typing", Icons.keyboard, "palm");
-        add(9, "Touchpad", "Gestures", Icons.more, "swipe fingers workspaces");
         return list;
     }
     readonly property bool followsColors: matugen.loaded
