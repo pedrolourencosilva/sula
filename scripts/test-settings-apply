@@ -23,9 +23,19 @@ with tempfile.TemporaryDirectory() as directory:
                             'reset_if_needed(${generation}) kyma_originals = kyma_originals or {}')
     (home / "SettingsApply.qml").write_text(source)
     (home / "Displays.qml").write_text('pragma Singleton\nimport QtQml\nQtObject { property string layoutScript: "" }')
-    (home / "KeyboardOptions.qml").write_text(
-        'pragma Singleton\nimport QtQml\nQtObject { property var layoutOverride; function refresh() {} }'
-    )
+    keyboard = (repo / "common/KeyboardOptions.qml").read_text()
+    keyboard = keyboard.replace("import Quickshell.Hyprland", "").replace("target: Hyprland", "target: Options")
+    (home / "KeyboardOptions.qml").write_text(keyboard)
+    (home / "scripts").mkdir()
+    helper = home / "scripts/keyboard-options"
+    helper.write_text("""#!/bin/sh
+case "$1" in
+    catalog) printf '[]\\n' ;;
+    read) printf '{"kb_layout":"us","kb_variant":"","kb_file":""}\\n' ;;
+    *) exit 1 ;;
+esac
+""")
+    helper.chmod(0o700)
     for name in ("Accessibility.qml", "Blur.qml", "WindowOptions.qml"):
         shutil.copy(repo / "common" / name, home)
     (home / "Options.qml").write_text("""pragma Singleton
@@ -33,6 +43,7 @@ import QtQuick
 QtObject {
     property bool ready: false
     property bool saving: false
+    property string error: ""
     property bool blur: true
     property real transparency: 1
     property bool dockGlass: false
@@ -41,13 +52,22 @@ QtObject {
     property var windowTransparency
     property var windowBlur
     property var pointerSize
+    property var keyboardRepeat
     readonly property var defaults: ({
         textScale: 1, pointerSize: 24, reduceMotion: false,
         reduceTransparency: false, increaseContrast: false
     })
     function stored(name) { return this[name] }
     function isSet(name) { return stored(name) !== undefined }
+    function valid(name, value) {
+        return name === "keyboardRepeat" ? ["slow", "fast"].includes(value) : name === "keyboardLayouts"
+    }
     function set(name, value) {
+        if (name === "keyboardRepeat") {
+            if (!valid(name, value)) return false
+            keyboardRepeat = value
+            return true
+        }
         if (name === "pointerSize" ? ![24, 32, 48].includes(value) : typeof value !== "boolean") return false
         this[name] = value
         return true
@@ -72,6 +92,7 @@ if arg[1]=='setcursor' then
 end
 assert(arg[1]=='eval')
 local x,active,inactive=7,0.8,0.6
+local repeatRate,repeatDelay=31,480
 local function owned_rule(enabled)
     return {
         is_enabled=function() return enabled end,
@@ -97,9 +118,18 @@ hl={layer_rule=rule,window_rule=window_rule,env=function(key, value)
     end,get_config=function(key)
         if key=='decoration.active_opacity' then return active end
         if key=='decoration.inactive_opacity' then return inactive end
+        if key=='input.repeat_rate' then return repeatRate end
+        if key=='input.repeat_delay' then return repeatDelay end
         return x
     end,
     config=function(t)
+        if t.input then
+            assert(t.input.repeat_rate and t.input.repeat_delay)
+            for key in pairs(t.input) do assert(key=='repeat_rate' or key=='repeat_delay') end
+            repeatRate,repeatDelay=t.input.repeat_rate,t.input.repeat_delay
+            log('repeat='..repeatRate..','..repeatDelay)
+            return
+        end
         if not t.decoration then assert(t.x ~= nil) x=t.x return end
         active,inactive=t.decoration.active_opacity,t.decoration.inactive_opacity
         log('opacity='..active..','..inactive)
@@ -109,12 +139,14 @@ local generation=0
 if state then
     local enabled
     x,kyma_originals,generation,active,inactive,enabled=state()
+    repeatRate,repeatDelay=loadfile(dir..'repeat-state')()
     if enabled ~= nil then kyma_app_window_no_blur=owned_rule(enabled) end
 end
 function reset_if_needed(next)
     if generation~=next then
         x,kyma_originals,generation=7+next,nil,next
         active,inactive=0.9,0.7
+        repeatRate,repeatDelay=0,350
         kyma_app_window_no_blur=nil
     end
 end
@@ -124,6 +156,7 @@ if arg[2]:find('kyma_dock_own') then
 end
 local ok,result=pcall(assert(load(arg[2])))
 if not arg[2]:find('kyma_dock_own') and not arg[2]:find('activeKey')
+    and not arg[2]:find('layoutKey') and not arg[2]:find('rateKey')
     and not arg[2]:find('kyma_app_window_no_blur') and not arg[2]:find('XCURSOR_SIZE') then log(tostring(x)) end
 if x==13 then os.exit(1) end
 local f=assert(io.open(dir..'state','w'))
@@ -135,6 +168,9 @@ for owner, saved in pairs(kyma_originals) do
 end
 f:write('},',generation,',',active,',',inactive)
 if kyma_app_window_no_blur then f:write(',',tostring(kyma_app_window_no_blur:is_enabled())) end
+f:close()
+f=assert(io.open(dir..'repeat-state','w'))
+f:write('return ',repeatRate,',',repeatDelay)
 f:close()
 print((not ok or x==14) and 'failed' or result)
 """)
@@ -283,4 +319,27 @@ ShellRoot {
         if (SettingsApply.errors.pointerSize !== "command") console.error("missing cursor error")
         delete SettingsApply.errors.pointerSize; break
 """, "blur 4 cursor=48")
+    (home / "state").unlink()
+    env.pop("HYPRLAND_INSTANCE_SIGNATURE")
+    run("""
+    case 0: Options.ready=true; break
+    case 1:
+        if (KeyboardOptions.repeatPreset !== "default" ||
+            KeyboardOptions.setRepeatPreset({ rate: 20, delay: 250 }) !== "invalid" ||
+            KeyboardOptions.setRepeatPreset("40") !== "invalid")
+            console.error("wrong keyboard repeat validation")
+        if (KeyboardOptions.setRepeatPreset("slow") !== "") console.error("slow rejected")
+        break
+    case 2:
+        if (KeyboardOptions.repeatPreset !== "slow" || KeyboardOptions.repeatError)
+            console.error("slow failed")
+        KeyboardOptions.setRepeatPreset("fast"); break
+    case 3: KeyboardOptions.setRepeatPreset("default"); break
+    case 4: KeyboardOptions.setRepeatPreset("fast"); break
+""", "blur 4 repeat=20,600 repeat=40,250 repeat=31,480 repeat=40,250")
+    run("""
+    case 0: Options.keyboardRepeat="fast"; Options.ready=true; break
+    case 1: reload(); break
+    case 2: KeyboardOptions.setRepeatPreset("default"); break
+""", "blur 4 blur 4 repeat=40,250 repeat=0,350")
     print("SettingsApply passed")

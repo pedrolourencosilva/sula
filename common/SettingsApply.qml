@@ -14,7 +14,8 @@ Singleton {
         windowBlur: WindowOptions.blurScript,
         displays: Displays.layoutScript || undefined,
         pointerSize: Accessibility.pointerOverride,
-        keyboardLayouts: KeyboardOptions.layoutOverride
+        keyboardLayouts: KeyboardOptions.layoutOverride,
+        keyboardRepeat: KeyboardOptions.repeatOverride
     })
     readonly property bool ready: Options.ready && !Options.saving
     readonly property bool busy: active !== null
