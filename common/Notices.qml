@@ -221,6 +221,7 @@ Singleton {
             readonly property string popupBody: notices.popupHideText ? "" : (face?.body ?? "")
             readonly property string popupImage: notices.popupHideText ? "" : (face?.image ?? "")
             readonly property string popupIcon: face?.icon ?? ""
+            readonly property bool popupOwn: face?.own ?? false
             readonly property var popupActions: face?.actions ?? []
 
             readonly property bool expires: !leaving && face !== null && !face.critical

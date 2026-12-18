@@ -155,7 +155,8 @@ Scope {
                                 Layout.alignment: Qt.AlignTop
                                 Layout.preferredWidth: Theme.iconSize
                                 Layout.preferredHeight: Theme.iconSize
-                                sourceComponent: row.modelData.popupIcon !== "" && !row.notice.critical ? appIcon : bell
+                                sourceComponent: row.notice.critical ? bell : row.modelData.popupOwn ? mark : row.modelData.popupIcon !== "" ? appIcon : bell
+                                Component { id: mark; Icon { path: Icons.kyma } }
                                 Component { id: appIcon; MonoIcon { size: Theme.iconSize; source: row.modelData.popupIcon } }
                                 Component {
                                     id: bell

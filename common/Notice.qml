@@ -16,6 +16,7 @@ Scope {
     property string title: ""
     property string body: ""
     property string icon: ""    // of the app
+    property bool own: false    // sent by kyma itself: its mark, not an icon from the theme
     property string image: ""   // what it shows: a face, a picture
     property bool critical: false
     property bool passing: false   // not worth keeping
@@ -35,6 +36,7 @@ Scope {
             ?? (name ? DesktopEntries.heuristicLookup(name) : null)
             ?? entryForName(hintedId, name);
         app = entry?.name ?? (source.appName || "Unknown app");
+        own = hintedId.toLowerCase() === AppNames.own.toLowerCase();
         if (!sender) {
             const desktopId = (entry?.id ?? hintedId).toLowerCase().replace(/[\x00-\x1f\x7f]/g, "").trim();
             const appName = name.toLowerCase().replace(/[\x00-\x1f\x7f]/g, "").trim();
