@@ -84,7 +84,7 @@ Scope {
                 color: "transparent"
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "kyma-overview"
+                WlrLayershell.namespace: "sula-overview"
                 WlrLayershell.keyboardFocus: Overview.open && screen.name === Overview.keyboardScreen
                     ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

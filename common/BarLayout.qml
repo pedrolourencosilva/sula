@@ -22,7 +22,7 @@ Singleton {
 
     ChoicesFile {
         id: file
-        path: Quickshell.env("HOME") + "/.config/kyma/bar-layout.json"
+        path: Quickshell.env("HOME") + "/.config/sula/bar-layout.json"
     }
 
     // First valid occurrence wins. Missing and newly introduced modules

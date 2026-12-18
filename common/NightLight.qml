@@ -192,7 +192,7 @@ Singleton {
 
     Process {
         id: ipc
-        environment: ({ HYPRLAND_INSTANCE_SIGNATURE: "kyma_nightlight" })
+        environment: ({ HYPRLAND_INSTANCE_SIGNATURE: "sula_nightlight" })
         stdout: StdioCollector { id: reply }
         onExited: (code, status) => {
             if (state.connected && code === 0 && status === 0 && reply.text.trim() === "ok") {

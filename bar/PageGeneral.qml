@@ -44,7 +44,7 @@ Column {
                 Block { across: 4; text: "Default apps"; note: "Browser, files, terminal"; icon: Icons.apps }
                 Block { across: 4; text: "Start with the session"; note: "Apps opened at login"; icon: Icons.play }
                 Block { across: 4; text: "Language and region"; note: "Words, dates, numbers"; icon: Icons.globe }
-                Block { across: 4; text: "About"; note: "Kyma"; icon: Icons.computer }
+                Block { across: 4; text: "About"; note: "Sula"; icon: Icons.computer }
             }
             Card { name: "Default apps"; content: CardDefaultApps { view: page.view; kinds: page.kinds } }
             Card { name: "Start with the session"; content: CardStartup { view: page.view } }
@@ -69,10 +69,10 @@ Column {
                 view: page.view
                 text: "Update notices"
                 // Looked for only while this page asks: once as it opens, and on turning it on.
-                note: !Updates.enabled ? "Says when there is a new Kyma"
+                note: !Updates.enabled ? "Says when there is a new Sula"
                     : Updates.busy ? "Looking…"
                     : Updates.state === "available" ? Updates.count + (Updates.count === 1 ? " new change" : " new changes") + " on GitHub"
-                    : Updates.state === "current" ? "Kyma is up to date"
+                    : Updates.state === "current" ? "Sula is up to date"
                     : "Could not look for them"
                 icon: Icons.bolt
                 on: Updates.enabled

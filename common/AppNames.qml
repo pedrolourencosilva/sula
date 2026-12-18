@@ -7,8 +7,8 @@ import Quickshell
 Singleton {
     id: names
 
-    readonly property string own: "org.quickshell"   // kyma's only window: the settings
-    readonly property string settingsName: "Kyma Settings"
+    readonly property string own: "org.quickshell"   // sula's only window: the settings
+    readonly property string settingsName: "Sula Settings"
 
     // Shorter names, by the id of the desktop entry or, for apps without one, the appId.
     readonly property var short: ({

@@ -2,7 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 
-// How far the battery charges, kept by the laptop's firmware in a file that kyma may be
+// How far the battery charges, kept by the laptop's firmware in a file that sula may be
 // allowed to write (see README). What was chosen is applied again once per session.
 Singleton {
     id: charge
@@ -17,8 +17,8 @@ Singleton {
     function run() {
         if (worker.running) { again = true; return; }
         worker.command = ["sh", "-c", `
-            dir=$HOME/.config/kyma
-            mark=$XDG_RUNTIME_DIR/kyma-charge-limit
+            dir=$HOME/.config/sula
+            mark=$XDG_RUNTIME_DIR/sula-charge-limit
             want=$1
             if [ -n "$want" ]; then mkdir -p "$dir" && echo "$want" > "$dir/charge-limit"
             elif [ ! -e "$mark" ] && [ -r "$dir/charge-limit" ]; then read -r want < "$dir/charge-limit"

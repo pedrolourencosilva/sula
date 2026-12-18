@@ -66,7 +66,7 @@ ShellRoot {
 
 with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
-    for folder in ("common", "bin", "scripts", ".config/kyma", "runtime"):
+    for folder in ("common", "bin", "scripts", ".config/sula", "runtime"):
         (home / folder).mkdir(parents=True)
     (home / "runtime").chmod(0o700)
     for name in ("ChoicesFile.qml", "Options.qml"):
@@ -125,7 +125,7 @@ event remove /3-5
                XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / "cache"),
                XDG_DATA_HOME=str(home / "data"), XDG_STATE_HOME=str(home / "state"),
                XDG_DATA_DIRS=str(home / "data"), DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
-    options = home / ".config/kyma/options.json"
+    options = home / ".config/sula/options.json"
     player = home / "player.log"
     shell = home / "shell.qml"
     script = str(home / "scripts/cove")
@@ -148,7 +148,7 @@ event remove /3-5
     for args, cue, gain in ((calls[1], "key-1", "0.15"), (calls[3], "notification", "0.3")):
         assert args[0] == "pw-play" and args[-3:] == [
             "--volume", gain, str(home / f"sounds/cove/{cue}.wav")]
-    assert not start_shell(KYMA_SOUNDS="0")
+    assert not start_shell(SULA_SOUNDS="0")
 
     options.write_text('{"interfaceSounds": true}')
     shell.write_text("""
@@ -183,8 +183,8 @@ ShellRoot {
     options.write_text('{"interfaceSounds": false, "notificationSounds": true, "soundVolume": 0.5}')
     assert volumes([script, "logout"]) == []
     assert volumes([script, "notification"]) == [0, 0.3]
-    assert volumes([script, "notification"], KYMA_SOUNDS="0") == []
-    assert volumes(calls[2], KYMA_SOUNDS="0") == []
+    assert volumes([script, "notification"], SULA_SOUNDS="0") == []
+    assert volumes(calls[2], SULA_SOUNDS="0") == []
     assert volumes(calls[2]) == [0, 0.3]
     assert volumes(calls[3]) == [0.3]
     options.write_text('{"soundVolume": 0}')

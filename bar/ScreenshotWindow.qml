@@ -26,7 +26,7 @@ LazyLoader {
                 anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "kyma-shot-picture"
+                WlrLayershell.namespace: "sula-shot-picture"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 mask: Region {}
 
@@ -57,7 +57,7 @@ LazyLoader {
                 anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "kyma-shot"
+                WlrLayershell.namespace: "sula-shot"
                 WlrLayershell.keyboardFocus: Screenshot.open && !Screenshot.taking
                     ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
                 mask: Region { item: Screenshot.open ? catcher : null }   // going out, it lets everything through

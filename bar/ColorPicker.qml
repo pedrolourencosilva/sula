@@ -49,7 +49,7 @@ Scope {
                 anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "kyma-color-picker"
+                WlrLayershell.namespace: "sula-color-picker"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
                 ClickGuard {}

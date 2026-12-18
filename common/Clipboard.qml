@@ -11,8 +11,8 @@ import "search.js" as Find
 Singleton {
     id: clipboard
 
-    readonly property string folder: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/kyma"
-    readonly property string pictures: Quickshell.env("XDG_RUNTIME_DIR") + "/kyma-clipboard"   // in memory, while open
+    readonly property string folder: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/sula"
+    readonly property string pictures: Quickshell.env("XDG_RUNTIME_DIR") + "/sula-clipboard"   // in memory, while open
     readonly property int limit: 200
 
     property string query: ""
@@ -293,7 +293,7 @@ Singleton {
                 running = false;
             }
         }
-        // It ends when kyma does, even in a crash.
+        // It ends when sula does, even in a crash.
         command: ["sh", "-c", `
             for program in cliphist wl-copy wl-paste; do command -v $program >/dev/null || exit 127; done
             set -- wl-paste --type "$1" --watch sh -c "$3" sh "$1" "$2" "$(date +%s)"

@@ -87,7 +87,7 @@ Singleton {
     }
     FileView {
         id: saved
-        path: Quickshell.env("HOME") + "/.config/kyma/do-not-disturb"
+        path: Quickshell.env("HOME") + "/.config/sula/do-not-disturb"
         blockLoading: true
         printErrors: false
     }

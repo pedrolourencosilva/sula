@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (home / "common").mkdir()
     for name in ("Options", "ChoicesFile", "LidOptions"):
         shutil.copy(ROOT / "common" / (name + ".qml"), home / "common")
-    (home / ".config/kyma").mkdir(parents=True)
+    (home / ".config/sula").mkdir(parents=True)
     (home / "scripts").mkdir()
     helper = home / "scripts/lid-policy"
     helper.write_text("""#!/bin/sh
@@ -161,8 +161,8 @@ ShellRoot {
     result = subprocess.run(["qs", "-p", str(shell)], capture_output=True, timeout=6, text=True)
     assert "PASS" in result.stdout + result.stderr, result
     assert (home / "calls").read_text().splitlines() == ["probe", "lock nothing", "sleep lock", "probe"]
-    assert "lidActions" not in json.loads((home / ".config/kyma/options.json").read_text())
-    (home / ".config/kyma/options.json").write_text('{"lidActions":["nothing","lock"]}')
+    assert "lidActions" not in json.loads((home / ".config/sula/options.json").read_text())
+    (home / ".config/sula/options.json").write_text('{"lidActions":["nothing","lock"]}')
     shell.write_text("""
 import QtQuick
 import Quickshell

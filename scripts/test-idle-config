@@ -30,8 +30,8 @@ fi
     def call(*args):
         return json.loads(subprocess.check_output(["idle-config", *map(str, args)], env=env))
 
-    config = home / "kyma/hypridle.conf"
-    unit = home / "systemd/user/hypridle.service.d/90-kyma.conf"
+    config = home / "sula/hypridle.conf"
+    unit = home / "systemd/user/hypridle.service.d/90-sula.conf"
     personal = home / "hypr/hypridle.conf"
     personal.parent.mkdir()
     personal.write_text("untouched")
@@ -43,7 +43,7 @@ fi
     defaults = [150, 300, 450, 600]
     assert call("set", *defaults) == call("get") == {"times": defaults}
     assert config.read_text().split("\n", 1)[1] == (home / "lock/hypridle.conf").read_text()
-    assert 'hypridle -c "%E/kyma/hypridle.conf"' in unit.read_text()
+    assert 'hypridle -c "%E/sula/hypridle.conf"' in unit.read_text()
     saved = config.read_bytes(), unit.read_bytes()
     for args in [("set", 0, 0, 0, 0), ("reset",)]:
         (home / "fail").touch()

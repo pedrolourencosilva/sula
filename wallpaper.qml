@@ -10,11 +10,11 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
 
-// Draws the wallpaper, on every screen. A process of its own, which kyma starts (Wallpapers), so
+// Draws the wallpaper, on every screen. A process of its own, which sula starts (Wallpapers), so
 // that it stays there if the bar crashes. It shows the image named in WallpaperFile, and follows it.
 ShellRoot {
     id: root
-    settings.watchFiles: false   // editing kyma does not blink the desktop
+    settings.watchFiles: false   // editing sula does not blink the desktop
 
     property var windows: []
     // The pictures in use: one, or one for each screen ("One per screen").
@@ -62,7 +62,7 @@ ShellRoot {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Background
-            WlrLayershell.namespace: "kyma-wallpaper"
+            WlrLayershell.namespace: "sula-wallpaper"
             color: "black"
             mask: Region {}
 

@@ -109,6 +109,6 @@ Item {
                 Label { id: step; x: 20; width: parent.width - x; text: parent.modelData; wrapMode: Text.WordWrap }
             }
         }
-        Label { width: parent.width; text: "kyma only reads the calendar. The address is private: whoever has it can see it."; color: Theme.dimmed; wrapMode: Text.WordWrap }
+        Label { width: parent.width; text: "sula only reads the calendar. The address is private: whoever has it can see it."; color: Theme.dimmed; wrapMode: Text.WordWrap }
     }
 }

@@ -152,7 +152,7 @@ Singleton {
     function save() { saved.setText(pinned.map(key => key + "\n").join("")); }
     FileView {
         id: saved
-        path: Quickshell.env("HOME") + "/.config/kyma/dock"
+        path: Quickshell.env("HOME") + "/.config/sula/dock"
         blockLoading: true
         printErrors: false
     }

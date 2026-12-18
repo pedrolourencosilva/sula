@@ -59,9 +59,9 @@ Singleton {
     // Keep originals there so even a restart with a removed choice can undo it.
     function command(name, script) {
         return `
-            kyma_originals = kyma_originals or {}
-            local saved = kyma_originals["${name}"] or {}
-            kyma_originals["${name}"] = saved
+            sula_originals = sula_originals or {}
+            local saved = sula_originals["${name}"] or {}
+            sula_originals["${name}"] = saved
             local function baseline(key)
                 if saved[key] == nil then
                     local value, err = hl.get_config(key)
@@ -70,7 +70,7 @@ Singleton {
                 end
                 return saved[key]
             end
-            local result = "kyma-applied"
+            local result = "sula-applied"
             ${script}
             return result
         `;
@@ -119,11 +119,11 @@ Singleton {
                     next[job.name] = "command";
                 } else if (job.beforeEval) {
                     next[job.name] = "command";
-                } else if (reply === "ok" || reply === "kyma-applied") {   // Hyprland only says "ok"
+                } else if (reply === "ok" || reply === "sula-applied") {   // Hyprland only says "ok"
                     delete next[job.name];
-                } else if (reply.startsWith("kyma-applied:")) {
+                } else if (reply.startsWith("sula-applied:")) {
                     try {
-                        results[job.name] = JSON.parse(reply.slice("kyma-applied:".length));
+                        results[job.name] = JSON.parse(reply.slice("sula-applied:".length));
                         delete next[job.name];
                     } catch (_) {
                         next[job.name] = "eval";

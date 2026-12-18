@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.common
 
-// What opens what. Changing the system's defaults has no service yet; the terminal is kyma's own.
+// What opens what. Changing the system's defaults has no service yet; the terminal is sula's own.
 SettingCard {
     id: card
     required property var view
@@ -36,7 +36,7 @@ SettingCard {
         inset: 10
         text: "Terminal"
         icon: Icons.text
-        note: "Used by kyma's launcher"
+        note: "Used by sula's launcher"
         value: DefaultApps.terminalState === "set" ? DesktopEntries.byId(DefaultApps.terminalId.replace(/\.desktop$/, ""))?.name ?? "" : DefaultApps.terminalState === "missing" ? "Not installed" : "Automatic"
         current: DefaultApps.terminalId
         options: [{ value: "", name: "Automatic" }].concat(DefaultApps.terminals.map(t => ({ value: t.id, name: t.name })))

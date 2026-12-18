@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts kyma's shell: Hyprland's autostart and scripts/restart call this.
+# Starts sula's shell: Hyprland's autostart and scripts/restart call this.
 # MALLOC_CONF tunes jemalloc, which Quickshell is built with: 2 arenas instead of 4 per CPU, no cache for
 # each of its ~60 threads, and memory freed for 1 s goes back to the system, through a thread of its own,
 # as otherwise that waits for the next allocation. It must be set before the process starts, so it cannot
@@ -8,11 +8,11 @@
 here=$(dirname "$(readlink -f "$0")")
 # Only the first start in this compositor session, never a QML reload or scripts/restart.
 if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && [ -n "$XDG_RUNTIME_DIR" ]; then
-    if mkdir "$XDG_RUNTIME_DIR/kyma-login-$HYPRLAND_INSTANCE_SIGNATURE" 2>/dev/null && [ "$1" != --restart ]; then
+    if mkdir "$XDG_RUNTIME_DIR/sula-login-$HYPRLAND_INSTANCE_SIGNATURE" 2>/dev/null && [ "$1" != --restart ]; then
         "$here/cove" login &
     fi
 fi
 if [ "$1" = --restart ]; then shift; fi
 export MALLOC_CONF="${MALLOC_CONF:-narenas:2,tcache:false,dirty_decay_ms:1000,muzzy_decay_ms:0,background_thread:true}"
 export QML_IMPORT_PATH="$here/../native/build${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-exec "$here/no-hugepages" qs -c kyma "$@"
+exec "$here/no-hugepages" qs -c sula "$@"

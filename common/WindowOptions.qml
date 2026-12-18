@@ -45,20 +45,20 @@ Singleton {
 
     readonly property string blurScript: `
         local wanted = ${!blur}
-        if wanted and not kyma_app_window_no_blur then
-            kyma_app_window_no_blur = assert(hl.window_rule({
-                name = "kyma-app-window-no-blur",
+        if wanted and not sula_app_window_no_blur then
+            sula_app_window_no_blur = assert(hl.window_rule({
+                name = "sula-app-window-no-blur",
                 match = { class = "negative:^org[.]quickshell$" },
                 no_blur = true
             }))
         end
-        local rule = kyma_app_window_no_blur
+        local rule = sula_app_window_no_blur
         if rule and rule:is_enabled() ~= wanted then
             rule:set_enabled(wanted)
         end
         local overridden = rule ~= nil and rule:is_enabled()
         assert(overridden == wanted, "app window blur rule readback mismatch")
-        result = overridden and "kyma-applied:[1]" or "kyma-applied:[0]"
+        result = overridden and "sula-applied:[1]" or "sula-applied:[0]"
     `
 
     readonly property string transparencyScript: `
@@ -94,7 +94,7 @@ Singleton {
         if not overridden then
             saved[activeKey], saved[inactiveKey] = nil, nil
         end
-        result = string.format("kyma-applied:[%d,%.17g,%.17g,%.17g,%.17g]",
+        result = string.format("sula-applied:[%d,%.17g,%.17g,%.17g,%.17g]",
             overridden and 1 or 0, configuredActive, configuredInactive, active, inactive)
     `
 }

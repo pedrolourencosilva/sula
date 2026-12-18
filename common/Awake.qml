@@ -16,9 +16,9 @@ Singleton {
         on = wanted;
         saved.setText(wanted ? "on\n" : "\n");
     }
-    FileView {   // it outlives a restart of kyma; the folder goes with the session
+    FileView {   // it outlives a restart of sula; the folder goes with the session
         id: saved
-        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/kyma-awake"
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/sula-awake"
         blockLoading: true
         printErrors: false
     }

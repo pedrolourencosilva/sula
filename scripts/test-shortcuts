@@ -7,7 +7,7 @@ trap 'find "$fixture" -depth -delete' EXIT
 export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
 export XDG_CACHE_HOME="$fixture/cache" QT_QPA_PLATFORM=offscreen
-export KYMA_SHORTCUTS_FIXTURE="$fixture"
+export SULA_SHORTCUTS_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
 chmod 700 "$XDG_RUNTIME_DIR"
@@ -41,7 +41,7 @@ cat > "$fixture/bin/hyprctl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
 [[ "$#" == 2 && "$1" == -j && "$2" == binds ]]
-cd "$KYMA_SHORTCUTS_FIXTURE"
+cd "$SULA_SHORTCUTS_FIXTURE"
 count=0
 [[ ! -f calls ]] || read -r count < calls
 printf '%s\n' "$((count + 1))" > calls
@@ -60,14 +60,14 @@ export PATH="$fixture/bin:$PATH"
 
 cat > "$fixture/initial.json" <<'JSON'
 [
-  {"key":"A","modmask":68,"keycode":0,"submap":"","dispatcher":"global","arg":"kyma:launcher"},
+  {"key":"A","modmask":68,"keycode":0,"submap":"","dispatcher":"global","arg":"sula:launcher"},
   {"key":"A","modmask":68,"keycode":0,"submap":"other","dispatcher":"exec","arg":"PRIVATE"},
   {"key":"B","modmask":64,"keycode":0,"submap":"other","submap_universal":true,"dispatcher":"exec","arg":"PRIVATE"},
   {"key":"C","modmask":64,"keycode":0,"submap":"other","dispatcher":"exec","arg":"PRIVATE"},
   {"key":"","modmask":0,"keycode":66,"submap":"","dispatcher":"exec","arg":"PRIVATE"}
 ]
 JSON
-sed 's/kyma:launcher/kyma:clipboard/' "$fixture/initial.json" > "$fixture/changed.json"
+sed 's/sula:launcher/sula:clipboard/' "$fixture/initial.json" > "$fixture/changed.json"
 
 cat > "$fixture/shell.qml" <<'QML'
 import QtQuick
@@ -227,7 +227,7 @@ lua = """
 local map = {external=true}
 local saved = {}
 local fail = false
-hl = {dsp={global=function(target) assert(target=="kyma:screenshot") return target end}}
+hl = {dsp={global=function(target) assert(target=="sula:screenshot") return target end}}
 function hl.bind(chord, target, opts)
     assert(not map[chord] and target==opts.description)
     if fail then return nil end

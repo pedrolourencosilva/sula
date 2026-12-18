@@ -7,7 +7,7 @@ trap 'find "$fixture" -depth -delete' EXIT
 export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
 export XDG_CACHE_HOME="$fixture/cache" QT_QPA_PLATFORM=offscreen
-export KYMA_BRIGHTNESS_FIXTURE="$fixture"
+export SULA_BRIGHTNESS_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/sys/fake"
 chmod 700 "$XDG_RUNTIME_DIR"
@@ -35,13 +35,13 @@ cat > "$fixture/bin/udevadm" <<'STUB'
 #!/usr/bin/env bash
 set -eu
 [[ "$*" == "monitor --kernel --subsystem-match=backlight" ]]
-exec 3<>"$KYMA_BRIGHTNESS_FIXTURE/events"
+exec 3<>"$SULA_BRIGHTNESS_FIXTURE/events"
 exec cat <&3
 STUB
 cat > "$fixture/bin/brightnessctl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-cd "$KYMA_BRIGHTNESS_FIXTURE"
+cd "$SULA_BRIGHTNESS_FIXTURE"
 if [[ "$*" == "-l -m -c backlight" ]]; then
     cat device
     exit
@@ -57,7 +57,7 @@ STUB
 cat > "$fixture/fixture-event" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-cd "$KYMA_BRIGHTNESS_FIXTURE"
+cd "$SULA_BRIGHTNESS_FIXTURE"
 printf '%s\n' "$2" > device
 printf 'KERNEL[1.0] %s /devices/fake (backlight)\n' "$1" > events
 STUB
@@ -78,7 +78,7 @@ Scope {
     Process { id: event }
 
     function send(action, contents) {
-        event.command = [Quickshell.env("KYMA_BRIGHTNESS_FIXTURE") + "/fixture-event", action, contents];
+        event.command = [Quickshell.env("SULA_BRIGHTNESS_FIXTURE") + "/fixture-event", action, contents];
         event.running = true;
     }
 
@@ -163,7 +163,7 @@ chmod +x "$fixture/scripts/display-brightness"
 cat > "$fixture/bin/ddcutil" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-cd "$KYMA_BRIGHTNESS_FIXTURE"
+cd "$SULA_BRIGHTNESS_FIXTURE"
 [[ "$1" == --noconfig && "$2" == --edid && ${#3} == 256 && "$5" == 10 ]]
 id=${3:24:2}
 echo "$id $4 $6" >> calls

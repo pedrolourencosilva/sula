@@ -14,7 +14,7 @@ import qs.common
 import qs.bar
 
 // Asks for the password when an app needs root (mounting a disk, restarting into another system).
-// A process of its own, started by a user unit, so that a crash of kyma cannot take it down. Glass
+// A process of its own, started by a user unit, so that a crash of sula cannot take it down. Glass
 // that flows down from the middle of the bar, on the focused screen. Nothing exists while closed.
 ShellRoot {
     id: root
@@ -73,10 +73,10 @@ ShellRoot {
     Spring { id: reveal; target: root.open ? 1 : 0 }
     onOpenChanged: if (!open) tell(["closed"])
 
-    // Tells kyma where the glass hangs, so that the bar bends its line around it. Nothing
-    // happens if kyma is not running.
+    // Tells sula where the glass hangs, so that the bar bends its line around it. Nothing
+    // happens if sula is not running.
     function tell(words) {
-        const call = teller.createObject(root, { command: ["qs", "ipc", "-c", "kyma", "call", "prompt", ...words] });
+        const call = teller.createObject(root, { command: ["qs", "ipc", "-c", "sula", "call", "prompt", ...words] });
         call.exited.connect(() => call.destroy());
         call.running = true;
     }
@@ -109,7 +109,7 @@ ShellRoot {
             exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "kyma-menu"   // looks like one, so it shares the blur rule
+            WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             WlrLayershell.keyboardFocus: root.asking ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             mask: Region { item: area }
 

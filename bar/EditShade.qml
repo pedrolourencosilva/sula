@@ -43,7 +43,7 @@ Scope {
             exclusiveZone: 0
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.namespace: "kyma-shade"
+            WlrLayershell.namespace: "sula-shade"
             WlrLayershell.keyboardFocus: host.editing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region { item: host.editing ? dark : null }
             Shortcut { sequence: "Escape"; onActivated: Arrange.stop() }
@@ -141,7 +141,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "kyma-ghost"
+            WlrLayershell.namespace: "sula-ghost"
             mask: Region {}
             Rectangle {
                 id: ghost

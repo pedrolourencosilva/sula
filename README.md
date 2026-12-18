@@ -1,27 +1,40 @@
-# kyma
+# sula
 
 A small, quiet desktop shell for [Hyprland](https://hypr.land), built with [Quickshell](https://quickshell.org).
 
 For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock), notifications, a launcher, a clipboard history, a dock, the wallpaper, and a popup for the volume, brightness and Caps Lock keys.
+
+## Upgrading from kyma
+
+Keep your existing settings by moving `~/.config/kyma` to `~/.config/sula`
+before starting the new version. Move the `kyma` folders under
+`XDG_STATE_HOME` and `XDG_CACHE_HOME` the same way (defaults are
+`~/.local/state` and `~/.cache`). Create the `quickshell/sula` link shown below
+and update Hyprland's autostart, `sula:` shortcuts and `sula-*` layer rules.
+If you use the password prompt, stop and disable the old `kyma-polkit` unit
+before enabling `sula-polkit`. Rebuild the native module for the new QML import.
+
+The SDDM data directory remains `/var/lib/kyma` so existing login screens
+can still load the saved wallpaper and display settings.
 
 ## Running
 
 Needs Quickshell 0.3, NetworkManager, PipeWire, UPower and the SF Pro fonts.
 
 ```sh
-ln -s "$PWD" ~/.config/quickshell/kyma
-~/.config/quickshell/kyma/scripts/start
+ln -s "$PWD" ~/.config/quickshell/sula
+~/.config/quickshell/sula/scripts/start
 ```
 
-`scripts/start` tunes jemalloc (about 12 MB less) and turns transparent huge pages off for kyma
+`scripts/start` tunes jemalloc (about 12 MB less) and turns transparent huge pages off for sula
 (`scripts/no-hugepages`: with THP `always`, it measured 287 MB of anonymous memory against 154); plain
-`qs -c kyma` works too. Start it the same way from Hyprland, and restart it with `scripts/restart`:
+`qs -c sula` works too. Start it the same way from Hyprland, and restart it with `scripts/restart`:
 
 ```lua
-hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/kyma/scripts/start") end)
+hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/sula/scripts/start") end)
 ```
 
-Cove is kyma's original sound set in `sounds/cove/`. `scripts/make-cove` draws it (needs numpy). It uses PipeWire's `pw-play`
+Cove is sula's original sound set in `sounds/cove/`. `scripts/make-cove` draws it (needs numpy). It uses PipeWire's `pw-play`
 for controls, writing in a field (passwords included), opening the launcher,
 expanding the dock with the pointer, screenshots
 copied to the clipboard, notifications, and passwords refused or accepted. Do Not Disturb silences
@@ -32,7 +45,7 @@ Bluetooth and charger changes come from BlueZ and UPower. USB uses one
 `udevadm monitor` listener and skips devices on an entirely hardwired port chain.
 Ports of unknown type keep their sound. `scripts/start` plays the login cue
 once per Hyprland session. Log out in the control centre plays the matching cue
-before requesting logout. Set `KYMA_SOUNDS=0` in the session environment to
+before requesting logout. Set `SULA_SOUNDS=0` in the session environment to
 disable Cove. The lock cues depend on hyprlock's log reaching
 the user journal. The login screen runs separately and needs Qt Multimedia and
 an audio output available to SDDM for its sounds.
@@ -40,21 +53,21 @@ an audio output available to SDDM for its sounds.
 The blur is drawn by Hyprland:
 
 ```lua
-hl.layer_rule({ match = { namespace = "^(kyma-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
-hl.layer_rule({ match = { namespace = "^(kyma-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
-hl.layer_rule({ match = { namespace = "^(kyma-overview)$" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "^(kyma-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = false, no_anim = true })
+hl.layer_rule({ match = { namespace = "^(sula-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
+hl.layer_rule({ match = { namespace = "^(sula-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
+hl.layer_rule({ match = { namespace = "^(sula-overview)$" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "^(sula-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = false, no_anim = true })
 ```
 
 ## Settings
 
-A click on kyma's mark, at the left of the bar, opens the settings. They can also have a key:
+A click on sula's mark, at the left of the bar, opens the settings. They can also have a key:
 
 ```lua
-hl.bind("SUPER + I", hl.dsp.global("kyma:settings"), { description = "Settings" })
+hl.bind("SUPER + I", hl.dsp.global("sula:settings"), { description = "Settings" })
 ```
 
-The choices are kept in `~/.config/kyma/` (`options.json`, `media.json`, `wallpaper.json`), which can be edited by hand.
+The choices are kept in `~/.config/sula/` (`options.json`, `media.json`, `wallpaper.json`), which can be edited by hand.
 
 ## Workspace overview
 
@@ -68,20 +81,20 @@ make empty workspaces available before they are created. Equal consecutive range
 monitor. Interleaved assignments keep the global workspace numbers.
 
 ```lua
-hl.bind("SUPER + O", hl.dsp.global("kyma:overview"), { description = "Workspace overview" })
+hl.bind("SUPER + O", hl.dsp.global("sula:overview"), { description = "Workspace overview" })
 ```
 
-The same view can be toggled with `qs -c kyma ipc call overview toggle`.
+The same view can be toggled with `qs -c sula ipc call overview toggle`.
 
 ## Volume and brightness keys
 
-Hyprland changes the level and tells kyma to show it, so the keys also work without kyma. With brightnessctl installed, in Lua:
+Hyprland changes the level and tells sula to show it, so the keys also work without sula. With brightnessctl installed, in Lua:
 
 ```lua
 local function level(key, command, popup, repeating)
     local options = { locked = true, repeating = repeating }
     hl.bind(key, hl.dsp.exec_cmd(command), options)
-    hl.bind(key, hl.dsp.global("kyma:" .. popup), options)
+    hl.bind(key, hl.dsp.global("sula:" .. popup), options)
 end
 level("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", "volume", true)
 level("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "volume", true)
@@ -90,7 +103,7 @@ level("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "micro
 level("XF86MonBrightnessUp", "brightnessctl -q -c backlight set 5%+", "brightness", true)
 level("XF86MonBrightnessDown", "brightnessctl -q -c backlight set 5%-", "brightness", true)
 -- Caps Lock: the key itself, whatever it is held with
-hl.bind("code:66", hl.dsp.global("kyma:capslock"), { non_consuming = true, ignore_mods = true })
+hl.bind("code:66", hl.dsp.global("sula:capslock"), { non_consuming = true, ignore_mods = true })
 ```
 
 ## Menus of the bar
@@ -98,10 +111,10 @@ hl.bind("code:66", hl.dsp.global("kyma:capslock"), { non_consuming = true, ignor
 Each opens from its item, on the bar of the focused screen, also with a shortcut:
 
 ```lua
-hl.bind("SUPER + G", hl.dsp.global("kyma:control"))    -- control centre
-hl.bind("SUPER + N", hl.dsp.global("kyma:network"))
-hl.bind("SUPER + M", hl.dsp.global("kyma:media"))      -- only while something plays
-hl.bind("SUPER + K", hl.dsp.global("kyma:calendar"))
+hl.bind("SUPER + G", hl.dsp.global("sula:control"))    -- control centre
+hl.bind("SUPER + N", hl.dsp.global("sula:network"))
+hl.bind("SUPER + M", hl.dsp.global("sula:media"))      -- only while something plays
+hl.bind("SUPER + K", hl.dsp.global("sula:calendar"))
 ```
 
 The same key again closes it.
@@ -111,8 +124,8 @@ The same key again closes it.
 An icon per window, most recent first, in the middle of the focused screen; the chosen one grows. Hold Super and press Tab to move; letting go of Super goes to the chosen window (Enter or a click do too, Escape closes).
 
 ```lua
-hl.bind("SUPER + Tab", hl.dsp.global("kyma:switcher"))
-hl.bind("SUPER + SHIFT + Tab", hl.dsp.global("kyma:switcher-back"))
+hl.bind("SUPER + Tab", hl.dsp.global("sula:switcher"))
+hl.bind("SUPER + SHIFT + Tab", hl.dsp.global("sula:switcher-back"))
 ```
 
 ## Launcher
@@ -120,48 +133,48 @@ hl.bind("SUPER + SHIFT + Tab", hl.dsp.global("kyma:switcher-back"))
 Opens with a shortcut of Hyprland, in Lua:
 
 ```lua
-hl.bind("SUPER + X", hl.dsp.global("kyma:launcher"))
+hl.bind("SUPER + X", hl.dsp.global("sula:launcher"))
 ```
 
 It opens apps and works out sums. Start with `/` to search files (faster with `fd` installed) and with `?` to search the web. The right arrow shows the actions of an app, and Tab completes its name.
 
 ## Clipboard history
 
-Needs [cliphist](https://github.com/sentriz/cliphist) and wl-clipboard. kyma records what you copy, so there is nothing else to start; it opens with another shortcut:
+Needs [cliphist](https://github.com/sentriz/cliphist) and wl-clipboard. sula records what you copy, so there is nothing else to start; it opens with another shortcut:
 
 ```lua
-hl.bind("SUPER + H", hl.dsp.global("kyma:clipboard"))
+hl.bind("SUPER + H", hl.dsp.global("sula:clipboard"))
 ```
 
 Enter copies, Shift+Enter also pastes, the right arrow (or the arrow of the row) shows the whole text or image, and Shift+Delete deletes. A right click offers to pin an entry or delete it. Clear all, at the bottom, deletes everything that is not pinned.
 
-It keeps the last 200 entries in `~/.local/state/kyma`. What a password manager marks as secret is left out, but not all of them mark it: browser extensions usually do not.
+It keeps the last 200 entries in `~/.local/state/sula`. What a password manager marks as secret is left out, but not all of them mark it: browser extensions usually do not.
 
 ## Dock
 
 A line of marks at the bottom of the screen, one per app: it grows into icons with the pointer there, or when no window covers it. It reserves no space.
 
-Click an app to open it or go to its windows; middle click opens another window. A right click pins it, and dragging reorders. The pinned apps are in `~/.config/kyma/dock`, one desktop id per line. With none, it shows the open apps.
+Click an app to open it or go to its windows; middle click opens another window. A right click pins it, and dragging reorders. The pinned apps are in `~/.config/sula/dock`, one desktop id per line. With none, it shows the open apps.
 
 ## Wallpaper
 
-kyma draws it in a process of its own, so it stays if the shell is restarted. The picker opens with a shortcut:
+sula draws it in a process of its own, so it stays if the shell is restarted. The picker opens with a shortcut:
 
 ```lua
-hl.bind("SUPER + SHIFT + SPACE", hl.dsp.global("kyma:wallpapers"))
+hl.bind("SUPER + SHIFT + SPACE", hl.dsp.global("sula:wallpapers"))
 ```
 
-Type to search, move with the arrows or the wheel, and press Enter or click to set it. It shows the images in `Pictures/Wallpapers`; another folder, and other options, go in `~/.config/kyma/wallpaper.json`:
+Type to search, move with the arrows or the wheel, and press Enter or click to set it. It shows the images in `Pictures/Wallpapers`; another folder, and other options, go in `~/.config/sula/wallpaper.json`:
 
 ```json
 { "folder": "~/Images/Walls", "transition": "fade", "colors": true }
 ```
 
-`transition` can also be `"none"`. With [matugen](https://github.com/InioX/matugen) installed and a `~/.config/matugen/config.toml` of your own, kyma runs it after each change, so the programs you gave it templates for follow the wallpaper. Turn that off with `"colors": false`.
+`transition` can also be `"none"`. With [matugen](https://github.com/InioX/matugen) installed and a `~/.config/matugen/config.toml` of your own, sula runs it after each change, so the programs you gave it templates for follow the wallpaper. Turn that off with `"colors": false`.
 
 ## Screenshots
 
-Print in kyma (`kyma:screenshot`) freezes the monitor under the pointer, so menus stay in the shot, and copies the region you drag. It needs grim and wl-clipboard. `scripts/screenshot` also copies a shot: `screen` for the focused screen, or `region` with slurp when kyma is not running (needs slurp and jq; hyprpicker to freeze).
+Print in sula (`sula:screenshot`) freezes the monitor under the pointer, so menus stay in the shot, and copies the region you drag. It needs grim and wl-clipboard. `scripts/screenshot` also copies a shot: `screen` for the focused screen, or `region` with slurp when sula is not running (needs slurp and jq; hyprpicker to freeze).
 
 Build the optional Wayland module to keep the pointer inside that monitor until you finish or cancel. It needs a C/C++ toolchain, CMake, pkg-config, Qt 6.10 or later (Gui private headers, Qml and WaylandClient), Wayland client headers, wayland-scanner and wayland-protocols. Build it again when Qt updates. `scripts/start` loads it only when the selector opens.
 
@@ -171,28 +184,28 @@ cmake --build native/build
 ```
 
 ```lua
-hl.bind("Print", hl.dsp.global("kyma:screenshot"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/kyma/scripts/screenshot screen"))
+hl.bind("Print", hl.dsp.global("sula:screenshot"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/sula/scripts/screenshot screen"))
 ```
 
 ### Colour picker
 
-Super+P opens the Kyma eyedropper. Scroll up to freeze the current screen and magnify the pixel under the tip up to 16×. Scroll back down to 1× to close the magnifier and resume the live view. Click to copy the pixel's HEX value and show a notification. Press Escape or right-click to cancel. The picker needs `grim`, Python 3, `wl-clipboard` and `notify-send`.
+Super+P opens the Sula eyedropper. Scroll up to freeze the current screen and magnify the pixel under the tip up to 16×. Scroll back down to 1× to close the magnifier and resume the live view. Click to copy the pixel's HEX value and show a notification. Press Escape or right-click to cancel. The picker needs `grim`, Python 3, `wl-clipboard` and `notify-send`.
 
 ```lua
-hl.bind("SUPER + P", hl.dsp.global("kyma:color-picker"))
+hl.bind("SUPER + P", hl.dsp.global("sula:color-picker"))
 ```
 
 ## Lock screen
 
-The lock is [hyprlock](https://wiki.hypr.land/Hypr-Ecosystem/hyprlock/), started by [hypridle](https://wiki.hypr.land/Hypr-Ecosystem/hypridle/). `lock/` has both configs, in kyma's look: the time in the middle, the wallpaper kyma has chosen, blurred, and the password field. A fingerprint works too, through fprintd; its icon, from a Nerd Font, shows only when there is a reader. Copy them in place:
+The lock is [hyprlock](https://wiki.hypr.land/Hypr-Ecosystem/hyprlock/), started by [hypridle](https://wiki.hypr.land/Hypr-Ecosystem/hypridle/). `lock/` has both configs, in sula's look: the time in the middle, the wallpaper sula has chosen, blurred, and the password field. A fingerprint works too, through fprintd; its icon, from a Nerd Font, shows only when there is a reader. Copy them in place:
 
 ```sh
 cp lock/hyprlock.conf lock/hypridle.conf ~/.config/hypr/
 systemctl --user enable --now hypridle
 ```
 
-hypridle dims the laptop's screen after 2.5 minutes, locks after 5, turns the screens off after 7.5 and suspends after 10. Video and games keep it awake by themselves; so does music, through kyma. Every lock goes through `loginctl lock-session`, so bind that to a key:
+hypridle dims the laptop's screen after 2.5 minutes, locks after 5, turns the screens off after 7.5 and suspends after 10. Video and games keep it awake by themselves; so does music, through sula. Every lock goes through `loginctl lock-session`, so bind that to a key:
 
 ```lua
 hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd("loginctl lock-session"))
@@ -202,15 +215,15 @@ So that a crash of hyprlock can be recovered by starting it again, set `misc.all
 
 ## Login screen
 
-`sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so kyma writes a small, blurred copy of your wallpaper to `/var/lib/kyma/<your user>` when you choose one, if that folder exists and is yours. Each person has their own, and the login shows the wallpaper of the person chosen. Once, as root (`$USER` being you; for another person who uses kyma, their user name):
+`sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so sula writes a small, blurred copy of your wallpaper to `/var/lib/kyma/<your user>` when you choose one, if that folder exists and is yours. Each person has their own, and the login shows the wallpaper of the person chosen. Once, as root (`$USER` being you; for another person who uses sula, their user name):
 
 ```sh
-install -d /usr/share/sddm/themes/kyma
-cp -r sddm/. /usr/share/sddm/themes/kyma/
+install -d /usr/share/sddm/themes/sula
+cp -r sddm/. /usr/share/sddm/themes/sula/
 install -d -o "$USER" -m 755 "/var/lib/kyma/$USER"
 ```
 
-Then set `Current=kyma` under `[Theme]` in a file of `/etc/sddm.conf.d/` (SDDM reads every file there, backups too) and restart. Try it first without logging out:
+Then set `Current=sula` under `[Theme]` in a file of `/etc/sddm.conf.d/` (SDDM reads every file there, backups too) and restart. Try it first without logging out:
 
 ```sh
 sddm-greeter-qt6 --test-mode --theme sddm
@@ -218,19 +231,19 @@ sddm-greeter-qt6 --test-mode --theme sddm
 
 ## Password prompts and Bluetooth pairing
 
-Both run apart from kyma, so a crash of kyma cannot take them down.
+Both run apart from sula, so a crash of sula cannot take them down.
 
-The password prompt (when an app needs root, such as mounting a disk) is kyma's own, `polkit.qml`, in a process of its own. Only one polkit agent can run per session: turn off any other (`systemctl --user disable --now hyprpolkitagent`, for example). Then add a user unit, `~/.config/systemd/user/kyma-polkit.service`:
+The password prompt (when an app needs root, such as mounting a disk) is sula's own, `polkit.qml`, in a process of its own. Only one polkit agent can run per session: turn off any other (`systemctl --user disable --now hyprpolkitagent`, for example). Then add a user unit, `~/.config/systemd/user/sula-polkit.service`:
 
 ```ini
 [Unit]
-Description=kyma password prompt (polkit authentication agent)
+Description=sula password prompt (polkit authentication agent)
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
-ExecStart=/usr/bin/qs --path %h/.config/quickshell/kyma/polkit.qml
+ExecStart=/usr/bin/qs --path %h/.config/quickshell/sula/polkit.qml
 Slice=session.slice
 TimeoutStopSec=5sec
 Restart=on-failure
@@ -240,7 +253,7 @@ WantedBy=graphical-session.target
 ```
 
 ```sh
-systemctl --user enable --now kyma-polkit
+systemctl --user enable --now sula-polkit
 ```
 
 Pairing Bluetooth devices that need no code (headphones, speakers, mice) is done by bluez-tools. Install it and add a user unit for the pairing agent, `~/.config/systemd/user/bt-agent.service`:
@@ -265,7 +278,7 @@ systemctl --user enable --now bt-agent
 
 ## Notifications
 
-Only one program can show them: the first to start. Do not run another notification daemon (mako, dunst and so on) alongside kyma.
+Only one program can show them: the first to start. Do not run another notification daemon (mako, dunst and so on) alongside sula.
 
 ## Layout
 
@@ -276,7 +289,7 @@ Only one program can show them: the first to start. Do not run another notificat
 - `lock/`: the configs of hyprlock and hypridle
 - `sddm/`: the login screen
 
-The bar shows up on every monitor. To limit it to some, put their names in `~/.config/kyma/screens`, one per line.
+The bar shows up on every monitor. To limit it to some, put their names in `~/.config/sula/screens`, one per line.
 
 ## Battery charge limit
 
@@ -290,7 +303,7 @@ with your user in a `battery_ctl` group.
 
 ## License
 
-Copyright (C) 2026 Pedro Lourenço Silva. The original kyma code is licensed
+Copyright (C) 2026 Pedro Lourenço Silva. The original sula code is licensed
 under the [GNU General Public License, version 3 only](LICENSE).
 
 The [Material Symbols](https://developers.google.com/fonts/docs/material_symbols)

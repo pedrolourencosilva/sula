@@ -4,12 +4,12 @@ import qs.bar
 import Quickshell.Io
 import qs.common
 
-// Start with: qs -c kyma
+// Start with: qs -c sula
 ShellRoot {
     // The screens with a bar, one name per line. Without the file, all of them.
     FileView {
         id: chosen
-        path: Quickshell.env("HOME") + "/.config/kyma/screens"
+        path: Quickshell.env("HOME") + "/.config/sula/screens"
         blockLoading: true
         printErrors: false
     }
@@ -37,14 +37,14 @@ ShellRoot {
     Shortcut { name: "microphone" }
     Shortcut { name: "brightness" }
     // On release: Caps Lock only goes off when its key is let go.
-    GlobalShortcut { appid: "kyma"; name: "capslock"; onReleased: Levels.checkCapsLock() }
+    GlobalShortcut { appid: "sula"; name: "capslock"; onReleased: Levels.checkCapsLock() }
     component Shortcut: GlobalShortcut {
-        appid: "kyma"
+        appid: "sula"
         onPressed: Levels.show(name)
     }
-    GlobalShortcut { appid: "kyma"; name: "launcher"; onPressed: Launch.toggle() }
-    GlobalShortcut { appid: "kyma"; name: "clipboard"; onPressed: Clipboard.toggle() }
-    GlobalShortcut { appid: "kyma"; name: "wallpapers"; onPressed: Wallpapers.toggle() }
+    GlobalShortcut { appid: "sula"; name: "launcher"; onPressed: Launch.toggle() }
+    GlobalShortcut { appid: "sula"; name: "clipboard"; onPressed: Clipboard.toggle() }
+    GlobalShortcut { appid: "sula"; name: "wallpapers"; onPressed: Wallpapers.toggle() }
     // The menus of the bar, on the focused screen.
     MenuShortcut { name: "control" }
     MenuShortcut { name: "network" }
@@ -52,19 +52,19 @@ ShellRoot {
     MenuShortcut { name: "calendar" }
     MenuShortcut { name: "settings" }
     // The window switcher: Super+Tab and Super+Shift+Tab
-    GlobalShortcut { appid: "kyma"; name: "switcher"; onPressed: Switcher.next(1, true) }
-    GlobalShortcut { appid: "kyma"; name: "switcher-back"; onPressed: Switcher.next(-1, true) }
+    GlobalShortcut { appid: "sula"; name: "switcher"; onPressed: Switcher.next(1, true) }
+    GlobalShortcut { appid: "sula"; name: "switcher-back"; onPressed: Switcher.next(-1, true) }
     SwitcherWindow {}
     SettingsWindow {}
     // The workspace overview (Super+O) is postponed, unfinished (2026-12-15): off until it is done.
     // To turn it back on, restore its GlobalShortcut, its IpcHandler ("overview") and OverviewWindow {}.
     // Print: a region of the frozen screens to the clipboard
-    GlobalShortcut { appid: "kyma"; name: "screenshot"; onPressed: if (!colorPicker.open) Screenshot.toggle() }
+    GlobalShortcut { appid: "sula"; name: "screenshot"; onPressed: if (!colorPicker.open) Screenshot.toggle() }
     ScreenshotWindow {}
-    GlobalShortcut { appid: "kyma"; name: "color-picker"; onPressed: if (!Screenshot.shown) colorPicker.toggle() }
+    GlobalShortcut { appid: "sula"; name: "color-picker"; onPressed: if (!Screenshot.shown) colorPicker.toggle() }
     ColorPicker { id: colorPicker }
     component MenuShortcut: GlobalShortcut {
-        appid: "kyma"
+        appid: "sula"
         onPressed: Menus.asked(name)
     }
 

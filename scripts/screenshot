@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Save a screenshot and copy it to the clipboard. Hyprland only.
-#   screenshot region  -> drag to select; on release it is copied. Print does this in kyma
-#                         (common/Screenshot.qml); this one, with slurp, is for when kyma is not running
+#   screenshot region  -> drag to select; on release it is copied. Print does this in sula
+#                         (common/Screenshot.qml); this one, with slurp, is for when sula is not running
 #   screenshot screen  -> the focused screen, whole
 # Needs grim, wl-clipboard and jq; slurp and optional hyprpicker for fallback region selection.
 set -uo pipefail
@@ -27,7 +27,7 @@ save_capture() {
     folder=$(jq -esr '
         select(length == 1) | .[0] | objects | .screenshotFolder | strings | select(startswith("/") and
             (explode | all(. >= 32 and . != 127)))
-    ' "$HOME/.config/kyma/options.json" 2>/dev/null) || folder=""
+    ' "$HOME/.config/sula/options.json" 2>/dev/null) || folder=""
     if [ -z "$folder" ]; then
         pictures=$(xdg-user-dir PICTURES 2>/dev/null) || pictures=""
         [[ "$pictures" = /* ]] || pictures="$HOME/Pictures"

@@ -106,7 +106,7 @@ Singleton {
 
     ChoicesFile {
         id: file
-        path: Quickshell.env("HOME") + "/.config/kyma/module-options.json"
+        path: Quickshell.env("HOME") + "/.config/sula/module-options.json"
         blockLoading: false
     }
 }

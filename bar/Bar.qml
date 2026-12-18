@@ -19,7 +19,7 @@ PanelWindow {
     exclusiveZone: Theme.barHeight
     color: "transparent"
     mask: Region { item: strip }
-    WlrLayershell.namespace: "kyma-bar"
+    WlrLayershell.namespace: "sula-bar"
     WlrLayershell.keyboardFocus: launcher.writing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     Component.onCompleted: {

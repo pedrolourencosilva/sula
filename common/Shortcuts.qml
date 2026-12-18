@@ -140,7 +140,7 @@ Singleton {
         const global = row.dispatcher === "global" || row.dispatcher === "HL.Dispatcher(global)";
         if (!global) return "";
         for (const id of actions)
-            if (row.arg === "kyma:" + id || row.description === "kyma:" + id) return id;
+            if (row.arg === "sula:" + id || row.description === "sula:" + id) return id;
         return "";
     }
 
@@ -215,7 +215,7 @@ Singleton {
             local function install(id, chord)
                 local old = saved[id]
                 if old and old.chord == chord and old.handle:is_enabled() then return end
-                local target = "kyma:" .. id
+                local target = "sula:" .. id
                 local handle = assert(hl.bind(chord, hl.dsp.global(target), {description=target}))
                 if not handle:is_enabled() then
                     handle:remove()

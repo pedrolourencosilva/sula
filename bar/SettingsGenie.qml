@@ -48,9 +48,9 @@ Scope {
     // While it goes and comes, Hyprland animates neither the window nor this layer.
     function still(on) {
         Quickshell.execDetached(["hyprctl", "eval",
-            'kyma_genie = kyma_genie or hl.window_rule({ match = { title = "^(' + AppNames.settingsName + ')$" }, no_anim = true }) '
-            + 'kyma_genie:set_enabled(' + on + ') '
-            + 'kyma_genie_layer = kyma_genie_layer or hl.layer_rule({ match = { namespace = "^(kyma-genie)$" }, no_anim = true })']);
+            'sula_genie = sula_genie or hl.window_rule({ match = { title = "^(' + AppNames.settingsName + ')$" }, no_anim = true }) '
+            + 'sula_genie:set_enabled(' + on + ') '
+            + 'sula_genie_layer = sula_genie_layer or hl.layer_rule({ match = { namespace = "^(sula-genie)$" }, no_anim = true })']);
     }
 
     function prepare() {   // as the button goes down
@@ -166,7 +166,7 @@ Scope {
             anchors { left: true; right: true; top: true; bottom: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "kyma-genie"
+            WlrLayershell.namespace: "sula-genie"
             mask: Region { item: genie.covering && (go.running || !genie.up) ? everywhere : null }   // only while it moves
             Item { id: everywhere; anchors.fill: parent }
             ScreencopyView { id: view; width: layer.width; height: layer.height; captureSource: layer.screen; live: false }

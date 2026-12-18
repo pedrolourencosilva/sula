@@ -219,7 +219,7 @@ Singleton {
         <allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/>
       </policy>
     </busconfig>""")
-    config = home / ".config/kyma"
+    config = home / ".config/sula"
     config.mkdir(parents=True)
     applications = home / "data/applications"
     applications.mkdir(parents=True)

@@ -70,10 +70,10 @@ with patch("selectors.DefaultSelector") as selector, patch("os.timerfd_create", 
 PYTHON
 export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/run" XDG_CACHE_HOME="$fixture/cache"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
-export QT_QPA_PLATFORM=offscreen KYMA_NIGHT_LIGHT_FIXTURE="$fixture"
-export WAYLAND_DISPLAY=kyma-fake HYPRLAND_INSTANCE_SIGNATURE=fake
+export QT_QPA_PLATFORM=offscreen SULA_NIGHT_LIGHT_FIXTURE="$fixture"
+export WAYLAND_DISPLAY=sula-fake HYPRLAND_INSTANCE_SIGNATURE=fake
 unset DBUS_SESSION_BUS_ADDRESS DISPLAY
-mkdir -p "$fixture"/{bin,common,scripts,run/hypr} "$XDG_CONFIG_HOME/kyma"
+mkdir -p "$fixture"/{bin,common,scripts,run/hypr} "$XDG_CONFIG_HOME/sula"
 chmod 700 "$XDG_RUNTIME_DIR"
 cp "$root"/common/{NightLight,ChoicesFile,Options}.qml "$fixture/common/"
 cp "$root/scripts/night-light" "$fixture/scripts/"
@@ -85,8 +85,8 @@ import sys
 import time
 
 assert json.loads(sys.argv[1]) == {"latitude": 38.7, "longitude": -9.1}
-effects = Path(os.environ["KYMA_NIGHT_LIGHT_FIXTURE"]) / "effects"
-if os.environ["KYMA_SCENARIO"] == "location":
+effects = Path(os.environ["SULA_NIGHT_LIGHT_FIXTURE"]) / "effects"
+if os.environ["SULA_SCENARIO"] == "location":
     print('{"night":false,"next":null,"error":"location"}', flush=True)
 else:
     print('{"night":true,"next":1900000000,"error":""}', flush=True)
@@ -109,16 +109,16 @@ QML
 cat > "$fixture/bin/pgrep" <<'STUB'
 #!/usr/bin/env bash
 [[ "$*" == "-u $UID -x hyprsunset" ]] || exit 2
-[[ $KYMA_SCENARIO == external ]]
+[[ $SULA_SCENARIO == external ]]
 STUB
 cat > "$fixture/bin/hyprsunset" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-[[ $HYPRLAND_INSTANCE_SIGNATURE == kyma_nightlight ]]
+[[ $HYPRLAND_INSTANCE_SIGNATURE == sula_nightlight ]]
 [[ "$*" == "--config /dev/null --identity --verbose" ]]
-cd "$KYMA_NIGHT_LIGHT_FIXTURE"
+cd "$SULA_NIGHT_LIGHT_FIXTURE"
 printf 'start\n' >> effects
-if [[ $KYMA_SCENARIO == daemon ]]; then exit 1; fi
+if [[ $SULA_SCENARIO == daemon ]]; then exit 1; fi
 trap 'printf "stop\n" >> effects; exit 0' TERM
 printf '[LOG] hyprsunset socket started at fake (fd: 9)\n'
 while true; do sleep .05; done
@@ -126,10 +126,10 @@ STUB
 cat > "$fixture/bin/hyprctl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-[[ $HYPRLAND_INSTANCE_SIGNATURE == kyma_nightlight && $1 == hyprsunset ]]
+[[ $HYPRLAND_INSTANCE_SIGNATURE == sula_nightlight && $1 == hyprsunset ]]
 shift
-printf '%s\n' "$*" >> "$KYMA_NIGHT_LIGHT_FIXTURE/effects"
-if [[ $KYMA_SCENARIO == ipc ]]; then printf 'rejected\n'; else printf 'ok\n'; fi
+printf '%s\n' "$*" >> "$SULA_NIGHT_LIGHT_FIXTURE/effects"
+if [[ $SULA_SCENARIO == ipc ]]; then printf 'rejected\n'; else printf 'ok\n'; fi
 STUB
 chmod +x "$fixture/bin/"*
 
@@ -140,7 +140,7 @@ import "common"
 
 Scope {
     Timer {
-        property string scenario: Quickshell.env("KYMA_SCENARIO")
+        property string scenario: Quickshell.env("SULA_SCENARIO")
         property int step: 0
         interval: 20
         running: true
@@ -223,7 +223,7 @@ Scope {
 QML
 
 run() {
-    export KYMA_SCENARIO="$1"
+    export SULA_SCENARIO="$1"
     : > "$fixture/effects"
     timeout -k 2 10 qs -p "$fixture/shell.qml" > "$fixture/output" 2>&1 ||
         { cat "$fixture/output"; return 1; }
@@ -232,15 +232,15 @@ run() {
 }
 
 run owned $'start\ntemperature 4500\ntemperature 3100\ntemperature 3100\nidentity\nstop\n'
-printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/sula/options.json"
 run external ''
 run daemon $'start\n'
 run ipc $'start\ntemperature 3000\nstop\n'
-printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/sula/options.json"
 run solar $'start\ntemperature 3000\nidentity\nstop\n'
-printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/sula/options.json"
 run location ''
-printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/kyma/options.json"
+printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/sula/options.json"
 mv "$fixture/bin/hyprsunset" "$fixture/hyprsunset-disabled"
 # Shadow any system installation while simulating a missing executable.
 export PATH="$fixture/bin"

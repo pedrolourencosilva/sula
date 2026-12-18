@@ -2,8 +2,8 @@
 # Runs a command with transparent huge pages off for it and what it starts (they pass through fork
 # and exec). With THP "always", as on CachyOS, a 2 MB page counts whole however little of it is used:
 # measured on 2026-12-11, the wallpaper process went from 113 to 47 MB of anonymous memory on one
-# screen. kyma is idle most of the time and gains nothing from them.
-#   no-hugepages qs -c kyma
+# screen. sula is idle most of the time and gains nothing from them.
+#   no-hugepages qs -c sula
 # Without python3 it runs the command as it is.
 command -v python3 >/dev/null || exec "$@"
 exec python3 -c '

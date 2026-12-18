@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory() as directory:
                  "FontOptions", "DefaultApps", "LocaleOptions", "Accessibility", "ModuleOptions"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
-    config = home / ".config/kyma"
+    config = home / ".config/sula"
     options = config / "options.json"
     (home / "Test Pictures").mkdir()
     run("""
@@ -379,7 +379,7 @@ cat "$HOME/families"
     fake_locale.write_text("#!/bin/sh\n[ \"$1\" = -a ] || exit 1\nprintf '%s\\n' C en_US.utf8 pt_PT.utf8 en_US.utf8 'bad=entry'\n")
     fake_locale.chmod(0o700)
     env_dir = home / ".config/environment.d"
-    locale_file = env_dir / "kyma-locale.conf"
+    locale_file = env_dir / "sula-locale.conf"
 
     run("""
     case 0:
@@ -732,7 +732,7 @@ Singleton { function tap() {} }
     default.mkdir(parents=True)
     (default / "Default.png").touch()
     (home / "Test Pictures/Old.png").touch()
-    cache = home / "cache/kyma/wallpapers"
+    cache = home / "cache/sula/wallpapers"
     cache.mkdir(parents=True, exist_ok=True)
     stale = cache / ("f" * 32 + ".jpg")
     stale.touch()
@@ -787,7 +787,7 @@ Singleton { function tap() {} }
     monitor = home / "bin/gdbus"
     monitor.write_text('#!/bin/sh\nexec 3<>"$HOME/resume"\nexec cat <&3\n')
     monitor.chmod(0o755)
-    selection = home / "state/kyma/wallpaper"
+    selection = home / "state/sula/wallpaper"
     selection.parent.mkdir(parents=True, exist_ok=True)
     rotation_folder = home / "Rotation"
     rotation_folder.mkdir()

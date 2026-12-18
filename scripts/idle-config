@@ -10,14 +10,14 @@ import sys
 import tempfile
 
 root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-config = root / "kyma/hypridle.conf"
-unit = root / "systemd/user/hypridle.service.d/90-kyma.conf"
-override = b"""# Managed by kyma
+config = root / "sula/hypridle.conf"
+unit = root / "systemd/user/hypridle.service.d/90-sula.conf"
+override = b"""# Managed by sula
 [Service]
 ExecStart=
-ExecStart=/usr/bin/hypridle -c "%E/kyma/hypridle.conf"
+ExecStart=/usr/bin/hypridle -c "%E/sula/hypridle.conf"
 """
-marker = b"# kyma idle seconds: "
+marker = b"# sula idle seconds: "
 
 
 class Failure(Exception):

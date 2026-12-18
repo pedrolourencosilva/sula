@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws Cove, kyma's sound set: every cue in sounds/cove/, and the copies SDDM plays. Needs numpy.
+"""Draws Cove, sula's sound set: every cue in sounds/cove/, and the copies SDDM plays. Needs numpy.
 
 The voice is an electric piano, chosen by Pedro among three on 2026-12-15: a warm note whose colour
 is all in the strike and melts away. Pure tones sounded as if under water, and harmonics that fade

@@ -44,7 +44,7 @@ Singleton {
 
     ChoicesFile {
         id: store
-        path: Quickshell.env("HOME") + "/.config/kyma/displays.json"
+        path: Quickshell.env("HOME") + "/.config/sula/displays.json"
         onReadyChanged: Qt.callLater(root.reconcile)
     }
 

@@ -3,9 +3,9 @@ import QtQuick
 import Quickshell
 
 // The blur is Hyprland's, from the layer rules in its config. Turned off in the settings, or with
-// nothing to show through, kyma adds a rule of its own that takes it from its layers only. The rule
+// nothing to show through, sula adds a rule of its own that takes it from its layers only. The rule
 // lives in the running Hyprland, never in a file, and is added again when the config is reloaded.
-// Another one gives kyma's window (the settings) the glass of the bar: only the wallpaper shows
+// Another one gives sula's window (the settings) the glass of the bar: only the wallpaper shows
 // through it, never the windows behind, and no opacity for every window is added to it.
 // With the liquid glass, the dock and the switcher ask for blur themselves, only over a window (BackgroundEffect).
 // No `order` in a rule for the menus: it also stacks them, under the catcher, which then takes their clicks.
@@ -15,18 +15,18 @@ Singleton {
     readonly property bool liquid: Options.liquid   // the menus blur by themselves, and the dock is clear
     readonly property bool plates: dockGlass && !liquid   // a flat dock is blurred as the bar, with only the wallpaper
     readonly property string script: `
-            for _, old in ipairs({ "kyma_app_backdrop", "kyma_dock_clear", "kyma_dock_glass", "kyma_sharp", "kyma_dock" }) do if _G[old] then _G[old]:set_enabled(false) end end
-            kyma_dock_own = kyma_dock_own or hl.layer_rule({ name = "kyma-dock-own", match = { namespace = "^kyma-dock-plate$" }, no_anim = true, blur_popups = true, ignore_alpha = 0.05 })
-            kyma_dock_flat = kyma_dock_flat or hl.layer_rule({ name = "kyma-dock-flat", match = { namespace = "^kyma-dock-plate$" }, blur = true, ignore_alpha = 0.45, xray = true })
-            kyma_dock_flat:set_enabled(${plates && !off})
-            kyma_switcher = kyma_switcher or hl.layer_rule({ name = "kyma-switcher", match = { namespace = "^kyma-switcher$" }, no_anim = true })
-            kyma_switcher_flat = kyma_switcher_flat or hl.layer_rule({ name = "kyma-switcher-flat", match = { namespace = "^kyma-switcher$" }, blur = true, ignore_alpha = 0.45, xray = true })
-            kyma_switcher_flat:set_enabled(${!liquid && !off})
-            kyma_liquid_glass = kyma_liquid_glass or hl.layer_rule({ name = "kyma-liquid-glass", match = { namespace = "^kyma-(bar|menu)$" }, blur = false })
-            kyma_liquid_glass:set_enabled(${liquid})
-            kyma_sharp_layers = kyma_sharp_layers or hl.layer_rule({ name = "kyma-sharp-layers", match = { namespace = "^kyma-(bar|menu|dock-plate)$" }, blur = false, blur_popups = false })
-            kyma_sharp_layers:set_enabled(${off})
-            kyma_sharp_window = kyma_sharp_window or hl.window_rule({ name = "kyma-sharp-window", match = { class = "^(org\\\\.quickshell)$" }, no_blur = true })
-            kyma_sharp_window:set_enabled(${off})
-            kyma_window = kyma_window or hl.window_rule({ name = "kyma-window", match = { class = "^(org\\\\.quickshell)$" }, opacity = "1.0 override 1.0 override", xray = true })`
+            for _, old in ipairs({ "sula_app_backdrop", "sula_dock_clear", "sula_dock_glass", "sula_sharp", "sula_dock" }) do if _G[old] then _G[old]:set_enabled(false) end end
+            sula_dock_own = sula_dock_own or hl.layer_rule({ name = "sula-dock-own", match = { namespace = "^sula-dock-plate$" }, no_anim = true, blur_popups = true, ignore_alpha = 0.05 })
+            sula_dock_flat = sula_dock_flat or hl.layer_rule({ name = "sula-dock-flat", match = { namespace = "^sula-dock-plate$" }, blur = true, ignore_alpha = 0.45, xray = true })
+            sula_dock_flat:set_enabled(${plates && !off})
+            sula_switcher = sula_switcher or hl.layer_rule({ name = "sula-switcher", match = { namespace = "^sula-switcher$" }, no_anim = true })
+            sula_switcher_flat = sula_switcher_flat or hl.layer_rule({ name = "sula-switcher-flat", match = { namespace = "^sula-switcher$" }, blur = true, ignore_alpha = 0.45, xray = true })
+            sula_switcher_flat:set_enabled(${!liquid && !off})
+            sula_liquid_glass = sula_liquid_glass or hl.layer_rule({ name = "sula-liquid-glass", match = { namespace = "^sula-(bar|menu)$" }, blur = false })
+            sula_liquid_glass:set_enabled(${liquid})
+            sula_sharp_layers = sula_sharp_layers or hl.layer_rule({ name = "sula-sharp-layers", match = { namespace = "^sula-(bar|menu|dock-plate)$" }, blur = false, blur_popups = false })
+            sula_sharp_layers:set_enabled(${off})
+            sula_sharp_window = sula_sharp_window or hl.window_rule({ name = "sula-sharp-window", match = { class = "^(org\\\\.quickshell)$" }, no_blur = true })
+            sula_sharp_window:set_enabled(${off})
+            sula_window = sula_window or hl.window_rule({ name = "sula-window", match = { class = "^(org\\\\.quickshell)$" }, opacity = "1.0 override 1.0 override", xray = true })`
 }

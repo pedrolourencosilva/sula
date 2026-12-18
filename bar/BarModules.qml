@@ -136,7 +136,7 @@ Item {
         BarItem {
             id: markItem
             Component.onCompleted: modules.markItem = markItem
-            icon: Icons.kyma
+            icon: Icons.sula
             tooltip: AppNames.settingsName
             active: modules.settingsMenu.open || Settings.open
             onLeftClicked: modules.settingsMenu.toggle()
