@@ -43,7 +43,7 @@ Item {
         add(1, "Apps", "Language and region", Icons.globe, "locale week dates");
         add(1, "Apps", "About", Icons.computer, "version kernel graphics");
         add(1, "", "Open settings as", Icons.tune, "window menu");
-        add(1, "Update", "Update Kyma", Icons.bolt, "install version new check");
+        add(1, "Update", "Update Sula", Icons.bolt, "install version new check");
         add(1, "Data", "Calendars", Icons.calculate, "events agenda ical");
         add(1, "Data", "Screenshots folder", Icons.folder, "captures pictures");
         add(1, "Data", "Clear the clipboard", Icons.clear, "history delete copy");
@@ -79,7 +79,7 @@ Item {
         add(6, "Quiet", "Do not disturb", Icons.bellOff, "silence quiet");
         add(6, "Quiet", "While sharing the screen", Icons.computer, "silence presentation");
         add(6, "Quiet", "By app", Icons.apps, "silence mute");
-        add(6, "Kyma", "Update notices", Icons.bolt, "updates version new");
+        add(6, "Sula", "Update notices", Icons.bolt, "updates version new");
         add(7, "Devices", "Output", Icons.speaker, "speakers headphones");
         add(7, "Devices", "Input", Icons.volumeUp, "microphone");
         add(7, "Interface", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
@@ -143,7 +143,7 @@ Item {
     readonly property int titleHeight: 34
     readonly property int blocksY: titleY + titleHeight + 10
 
-    // A new Kyma: a lit block (white, as "Edit bar") at the foot of the menu, that squeezes the others while it is there.
+    // A new Sula: a lit block (white, as "Edit bar") at the foot of the menu, that squeezes the others while it is there.
     readonly property bool updateOut: Updates.state === "available"
     Spring { id: updateSlide; target: settings.updateOut ? 1 : 0 }
     readonly property real updateHeight: Theme.settingsAction + 2 * Theme.settingsLinePad
@@ -300,14 +300,14 @@ Item {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - Theme.largeIconSize - 12
-                    Label { width: parent.width; text: "Update Kyma"; font.weight: Theme.strongWeight; color: Theme.dark; elide: Text.ElideRight }
+                    Label { width: parent.width; text: "Update Sula"; font.weight: Theme.strongWeight; color: Theme.dark; elide: Text.ElideRight }
                     Label {
                         width: parent.width
                         color: Theme.dark
                         elide: Text.ElideRight
                         text: Updates.installing ? "Updating, the shell restarts in a moment"
                             : Updates.installError !== "" ? "Could not update. Your own changes are in the way."
-                            : Updates.version !== "" ? "Kyma " + Updates.version + " is out" : "A new Kyma is out"
+                            : Updates.version !== "" ? "Sula " + Updates.version + " is out" : "A new Sula is out"
                     }
                 }
             }

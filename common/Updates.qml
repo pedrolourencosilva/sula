@@ -37,8 +37,8 @@ Scope {
             return;
         if (!Options.set("updateAnnounced", signature))
             return;
-        notice.command = ["notify-send", "--app-name=Kyma", "--hint=string:desktop-entry:org.quickshell", "Kyma update",
-                          version !== "" ? "Kyma " + version + " is out"
+        notice.command = ["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Sula update",
+                          version !== "" ? "Sula " + version + " is out"
                               : count + (count === 1 ? " new change" : " new changes") + " on GitHub"];
         notice.running = true;
     }

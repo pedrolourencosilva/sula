@@ -7,7 +7,7 @@ trap 'find "$fixture" -depth -delete' EXIT
 export HOME="$fixture/home"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
 export XDG_CACHE_HOME="$fixture/cache" XDG_RUNTIME_DIR="$fixture/runtime"
-export QT_QPA_PLATFORM=offscreen KYMA_ABOUT_FIXTURE="$fixture"
+export QT_QPA_PLATFORM=offscreen SULA_ABOUT_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
 chmod 700 "$XDG_RUNTIME_DIR"
@@ -26,15 +26,15 @@ operation=$1
 shift
 case $operation in
     git)
-        [[ "$*" == "--git-dir $KYMA_ABOUT_FIXTURE/.git rev-parse --verify HEAD^{commit}" ]]
-        echo git >> "$KYMA_ABOUT_FIXTURE/calls"
-        [[ "$KYMA_ABOUT_MODE" == full ]] || exit 128
+        [[ "$*" == "--git-dir $SULA_ABOUT_FIXTURE/.git rev-parse --verify HEAD^{commit}" ]]
+        echo git >> "$SULA_ABOUT_FIXTURE/calls"
+        [[ "$SULA_ABOUT_MODE" == full ]] || exit 128
         echo 0123456789abcdef0123456789abcdef01234567
         ;;
     hyprctl)
         [[ "$*" == "-j version" ]]
-        echo hyprctl >> "$KYMA_ABOUT_FIXTURE/calls"
-        case $KYMA_ABOUT_MODE in
+        echo hyprctl >> "$SULA_ABOUT_FIXTURE/calls"
+        case $SULA_ABOUT_MODE in
             full) echo '{"version":"0.57.2","tag":"v0.57.1"}' ;;
             empty) echo '{"tag":"v0.56.1"}' ;;
             *) echo 'Invalid JSON' ;;
@@ -42,20 +42,20 @@ case $operation in
         ;;
     /proc/*/exe)
         [[ "$*" == "--version" ]]
-        echo quickshell >> "$KYMA_ABOUT_FIXTURE/calls"
-        [[ "$KYMA_ABOUT_MODE" != missing ]] || exit 127
+        echo quickshell >> "$SULA_ABOUT_FIXTURE/calls"
+        [[ "$SULA_ABOUT_MODE" != missing ]] || exit 127
         "$operation" "$@"
         ;;
     uname)
         [[ "$*" == "-r" ]]
-        echo uname >> "$KYMA_ABOUT_FIXTURE/calls"
-        [[ "$KYMA_ABOUT_MODE" != missing ]] || exit 124
+        echo uname >> "$SULA_ABOUT_FIXTURE/calls"
+        [[ "$SULA_ABOUT_MODE" != missing ]] || exit 124
         echo 7.3.9-test
         ;;
     lspci)
         [[ "$*" == "-vmm -nn" && "$LC_ALL" == C ]]
-        echo lspci >> "$KYMA_ABOUT_FIXTURE/calls"
-        case $KYMA_ABOUT_MODE in
+        echo lspci >> "$SULA_ABOUT_FIXTURE/calls"
+        case $SULA_ABOUT_MODE in
             missing) exit 127 ;;
             empty) exit 0 ;;
         esac
@@ -113,15 +113,15 @@ Scope {
 
         function verify() {
             check(!About.busy && !About.load(), "Repeated opening restarted probes");
-            const mode = Quickshell.env("KYMA_ABOUT_MODE");
+            const mode = Quickshell.env("SULA_ABOUT_MODE");
             if (mode === "full") {
-                check(About.kymaRevision === "0123456789abcdef0123456789abcdef01234567", "Wrong revision");
+                check(About.sulaRevision === "0123456789abcdef0123456789abcdef01234567", "Wrong revision");
                 check(About.hyprlandVersion === "0.57.2", "Wrong Hyprland version");
                 check(About.graphics?.length === 2
                     && About.graphics[0].slot === "00:02.0"
                     && About.graphics[1].device === "Second GPU [2222]", "Incorrect graphics inventory");
             } else {
-                check(About.kymaRevision === null, "Invented a revision without checkout");
+                check(About.sulaRevision === null, "Invented a revision without checkout");
                 check(About.hyprlandVersion === (mode === "empty" ? "v0.56.1" : null), "Wrong tag fallback");
                 check(mode === "empty" ? About.graphics?.length === 0 : About.graphics === null,
                     "No devices and unavailable graphics probe were conflated");
@@ -138,7 +138,7 @@ QML
 
 for mode in full empty missing; do
     : > "$fixture/calls"
-    KYMA_ABOUT_MODE="$mode" "$timeout_bin" 8s "$qs_bin" -p "$fixture/shell.qml" --no-color 2>&1 | tee "$fixture/log"
+    SULA_ABOUT_MODE="$mode" "$timeout_bin" 8s "$qs_bin" -p "$fixture/shell.qml" --no-color 2>&1 | tee "$fixture/log"
     rg -q 'About checks passed' "$fixture/log"
     if rg 'WARN|ERROR' "$fixture/log" |
         rg -v 'Quickshell was built against Qt|quickshell.ipc: Failed to start IPC server'; then

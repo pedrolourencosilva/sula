@@ -2,7 +2,7 @@
 # One cue of Cove: for what plays sounds outside the shell, and for the shell's first cue after a
 # silence. A missing or stalled audio server must never prevent logout or hold up a lock operation.
 #   scripts/cove <cue> [volume]
-[ "${KYMA_SOUNDS:-1}" != 0 ] || exit 0
+[ "${SULA_SOUNDS:-1}" != 0 ] || exit 0
 sounds="$(dirname "$(readlink -f "$0")")/../sounds/cove"
 case "$1" in ''|*/*) exit 2 ;; esac
 [ -f "$sounds/$1.wav" ] || exit 2
@@ -10,7 +10,7 @@ case "$1" in ''|*/*) exit 2 ;; esac
 gain="${2:-0.6}"
 # The shell has already applied the category and volume on its cold path.
 if [ "${3:-}" != --resolved ]; then
-    gain=$(python3 - "$HOME/.config/kyma/options.json" "$1" "$gain" <<'PY'
+    gain=$(python3 - "$HOME/.config/sula/options.json" "$1" "$gain" <<'PY'
 import json
 import sys
 
@@ -44,7 +44,7 @@ PY
 fi
 
 play() {
-    timeout 2s pw-play --media-role Notification --properties '{ node.name = kyma-cove }' \
+    timeout 2s pw-play --media-role Notification --properties '{ node.name = sula-cove }' \
         --latency 10ms --volume "$2" "$sounds/$1.wav"
 }
 

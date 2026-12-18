@@ -1,7 +1,7 @@
 import QtQuick
 import QtMultimedia
 
-// The sounds of writing in the password field, as in kyma (Cove.typed): never the same one twice
+// The sounds of writing in the password field, as in sula (Cove.typed): never the same one twice
 // in a row, lower when deleting, and a held key is thinned out.
 Item {
     property int last: 0

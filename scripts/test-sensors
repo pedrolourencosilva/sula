@@ -7,7 +7,7 @@ trap 'find "$fixture" -depth -delete' EXIT
 export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$fixture/cache"
 export XDG_DATA_HOME="$fixture/data" XDG_STATE_HOME="$fixture/state"
-export QT_QPA_PLATFORM=offscreen KYMA_SENSOR_FIXTURE="$fixture"
+export QT_QPA_PLATFORM=offscreen SULA_SENSOR_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -m 700 "$XDG_RUNTIME_DIR"
 mkdir -p "$fixture/common" "$fixture/sys/class/hwmon/hwmon0"
@@ -37,7 +37,7 @@ import "common"
 
 Scope {
     id: test
-    readonly property bool withGpu: Quickshell.env("KYMA_TEST_GPU") === "yes"
+    readonly property bool withGpu: Quickshell.env("SULA_TEST_GPU") === "yes"
     property var releaseCpu
     property var releaseSecondCpu
     property var releaseGpu
@@ -53,7 +53,7 @@ Scope {
 
     FileView {
         id: fixtureCpu
-        path: Quickshell.env("KYMA_SENSOR_FIXTURE") + "/proc/stat"
+        path: Quickshell.env("SULA_SENSOR_FIXTURE") + "/proc/stat"
         preload: false
     }
 
@@ -109,7 +109,7 @@ QML
 for mode in yes no; do
     printf 'cpu 100 0 0 800 0 0 0 0 0 0\n' > "$fixture/proc/stat"
     if [[ "$mode" == yes ]]; then printf '47\n' > "$gpu"; else mv "$gpu" "$gpu.disabled"; fi
-    if ! KYMA_TEST_GPU="$mode" timeout 8s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1; then
+    if ! SULA_TEST_GPU="$mode" timeout 8s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1; then
         cat "$fixture/log"
         exit 1
     fi

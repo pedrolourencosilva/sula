@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory() as directory:
                  "FontOptions", "DefaultApps", "LocaleOptions", "Accessibility", "ModuleOptions"):
         source = ROOT / "common" / (name + ".qml")
         shutil.copy(source, home / "common")
-    config = home / ".config/kyma"
+    config = home / ".config/sula"
     options = config / "options.json"
     (home / "Test Pictures").mkdir()
     run("""
@@ -96,7 +96,30 @@ with tempfile.TemporaryDirectory() as directory:
     assert json.loads(options.read_text()) == {"blur": True, "settings": "window"}
     material = {"tone": "wallpaper", "liquid": True, "blur": True,
                 "transparency": 0.8, "solidTransparency": 0.2}
-    replace(json.dumps(material))
+    replace(json.dumps(dict(material, tone="dark")))
+    run("""
+    case 0:
+        check(Options.liquid && Options.tone === "dark" && Options.transparency === 0.8);
+        check(!Options.setMaterial("invalid"));
+        check(Options.setMaterial("wallpaper"));
+        check(!Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.2);
+        break;
+    case 1:
+        check(!Options.error);
+        break;
+    """)
+    assert json.loads(options.read_text()) == dict(material, liquid=False)
+    run("""
+    case 0:
+        check(!Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.2);
+        check(Options.setMaterial("liquid"));
+        check(Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.8);
+        break;
+    case 1:
+        check(!Options.error);
+        break;
+    """)
+    assert json.loads(options.read_text()) == material
     run("""
     case 0:
         check(!Accessibility.reduceMotion && !Accessibility.reduceTransparency && !Accessibility.increaseContrast);
@@ -243,6 +266,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert json.loads(options.read_text()) == {"interfaceSounds": False}
     print("Choices passed")
 
+    replace('{"sounds":false}')
     (home / "bin").mkdir()
     fc_list = home / "bin/fc-list"
     fc_list.write_text(r"""#!/bin/sh
@@ -355,7 +379,7 @@ cat "$HOME/families"
     fake_locale.write_text("#!/bin/sh\n[ \"$1\" = -a ] || exit 1\nprintf '%s\\n' C en_US.utf8 pt_PT.utf8 en_US.utf8 'bad=entry'\n")
     fake_locale.chmod(0o700)
     env_dir = home / ".config/environment.d"
-    locale_file = env_dir / "kyma-locale.conf"
+    locale_file = env_dir / "sula-locale.conf"
 
     run("""
     case 0:
@@ -708,7 +732,7 @@ Singleton { function tap() {} }
     default.mkdir(parents=True)
     (default / "Default.png").touch()
     (home / "Test Pictures/Old.png").touch()
-    cache = home / "cache/kyma/wallpapers"
+    cache = home / "cache/sula/wallpapers"
     cache.mkdir(parents=True, exist_ok=True)
     stale = cache / ("f" * 32 + ".jpg")
     stale.touch()
@@ -763,7 +787,7 @@ Singleton { function tap() {} }
     monitor = home / "bin/gdbus"
     monitor.write_text('#!/bin/sh\nexec 3<>"$HOME/resume"\nexec cat <&3\n')
     monitor.chmod(0o755)
-    selection = home / "state/kyma/wallpaper"
+    selection = home / "state/sula/wallpaper"
     selection.parent.mkdir(parents=True, exist_ok=True)
     rotation_folder = home / "Rotation"
     rotation_folder.mkdir()

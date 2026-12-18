@@ -25,7 +25,7 @@ Item {
     property real time: 0
     property int scans: 0
 
-    // Closing these would take the session, or kyma, down with them.
+    // Closing these would take the session, or sula, down with them.
     readonly property var essential: /^(Hyprland|start-hyprland|Xwayland|systemd|\(sd-pam\)|dbus-|pipewire|wireplumber|xdg-|gnome-keyring|hypr|uwsm)/
 
     Process {
@@ -33,7 +33,7 @@ Item {
         running: processes.running
         stdinEnabled: true
         command: ["sh", "-c", `
-            kyma=$(readlink -f "$1")
+            sula=$(readlink -f "$1")
             while read -r what files; do
                 case $what in
                 scan) for d in /proc/[0-9]*; do
@@ -44,11 +44,11 @@ Item {
                     echo "$s|$m"
                 done;;
                 names) ls -ld $files
-                    # Quickshell running one of kyma's configs (shell, wallpaper, password prompt) is kyma.
+                    # Quickshell running one of sula's configs (shell, wallpaper, password prompt) is sula.
                     for f in $files; do
                         case $(readlink $f) in */quickshell|*/qs) ;; *) continue;; esac
                         case " $(tr '\\0' ' ' < "\${f%exe}cmdline") " in
-                        *" -c kyma "*|*" --config kyma "*|*" $1/"*|*" $kyma/"*) echo "kyma \${f%/exe}";;
+                        *" -c sula "*|*" --config sula "*|*" $1/"*|*" $sula/"*) echo "sula \${f%/exe}";;
                         esac
                     done;;
                 esac
@@ -63,9 +63,9 @@ Item {
         if (line === "scan") return finish();
         if (line === "names") return publish();
 
-        const ours = line.match(/^kyma \/proc\/(\d+)$/);
+        const ours = line.match(/^sula \/proc\/(\d+)$/);
         if (ours) {
-            if (known[ours[1]]) known[ours[1]].name = "kyma";
+            if (known[ours[1]]) known[ours[1]].name = "sula";
             return;
         }
         const link = line.match(/\/proc\/(\d+)\/exe -> (.+)$/);
@@ -110,7 +110,7 @@ Item {
 
     function publish() {
         if (scans < 2) return;
-        const own = new Set();   // kyma and all that it runs under
+        const own = new Set();   // sula and all that it runs under
         for (let pid = Quickshell.processId; known[pid] && !own.has(pid); pid = known[pid].parent) own.add(pid);
 
         const all = {};

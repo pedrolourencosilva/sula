@@ -29,7 +29,7 @@ QtObject {
         nickname: "Test mic", description: "" })
     property var monitor: ({ type: PwNodeType.AudioSource, name: speakers.name + ".monitor",
         nickname: "", description: "" })
-    property var cue: ({ type: PwNodeType.AudioOutStream, name: "kyma-cove",
+    property var cue: ({ type: PwNodeType.AudioOutStream, name: "sula-cove",
         nickname: "", description: "" })
     property var inventory: [speakers, hdmi, mic, monitor, cue]
     property var nodes: ({ values: inventory })

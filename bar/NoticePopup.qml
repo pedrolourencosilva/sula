@@ -50,7 +50,7 @@ Scope {
             exclusionMode: popup.fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "kyma-menu"   // looks like one, so it shares the blur rule
+            WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             mask: Region { item: area }
             ClickGuard {}
 
@@ -156,7 +156,7 @@ Scope {
                                 Layout.preferredWidth: Theme.iconSize
                                 Layout.preferredHeight: Theme.iconSize
                                 sourceComponent: row.notice.critical ? bell : row.modelData.popupOwn ? mark : row.modelData.popupIcon !== "" ? appIcon : bell
-                                Component { id: mark; Icon { path: Icons.kyma } }
+                                Component { id: mark; Icon { path: Icons.sula } }
                                 Component { id: appIcon; MonoIcon { size: Theme.iconSize; source: row.modelData.popupIcon } }
                                 Component {
                                     id: bell

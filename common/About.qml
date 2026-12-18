@@ -7,7 +7,7 @@ import Quickshell.Io
 Scope {
     id: root
 
-    readonly property var kymaRevision: revision.value
+    readonly property var sulaRevision: revision.value
     readonly property var hyprlandVersion: compositor.value
     readonly property var quickshellVersion: runtime.value
     readonly property var kernelRelease: kernel.value

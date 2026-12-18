@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// The options of the media item, in ~/.config/kyma/media.json (watched).
+// The options of the media item, in ~/.config/sula/media.json (watched).
 Singleton {
     readonly property bool showArtist: file.current.showArtist !== false
     readonly property alias ready: file.ready
@@ -17,6 +17,6 @@ Singleton {
 
     ChoicesFile {
         id: file
-        path: Quickshell.env("HOME") + "/.config/kyma/media.json"
+        path: Quickshell.env("HOME") + "/.config/sula/media.json"
     }
 }

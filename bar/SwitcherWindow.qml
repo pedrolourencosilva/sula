@@ -45,7 +45,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "kyma-switcher"
+            WlrLayershell.namespace: "sula-switcher"
             // Exclusive: it has to see Super being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             mask: Switcher.open ? null : emptyMask

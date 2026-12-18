@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// What kyma is running on. A line with nothing to say is left out.
+// What sula is running on. A line with nothing to say is left out.
 SettingCard {
     id: card
     required property var view
@@ -14,7 +14,7 @@ SettingCard {
         visible: value !== ""
     }
     CardNote { text: About.ready ? "" : "Looking…"; topPadding: 8 }
-    Fact { text: "Kyma"; icon: Icons.bolt; value: (About.kymaRevision ?? "").slice(0, 7) }
+    Fact { text: "Sula"; icon: Icons.bolt; value: (About.sulaRevision ?? "").slice(0, 7) }
     Fact { text: "Hyprland"; icon: Icons.apps; value: About.hyprlandVersion ?? "" }
     Fact { text: "Quickshell"; icon: Icons.widgets; value: About.quickshellVersion ?? "" }
     Fact { text: "Kernel"; icon: Icons.computer; value: About.kernelRelease ?? "" }

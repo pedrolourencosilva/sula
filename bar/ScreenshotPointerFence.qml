@@ -1,5 +1,5 @@
 import QtQuick
-import Kyma.Pointer
+import Sula.Pointer
 
 Item {
     id: anchor

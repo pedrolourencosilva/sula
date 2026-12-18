@@ -44,8 +44,8 @@ Singleton {
     QtObject {
         id: state
         readonly property string directory: Quickshell.env("HOME") + "/.config/environment.d"
-        readonly property string path: directory + "/kyma-locale.conf"
-        readonly property string header: "# Locale overrides managed by kyma.\n"
+        readonly property string path: directory + "/sula-locale.conf"
+        readonly property string header: "# Locale overrides managed by sula.\n"
         readonly property var regionKeys: ["LC_NUMERIC", "LC_TIME", "LC_MONETARY", "LC_MEASUREMENT", "LC_PAPER"]
         readonly property var empty: ({ language: "", region: "" })
         property var saved: empty

@@ -22,8 +22,8 @@ case ${1:-} in
         check_external
         ;;
     start)
-        # A separate IPC address keeps every write scoped to kyma's daemon.
-        export HYPRLAND_INSTANCE_SIGNATURE=kyma_nightlight
+        # A separate IPC address keeps every write scoped to sula's daemon.
+        export HYPRLAND_INSTANCE_SIGNATURE=sula_nightlight
         directory="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE"
         umask 077
         mkdir -p -- "$directory"

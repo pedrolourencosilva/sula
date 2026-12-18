@@ -76,7 +76,7 @@ Singleton {
         property bool requested: false
         property string editError: ""
         property string readError: ""
-        readonly property string path: Quickshell.env("HOME") + "/.config/kyma/calendars"
+        readonly property string path: Quickshell.env("HOME") + "/.config/sula/calendars"
         readonly property FileView source: FileView {
             path: state.path
             printErrors: false

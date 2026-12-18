@@ -7,7 +7,7 @@ trap 'find "$fixture" -depth -delete' EXIT
 export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
 export XDG_CACHE_HOME="$fixture/cache" QT_QPA_PLATFORM=offscreen
-export KYMA_DISPLAYS_FIXTURE="$fixture"
+export SULA_DISPLAYS_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/Fixture"
 chmod 700 "$XDG_RUNTIME_DIR"
@@ -30,7 +30,7 @@ cat > "$fixture/bin/hyprctl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
 [[ "$#" == 3 && "$*" == "-j monitors all" ]]
-cd "$KYMA_DISPLAYS_FIXTURE"
+cd "$SULA_DISPLAYS_FIXTURE"
 call=1
 if [[ -f calls ]]; then
     read -r call < calls
@@ -230,7 +230,7 @@ rg -q 'Displays fixtures passed' "$fixture/log"
 echo "Displays fixtures passed"
 
 # Exercise the real dispatcher and Lua specs with synthetic readbacks.
-mkdir -p "$HOME/.config/kyma"
+mkdir -p "$HOME/.config/sula"
 sed 's/^import Quickshell.Hyprland$/import Fixture/
     /shortcuts: Shortcuts.overrideScript/d; /blur: Blur.script,/d; /windowTransparency: WindowOptions/d; /windowBlur: WindowOptions/d; /pointerSize: Accessibility/d; /mouseScroll: MouseOptions/d; /: TouchpadOptions.overrideScript/d' \
     "$root/common/SettingsApply.qml" > "$fixture/common/SettingsApply.qml"
@@ -272,7 +272,7 @@ LUA
 cat > "$fixture/bin/hyprctl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-cd "$KYMA_DISPLAYS_FIXTURE"
+cd "$SULA_DISPLAYS_FIXTURE"
 if [[ $1 == eval ]]; then exec lua apply.lua "$2"; fi
 [[ "$*" == "-j monitors all" ]]
 count=0

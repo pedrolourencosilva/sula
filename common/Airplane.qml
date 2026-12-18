@@ -37,7 +37,7 @@ Singleton {
 
     FileView {   // it outlives a restart, as the radios stay off
         id: saved
-        path: Quickshell.env("HOME") + "/.config/kyma/airplane"
+        path: Quickshell.env("HOME") + "/.config/sula/airplane"
         blockLoading: true
         printErrors: false
     }

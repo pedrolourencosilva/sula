@@ -9,34 +9,34 @@ export HOME="$fixture/home"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
 export XDG_CACHE_HOME="$fixture/cache" XDG_RUNTIME_DIR="$fixture/runtime"
 export QT_QPA_PLATFORM=offscreen
-export KYMA_UPDATES_FIXTURE="$fixture"
+export SULA_UPDATES_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
-mkdir -p "$fixture/scripts" "$XDG_CONFIG_HOME/kyma" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
+mkdir -p "$fixture/scripts" "$XDG_CONFIG_HOME/sula" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
 chmod 700 "$XDG_RUNTIME_DIR"
 cp "$root/common/"{Updates,Options,ChoicesFile}.qml "$fixture/common/"
 
 cat > "$fixture/bin/git" <<'GIT'
 #!/usr/bin/env bash
 set -eu
-[[ "$1" == --git-dir && "$2" == "$KYMA_UPDATES_FIXTURE/.git" ]]
+[[ "$1" == --git-dir && "$2" == "$SULA_UPDATES_FIXTURE/.git" ]]
 shift 2
-mode=$(< "$KYMA_UPDATES_FIXTURE/mode")
+mode=$(< "$SULA_UPDATES_FIXTURE/mode")
 case "$*" in
     'rev-parse --verify HEAD^{commit}')
-        echo git >> "$KYMA_UPDATES_FIXTURE/calls"
+        echo git >> "$SULA_UPDATES_FIXTURE/calls"
         [[ $mode != local ]]
         echo 1111111111111111111111111111111111111111 ;;
     'fetch --quiet origin main')
-        echo fetch >> "$KYMA_UPDATES_FIXTURE/calls"
+        echo fetch >> "$SULA_UPDATES_FIXTURE/calls"
         [[ $GIT_TERMINAL_PROMPT == 0 && $GIT_SSH_COMMAND == *BatchMode=yes* ]]
         case $mode in offline) exit 128 ;; slow) exec sleep 30 ;; esac ;;
     --work-tree*' merge --ff-only --quiet origin/main')
-        echo merge >> "$KYMA_UPDATES_FIXTURE/calls" ;;
+        echo merge >> "$SULA_UPDATES_FIXTURE/calls" ;;
     'describe --tags --abbrev=0 origin/main')
-        echo describe >> "$KYMA_UPDATES_FIXTURE/calls"
+        echo describe >> "$SULA_UPDATES_FIXTURE/calls"
         echo v0.2.0 ;;
     'rev-list --count HEAD..origin/main')
-        echo count >> "$KYMA_UPDATES_FIXTURE/calls"
+        echo count >> "$SULA_UPDATES_FIXTURE/calls"
         case $mode in ahead) echo 3 ;; same|behind) echo 0 ;; invalid) echo x ;; *) exit 99 ;; esac ;;
     *) exit 99 ;;
 esac
@@ -44,11 +44,11 @@ GIT
 
 cat > "$fixture/scripts/restart" <<'RESTART'
 #!/usr/bin/env bash
-echo restart >> "$KYMA_UPDATES_FIXTURE/calls"
+echo restart >> "$SULA_UPDATES_FIXTURE/calls"
 RESTART
 cat > "$fixture/bin/notify-send" <<'NOTIFY'
 #!/usr/bin/env bash
-echo notify >> "$KYMA_UPDATES_FIXTURE/calls"
+echo notify >> "$SULA_UPDATES_FIXTURE/calls"
 NOTIFY
 chmod +x "$fixture/bin/"{git,notify-send} "$fixture/scripts/restart"
 export PATH="$fixture/bin:$PATH"

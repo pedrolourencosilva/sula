@@ -109,7 +109,7 @@ Scope {
             anchors { top: true; left: true; right: true }
             exclusionMode: ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
-            WlrLayershell.namespace: "kyma-menu"
+            WlrLayershell.namespace: "sula-menu"
             mask: Region { item: area }
 
             // Takes the keyboard while open (Hyprland gives it to the layer as it appears), for

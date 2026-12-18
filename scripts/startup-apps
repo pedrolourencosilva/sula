@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read XDG autostart and manage entries created by kyma."""
+"""Read XDG autostart and manage entries created by sula."""
 import configparser
 import json
 import os
@@ -10,7 +10,8 @@ import sys
 import tempfile
 
 
-OWNER = "X-Kyma-Startup"
+OWNER = "X-Sula-Startup"
+LEGACY_OWNER = "X-Kyma-Startup"
 GROUP = "Desktop Entry"
 
 
@@ -96,7 +97,7 @@ def install(path, content):
 
 
 def managed(path, entry, user_dir):
-    return path.parent == user_dir and not path.is_symlink() and entry.get(OWNER) == "true"
+    return path.parent == user_dir and not path.is_symlink() and any(entry.get(key) == "true" for key in (OWNER, LEGACY_OWNER))
 
 
 def sync():
@@ -125,7 +126,7 @@ def change(action, app_id, entries, user_dir):
         if current is not None:
             return "exists"
         entry, content = application_entry(app_id)
-        if not enabled(entry) or entry.get("NoDisplay") == "true" or OWNER in entry:
+        if not enabled(entry) or entry.get("NoDisplay") == "true" or OWNER in entry or LEGACY_OWNER in entry:
             return "unsupported"
         error = install(user_dir / app_id, content)
         if error:

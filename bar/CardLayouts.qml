@@ -42,6 +42,6 @@ SettingCard {
     }
     CardNote {
         text: KeyboardOptions.error === "" ? "" : KeyboardOptions.error === "custom-keymap"
-            ? "Your own keymap file is in use, so kyma leaves the layouts alone." : "That did not work."
+            ? "Your own keymap file is in use, so Sula leaves the layouts alone." : "That did not work."
     }
 }

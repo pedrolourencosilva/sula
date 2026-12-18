@@ -70,7 +70,7 @@ PanelWindow {
     implicitHeight: reach + 24   // the icons grow out of it
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
     // The same namespace with any background, so that a change does not rebuild the window. Its rules are in Blur.
-    WlrLayershell.namespace: "kyma-dock-plate"
+    WlrLayershell.namespace: "sula-dock-plate"
     mask: Region { item: area }
     ClickGuard {}
     FreeUploads { inside: area; running: true }

@@ -63,7 +63,7 @@ Scope {
             exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "kyma-menu"   // looks like one, so it shares the blur rule
+            WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             mask: Region {}   // clicks go through
 
             MenuGlass {

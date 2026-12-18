@@ -49,7 +49,7 @@ class HttpRedirects(urllib.request.HTTPRedirectHandler):
 def save(path, before, after):
     path = Path(path)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    # Serialize kyma writers and check the last observed document before replacing it.
+    # Serialize sula writers and check the last observed document before replacing it.
     lock_path = path.with_name(path.name + ".lock")
     with os.fdopen(os.open(lock_path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600), "wb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

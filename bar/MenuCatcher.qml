@@ -16,7 +16,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Normal   // not over the bar, which closes it by itself
     exclusiveZone: 0
-    WlrLayershell.namespace: "kyma-catcher"
+    WlrLayershell.namespace: "sula-catcher"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region { item: catcher.host.open ? cover : null }   // closing, it lets everything through
 

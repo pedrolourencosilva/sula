@@ -148,22 +148,32 @@ Singleton {
         return true;
     }
 
-    function commit(key, value) {
-        if (!file.save({ [key]: value })) return false;
-        if (previews[key] !== undefined)
-            previews = Object.assign({}, previews, { [key]: undefined });
+    function commit(patch) {
+        if (!file.save(patch)) return false;
+        const previewed = Object.keys(patch).filter(key => previews[key] !== undefined);
+        if (previewed.length) {
+            const remaining = Object.assign({}, previews);
+            for (const key of previewed) delete remaining[key];
+            previews = remaining;
+        }
         return true;
+    }
+
+    function setMaterial(value) {
+        // Liquid still uses the last solid tone when it is not fully transparent.
+        if (value === "liquid") return set("liquid", true);
+        return valid("tone", value) && commit({ tone: value, liquid: false });
     }
 
     function set(name, value) {
         const key = keyFor(name);
         value = normalize(key, value);
-        return valid(key, value) && commit(key, value);
+        return valid(key, value) && commit({ [key]: value });
     }
 
     function unset(name) {
         const key = keyFor(name);
-        return Object.prototype.hasOwnProperty.call(defaults, key) && commit(key, undefined);
+        return Object.prototype.hasOwnProperty.call(defaults, key) && commit({ [key]: undefined });
     }
 
     function reload() {
@@ -173,6 +183,6 @@ Singleton {
 
     ChoicesFile {
         id: file
-        path: Quickshell.env("HOME") + "/.config/kyma/options.json"
+        path: Quickshell.env("HOME") + "/.config/sula/options.json"
     }
 }

@@ -30,7 +30,7 @@ def node(i, state="running", name="xdph-streaming-test", kind="Video/Source"):
 core = dict(id=0, type="PipeWire:Interface:Core", info={})
 if len(log.read_text().splitlines()) == 1:
     emit(core, node(1,name="camera"), node(2,kind="Stream/Output/Video"),
-         node(3,name="kyma"), node(4,name=None), node(5,"idle"))
+         node(3,name="sula"), node(4,name=None), node(5,"idle"))
     emit(dict(id=5,type="PipeWire:Interface:Node",info=dict(state="running")))
     emit(node(6))
     emit(node(5,"suspended"))

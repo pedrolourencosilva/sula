@@ -87,7 +87,7 @@ ColumnLayout {
         width: Theme.iconSize
         height: Theme.iconSize
         sourceComponent: badge.critical ? symbol : badge.notice?.own ? mark : badge.picture === "" ? symbol : own
-        Component { id: mark; Icon { path: Icons.kyma } }
+        Component { id: mark; Icon { path: Icons.sula } }
         Component { id: own; MonoIcon { size: Theme.iconSize; source: badge.picture } }
         Component {
             id: symbol

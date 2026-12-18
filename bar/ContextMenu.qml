@@ -18,7 +18,7 @@ PopupWindow {
     property var commands: [text]   // when there is more than one; an empty one is a gap
     property string title: ""       // whose menu it is; none with no name
     property string appIcon: ""     // its own icon, or
-    property string symbol: ""      // one of kyma's
+    property string symbol: ""      // one of sula's
     property string note: ""        // at the right of the name
     property bool up: false   // opens upwards
     property bool centred: false   // over the pointer, not at its right

@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as directory:
     commands = home / "bin"
     common = home / "common"
     runtime = home / "runtime"
-    options = home / ".config/kyma/options.json"
+    options = home / ".config/sula/options.json"
     for folder in (scripts, commands, common, runtime, options.parent):
         folder.mkdir(parents=True)
     runtime.chmod(0o700)

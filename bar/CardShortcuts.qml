@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// The shortcuts of kyma: each line ends in its keys. Only these can be changed; what is in the user's
+// The shortcuts of Sula: each line ends in its keys. Only these can be changed; what is in the user's
 // own Hyprland config is not touched.
 SettingCard {
     id: card

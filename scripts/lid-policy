@@ -71,7 +71,7 @@ class System:
     def inhibit(self):
         reply, fds = self.bus.call_with_unix_fd_list_sync(
             LOGIN, MANAGER, LOGIN + ".Manager", "Inhibit",
-            GLib.Variant("(ssss)", ("handle-lid-switch", "kyma", "Laptop lid preference", "block")),
+            GLib.Variant("(ssss)", ("handle-lid-switch", "sula", "Laptop lid preference", "block")),
             None, Gio.DBusCallFlags.NONE, 2000, None, None)
         return fds.get(reply.unpack()[0])
 

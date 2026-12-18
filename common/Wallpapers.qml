@@ -10,7 +10,7 @@ import "search.js" as Find
 Singleton {
     id: wallpapers
 
-    readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/kyma/wallpapers"
+    readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/sula/wallpapers"
     readonly property bool open: Launch.open && Launch.mode === "wallpapers"
 
     property string query: ""

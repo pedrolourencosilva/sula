@@ -1,11 +1,11 @@
 #!/bin/sh
-# Restarts kyma's shell (shell.qml) once, leaving the wallpaper and the password prompt alone.
+# Restarts sula's shell (shell.qml) once, leaving the wallpaper and the password prompt alone.
 #   scripts/restart
 # Why not `qs kill`: Quickshell 0.3.2 segfaults while it tears down its Wayland objects on the way out
 # (every `qs kill` since 2026-12-11 left a report in ~/.cache/quickshell/crashes), and its crash handler
 # starts the shell again in the same process. Starting it by hand after that gave two bars. A process
-# killed with SIGKILL cannot run that handler. Nothing in kyma saves anything when it closes.
-shell="$HOME/.config/quickshell/kyma/shell.qml"
+# killed with SIGKILL cannot run that handler. Nothing in sula saves anything when it closes.
+shell="$HOME/.config/quickshell/sula/shell.qml"
 
 pids() {
     qs list --all --json | python3 -c '
@@ -22,9 +22,9 @@ for pid in $(pids); do kill -KILL "$pid"; done
 tries=0
 while [ -n "$(pids)" ]; do
     tries=$((tries + 1))
-    if [ "$tries" -gt 50 ]; then echo "kyma is still running, not starting another" >&2; exit 1; fi
+    if [ "$tries" -gt 50 ]; then echo "sula is still running, not starting another" >&2; exit 1; fi
     sleep 0.1
 done
 
 # Through Hyprland, so the shell is its child (as at login) and not the caller's.
-hyprctl eval 'hl.exec_cmd("~/.config/quickshell/kyma/scripts/start --restart")' >/dev/null
+hyprctl eval 'hl.exec_cmd("~/.config/quickshell/sula/scripts/start --restart")' >/dev/null

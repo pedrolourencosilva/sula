@@ -232,7 +232,7 @@ Singleton {
         run(entry.runInTerminal ? DefaultApps.terminalCommand(command) : command, entry.workingDirectory);
     }
     function run(command, folder) {
-        const clean = ["env", "-u", "MALLOC_CONF", ...command];   // scripts/start's, for kyma alone
+        const clean = ["env", "-u", "MALLOC_CONF", ...command];   // scripts/start's, for sula alone
         Quickshell.execDetached(folder ? { command: clean, workingDirectory: folder } : { command: clean });
     }
     // How much each app is used: { id: { count, time } }
@@ -244,7 +244,7 @@ Singleton {
     }
     FileView {
         id: saved
-        path: Quickshell.env("HOME") + "/.config/kyma/launches"
+        path: Quickshell.env("HOME") + "/.config/sula/launches"
         blockLoading: true
         printErrors: false
     }

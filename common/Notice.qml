@@ -16,7 +16,7 @@ Scope {
     property string title: ""
     property string body: ""
     property string icon: ""    // of the app
-    property bool own: false    // sent by kyma itself: its mark, not an icon from the theme
+    property bool own: false    // sent by Sula itself: its mark, not an icon from the theme
     property string image: ""   // what it shows: a face, a picture
     property bool critical: false
     property bool passing: false   // not worth keeping

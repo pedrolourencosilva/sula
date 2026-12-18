@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(KymaPointer LANGUAGES C CXX)
+project(SulaPointer LANGUAGES C CXX)
 
 find_package(Qt6 6.10 REQUIRED COMPONENTS Gui GuiPrivate Qml WaylandClient)
 find_package(PkgConfig REQUIRED)
@@ -16,10 +16,10 @@ add_custom_command(OUTPUT "${header}" "${code}"
     DEPENDS "${xml}" VERBATIM)
 
 qt_standard_project_setup(REQUIRES 6.10)
-qt_add_qml_module(kyma_pointer
-    URI Kyma.Pointer
-    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Kyma/Pointer"
+qt_add_qml_module(sula_pointer
+    URI Sula.Pointer
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Sula/Pointer"
     SOURCES pointerfence.h pointerfence.cpp "${header}" "${code}")
-target_include_directories(kyma_pointer PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(kyma_pointer PRIVATE
+target_include_directories(sula_pointer PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(sula_pointer PRIVATE
     Qt6::GuiPrivate Qt6::Qml Qt6::WaylandClient PkgConfig::Wayland)

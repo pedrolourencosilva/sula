@@ -10,14 +10,14 @@ import Quickshell.Services.Pipewire
 // a stream only for the length of a cue.
 Singleton {
     id: cove
-    readonly property bool allowed: Quickshell.env("KYMA_SOUNDS") !== "0"   // in this session
+    readonly property bool allowed: Quickshell.env("SULA_SOUNDS") !== "0"   // in this session
     readonly property bool interfaceSounds: Options.sounds
     readonly property bool notificationSounds: Options.notificationSounds
     readonly property real volume: Options.soundVolume
     readonly property bool enabled: allowed && interfaceSounds
     readonly property bool notificationEnabled: allowed && notificationSounds
     readonly property bool interfaceAudible: enabled && volume > 0
-    readonly property string streamName: "kyma-cove"
+    readonly property string streamName: "sula-cove"
 
     function setInterfaceSounds(on) { return Options.set("interfaceSounds", on); }
     function setNotificationSounds(on) { return Options.set("notificationSounds", on); }

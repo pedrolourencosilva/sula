@@ -1,5 +1,5 @@
 #!/bin/sh
-# What kyma's lock screen shows in its other corner; hyprlock asks again every few seconds.
+# What sula's lock screen shows in its other corner; hyprlock asks again every few seconds.
 #   lock-info title|artist  -> what is playing (nothing when paused or stopped)
 #   lock-info state         -> network, battery and notifications, the ones there are
 # Text goes into Pango markup, so & and < are escaped.
@@ -26,8 +26,8 @@ case "$1" in
             add "$pct"
             break
         done
-        # The notifications kyma keeps, not yet dismissed
-        n=$(qs ipc -c kyma call notices count 2>/dev/null)
+        # The notifications sula keeps, not yet dismissed
+        n=$(qs ipc -c sula call notices count 2>/dev/null)
         case "$n" in
             ''|0|*[!0-9]*) ;;
             1) add "1 notification" ;;

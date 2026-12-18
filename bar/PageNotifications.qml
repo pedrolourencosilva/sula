@@ -119,12 +119,12 @@ Column {
         }
     }
     SettingSection {
-        title: "Kyma"
+        title: "Sula"
         SettingRows {
             SettingToggle {
                 view: page.view
                 text: "Update notices"
-                note: "Says when there is a new Kyma"
+                note: "Says when there is a new Sula"
                 icon: Icons.bolt
                 on: Updates.enabled
                 onToggled: value => Updates.setEnabled(value)

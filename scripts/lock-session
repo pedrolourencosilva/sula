@@ -18,7 +18,7 @@ sounds() {
     done
 }
 listener=
-if [[ ${KYMA_SOUNDS:-1} != 0 && -n "$started" ]]; then
+if [[ ${SULA_SOUNDS:-1} != 0 && -n "$started" ]]; then
     journalctl --user -b -q --since "@$started" "_PID=$locker" _COMM=hyprlock \
         --follow --no-tail -o cat \
         -g 'Failed attempts: [1-9]|status verify-(disconnected|match)|auth: authenticated for' \

@@ -11,7 +11,7 @@ Scope {
     id: host
     readonly property var panelHost: host   // inside the catcher, `host` is its own
     required property var window   // the bar
-    required property Item opener  // kyma's mark
+    required property Item opener  // sula's mark
 
     property bool open: false
     readonly property Item openItem: open ? opener : null   // as in MenuHost: the bars leave it open
@@ -97,7 +97,7 @@ Scope {
             implicitHeight: host.menuHeight + Theme.shadowReach + Theme.shadowDrop
             exclusionMode: ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
-            WlrLayershell.namespace: "kyma-menu"   // to share its blur rule
+            WlrLayershell.namespace: "sula-menu"   // to share its blur rule
             WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region { item: host.open ? area : null }
 

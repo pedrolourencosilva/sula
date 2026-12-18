@@ -3,10 +3,10 @@ import QtQuick.Shapes
 import Qt.labs.folderlistmodel
 import QtQuick.Effects
 
-// kyma's login screen: the same look as its lock screen (scripts/lock-screen), so logging in and
+// sula's login screen: the same look as its lock screen (scripts/lock-screen), so logging in and
 // unlocking feel like one thing. A greeter cannot import Quickshell, so the values of
 // common/Theme.qml and the spring of common/Spring.qml are copied here.
-// Sizes are in kyma's units times the scale Hyprland gives this screen: SDDM runs on X11, which
+// Sizes are in sula's units times the scale Hyprland gives this screen: SDDM runs on X11, which
 // has no scales and other names for the screens, so lock-screen leaves them in /var/lib/kyma/<user>/scales
 // as names of empty files: "<width>x<height>@<scale>@<model>". Without them, scale 1. Each person has
 // their own folder (made by root for them), with their scales and their wallpaper: the login shows
@@ -158,7 +158,7 @@ Rectangle {
         font.features: { "tnum": 1 }
     }
 
-    // The chosen person's wallpaper, written by their kyma: small, blurred and darkened already.
+    // The chosen person's wallpaper, written by their sula: small, blurred and darkened already.
     // Two images, so that changing person fades the new one in over the old one; the old one stays
     // under it until it is fully there, and goes if the new person has none (the colour shows).
     readonly property string wallpaper: person ? "file:///var/lib/kyma/" + person.login + "/login-wallpaper.jpg" : ""
@@ -429,7 +429,7 @@ Rectangle {
             onClicked: root.choosing = false
         }
 
-        // The choices, as kyma's right click menus (PopupGlass, ContextMenu): centred over the symbol,
+        // The choices, as sula's right click menus (PopupGlass, ContextMenu): centred over the symbol,
         // they grow up out of it and go back into it
         Rectangle {
             id: choices

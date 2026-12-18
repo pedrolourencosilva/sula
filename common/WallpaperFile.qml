@@ -3,12 +3,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Which image is the wallpaper, and the options about it: what kyma and the process that draws it
+// Which image is the wallpaper, and the options about it: what sula and the process that draws it
 // (wallpaper.qml) share. Both files are watched, so a change in one shows in the other.
 Singleton {
     id: wallpaper
 
-    readonly property string state: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/kyma"
+    readonly property string state: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/sula"
     readonly property string path: chosen.text().replace(/\n$/, "")
     readonly property string selectionFile: state + "/wallpaper"
     signal selectionSaved()
@@ -100,7 +100,7 @@ Singleton {
         }
     }
 
-    // The options, in ~/.config/kyma/wallpaper.json
+    // The options, in ~/.config/sula/wallpaper.json
     readonly property string home: Quickshell.env("HOME")
     readonly property string folder: typeof saved.document.folder === "string" ? saved.document.folder : ""
     readonly property string effectiveFolder: expandFolder(folder) || defaults.folder
@@ -191,7 +191,7 @@ Singleton {
 
     ChoicesFile {
         id: saved
-        path: Quickshell.env("HOME") + "/.config/kyma/wallpaper.json"
+        path: Quickshell.env("HOME") + "/.config/sula/wallpaper.json"
         JsonAdapter {
             id: options
             property string folder: ""
