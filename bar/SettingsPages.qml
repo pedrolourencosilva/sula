@@ -16,7 +16,7 @@ Item {
     // Under each name on the main menu goes what the page holds (`note`), never what is chosen in it.
     readonly property var pages: [
         { name: "Appearance", note: "Material, glass and text", icon: Icons.palette, content: appearance, picture: true },
-        { name: "General", note: "Apps, data and system", icon: Icons.tune, content: general, picture: false },
+        { name: "General", note: Updates.state === "available" ? "A new Kyma is out" : "Apps, data and system", icon: Icons.tune, content: general, picture: false },
         { name: "Accessibility", note: "Motion, contrast and size", icon: Icons.eye, content: accessibility, picture: false },
         { name: "Bar & dock", note: "Modules and dock", icon: Icons.widgets, content: barDock, picture: true },
         { name: "Displays", note: "Screens and night light", icon: Icons.computer, content: displays, picture: false },
