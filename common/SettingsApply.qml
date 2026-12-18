@@ -15,7 +15,8 @@ Singleton {
         displays: Displays.layoutScript || undefined,
         pointerSize: Accessibility.pointerOverride,
         keyboardLayouts: KeyboardOptions.layoutOverride,
-        keyboardRepeat: KeyboardOptions.repeatOverride
+        keyboardRepeat: KeyboardOptions.repeatOverride,
+        mouseScroll: MouseOptions.scrollOverride
     })
     readonly property bool ready: Options.ready && !Options.saving
     readonly property bool busy: active !== null
@@ -136,6 +137,8 @@ Singleton {
             }
             if (job.name === "keyboardLayouts" && job.generation === root.generation)
                 KeyboardOptions.refresh();
+            if (job.name === "mouseScroll" && job.generation === root.generation)
+                MouseOptions.refresh();
             root.active = null;
             root.schedule();
         }

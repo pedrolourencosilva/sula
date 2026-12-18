@@ -26,6 +26,20 @@ with tempfile.TemporaryDirectory() as directory:
     keyboard = (repo / "common/KeyboardOptions.qml").read_text()
     keyboard = keyboard.replace("import Quickshell.Hyprland", "").replace("target: Hyprland", "target: Options")
     (home / "KeyboardOptions.qml").write_text(keyboard)
+    shutil.copy(repo / "common/MouseOptions.qml", home)
+    (home / "InputDevices.qml").write_text("""pragma Singleton
+import QtQml
+QtObject {
+    property bool hardwareReady: true
+    property bool ready: true
+    property bool busy: false
+    property bool hasMouse: false
+    property string error: ""
+    property var globals: ({ natural_scroll: false })
+    property int refreshed: 0
+    function refresh() { refreshed++ }
+}
+""")
     (home / "scripts").mkdir()
     helper = home / "scripts/keyboard-options"
     helper.write_text("""#!/bin/sh
@@ -53,6 +67,7 @@ QtObject {
     property var windowBlur
     property var pointerSize
     property var keyboardRepeat
+    property var mouseNaturalScroll
     readonly property var defaults: ({
         textScale: 1, pointerSize: 24, reduceMotion: false,
         reduceTransparency: false, increaseContrast: false
@@ -60,6 +75,7 @@ QtObject {
     function stored(name) { return this[name] }
     function isSet(name) { return stored(name) !== undefined }
     function valid(name, value) {
+        if (name === "mouseNaturalScroll") return typeof value === "boolean"
         return name === "keyboardRepeat" ? ["slow", "fast"].includes(value) : name === "keyboardLayouts"
     }
     function set(name, value) {
@@ -93,6 +109,7 @@ end
 assert(arg[1]=='eval')
 local x,active,inactive=7,0.8,0.6
 local repeatRate,repeatDelay=31,480
+local naturalScroll=false
 local function owned_rule(enabled)
     return {
         is_enabled=function() return enabled end,
@@ -120,10 +137,18 @@ hl={layer_rule=rule,window_rule=window_rule,env=function(key, value)
         if key=='decoration.inactive_opacity' then return inactive end
         if key=='input.repeat_rate' then return repeatRate end
         if key=='input.repeat_delay' then return repeatDelay end
+        if key=='input.natural_scroll' then return naturalScroll end
         return x
     end,
     config=function(t)
         if t.input then
+            if t.input.natural_scroll ~= nil then
+                for key in pairs(t.input) do assert(key=='natural_scroll') end
+                assert(type(t.input.natural_scroll)=='boolean')
+                naturalScroll=t.input.natural_scroll
+                log('scroll='..tostring(naturalScroll))
+                return
+            end
             assert(t.input.repeat_rate and t.input.repeat_delay)
             for key in pairs(t.input) do assert(key=='repeat_rate' or key=='repeat_delay') end
             repeatRate,repeatDelay=t.input.repeat_rate,t.input.repeat_delay
@@ -140,6 +165,7 @@ if state then
     local enabled
     x,kyma_originals,generation,active,inactive,enabled=state()
     repeatRate,repeatDelay=loadfile(dir..'repeat-state')()
+    naturalScroll=loadfile(dir..'scroll-state')()
     if enabled ~= nil then kyma_app_window_no_blur=owned_rule(enabled) end
 end
 function reset_if_needed(next)
@@ -147,6 +173,7 @@ function reset_if_needed(next)
         x,kyma_originals,generation=7+next,nil,next
         active,inactive=0.9,0.7
         repeatRate,repeatDelay=0,350
+        naturalScroll=true
         kyma_app_window_no_blur=nil
     end
 end
@@ -157,13 +184,14 @@ end
 local ok,result=pcall(assert(load(arg[2])))
 if not arg[2]:find('kyma_dock_own') and not arg[2]:find('activeKey')
     and not arg[2]:find('layoutKey') and not arg[2]:find('rateKey')
+    and not arg[2]:find('input.natural_scroll',1,true)
     and not arg[2]:find('kyma_app_window_no_blur') and not arg[2]:find('XCURSOR_SIZE') then log(tostring(x)) end
 if x==13 then os.exit(1) end
 local f=assert(io.open(dir..'state','w'))
 f:write('return ',x,',{')
 for owner, saved in pairs(kyma_originals) do
     f:write(owner,'={')
-    for key, value in pairs(saved) do f:write('[',string.format('%q',key),']=',value,',') end
+    for key, value in pairs(saved) do f:write('[',string.format('%q',key),']=',tostring(value),',') end
     f:write('},')
 end
 f:write('},',generation,',',active,',',inactive)
@@ -171,6 +199,9 @@ if kyma_app_window_no_blur then f:write(',',tostring(kyma_app_window_no_blur:is_
 f:close()
 f=assert(io.open(dir..'repeat-state','w'))
 f:write('return ',repeatRate,',',repeatDelay)
+f:close()
+f=assert(io.open(dir..'scroll-state','w'))
+f:write('return ',tostring(naturalScroll))
 f:close()
 print((not ok or x==14) and 'failed' or result)
 """)
@@ -342,4 +373,36 @@ ShellRoot {
     case 1: reload(); break
     case 2: KeyboardOptions.setRepeatPreset("default"); break
 """, "blur 4 blur 4 repeat=40,250 repeat=0,350")
+    (home / "state").unlink()
+    run("""
+    case 0: Options.ready=true; break
+    case 1:
+        if (MouseOptions.available || MouseOptions.setNaturalScroll(true) !== "unavailable")
+            console.error("mouse choice shown without hardware")
+        InputDevices.hasMouse=true; InputDevices.globals={}; break
+    case 2:
+        if (MouseOptions.available) console.error("unknown value shown as a choice")
+        InputDevices.globals={ natural_scroll: false }; break
+    case 3:
+        if (MouseOptions.setNaturalScroll("true") !== "invalid" ||
+            MouseOptions.setNaturalScroll(1) !== "invalid" ||
+            MouseOptions.setNaturalScroll(true) !== "")
+            console.error("wrong scroll validation")
+        break
+    case 4:
+        if (MouseOptions.savedNaturalScroll !== true || InputDevices.refreshed !== 2)
+            console.error("missing scroll refresh")
+        if (MouseOptions.reset() !== "") console.error("reset rejected")
+        break
+    case 5: MouseOptions.setNaturalScroll(true); break
+""", "blur 4 scroll=true scroll=false scroll=true")
+    run("""
+    case 0: Options.ready=true; break
+    case 1:
+        InputDevices.hasMouse=true
+        MouseOptions.setNaturalScroll(false); reload(); break
+    case 2:
+        if (MouseOptions.savedNaturalScroll !== false) console.error("lost false preference")
+        MouseOptions.reset(); break
+""", "blur 4 scroll=false blur 4 scroll=false scroll=true")
     print("SettingsApply passed")

@@ -40,7 +40,8 @@ Singleton {
         lidActions: ["sleep", "sleep"],
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
-        noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default"
+        noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default",
+        mouseNaturalScroll: undefined
     })
     property var previews: ({})
 
@@ -85,6 +86,7 @@ Singleton {
         case "soundVolume":
         case "solidTransparency": return typeof value === "number" && value >= 0 && value <= 1;
         case "blur":
+        case "mouseNaturalScroll":
         case "dockOpenOnFreeScreen":
         case "windowTransparency":
         case "windowBlur":
