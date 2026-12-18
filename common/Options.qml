@@ -36,6 +36,7 @@ Singleton {
         fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
+        textScale: 1, pointerSize: 24,
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
         noticeQuietWhileSharing: false
@@ -60,6 +61,8 @@ Singleton {
             return typeof value === "string" && !/[\x00-\x1f\x7f]/.test(value) && value === value.trim();
         case "noticePosition": return ["left", "center", "right"].includes(value);
         case "noticeDuration": return [3, 5, 10].includes(value);
+        case "textScale": return [0.9, 1, 1.15, 1.3].includes(value);
+        case "pointerSize": return [24, 32, 48].includes(value);
         case "noticeSilencedApps":
             return Array.isArray(value) && value.every(app => app && typeof app.id === "string"
                 && /^(unknown|(?:desktop|name):[^\x00-\x1f\x7f]+)$/.test(app.id)

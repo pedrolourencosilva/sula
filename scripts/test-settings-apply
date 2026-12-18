@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as directory:
                             'reset_if_needed(${generation}) kyma_originals = kyma_originals or {}')
     (home / "SettingsApply.qml").write_text(source)
     (home / "Displays.qml").write_text('pragma Singleton\nimport QtQml\nQtObject { property string layoutScript: "" }')
-    for name in ("Blur.qml", "WindowOptions.qml"):
+    for name in ("Accessibility.qml", "Blur.qml", "WindowOptions.qml"):
         shutil.copy(repo / "common" / name, home)
     (home / "Options.qml").write_text("""pragma Singleton
 import QtQuick
@@ -37,21 +37,37 @@ QtObject {
     property int value: 4
     property var windowTransparency
     property var windowBlur
+    property var pointerSize
+    readonly property var defaults: ({
+        textScale: 1, pointerSize: 24, reduceMotion: false,
+        reduceTransparency: false, increaseContrast: false
+    })
     function stored(name) { return this[name] }
     function isSet(name) { return stored(name) !== undefined }
-    function set(name, value) { if (typeof value !== "boolean") return false; this[name] = value; return true }
+    function set(name, value) {
+        if (name === "pointerSize" ? ![24, 32, 48].includes(value) : typeof value !== "boolean") return false
+        this[name] = value
+        return true
+    }
     function unset(name) { this[name] = undefined; return true }
     signal rawEvent(var event)
 }
 """)
     fake = home / "hyprctl"
     fake.write_text("""#!/usr/bin/lua
-assert(arg[1]=='eval')
 local dir=os.getenv('HOME')..'/'
 local function log(line)
     local f=assert(io.open(dir..'calls','a'))
     f:write(line,'\\n') f:close()
 end
+if arg[1]=='setcursor' then
+    assert(arg[2]=='Test-Cursor' and #arg==3)
+    log('cursor='..arg[3])
+    local denied=io.open(dir..'deny-cursor','r')
+    if denied then denied:close() print('failed') else print('ok') end
+    return
+end
+assert(arg[1]=='eval')
 local x,active,inactive=7,0.8,0.6
 local function owned_rule(enabled)
     return {
@@ -72,7 +88,10 @@ local function window_rule(spec)
     log('app-blur-rule-created')
     return owned_rule(true)
 end
-hl={layer_rule=rule,window_rule=window_rule,get_config=function(key)
+hl={layer_rule=rule,window_rule=window_rule,env=function(key, value)
+        assert(key=='XCURSOR_SIZE')
+        log('client='..value)
+    end,get_config=function(key)
         if key=='decoration.active_opacity' then return active end
         if key=='decoration.inactive_opacity' then return inactive end
         return x
@@ -102,7 +121,7 @@ if arg[2]:find('kyma_dock_own') then
 end
 local ok,result=pcall(assert(load(arg[2])))
 if not arg[2]:find('kyma_dock_own') and not arg[2]:find('activeKey')
-    and not arg[2]:find('kyma_app_window_no_blur') then log(tostring(x)) end
+    and not arg[2]:find('kyma_app_window_no_blur') and not arg[2]:find('XCURSOR_SIZE') then log(tostring(x)) end
 if x==13 then os.exit(1) end
 local f=assert(io.open(dir..'state','w'))
 f:write('return ',x,',{')
@@ -237,4 +256,28 @@ ShellRoot {
     case 0: SettingsApply.generation=2; Options.ready=true; break
     case 1: expectBlur(false, false); break
 """, "blur 4 app-blur-rule=false")
+    (home / "state").unlink()
+    env.update(HYPRLAND_INSTANCE_SIGNATURE="fake", XCURSOR_THEME="Test-Cursor",
+               HYPRCURSOR_SIZE="28", XCURSOR_SIZE="32")
+    run("""
+    case 0: Options.ready=true; break
+    case 1:
+        if (!Accessibility.pointerAvailable || Accessibility.pointerAffectsRunningApps ||
+            Accessibility.setPointerSize("32") || Accessibility.setPointerSize(49))
+            console.error("wrong pointer capability or validation")
+        Accessibility.setPointerSize(32); break
+    case 2: reload(); break
+    case 3: Accessibility.setPointerSize(48); break
+    case 4: Accessibility.setPointerSize(24); break
+    case 5: Accessibility.setPointerSize(32); break
+    case 6: Options.unset("pointerSize"); break
+""", "blur 4 cursor=32 client=32 blur 4 cursor=32 client=32 cursor=48 client=48 "
+     "cursor=28 client=32 cursor=32 client=32 cursor=28 client=32")
+    (home / "deny-cursor").touch()
+    run("""
+    case 0: Options.ready=true; Accessibility.setPointerSize(48); break
+    case 1:
+        if (SettingsApply.errors.pointerSize !== "command") console.error("missing cursor error")
+        delete SettingsApply.errors.pointerSize; break
+""", "blur 4 cursor=48")
     print("SettingsApply passed")

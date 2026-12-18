@@ -12,7 +12,8 @@ Singleton {
         blur: Blur.script,
         windowTransparency: WindowOptions.transparencyScript,
         windowBlur: WindowOptions.blurScript,
-        displays: Displays.layoutScript || undefined
+        displays: Displays.layoutScript || undefined,
+        pointerSize: Accessibility.pointerOverride
     })
     readonly property bool ready: Options.ready && !Options.saving
     readonly property bool busy: active !== null
@@ -73,11 +74,16 @@ Singleton {
     function dispatch() {
         if (!ready || busy) return;
         for (const name of Object.keys(overrides)) {
-            const script = overrides[name];
-            if (script === attempted[name]) continue;
-            attempted[name] = script;
-            active = { name, script, generation };
-            worker.command = ["hyprctl", "eval", command(name, script)];
+            const override = overrides[name];
+            if (override === undefined) {
+                delete attempted[name];
+                continue;
+            }
+            if (override === attempted[name]) continue;
+            attempted[name] = override;
+            const script = override.script ?? override;
+            active = { name, override, script, generation, beforeEval: !!override.beforeEval };
+            worker.command = override.beforeEval ?? ["hyprctl", "eval", command(name, script)];
             worker.running = true;
             return;
         }
@@ -88,14 +94,23 @@ Singleton {
         stdout: StdioCollector { id: output }
         onExited: (code, status) => {
             const job = root.active;
-            if (job.generation === root.generation && job.script !== root.overrides[job.name]) {
+            const reply = output.text.trim().replace(/^"(.*)"$/, "$1");
+            if (job.beforeEval && code === 0 && status === 0 && reply === "ok"
+                && job.generation === root.generation && job.override === root.overrides[job.name]) {
+                job.beforeEval = false;
+                worker.command = ["hyprctl", "eval", root.command(job.name, job.script)];
+                worker.running = true;
+                return;
+            }
+            if (job.generation === root.generation && job.override !== root.overrides[job.name]) {
                 delete root.attempted[job.name];
             } else if (job.generation === root.generation) {
                 const next = Object.assign({}, root.errors);
                 const results = Object.assign({}, root.results);
                 delete results[job.name];
-                const reply = output.text.trim().replace(/^"(.*)"$/, "$1");
                 if (code !== 0 || status !== 0) {
+                    next[job.name] = "command";
+                } else if (job.beforeEval) {
                     next[job.name] = "command";
                 } else if (reply === "ok" || reply === "kyma-applied") {   // Hyprland only says "ok"
                     delete next[job.name];
