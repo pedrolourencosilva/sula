@@ -25,7 +25,9 @@ Column {
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice
-            usable: false
+            usable: Accessibility.pointerAvailable
+            value: String([24, 32, 48].indexOf(Accessibility.pointerSize))
+            onChosen: value => Accessibility.setPointerSize([24, 32, 48][Number(value)])
             options: [{ value: "0", name: "Default", art: usualPointer }, { value: "1", name: "Large", art: largePointer }, { value: "2", name: "Larger", art: largerPointer }]
             Component { id: usualPointer; Item { Icon { anchors.centerIn: parent; size: Theme.smallIconSize; path: Icons.mouse } } }
             Component { id: largePointer; Item { Icon { anchors.centerIn: parent; size: Theme.largeIconSize; path: Icons.mouse } } }
