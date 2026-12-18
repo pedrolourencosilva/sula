@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Stage a reversible user-unit override for the next hypridle start."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+config = root / "kyma/hypridle.conf"
+unit = root / "systemd/user/hypridle.service.d/90-kyma.conf"
+override = b"""# Managed by kyma
+[Service]
+ExecStart=
+ExecStart=/usr/bin/hypridle -c "%E/kyma/hypridle.conf"
+"""
+marker = b"# kyma idle seconds: "
+
+
+class Failure(Exception):
+    pass
+
+
+def validate(times):
+    if len(times) != 4 or any(type(t) is not int or not 0 <= t <= 2147483647 for t in times):
+        raise Failure("invalid")
+    enabled = [t for t in times if t]
+    if enabled != sorted(set(enabled)):
+        raise Failure("order")
+
+
+def render(times):
+    template = (Path(__file__).resolve().parents[1] / "lock/hypridle.conf").read_text()
+    if re.findall(r"^    timeout = (\d+)$", template, re.M) != ["150", "300", "450", "600"]:
+        raise Failure("template")
+    general, *listeners = template.split("\nlistener {")
+    if len(listeners) != 4:
+        raise Failure("template")
+    result = marker + json.dumps(times).encode() + b"\n" + general.encode()
+    for seconds, listener in zip(times, listeners):
+        if seconds:
+            body = re.sub(r"timeout = \d+", f"timeout = {seconds}", listener)
+            result += ("\nlistener {" + body).encode()
+    return result
+
+
+def read(path):
+    if path.is_symlink():
+        raise Failure("conflict")
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def replace(path, data):
+    if data is None:
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        try:
+            tmp.write(data)
+            tmp.close()
+            os.replace(tmp.name, path)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+
+
+def reload_units():
+    try:
+        subprocess.run(["systemctl", "--user", "daemon-reload"], check=True,
+                       timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        raise Failure("unit")
+
+
+def run(args):
+    old_unit, old_config = read(unit), read(config)
+    if old_unit not in (None, override) or (old_config is not None and not old_config.startswith(marker)):
+        raise Failure("conflict")
+    if args == ["get"]:
+        if old_unit is None:
+            return None
+        if not old_config:
+            raise Failure("invalid")
+        times = json.loads(old_config.splitlines()[0][len(marker):])
+        if not isinstance(times, list):
+            raise Failure("invalid")
+        validate(times)
+        return times
+    if args == ["reset"]:
+        times = None
+        changes = [(unit, None, old_unit), (config, None, old_config)]
+    elif len(args) == 5 and args[0] == "set":
+        times = list(map(int, args[1:]))
+        validate(times)
+        changes = [(config, render(times), old_config), (unit, override, old_unit)]
+    else:
+        raise Failure("invalid")
+
+    undo = []
+    try:
+        for path, new, old in changes:
+            if new != old:
+                replace(path, new)
+                undo.append((path, old))
+        if undo:
+            reload_units()
+    except (OSError, Failure) as error:
+        try:
+            for path, old in reversed(undo):
+                replace(path, old)
+            if isinstance(error, Failure):
+                reload_units()
+        except (OSError, Failure):
+            raise Failure("rollback")
+        raise
+    return times
+
+
+if __name__ == "__main__":
+    try:
+        # Serialize writers across shell reloads without creating a lock file on reads.
+        with open(__file__, "rb") as script:
+            fcntl.flock(script, fcntl.LOCK_EX)
+            print(json.dumps({"times": run(sys.argv[1:])}))
+    except Failure as error:
+        print(json.dumps({"error": str(error)}))
+    except ValueError:
+        print('{"error":"invalid"}')
+    except OSError:
+        print('{"error":"io"}')

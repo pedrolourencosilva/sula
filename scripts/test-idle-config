@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Exercise only staged files and a recording systemctl in a temporary home."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+repo = Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    for name in ("scripts/idle-config", "lock/hypridle.conf", "common/IdleOptions.qml"):
+        (home / name).parent.mkdir(exist_ok=True)
+        shutil.copy(repo / name, home / name)
+    env = dict(HOME=tmp, PATH=tmp + "/scripts:/usr/bin", QT_QPA_PLATFORM="offscreen",
+               DBUS_SESSION_BUS_ADDRESS="unix:path=" + tmp + "/no-bus")
+    for key in ("CONFIG", "CACHE", "STATE", "DATA", "RUNTIME"):
+        env["XDG_" + key + ("_DIR" if key == "RUNTIME" else "_HOME")] = tmp
+    recorder = home / "scripts/systemctl"
+    recorder.write_text("""#!/bin/sh
+echo "$*" >> "$HOME/calls"
+if test -f "$HOME/fail"; then
+    mv "$HOME/fail" "$HOME/failed"
+    exit 1
+fi
+""")
+    recorder.chmod(0o700)
+
+    def call(*args):
+        return json.loads(subprocess.check_output(["idle-config", *map(str, args)], env=env))
+
+    config = home / "kyma/hypridle.conf"
+    unit = home / "systemd/user/hypridle.service.d/90-kyma.conf"
+    personal = home / "hypr/hypridle.conf"
+    personal.parent.mkdir()
+    personal.write_text("untouched")
+    assert call("get") == {"times": None}
+    assert call("set", 150, 100, 0, 0)["error"] == "order"
+    assert call("set", 0, 100, 0, 100)["error"] == "order"
+    assert call("set", -1, 0, 0, 0)["error"] == "invalid"
+    assert not (home / "calls").exists()
+    defaults = [150, 300, 450, 600]
+    assert call("set", *defaults) == call("get") == {"times": defaults}
+    assert config.read_text().split("\n", 1)[1] == (home / "lock/hypridle.conf").read_text()
+    assert 'hypridle -c "%E/kyma/hypridle.conf"' in unit.read_text()
+    saved = config.read_bytes(), unit.read_bytes()
+    for args in [("set", 0, 0, 0, 0), ("reset",)]:
+        (home / "fail").touch()
+        assert call(*args)["error"] == "unit"
+        assert saved == (config.read_bytes(), unit.read_bytes())
+    assert call("set", 30, 0, 90, 0)["times"] == [30, 0, 90, 0]
+    content = config.read_text()
+    assert content.count("listener {") == 2 and content.count("on-resume") == 2
+    assert "timeout = 30\n" in content and "timeout = 90\n" in content
+    call("set", 0, 0, 0, 0)
+    assert config.read_text() == content.split("\nlistener {")[0].replace("[30, 0, 90, 0]", "[0, 0, 0, 0]")
+    assert call("reset") == {"times": None}
+    assert not unit.exists() and not config.exists()
+
+    (home / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+import "common"
+ShellRoot {
+    property int step: 0
+    Connections {
+        target: IdleOptions
+        function onBusyChanged() {
+            if (!IdleOptions.busy) Qt.callLater(check);
+        }
+    }
+    function check() {
+        if (IdleOptions.error || !IdleOptions.ready) return Qt.exit(1);
+        switch (step++) {
+        case 0:
+            if (IdleOptions.configured || IdleOptions.set(10, 5, 0, 0) !== "order"
+                    || IdleOptions.set(10, 20, 0, 60)) Qt.exit(1);
+            break;
+        case 1:
+            if (!IdleOptions.configured || IdleOptions.screenOff || IdleOptions.sleep !== 60)
+                return Qt.exit(1);
+            IdleOptions.refresh();
+            break;
+        case 2:
+            if (IdleOptions.lock !== 20) return Qt.exit(1);
+            IdleOptions.reset();
+            break;
+        default:
+            if (!IdleOptions.configured) console.log("idle passed");
+            Qt.quit();
+        }
+    }
+}
+""")
+    result = subprocess.run(["qs", "-p", str(home / "shell.qml")], env=env,
+                            capture_output=True, timeout=8)
+    assert b"idle passed" in result.stdout + result.stderr, result
+    unit.write_text("unrelated override")
+    assert call("reset") == {"error": "conflict"}
+    assert unit.read_text() == "unrelated override"
+    assert personal.read_text() == "untouched"
+    assert (home / "calls").read_text().splitlines() == ["--user daemon-reload"] * 10
