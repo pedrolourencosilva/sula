@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'find "$fixture" -depth -delete' EXIT
+export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$fixture/data"
+export XDG_CACHE_HOME="$fixture/cache" QT_QPA_PLATFORM=offscreen
+export KYMA_SHORTCUTS_FIXTURE="$fixture"
+unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
+chmod 700 "$XDG_RUNTIME_DIR"
+# Replace only the Hyprland event source. The Process and Qt key constants are real.
+sed '/^import Quickshell.Hyprland$/d' "$root/common/Shortcuts.qml" > "$fixture/common/Shortcuts.qml"
+cat > "$fixture/common/Hyprland.qml" <<'QML'
+pragma Singleton
+import QtQml
+QtObject { signal rawEvent(var event) }
+QML
+
+cat > "$fixture/bin/hyprctl" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ "$#" == 2 && "$1" == -j && "$2" == binds ]]
+cd "$KYMA_SHORTCUTS_FIXTURE"
+count=0
+[[ ! -f calls ]] || read -r count < calls
+printf '%s\n' "$((count + 1))" > calls
+case "$count" in
+    0|1|2) cat initial.json ;;
+    3|4|5|6|7|8) cat changed.json ;;
+    9) printf '{}\n' ;;
+    10) exit 1 ;;
+    11) cat changed.json ;;
+    *) exit 2 ;;
+esac
+STUB
+chmod +x "$fixture/bin/hyprctl"
+export PATH="$fixture/bin:$PATH"
+
+cat > "$fixture/initial.json" <<'JSON'
+[
+  {"key":"A","modmask":68,"keycode":0,"submap":"","dispatcher":"global","arg":"kyma:launcher"},
+  {"key":"A","modmask":68,"keycode":0,"submap":"other","dispatcher":"exec","arg":"PRIVATE"},
+  {"key":"B","modmask":64,"keycode":0,"submap":"other","submap_universal":true,"dispatcher":"exec","arg":"PRIVATE"},
+  {"key":"C","modmask":64,"keycode":0,"submap":"other","dispatcher":"exec","arg":"PRIVATE"},
+  {"key":"","modmask":0,"keycode":66,"submap":"","dispatcher":"exec","arg":"PRIVATE"}
+]
+JSON
+sed 's/kyma:launcher/kyma:clipboard/' "$fixture/initial.json" > "$fixture/changed.json"
+
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+
+Scope {
+    id: test
+    property int step: 0
+
+    function check(condition, message) {
+        if (!condition) {
+            console.error("Shortcut check failed:", message);
+            Qt.exit(1);
+            throw new Error(message);
+        }
+    }
+
+    function submit(key, mask, code = 0) {
+        const status = Shortcuts.validate("screenshot", key, mask, code);
+        check(status === "", "accepted request at step " + step + ": " + status);
+    }
+
+    Connections {
+        target: Shortcuts
+        function onReadyChanged() {
+            if (!Shortcuts.ready) return;
+            if (test.step === 10) {
+                Qt.callLater(() => {
+                    test.check(Shortcuts.bindings[0].actionId === "clipboard", "reload refresh");
+                    console.log("Shortcuts fixture passed");
+                    Qt.quit();
+                });
+                return;
+            }
+            if (test.step !== 0) return;
+            Qt.callLater(() => {
+                test.check(Shortcuts.bindings.length === 5, "initial bindings");
+                test.check(Shortcuts.bindings[0].actionId === "launcher", "recognized action");
+                test.check(!JSON.stringify(Shortcuts.bindings).includes("PRIVATE"), "redacted arguments");
+                test.check(Shortcuts.validate("launcher", Qt.Key_A, Qt.ShiftModifier) === "needs-modifier", "plain letter");
+                test.check(Shortcuts.validate("launcher", Qt.Key_Escape, 0) === "cancelled", "escape");
+                test.check(Shortcuts.validate("launcher", Qt.Key_F2, Qt.ControlModifier | Qt.AltModifier) === "reserved", "VT chord");
+                test.check(Shortcuts.validate("launcher", Qt.Key_A, Qt.MetaModifier, 0, true) === "ignored", "auto-repeat");
+                test.submit(Qt.Key_A, Qt.ControlModifier | Qt.MetaModifier);
+            });
+        }
+
+        function onValidated(result) {
+            const step = ++test.step;
+            const both = Qt.MetaModifier | Qt.ControlModifier;
+            if (step <= 4) {
+                test.check(result.collisions.length === 1, "same chord in an inactive submap is excluded");
+                test.check(result.mask === 68 && result.modifiers.join("+") === "Super+Ctrl", "canonical order");
+                test.check(result.collisions[0].actionId === (step < 3 ? "launcher" : "clipboard"), "fresh owner");
+                test.check(result.status === (step % 2 ? "conflict" : "conflict-repeated"), "confirmation only on unchanged collision");
+            }
+            switch (step) {
+            case 1:
+            case 2:
+            case 3: test.submit(Qt.Key_A, both); break;
+            case 4:
+                test.check(Shortcuts.validate("screenshot", Qt.Key_Escape, 0) === "cancelled", "cancel confirmation");
+                test.submit(Qt.Key_A, both);
+                break;
+            case 5:
+                test.check(result.status === "conflict", "cancelled confirmation cleared");
+                test.submit(Qt.Key_B, Qt.MetaModifier);
+                break;
+            case 6:
+                test.check(result.status === "conflict" && result.collisions[0].universal, "universal submap binding");
+                test.submit(Qt.Key_C, Qt.MetaModifier);
+                break;
+            case 7:
+                test.check(result.status === "free", "unrelated submap");
+                test.submit(Qt.Key_Print, 0, 66);
+                break;
+            case 8:
+                test.check(result.status === "conflict" && result.collisions[0].keycode === 66, "physical binding");
+                test.submit(Qt.Key_Print, 0, 107);
+                break;
+            case 9:
+                test.check(result.status === "unavailable" && Shortcuts.error === "format", "invalid inventory");
+                test.submit(Qt.Key_Print, 0, 107);
+                break;
+            case 10:
+                test.check(result.status === "unavailable" && Shortcuts.error === "query", "failed inventory");
+                Hyprland.rawEvent({ name: "configreloaded" });
+                break;
+            }
+        }
+    }
+}
+QML
+
+dbus-run-session -- timeout 15s qs --no-color -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
+    cat "$fixture/log"
+    exit 1
+}
+if ! rg -q 'Shortcuts fixture passed' "$fixture/log" || rg -v 'Quickshell was built against Qt' "$fixture/log" | rg '\b(WARN|ERROR)\b' > /dev/null; then
+    cat "$fixture/log"
+    exit 1
+fi
+printf 'Shortcuts fixture passed\n'
