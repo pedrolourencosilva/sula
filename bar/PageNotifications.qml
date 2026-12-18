@@ -118,4 +118,17 @@ Column {
             }
         }
     }
+    SettingSection {
+        title: "Kyma"
+        SettingRows {
+            SettingToggle {
+                view: page.view
+                text: "Update notices"
+                note: "Says when there is a new Kyma"
+                icon: Icons.bolt
+                on: Updates.enabled
+                onToggled: value => Updates.setEnabled(value)
+            }
+        }
+    }
 }

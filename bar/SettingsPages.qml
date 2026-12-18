@@ -43,8 +43,7 @@ Item {
         add(1, "Apps", "Language and region", Icons.globe, "locale week dates");
         add(1, "Apps", "About", Icons.computer, "version kernel graphics");
         add(1, "", "Open settings as", Icons.tune, "window menu");
-        add(1, "", "Update Kyma", Icons.bolt, "install version new check");
-        add(1, "", "Update notices", Icons.bolt, "updates version");
+        add(1, "Update", "Update Kyma", Icons.bolt, "install version new check");
         add(1, "Data", "Calendars", Icons.calculate, "events agenda ical");
         add(1, "Data", "Screenshots folder", Icons.folder, "captures pictures");
         add(1, "Data", "Clear the clipboard", Icons.clear, "history delete copy");
@@ -80,6 +79,7 @@ Item {
         add(6, "Quiet", "Do not disturb", Icons.bellOff, "silence quiet");
         add(6, "Quiet", "While sharing the screen", Icons.computer, "silence presentation");
         add(6, "Quiet", "By app", Icons.apps, "silence mute");
+        add(6, "Kyma", "Update notices", Icons.bolt, "updates version new");
         add(7, "Devices", "Output", Icons.speaker, "speakers headphones");
         add(7, "Devices", "Input", Icons.volumeUp, "microphone");
         add(7, "Interface", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");

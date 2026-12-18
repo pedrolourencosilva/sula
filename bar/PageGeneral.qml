@@ -53,6 +53,62 @@ Column {
         }
     }
     SettingSection {
+        title: "Update"
+        Item {
+            id: update
+            readonly property bool ready: Updates.state === "available"
+            width: parent.width
+            height: Theme.settingsAction
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - go.width - Theme.settingsInset
+                Label {
+                    width: parent.width
+                    font.weight: Theme.strongWeight
+                    elide: Text.ElideRight
+                    text: update.ready ? "A new Kyma is out" : Updates.state === "current" ? "Kyma is up to date" : "Kyma"
+                }
+                Label {
+                    width: parent.width
+                    color: Theme.dimmed
+                    elide: Text.ElideRight
+                    text: Updates.installing ? "Updating, the shell restarts in a moment"
+                        : Updates.installError !== "" ? "Could not update. Your own changes are in the way."
+                        : Updates.busy ? "Looking…"
+                        : update.ready ? Updates.count + (Updates.count === 1 ? " new change" : " new changes")
+                        : !Updates.enabled ? "Turned off in Notifications"
+                        : Updates.state === "current" ? "Nothing new"
+                        : "Could not look for it"
+                }
+            }
+            Rectangle {   // white when there is something to install, as "Edit bar" and "Done"
+                id: go
+                anchors.right: parent.right
+                width: caption.width + 56
+                height: parent.height
+                radius: height / 2
+                color: update.ready ? Theme.text : Theme.highlight
+                opacity: Updates.installing || (!update.ready && (!Updates.enabled || Updates.busy)) ? Theme.disabled.a : 1
+                scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
+                PressSpring { id: press; held: tap.pressed }
+                MouseArea {
+                    id: tap
+                    anchors.fill: parent
+                    enabled: parent.opacity === 1
+                    onClicked: { Cove.tap(); if (update.ready) Updates.install(); else Updates.refresh(); }
+                }
+                Label {
+                    id: caption
+                    anchors.centerIn: parent
+                    text: update.ready ? "Update" : "Check now"
+                    font.weight: Theme.strongWeight
+                    color: update.ready ? Theme.dark : Theme.text
+                }
+            }
+            SettingFound { view: page.view; name: "Update Kyma" }
+        }
+    }
+    SettingSection {
         title: "Open settings as"
         PictureChoice {
             width: parent.width
@@ -63,31 +119,6 @@ Column {
             Component { id: menu; ScreenSketch { shows: "menu" } }
             Component { id: window_; ScreenSketch { shows: "window" } }
             SettingFound { view: page.view; name: "Open settings as" }
-        }
-        SettingRows {
-            SettingLine {
-                view: page.view
-                text: "Update Kyma"
-                icon: Icons.bolt
-                note: Updates.installing ? "Updating, the shell restarts in a moment"
-                    : Updates.installError !== "" ? "Could not update. Your own changes are in the way."
-                    : !Updates.enabled ? "Turn on update notices to look for it"
-                    : Updates.busy ? "Looking…"
-                    : Updates.state === "available" ? Updates.count + (Updates.count === 1 ? " new change" : " new changes") + " on GitHub"
-                    : Updates.state === "current" ? "Kyma is up to date"
-                    : "Could not look for it"
-                value: Updates.state === "available" ? "Update" : Updates.enabled && !Updates.busy ? "Check now" : ""
-                usable: Updates.enabled && !Updates.busy && !Updates.installing
-                onChosen: { if (Updates.state === "available") Updates.install(); else Updates.refresh(); }
-            }
-            SettingToggle {
-                view: page.view
-                text: "Update notices"
-                note: "Looks every hour and says when there is a new Kyma"
-                icon: Icons.bolt
-                on: Updates.enabled
-                onToggled: value => Updates.setEnabled(value)
-            }
         }
     }
     SettingSection {
