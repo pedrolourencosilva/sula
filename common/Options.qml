@@ -34,7 +34,7 @@ Singleton {
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false,
+        screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "",
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         lidActions: ["sleep", "sleep"],
@@ -64,6 +64,7 @@ Singleton {
         case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
         case "noticeScreen":
             return typeof value === "string" && !/[\x00-\x1f\x7f]/.test(value) && value === value.trim();
+        case "updateAnnounced": return typeof value === "string" && /^[0-9a-f]{40}:[0-9]{1,9}$/.test(value);
         case "noticePosition": return ["left", "center", "right"].includes(value);
         case "noticeDuration": return [3, 5, 10].includes(value);
         case "textScale": return [0.9, 1, 1.15, 1.3].includes(value);

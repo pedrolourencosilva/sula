@@ -21,6 +21,28 @@ Scope {
     property var result: null
     property string resultError: ""
 
+    // Looked for once an hour while it is on (and once as it starts); nothing runs when it is off.
+    Timer {
+        interval: 3600000
+        running: root.enabled
+        repeat: true
+        onTriggered: root.refresh()
+    }
+
+    // Said once per base and count, so that a restart does not say it again.
+    function announce(base, count) {
+        const signature = base + ":" + count;
+        if (count < 1 || !Options.ready || Options.stored("updateAnnounced") === signature)
+            return;
+        if (!Options.set("updateAnnounced", signature))
+            return;
+        notice.command = ["notify-send", "--app-name=Kyma", "--icon=kyma", "Kyma update",
+                          count + (count === 1 ? " new change" : " new changes") + " on GitHub"];
+        notice.running = true;
+    }
+
+    Process { id: notice }
+
     function setEnabled(value: bool): bool {
         return Options.set("updateNotices", value);
     }
@@ -75,6 +97,7 @@ Scope {
                 || (ahead > 0 && behind > 0))
                 return "response";
             result = { count: ahead, checkedAt: new Date() };
+            announce(base, ahead);
             return "";
         } catch (_) {
             return "response";

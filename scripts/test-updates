@@ -44,7 +44,11 @@ esac
 printf '{"base_commit":{"sha":"%s"},"status":"%s","ahead_by":%s,"behind_by":%s}\n' \
     "$sha" "$status" "$ahead" "$behind"
 CURL
-chmod +x "$fixture/bin/"{git,curl}
+cat > "$fixture/bin/notify-send" <<'NOTIFY'
+#!/usr/bin/env bash
+echo notify >> "$KYMA_UPDATES_FIXTURE/calls"
+NOTIFY
+chmod +x "$fixture/bin/"{git,curl,notify-send}
 export PATH="$fixture/bin:$PATH"
 
 cat > "$fixture/shell.qml" <<'QML'
@@ -148,3 +152,4 @@ if rg 'WARN|ERROR' "$fixture/log" |
 fi
 [[ $(rg -c '^git$' "$fixture/calls") == 8 ]]
 [[ $(rg -c '^curl$' "$fixture/calls") == 7 ]]
+[[ $(rg -c '^notify$' "$fixture/calls") == 1 ]]
