@@ -69,16 +69,17 @@ Column {
                         font.weight: Theme.strongWeight
                         elide: Text.ElideRight
                         color: update.ready ? Theme.dark : Theme.text
-                        text: update.ready ? "Update Kyma" : Updates.state === "current" ? "Kyma is up to date" : "Update Kyma"
+                        text: update.ready ? "A new Kyma is out" : Updates.state === "current" ? "Kyma is up to date" : "Update Kyma"
                     }
                     Label {
                         width: parent.width
+                        visible: text !== ""
                         elide: Text.ElideRight
                         color: update.ready ? Theme.dark : Theme.dimmed
                         text: Updates.installing ? "Updating, the shell restarts in a moment"
                             : Updates.installError !== "" ? "Could not update. Your own changes are in the way."
                             : Updates.busy ? "Looking…"
-                            : update.ready ? "A new Kyma is out, " + Updates.count + (Updates.count === 1 ? " new change" : " new changes")
+                            : update.ready ? "Tap to update"
                             : !Updates.enabled ? "Turned off in Notifications"
                             : Updates.state === "current" ? "Tap to check again"
                             : "Could not look for it"
