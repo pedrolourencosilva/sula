@@ -113,7 +113,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not module["external_display"](drm)
 
     (home / "common").mkdir()
-    for name in ("Options", "ChoicesFile", "LidOptions"):
+    for name in ("Options", "ChoicesFile", "LidOptions", "Accessibility"):
         shutil.copy(ROOT / "common" / (name + ".qml"), home / "common")
     (home / ".config/sula").mkdir(parents=True)
     (home / "scripts").mkdir()

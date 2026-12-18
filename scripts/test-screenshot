@@ -82,7 +82,7 @@ cat > "$HOME/copied"
     run("screen", expected=4, FAIL_COPY="1")
     assert [p.read_bytes() for p in chosen.glob("*.png")] == [IMAGE]
 
-    for name in ("Options", "ChoicesFile", "Screenshot"):
+    for name in ("Options", "ChoicesFile", "Screenshot", "Accessibility"):
         shutil.copy(ROOT / "common" / (name + ".qml"), common)
     (common / "Cove.qml").write_text("""
 pragma Singleton

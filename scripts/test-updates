@@ -13,7 +13,7 @@ export SULA_UPDATES_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$fixture/scripts" "$XDG_CONFIG_HOME/sula" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$root/common/"{Updates,Options,ChoicesFile}.qml "$fixture/common/"
+cp "$root/common/"{Updates,Options,ChoicesFile,Accessibility}.qml "$fixture/common/"
 
 cat > "$fixture/bin/git" <<'GIT'
 #!/usr/bin/env bash

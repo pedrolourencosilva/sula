@@ -188,7 +188,7 @@ with tempfile.TemporaryDirectory() as directory:
     home = Path(directory)
     common = home / "common"
     common.mkdir()
-    for name in ("Notice", "Options", "ChoicesFile", "AppNames"):
+    for name in ("Notice", "Options", "ChoicesFile", "AppNames", "Accessibility"):
         shutil.copy(ROOT / "common" / (name + ".qml"), common)
     notices = (ROOT / "common/Notices.qml").read_text()
     start = notices.index("    readonly property var resolvedPopupScreen:")
