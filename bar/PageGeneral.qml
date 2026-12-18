@@ -65,15 +65,25 @@ Column {
             SettingFound { view: page.view; name: "Open settings as" }
         }
         SettingRows {
-            SettingToggle {
+            SettingLine {
                 view: page.view
-                text: "Update notices"
-                // Looked for only while this page asks: once as it opens, and on turning it on.
-                note: !Updates.enabled ? "Says when there is a new Kyma"
+                text: "Update Kyma"
+                icon: Icons.bolt
+                note: Updates.installing ? "Updating, the shell restarts in a moment"
+                    : Updates.installError !== "" ? "Could not update. Your own changes are in the way."
+                    : !Updates.enabled ? "Turn on update notices to look for it"
                     : Updates.busy ? "Looking…"
                     : Updates.state === "available" ? Updates.count + (Updates.count === 1 ? " new change" : " new changes") + " on GitHub"
                     : Updates.state === "current" ? "Kyma is up to date"
-                    : "Could not look for them"
+                    : "Could not look for it"
+                value: Updates.state === "available" ? "Update" : Updates.enabled && !Updates.busy ? "Check now" : ""
+                usable: Updates.enabled && !Updates.busy && !Updates.installing
+                onChosen: { if (Updates.state === "available") Updates.install(); else Updates.refresh(); }
+            }
+            SettingToggle {
+                view: page.view
+                text: "Update notices"
+                note: "Looks every hour and says when there is a new Kyma"
                 icon: Icons.bolt
                 on: Updates.enabled
                 onToggled: value => Updates.setEnabled(value)
