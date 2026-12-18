@@ -133,6 +133,7 @@ with tempfile.TemporaryDirectory() as directory:
             && Accessibility.reduceTransparency === Boolean(previous & 2)
             && Accessibility.increaseContrast === Boolean(previous & 4));
         check(!Options.error && Options.tone === "wallpaper" && Options.liquidChosen && Options.transparencyChosen === 0.8);
+        check(!Accessibility.reduceTransparency || (!Options.liquid && !Options.blur && Options.transparency === 0 && Options.dock === "none" && Options.switcher === "none"));
         check(Accessibility.setReduceMotion(Boolean(mask & 1)));
         check(Accessibility.setReduceTransparency(Boolean(mask & 2)));
         check(Accessibility.setIncreaseContrast(Boolean(mask & 4)));
