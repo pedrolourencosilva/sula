@@ -8,12 +8,19 @@ Singleton {
     id: root
 
     readonly property var actions: [
-        "launcher", "terminal", "close-window", "clipboard", "screenshot",
-        "next-workspace", "previous-workspace", "fullscreen", "float-window", "lock"
+        "volume", "microphone", "brightness", "capslock", "launcher", "clipboard",
+        "wallpapers", "control", "network", "media", "calendar", "settings",
+        "switcher", "switcher-back", "screenshot", "color-picker"
     ]
+    readonly property var assignments: Options.stored("shortcuts") || []
+    readonly property string snapshot: JSON.stringify(assignments)
+    readonly property var conflicts: state.conflicts
+    readonly property string applyError: Options.error || SettingsApply.errors.shortcuts || state.applyError
+    readonly property var overrideScript: state.script
+    onSnapshotChanged: refresh()
     readonly property var bindings: state.bindings
     readonly property bool ready: state.ready
-    readonly property bool busy: state.reading || state.pending
+    readonly property bool busy: state.reading || state.pending || Options.saving
     readonly property string error: state.error
 
     signal validated(var result)
@@ -41,6 +48,11 @@ Singleton {
         property bool reading: false
         property int revision: 0
         property int readingRevision: 0
+        property var script
+        property var candidate: null
+        property var conflicts: ({})
+        property string applyError: ""
+        property bool reconcile: true
         property var proposal: null
         property string previousConflict: ""
     }
@@ -56,18 +68,23 @@ Singleton {
     }
 
     function refresh() {
+        state.candidate = null;
+        state.script = undefined;
+        state.reconcile = true;
         state.previousConflict = "";
         state.revision++;
         queueRead();
     }
 
     function cancel() {
+        state.candidate = null;
         state.proposal = null;
         state.previousConflict = "";
     }
 
     // Submit a Qt key event. Only accepted requests produce a validated signal.
     function validate(actionId, key, modifiers, nativeScanCode = 0, autoRepeat = false) {
+        state.candidate = null;
         if (key === Qt.Key_Escape) {
             cancel();
             return "cancelled";
@@ -120,27 +137,99 @@ Singleton {
     }
 
     function actionFor(row) {
-        const dispatcher = row.dispatcher;
-        const arg = row.arg;
-        const label = row.has_description === true ? row.description.toLowerCase() : "";
-        if (dispatcher === "global" || dispatcher === "HL.Dispatcher(global)") {
-            const id = /^kyma:(launcher|clipboard|screenshot)$/.exec(arg)?.[1];
-            if (id) return id;
-            if (dispatcher === "HL.Dispatcher(global)" && /^(launcher|clipboard|screenshot)$/.test(label))
-                return label;
-        }
-        if ((dispatcher === "exec" || dispatcher === "HL.Dispatcher(exec_cmd)") && label === "terminal")
-            return "terminal";
-        if ((dispatcher === "exec" || dispatcher === "HL.Dispatcher(exec_cmd)") && label === "lock")
-            return "lock";
-        if (dispatcher === "killactive" || dispatcher === "HL.Dispatcher(close)") return "close-window";
-        if (dispatcher === "fullscreen" || dispatcher === "HL.Dispatcher(fullscreen)") return "fullscreen";
-        if (dispatcher === "togglefloating" || dispatcher === "HL.Dispatcher(float)") return "float-window";
-        if (dispatcher === "workspace") {
-            if (/^(r|m|e)?\+1$/.test(arg)) return "next-workspace";
-            if (/^(r|m|e)?-1$/.test(arg)) return "previous-workspace";
-        }
+        const global = row.dispatcher === "global" || row.dispatcher === "HL.Dispatcher(global)";
+        if (!global) return "";
+        for (const id of actions)
+            if (row.arg === "kyma:" + id || row.description === "kyma:" + id) return id;
         return "";
+    }
+
+    // Only the most recent free capture may be committed, once.
+    function assign() {
+        const item = state.candidate;
+        if (!item || busy || !supported(item)) return false;
+        cancel();
+        return Options.set("shortcuts", assignments.filter(x => x.actionId !== item.actionId).concat([item]));
+    }
+
+    function reset(actionId) {
+        if (busy || !actions.includes(actionId)) return false;
+        cancel();
+        const next = assignments.filter(x => x.actionId !== actionId);
+        if (next.length === assignments.length) return false;
+        return next.length ? Options.set("shortcuts", next) : Options.unset("shortcuts");
+    }
+
+    function supported(item) {
+        const {actionId, mask, key, nativeScanCode} = item;
+        return actions.includes(actionId) && Number.isInteger(mask) && mask >= 0 && mask <= 77
+            && !(mask & ~77) && Number.isInteger(nativeScanCode) && nativeScanCode >= 0 && nativeScanCode <= 65535
+            && (/^[a-z0-9]$/.test(key) || /^f([1-9]|[12][0-9]|3[0-5])$/.test(key)
+                || Object.values(namedKeys).includes(key))
+            && (!/^[a-z]$/.test(key) || !!(mask & 76))
+            && (!/^f([1-9]|1[0-2])$/.test(key) || (mask & 12) !== 12);
+    }
+
+    // A description can explain a collision, but only a saved Lua handle
+    // authorizes removal. Install the replacement before retiring the old one.
+    function reconcile(bindings) {
+        state.reconcile = false;
+        const wanted = {};
+        const blocked = {};
+        const occupied = new Set();
+        const chords = new Set();
+        for (const item of assignments) {
+            const id = item.actionId;
+            const chord = modifierNames(item.mask).concat(item.key).join(" + ");
+            if (!supported(item) || wanted[id] || chords.has(chord)) {
+                state.applyError = "unsupported";
+                return;
+            }
+            chords.add(chord);
+            wanted[id] = chord;
+            const hits = bindings.filter(b => matches(b, item));
+            if (!hits.length) continue;
+            occupied.add(id);
+            // An existing shortcut for this target already fulfils the request.
+            // Never install over it or infer ownership from its description.
+            if (hits.length !== 1 || hits[0].actionId !== id || hits[0].inSubmap
+                    || hits[0].key !== item.key || hits[0].mask !== item.mask)
+                blocked[id] = hits;
+        }
+        state.applyError = "";
+        state.conflicts = blocked;
+        const calls = actions.map(id => {
+            const chord = wanted[id];
+            if (!chord) return `if saved["${id}"] then retire("${id}") end`;
+            if (occupied.has(id)) return "";
+            return `install("${id}", "${chord}")`;
+        });
+        state.script = `
+            local function retire(id)
+                local old = saved[id]
+                if old then
+                    assert(old.handle:remove() ~= false)
+                end
+                saved[id] = nil
+            end
+            local function install(id, chord)
+                local old = saved[id]
+                if old and old.chord == chord and old.handle:is_enabled() then return end
+                local target = "kyma:" .. id
+                local handle = assert(hl.bind(chord, hl.dsp.global(target), {description=target}))
+                if not handle:is_enabled() then
+                    handle:remove()
+                    error("inactive shortcut")
+                end
+                local ok = pcall(retire, id)
+                if not ok then
+                    handle:remove()
+                    error("replacement failed")
+                end
+                saved[id] = {handle=handle, chord=chord}
+            end
+            ${calls.join("\n")}
+        `;
     }
 
     function modifierNames(mask) {
@@ -155,9 +244,12 @@ Singleton {
             throw new Error("Invalid binding");
 
         const key = row.key.toLowerCase();
-        if (row.mouse || row.enabled === false) return null;
+        if (row.mouse) return null;
+        const actionId = actionFor(row);
         return {
-            actionId: actionFor(row),
+            actionId,
+            owner: actionId || (/^[a-z_]+$/.test(row.dispatcher) ? row.dispatcher
+                : /^HL\.Dispatcher\(([a-z_]+)\)$/.exec(row.dispatcher)?.[1] || "external"),
             key: key === "page_up" ? "prior" : key === "page_down" ? "next" : key,
             keycode: row.keycode,
             mask: row.modmask,
@@ -170,7 +262,6 @@ Singleton {
     }
 
     function matches(bind, proposal) {
-        if (bind.inSubmap && !bind.universal) return false;
         if (bind.mask !== proposal.mask && !bind.ignoreModifiers) return false;
         // A missing physical code cannot rule out a code-only binding.
         return bind.catchAll || bind.key === proposal.key || (bind.keycode > 0
@@ -212,6 +303,7 @@ Singleton {
         state.ready = !error;
         state.bindings = error ? [] : bindings;
 
+        if (!error && state.reconcile) reconcile(bindings);
         if (!proposal) return;
         if (error) {
             status = "unavailable";
@@ -223,6 +315,7 @@ Singleton {
         } else {
             state.previousConflict = "";
         }
+        state.candidate = status === "free" ? proposal : null;
         root.validated({ status, actionId: proposal.actionId, key: proposal.key,
             modifiers: modifierNames(proposal.mask), mask: proposal.mask,
             collisions: error ? [] : collisions });

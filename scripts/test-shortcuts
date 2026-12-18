@@ -19,6 +19,24 @@ import QtQml
 QtObject { signal rawEvent(var event) }
 QML
 
+cat > "$fixture/common/Options.qml" <<'QML'
+pragma Singleton
+import QtQml
+QtObject {
+    property string error: ""
+    property bool saving: false
+    property var data: []
+    function stored(name) { return data }
+    function set(name, value) { data = value; return true }
+    function unset(name) { data = []; return true }
+}
+QML
+cat > "$fixture/common/SettingsApply.qml" <<'QML'
+pragma Singleton
+import QtQml
+QtObject { property var errors: ({}) }
+QML
+
 cat > "$fixture/bin/hyprctl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
@@ -32,7 +50,8 @@ case "$count" in
     3|4|5|6|7|8) cat changed.json ;;
     9) printf '{}\n' ;;
     10) exit 1 ;;
-    11) cat changed.json ;;
+    11|12|13|14|15|16|17|19|20) cat changed.json ;;
+    18) sed 's/"C"/"D"/;s/"other"/""/g' changed.json ;;
     *) exit 2 ;;
 esac
 STUB
@@ -72,6 +91,40 @@ Scope {
         check(status === "", "accepted request at step " + step + ": " + status);
     }
 
+    function advance() {
+        switch (step) {
+        case 11:
+            step = 12;
+            Hyprland.rawEvent({name:"configreloaded"});
+            break;
+        case 12:
+            test.submit(Qt.Key_E, Qt.MetaModifier);
+            break;
+        case 13:
+            test.submit(Qt.Key_D, Qt.MetaModifier);
+            break;
+        case 14:
+            check(Shortcuts.conflicts.screenshot[0].owner === "exec", "changed before apply");
+            step = 15;
+            check(Shortcuts.reset("screenshot"), "reset");
+            break;
+        case 15:
+            Options.data = [{actionId:"launcher", key:"a", mask:64, nativeScanCode:0},
+                            {actionId:"settings", key:"a", mask:64, nativeScanCode:0}];
+            break;
+        }
+    }
+
+    Connections {
+        target: Shortcuts
+        function onApplyErrorChanged() {
+            if (test.step !== 15 || Shortcuts.applyError !== "unsupported") return;
+            test.check(!Shortcuts.overrideScript, "duplicate blocked");
+            console.log("Shortcuts fixture passed");
+            Qt.quit();
+        }
+    }
+
     Connections {
         target: Shortcuts
         function onReadyChanged() {
@@ -79,8 +132,10 @@ Scope {
             if (test.step === 10) {
                 Qt.callLater(() => {
                     test.check(Shortcuts.bindings[0].actionId === "clipboard", "reload refresh");
-                    console.log("Shortcuts fixture passed");
-                    Qt.quit();
+                    test.check(!Shortcuts.supported({actionId:"launcher", key:'a"); error()', mask:64, nativeScanCode:0}), "unsafe saved key");
+                    test.check(!Shortcuts.supported({actionId:"launcher", key:"a", mask:1, nativeScanCode:0}), "saved plain letter");
+                    test.check(Shortcuts.validate("terminal", Qt.Key_D, Qt.MetaModifier) === "invalid-action", "external action");
+                    test.submit(Qt.Key_G, Qt.MetaModifier);
                 });
                 return;
             }
@@ -97,11 +152,22 @@ Scope {
             });
         }
 
+        function onOverrideScriptChanged() {
+            if (test.step < 11 || !Shortcuts.overrideScript) return;
+            console.log("SCRIPT", JSON.stringify(Shortcuts.overrideScript));
+            Qt.callLater(test.advance);
+        }
+
         function onValidated(result) {
             const step = ++test.step;
             const both = Qt.MetaModifier | Qt.ControlModifier;
+            if (step > 10) {
+                test.check(result.status === "free" && Shortcuts.assign() && !Shortcuts.assign(), "commit only once");
+                return;
+            }
+            test.check(!Shortcuts.assign(), "no conflicting or failed assignment");
             if (step <= 4) {
-                test.check(result.collisions.length === 1, "same chord in an inactive submap is excluded");
+                test.check(result.collisions.length === 2, "include inactive submap");
                 test.check(result.mask === 68 && result.modifiers.join("+") === "Super+Ctrl", "canonical order");
                 test.check(result.collisions[0].actionId === (step < 3 ? "launcher" : "clipboard"), "fresh owner");
                 test.check(result.status === (step % 2 ? "conflict" : "conflict-repeated"), "confirmation only on unchanged collision");
@@ -123,7 +189,7 @@ Scope {
                 test.submit(Qt.Key_C, Qt.MetaModifier);
                 break;
             case 7:
-                test.check(result.status === "free", "unrelated submap");
+                test.check(result.status === "conflict", "reserved in another submap");
                 test.submit(Qt.Key_Print, 0, 66);
                 break;
             case 8:
@@ -152,4 +218,34 @@ if ! rg -q 'Shortcuts fixture passed' "$fixture/log" || rg -v 'Quickshell was bu
     cat "$fixture/log"
     exit 1
 fi
+python3 - "$fixture/log" <<'PYTHON'
+import json, subprocess, sys
+scripts = [json.loads(line.split("SCRIPT ", 1)[1]) for line in open(sys.argv[1]) if "SCRIPT " in line]
+assert len(scripts) == 5, len(scripts)
+create, reload, replace, collision, reset = scripts
+lua = """
+local map = {external=true}
+local saved = {}
+local fail = false
+hl = {dsp={global=function(target) assert(target=="kyma:screenshot") return target end}}
+function hl.bind(chord, target, opts)
+    assert(not map[chord] and target==opts.description)
+    if fail then return nil end
+    local h = {}
+    map[chord] = h
+    function h:is_enabled() return map[chord] == self end
+    function h:remove() assert(self:is_enabled()); map[chord]=nil end
+    return h
+end
+"""
+def run(script):
+    return "do\n" + script + "\nend\n"
+lua += run(create) * 2 + 'assert(map["Super + g"]); saved={}; map["Super + g"]=nil\n'
+lua += run(reload) + 'fail=true; assert(not pcall(function() ' + run(replace) + ' end))\n'
+lua += 'assert(map["Super + g"]); fail=false\n' + run(replace)
+lua += 'assert(not map["Super + g"] and map["Super + e"]); map["Super + d"]=true\n'
+lua += run(collision) + 'assert(map["Super + e"])\n' + run(reset) * 2
+lua += 'assert(map.external and map["Super + d"] and not map["Super + e"])'
+subprocess.run(["lua", "-"], input=lua, text=True, check=True)
+PYTHON
 printf 'Shortcuts fixture passed\n'

@@ -41,7 +41,7 @@ Singleton {
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
         noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default",
-        mouseNaturalScroll: undefined, touchpadNaturalScroll: undefined,
+        shortcuts: undefined, mouseNaturalScroll: undefined, touchpadNaturalScroll: undefined,
         touchpadTapToClick: undefined, touchpadDisableWhileTyping: undefined
     })
     property var previews: ({})
@@ -68,6 +68,10 @@ Singleton {
         case "noticeDuration": return [3, 5, 10].includes(value);
         case "textScale": return [0.9, 1, 1.15, 1.3].includes(value);
         case "pointerSize": return [24, 32, 48].includes(value);
+        case "shortcuts":
+            return Array.isArray(value) && value.length <= 16 && value.every(item =>
+                item && typeof item.actionId === "string" && typeof item.key === "string"
+                && Number.isInteger(item.mask) && Number.isInteger(item.nativeScanCode));
         case "keyboardRepeat": return value === "slow" || value === "fast";
         case "keyboardLayouts":
             return Array.isArray(value) && value.length > 0 && value.length <= 4

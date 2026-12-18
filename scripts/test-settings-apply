@@ -15,6 +15,7 @@ with tempfile.TemporaryDirectory() as directory:
         env["XDG_" + key + "_HOME"] = str(home / key)
     source = (repo / "common/SettingsApply.qml").read_text()
     source = source.replace("import Quickshell.Hyprland", "").replace("target: Hyprland", "target: Options")
+    source = source.replace("shortcuts: Shortcuts.overrideScript,", "")
     source = source.replace("blur: Blur.script", """blur: Blur.script,
         sample: Options.value < 0 ? "if saved.x ~= nil then hl.config({x=saved.x}) saved.x=nil end"
             : "baseline('x') hl.config({x=" + Options.value + "})" """)

@@ -9,6 +9,7 @@ Singleton {
 
     // One entry per owner. Only validated, committed values belong in new scripts.
     readonly property var overrides: ({
+        shortcuts: Shortcuts.overrideScript,
         blur: Blur.script,
         windowTransparency: WindowOptions.transparencyScript,
         windowBlur: WindowOptions.blurScript,
