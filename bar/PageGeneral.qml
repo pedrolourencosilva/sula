@@ -44,7 +44,7 @@ Column {
                 Block { across: 4; text: "Default apps"; note: "Browser, files, terminal"; icon: Icons.apps }
                 Block { across: 4; text: "Start with the session"; note: "Apps opened at login"; icon: Icons.play }
                 Block { across: 4; text: "Language and region"; note: "Words, dates, numbers"; icon: Icons.globe }
-                Block { across: 4; text: "About"; note: "Kyma"; icon: Icons.computer }
+                Block { across: 4; text: "About"; note: "Sula"; icon: Icons.computer }
             }
             Card { name: "Default apps"; content: CardDefaultApps { view: page.view; kinds: page.kinds } }
             Card { name: "Start with the session"; content: CardStartup { view: page.view } }
