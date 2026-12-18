@@ -32,6 +32,9 @@ case "$*" in
         case $mode in offline) exit 128 ;; slow) exec sleep 30 ;; esac ;;
     --work-tree*' merge --ff-only --quiet origin/main')
         echo merge >> "$KYMA_UPDATES_FIXTURE/calls" ;;
+    'describe --tags --abbrev=0 origin/main')
+        echo describe >> "$KYMA_UPDATES_FIXTURE/calls"
+        echo v0.2.0 ;;
     'rev-list --count HEAD..origin/main')
         echo count >> "$KYMA_UPDATES_FIXTURE/calls"
         case $mode in ahead) echo 3 ;; same|behind) echo 0 ;; invalid) echo x ;; *) exit 99 ;; esac ;;
@@ -93,7 +96,7 @@ Scope {
                 break;
             case 1:
                 if (Updates.state !== "available") return;
-                test.check(Updates.count === 3 && Updates.checkedAt instanceof Date, "Wrong update count");
+                test.check(Updates.count === 3 && Updates.version === "0.2.0" && Updates.checkedAt instanceof Date, "Wrong update count or version");
                 test.check(Updates.install(), "Could not install what was found");
                 break;
             case 2:
@@ -156,3 +159,4 @@ fi
 [[ $(rg -c '^notify$' "$fixture/calls") == 1 ]]
 [[ $(rg -c '^merge$' "$fixture/calls") == 1 ]]
 [[ $(rg -c '^restart$' "$fixture/calls") == 1 ]]
+[[ $(rg -c '^describe$' "$fixture/calls") == 1 ]]

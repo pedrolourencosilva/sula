@@ -36,67 +36,6 @@ Column {
         onChosen: page.unfold(text)
     }
 
-    // The update: a block at the top, lit (white, as "Edit bar") when there is something to install.
-    Item {
-        id: update
-        readonly property bool ready: Updates.state === "available"
-        readonly property bool usable: ready ? !Updates.installing : Updates.enabled && !Updates.busy
-        width: parent.width
-        height: Theme.settingsBlock
-        Rectangle {
-            anchors.fill: parent
-            radius: Theme.menuRadius
-            color: update.ready ? Theme.text : Theme.settingsTileColor
-            opacity: update.usable ? 1 : Theme.disabled.a
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                color: update.ready ? Theme.dark : Theme.highlight
-                opacity: (update.ready ? 0.08 : 1) * glow.value
-                Spring { id: glow; target: tap.containsMouse && update.usable ? 1 : 0 }
-            }
-            Item {
-                anchors.fill: parent
-                scale: press.factor
-                Icon { x: Theme.settingsInset; y: 14; path: Icons.bolt; color: update.ready ? Theme.dark : Theme.text }
-                Column {
-                    x: Theme.settingsInset
-                    width: parent.width - x - 12
-                    anchors { bottom: parent.bottom; bottomMargin: 12 }
-                    spacing: 2
-                    Label {
-                        width: parent.width
-                        font.weight: Theme.strongWeight
-                        elide: Text.ElideRight
-                        color: update.ready ? Theme.dark : Theme.text
-                        text: update.ready ? "A new Kyma is out" : Updates.state === "current" ? "Kyma is up to date" : "Update Kyma"
-                    }
-                    Label {
-                        width: parent.width
-                        visible: text !== ""
-                        elide: Text.ElideRight
-                        color: update.ready ? Theme.dark : Theme.dimmed
-                        text: Updates.installing ? "Updating, the shell restarts in a moment"
-                            : Updates.installError !== "" ? "Could not update. Your own changes are in the way."
-                            : Updates.busy ? "Looking…"
-                            : update.ready ? "Tap to update"
-                            : !Updates.enabled ? "Turned off in Notifications"
-                            : Updates.state === "current" ? "Tap to check again"
-                            : "Could not look for it"
-                    }
-                }
-            }
-            PressSpring { id: press; held: tap.pressed; contentSize: update.width }
-            MouseArea {
-                id: tap
-                anchors.fill: parent
-                hoverEnabled: true
-                enabled: update.usable
-                onClicked: { Cove.tap(); if (update.ready) Updates.install(); else Updates.refresh(); }
-            }
-        }
-        SettingFound { view: page.view; name: "Update Kyma" }
-    }
     SettingSection {
         title: "Apps"
         Column {

@@ -16,6 +16,7 @@ Scope {
         : error ? (result ? "stale" : "unavailable")
         : !result ? "unknown" : count > 0 ? "available" : "current"
 
+    property string version: ""   // of the newest tag over there, when it has one
     property string phase: ""
     property bool cancelled: false
     property var result: null
@@ -37,7 +38,8 @@ Scope {
         if (!Options.set("updateAnnounced", signature))
             return;
         notice.command = ["notify-send", "--app-name=Kyma", "--hint=string:desktop-entry:org.quickshell", "Kyma update",
-                          count + (count === 1 ? " new change" : " new changes") + " on GitHub"];
+                          version !== "" ? "Kyma " + version + " is out"
+                              : count + (count === 1 ? " new change" : " new changes") + " on GitHub"];
         notice.running = true;
     }
 
@@ -99,6 +101,8 @@ Scope {
             local.running = false;
             remote.running = false;
             counting.running = false;
+            tag.running = false;
+            version = "";
         }
     }
 
@@ -123,7 +127,6 @@ Scope {
         if (!/^[0-9]{1,9}$/.test(text))
             return "response";
         result = { count: Number(text), checkedAt: new Date() };
-        announce(base, result.count);
         return "";
     }
 
@@ -177,8 +180,33 @@ Scope {
         stdout: StdioCollector { id: counted }
         stderr: StdioCollector {}
         onExited: (code, status) => {
-            if (!root.discardCancelled())
-                root.finish(status === 0 && code === 0 ? root.readCount(counted.text, remote.base) : "query");
+            if (root.discardCancelled())
+                return;
+            const failure = status === 0 && code === 0 ? root.readCount(counted.text, remote.base) : "query";
+            if (failure !== "" || root.count === 0) {
+                root.version = "";
+                root.finish(failure);
+                return;
+            }
+            root.phase = "version";
+            tag.running = true;
+        }
+    }
+
+    // Its name, if it has one: "v0.2.0" says "0.2.0". Without tags the count has to do.
+    Process {
+        id: tag
+        command: ["timeout", "--kill-after=1s", "3s", "git", "--git-dir", Quickshell.shellPath(".git"),
+                  "describe", "--tags", "--abbrev=0", "origin/main"]
+        stdout: StdioCollector { id: tagged }
+        stderr: StdioCollector {}
+        onExited: (code, status) => {
+            if (root.discardCancelled())
+                return;
+            const name = tagged.text.trim().replace(/^v/, "");
+            root.version = status === 0 && code === 0 && /^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/.test(name) ? name : "";
+            root.finish("");
+            root.announce(remote.base, root.count);
         }
     }
 }
