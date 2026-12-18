@@ -143,11 +143,11 @@ Item {
     readonly property int titleHeight: 34
     readonly property int blocksY: titleY + titleHeight + 10
 
-    // A new Kyma: a lit block (white, as "Edit bar") over the others, that pushes them down while it is there.
+    // A new Kyma: a lit block (white, as "Edit bar") at the foot of the menu, that squeezes the others while it is there.
     readonly property bool updateOut: Updates.state === "available"
     Spring { id: updateSlide; target: settings.updateOut ? 1 : 0 }
     readonly property real updateHeight: Theme.settingsAction + 2 * Theme.settingsLinePad
-    readonly property real homeTop: blocksY + Math.max(0, updateSlide.value) * (updateHeight + gap)
+    readonly property real foot: Math.max(0, updateSlide.value) * (updateHeight + gap)
 
 
     // The page in sight, kept while it goes back into its block.
@@ -181,16 +181,16 @@ Item {
     readonly property int extraRows: Math.ceil((pages.length - 1 - stacked) / columns)
     readonly property real cell: (width - 2 * margin - gap * (columns - 1)) / columns
     // In the panel the blocks give way on a low screen, so that none is cut.
-    readonly property real blockHeight: named ? Math.max(0, (height - homeTop - margin - gap * (stacked - 1 + extraRows)) / (stacked + extraRows))
-        : Math.min(Theme.settingsTile, (height - homeTop - margin - pictureHeight - gap * extraRows) / extraRows)
+    readonly property real blockHeight: named ? Math.max(0, (height - blocksY - margin - foot - gap * (stacked - 1 + extraRows)) / (stacked + extraRows))
+        : Math.min(Theme.settingsTile, (height - blocksY - margin - foot - pictureHeight - gap * extraRows) / extraRows)
     readonly property real pictureHeight: named ? stacked * blockHeight + (stacked - 1) * gap : Math.round((2 * cell + gap) * 0.6)
     function place(index) {
-        if (index === 0) return Qt.rect(margin, homeTop, 2 * cell + gap, pictureHeight);
+        if (index === 0) return Qt.rect(margin, blocksY, 2 * cell + gap, pictureHeight);
         const n = index - 1;
-        if (n < stacked) return Qt.rect(margin + 2 * (cell + gap), homeTop + n * (blockHeight + gap), cell, blockHeight);
+        if (n < stacked) return Qt.rect(margin + 2 * (cell + gap), blocksY + n * (blockHeight + gap), cell, blockHeight);
         const below = n - stacked;
         const y = pictureHeight + gap + Math.floor(below / columns) * (blockHeight + gap);
-        return Qt.rect(margin + below % columns * (cell + gap), homeTop + y, cell, blockHeight);
+        return Qt.rect(margin + below % columns * (cell + gap), blocksY + y, cell, blockHeight);
     }
 
     component Face: Item {   // what is on a block: its icon at the top, its name and value at the bottom
@@ -275,7 +275,7 @@ Item {
         Rectangle {
             id: update
             x: settings.margin
-            y: settings.blocksY
+            y: settings.height - settings.margin - settings.updateHeight
             width: settings.width - 2 * settings.margin
             height: settings.updateHeight
             radius: Theme.menuRadius
