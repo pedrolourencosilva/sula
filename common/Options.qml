@@ -39,7 +39,7 @@ Singleton {
         textScale: 1, pointerSize: 24,
         nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
-        noticeQuietWhileSharing: false
+        noticeQuietWhileSharing: false, keyboardLayouts: undefined
     })
     property var previews: ({})
 
@@ -63,6 +63,11 @@ Singleton {
         case "noticeDuration": return [3, 5, 10].includes(value);
         case "textScale": return [0.9, 1, 1.15, 1.3].includes(value);
         case "pointerSize": return [24, 32, 48].includes(value);
+        case "keyboardLayouts":
+            return Array.isArray(value) && value.length > 0 && value.length <= 4
+                && value.every(pair => pair && typeof pair.layout === "string"
+                    && pair.layout.length > 0 && !/[^A-Za-z0-9_+-]/.test(pair.layout)
+                    && typeof pair.variant === "string" && !/[^A-Za-z0-9_+-]/.test(pair.variant));
         case "noticeSilencedApps":
             return Array.isArray(value) && value.every(app => app && typeof app.id === "string"
                 && /^(unknown|(?:desktop|name):[^\x00-\x1f\x7f]+)$/.test(app.id)

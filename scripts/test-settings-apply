@@ -23,6 +23,9 @@ with tempfile.TemporaryDirectory() as directory:
                             'reset_if_needed(${generation}) kyma_originals = kyma_originals or {}')
     (home / "SettingsApply.qml").write_text(source)
     (home / "Displays.qml").write_text('pragma Singleton\nimport QtQml\nQtObject { property string layoutScript: "" }')
+    (home / "KeyboardOptions.qml").write_text(
+        'pragma Singleton\nimport QtQml\nQtObject { property var layoutOverride; function refresh() {} }'
+    )
     for name in ("Accessibility.qml", "Blur.qml", "WindowOptions.qml"):
         shutil.copy(repo / "common" / name, home)
     (home / "Options.qml").write_text("""pragma Singleton

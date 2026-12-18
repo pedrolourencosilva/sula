@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Read the XKB registry and Hyprland options, or validate a candidate keymap."""
+import json
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+FIELDS = ("kb_layout", "kb_variant", "kb_file", "kb_rules", "kb_model", "kb_options")
+
+
+def configured():
+    batch = ";".join("getoption input:" + field for field in FIELDS)
+    reply = subprocess.check_output(["hyprctl", "-j", "--batch", batch], text=True, timeout=4)
+    decoder = json.JSONDecoder()
+    config = {}
+    for field in FIELDS:
+        item, end = decoder.raw_decode(reply.lstrip())
+        reply = reply.lstrip()[end:]
+        if item["option"] != "input:" + field or not isinstance(item["str"], str):
+            raise ValueError("Unexpected Hyprland option")
+        config[field] = "" if item["str"] == "[[EMPTY]]" else item["str"]
+    if reply.strip():
+        raise ValueError("Unexpected Hyprland reply")
+    return config
+
+
+def catalog():
+    rules = Path("/usr/share/X11/xkb/rules")
+    layouts = {}
+    for path in (rules / "evdev.xml", rules / "evdev.extras.xml"):
+        if path.name.endswith(".extras.xml") and not path.exists():
+            continue
+        for layout in ET.parse(path).findall("./layoutList/layout"):
+            code = layout.findtext("configItem/name")
+            items = [(layout.find("configItem"), "")] if path.name == "evdev.xml" else []
+            items.extend((item, item.findtext("name")) for item in layout.findall("./variantList/variant/configItem"))
+            for item, variant in items:
+                name = item.findtext("description")
+                if code and variant is not None and name:
+                    key = f"{code}({variant})" if variant else code
+                    layouts[key] = {"id": key, "layout": code, "variant": variant, "name": name}
+    return sorted(layouts.values(), key=lambda item: (item["name"].casefold(), item["id"]))
+
+
+def validate(layouts, variants):
+    config = configured()
+    if config["kb_file"]:
+        raise ValueError("A custom XKB keymap file owns the keyboard configuration")
+    command = ["xkbcli", "compile-keymap", "--test", "--format", "1",
+               "--enable-environment-names", "--layout", layouts, "--variant", variants]
+    for field in ("rules", "model", "options"):
+        if config["kb_" + field]:
+            command.extend(["--" + field, config["kb_" + field]])
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4)
+    return "ok"
+
+
+try:
+    operation = sys.argv[1]
+    if operation == "catalog":
+        print(json.dumps(catalog()))
+    elif operation == "read":
+        print(json.dumps(configured()))
+    elif operation == "validate":
+        print(validate(*sys.argv[2:]))
+    else:
+        sys.exit(1)
+except (OSError, ValueError, KeyError, TypeError, ET.ParseError, subprocess.SubprocessError):
+    sys.exit(1)

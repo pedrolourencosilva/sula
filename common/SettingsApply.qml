@@ -13,7 +13,8 @@ Singleton {
         windowTransparency: WindowOptions.transparencyScript,
         windowBlur: WindowOptions.blurScript,
         displays: Displays.layoutScript || undefined,
-        pointerSize: Accessibility.pointerOverride
+        pointerSize: Accessibility.pointerOverride,
+        keyboardLayouts: KeyboardOptions.layoutOverride
     })
     readonly property bool ready: Options.ready && !Options.saving
     readonly property bool busy: active !== null
@@ -132,6 +133,8 @@ Singleton {
                 if (job.generation === root.generation)
                     Displays.completed(job.script, root.errors.displays || "");
             }
+            if (job.name === "keyboardLayouts" && job.generation === root.generation)
+                KeyboardOptions.refresh();
             root.active = null;
             root.schedule();
         }
