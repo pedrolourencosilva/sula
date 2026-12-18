@@ -16,7 +16,7 @@ Item {
     // Under each name on the main menu goes what the page holds (`note`), never what is chosen in it.
     readonly property var pages: [
         { name: "Appearance", note: "Material, glass and text", icon: Icons.palette, content: appearance, picture: true },
-        { name: "General", note: Updates.state === "available" ? "A new Kyma is out" : "Apps, data and system", icon: Icons.tune, content: general, picture: false },
+        { name: "General", note: "Apps, data and system", icon: Icons.tune, content: general, picture: false },
         { name: "Accessibility", note: "Motion, contrast and size", icon: Icons.eye, content: accessibility, picture: false },
         { name: "Bar & dock", note: "Modules and dock", icon: Icons.widgets, content: barDock, picture: true },
         { name: "Displays", note: "Screens and night light", icon: Icons.computer, content: displays, picture: false },
@@ -142,6 +142,12 @@ Item {
     readonly property int titleHeight: 34
     readonly property int blocksY: titleY + titleHeight + 10
 
+    // A new Kyma: a line over the blocks, out of any of them, that pushes them down while it is there.
+    readonly property bool updateOut: Updates.state === "available"
+    Spring { id: noticeSlide; target: settings.updateOut ? 1 : 0 }
+    readonly property real noticeHeight: Theme.settingsAction + 2 * Theme.settingsLinePad
+    readonly property real homeTop: blocksY + Math.max(0, noticeSlide.value) * (noticeHeight + gap)
+
     // The page in sight, kept while it goes back into its block.
     property int shown: Math.max(0, Settings.page)
     Connections {
@@ -173,16 +179,16 @@ Item {
     readonly property int extraRows: Math.ceil((pages.length - 1 - stacked) / columns)
     readonly property real cell: (width - 2 * margin - gap * (columns - 1)) / columns
     // In the panel the blocks give way on a low screen, so that none is cut.
-    readonly property real blockHeight: named ? Math.max(0, (height - blocksY - margin - gap * (stacked - 1 + extraRows)) / (stacked + extraRows))
-        : Math.min(Theme.settingsTile, (height - blocksY - margin - pictureHeight - gap * extraRows) / extraRows)
+    readonly property real blockHeight: named ? Math.max(0, (height - homeTop - margin - gap * (stacked - 1 + extraRows)) / (stacked + extraRows))
+        : Math.min(Theme.settingsTile, (height - homeTop - margin - pictureHeight - gap * extraRows) / extraRows)
     readonly property real pictureHeight: named ? stacked * blockHeight + (stacked - 1) * gap : Math.round((2 * cell + gap) * 0.6)
     function place(index) {
-        if (index === 0) return Qt.rect(margin, blocksY, 2 * cell + gap, pictureHeight);
+        if (index === 0) return Qt.rect(margin, homeTop, 2 * cell + gap, pictureHeight);
         const n = index - 1;
-        if (n < stacked) return Qt.rect(margin + 2 * (cell + gap), blocksY + n * (blockHeight + gap), cell, blockHeight);
+        if (n < stacked) return Qt.rect(margin + 2 * (cell + gap), homeTop + n * (blockHeight + gap), cell, blockHeight);
         const below = n - stacked;
         const y = pictureHeight + gap + Math.floor(below / columns) * (blockHeight + gap);
-        return Qt.rect(margin + below % columns * (cell + gap), blocksY + y, cell, blockHeight);
+        return Qt.rect(margin + below % columns * (cell + gap), homeTop + y, cell, blockHeight);
     }
 
     component Face: Item {   // what is on a block: its icon at the top, its name and value at the bottom
@@ -263,6 +269,51 @@ Item {
             text: AppNames.settingsName
             font.pixelSize: Theme.largeFontSize
             font.weight: Theme.strongWeight
+        }
+        Rectangle {
+            id: notice
+            x: settings.margin
+            y: settings.blocksY
+            width: settings.width - 2 * settings.margin
+            height: settings.noticeHeight
+            radius: Theme.menuRadius
+            color: Theme.highlight
+            opacity: Math.max(0, noticeSlide.value) * (1 - search.shown)
+            visible: opacity > 0
+            enabled: settings.updateOut && !search.searching
+            Icon { x: Theme.settingsInset; anchors.verticalCenter: parent.verticalCenter; path: Icons.bolt }
+            Column {
+                x: Theme.settingsInset + Theme.largeIconSize
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - install.width - 2 * Theme.settingsInset
+                Label { width: parent.width; text: "A new Kyma is out"; font.weight: Theme.strongWeight; elide: Text.ElideRight }
+                Label {
+                    width: parent.width
+                    color: Theme.dimmed
+                    elide: Text.ElideRight
+                    text: Updates.installError !== "" ? "Could not update. Your own changes are in the way."
+                        : Updates.installing ? "Updating, the shell restarts in a moment"
+                        : Updates.count + (Updates.count === 1 ? " new change" : " new changes")
+                }
+            }
+            Rectangle {
+                id: install
+                anchors { right: parent.right; rightMargin: Theme.settingsLinePad; verticalCenter: parent.verticalCenter }
+                width: label.width + 56
+                height: Theme.settingsAction
+                radius: height / 2
+                color: Theme.text
+                opacity: Updates.installing ? Theme.disabled.a : 1
+                scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
+                PressSpring { id: press; held: tap.pressed }
+                MouseArea {
+                    id: tap
+                    anchors.fill: parent
+                    enabled: !Updates.installing
+                    onClicked: { Cove.tap(); Updates.install(); }
+                }
+                Label { id: label; anchors.centerIn: parent; text: "Update"; font.weight: Theme.strongWeight; color: Theme.dark }
+            }
         }
         Repeater {
             model: settings.pages

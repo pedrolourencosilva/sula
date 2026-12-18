@@ -11,7 +11,7 @@ export XDG_CACHE_HOME="$fixture/cache" XDG_RUNTIME_DIR="$fixture/runtime"
 export QT_QPA_PLATFORM=offscreen
 export KYMA_UPDATES_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
-mkdir -p "$XDG_CONFIG_HOME/kyma" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
+mkdir -p "$fixture/scripts" "$XDG_CONFIG_HOME/kyma" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
 chmod 700 "$XDG_RUNTIME_DIR"
 cp "$root/common/"{Updates,Options,ChoicesFile}.qml "$fixture/common/"
 
@@ -30,6 +30,8 @@ case "$*" in
         echo fetch >> "$KYMA_UPDATES_FIXTURE/calls"
         [[ $GIT_TERMINAL_PROMPT == 0 && $GIT_SSH_COMMAND == *BatchMode=yes* ]]
         case $mode in offline) exit 128 ;; slow) exec sleep 30 ;; esac ;;
+    --work-tree*' merge --ff-only --quiet origin/main')
+        echo merge >> "$KYMA_UPDATES_FIXTURE/calls" ;;
     'rev-list --count HEAD..origin/main')
         echo count >> "$KYMA_UPDATES_FIXTURE/calls"
         case $mode in ahead) echo 3 ;; same|behind) echo 0 ;; invalid) echo x ;; *) exit 99 ;; esac ;;
@@ -37,11 +39,15 @@ case "$*" in
 esac
 GIT
 
+cat > "$fixture/scripts/restart" <<'RESTART'
+#!/usr/bin/env bash
+echo restart >> "$KYMA_UPDATES_FIXTURE/calls"
+RESTART
 cat > "$fixture/bin/notify-send" <<'NOTIFY'
 #!/usr/bin/env bash
 echo notify >> "$KYMA_UPDATES_FIXTURE/calls"
 NOTIFY
-chmod +x "$fixture/bin/"{git,notify-send}
+chmod +x "$fixture/bin/"{git,notify-send} "$fixture/scripts/restart"
 export PATH="$fixture/bin:$PATH"
 
 cat > "$fixture/shell.qml" <<'QML'
@@ -88,37 +94,42 @@ Scope {
             case 1:
                 if (Updates.state !== "available") return;
                 test.check(Updates.count === 3 && Updates.checkedAt instanceof Date, "Wrong update count");
-                test.refresh("offline");
+                test.check(Updates.install(), "Could not install what was found");
                 break;
             case 2:
+                if (Updates.installing) return;
+                test.check(Updates.installError === "", "The merge failed");
+                test.refresh("offline");
+                break;
+            case 3:
                 if (Updates.state !== "stale") return;
                 test.check(Updates.count === 3 && Updates.error === "query", "Lost the last successful result");
                 test.refresh("same");
                 break;
-            case 3:
+            case 4:
                 if (Updates.state !== "current") return;
                 test.check(Updates.count === 0 && !Updates.error, "No updates must be a fresh zero");
                 test.lastCheck = Updates.checkedAt.getTime();
                 test.refresh("behind");
                 break;
-            case 4:
+            case 5:
                 if (Updates.checkedAt?.getTime() === test.lastCheck || Updates.busy) return;
                 test.check(Updates.state === "current" && Updates.count === 0, "Local commits caused an alert");
                 test.refresh("invalid");
                 break;
-            case 5:
+            case 6:
                 if (Updates.error !== "response") return;
                 test.refresh("local");
                 break;
-            case 6:
+            case 7:
                 if (Updates.error !== "local") return;
                 test.refresh("slow");
                 break;
-            case 7:
+            case 8:
                 if (Updates.phase !== "remote") return;
                 test.check(!Updates.refresh() && Updates.setEnabled(false), "Cannot disable an active check");
                 break;
-            case 8:
+            case 9:
                 if (Updates.state !== "disabled" || Updates.phase !== "") return;
                 test.check(Updates.count === null && Updates.checkedAt === null && !Updates.error
                            && !Updates.refresh(), "Disabled check leaked its result");
@@ -143,3 +154,5 @@ fi
 [[ $(rg -c '^fetch$' "$fixture/calls") == 6 ]]
 [[ $(rg -c '^count$' "$fixture/calls") == 4 ]]
 [[ $(rg -c '^notify$' "$fixture/calls") == 1 ]]
+[[ $(rg -c '^merge$' "$fixture/calls") == 1 ]]
+[[ $(rg -c '^restart$' "$fixture/calls") == 1 ]]

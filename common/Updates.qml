@@ -43,6 +43,40 @@ Scope {
 
     Process { id: notice }
 
+    // The button: bring in what the check found (only if it goes straight on top of this copy and
+    // touches nothing of yours), then start the shell again. Nothing is asked and nothing is forced.
+    property bool installing: false
+    property string installError: ""
+    function install(): bool {
+        if (state !== "available" || installing || phase !== "")
+            return false;
+        installing = true;
+        installError = "";
+        merge.running = true;
+        return true;
+    }
+
+    Process {
+        id: merge
+        command: ["timeout", "--kill-after=1s", "20s", "git", "--git-dir", Quickshell.shellPath(".git"),
+                  "--work-tree", Quickshell.shellDir, "merge", "--ff-only", "--quiet", "origin/main"]
+        stderr: StdioCollector {}
+        onExited: (code, status) => {
+            root.installing = false;
+            if (status !== 0 || code !== 0) {
+                root.installError = "merge";
+                return;
+            }
+            restart.running = true;
+        }
+    }
+
+    // On its own, so that it outlives the shell it ends.
+    Process {
+        id: restart
+        command: ["setsid", "-f", Quickshell.shellPath("scripts/restart")]
+    }
+
     function setEnabled(value: bool): bool {
         return Options.set("updateNotices", value);
     }
