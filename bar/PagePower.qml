@@ -29,11 +29,28 @@ Column {
             }
         }
     }
-    // Dimming goes at half the time to the lock, as in the first hypridle file. A time that would
-    // come before another is not taken: the lines keep what they had.
+    // What the choices offer, in seconds (0 is Never), in the order they must keep: lock, screen off, sleep.
+    readonly property var idleSteps: ({ lock: [60, 300, 600, 0], screenOff: [300, 600, 1800, 0], sleep: [900, 1800, 3600, 0] })
+    readonly property var idleOrder: ["lock", "screenOff", "sleep"]
+    // The time just picked stays; one that would then fall at or before an earlier one moves to its
+    // next choice after it (or to Never), and one that would fall at or after a later one moves to its
+    // last choice before it. Dimming goes at half the time to the lock, as in the first hypridle file.
     function setIdle(field, seconds) {
         const times = { lock: IdleOptions.lock, screenOff: IdleOptions.screenOff, sleep: IdleOptions.sleep };
         times[field] = seconds;
+        const at = idleOrder.indexOf(field);
+        let floor = seconds;
+        for (const name of idleOrder.slice(at + 1)) {
+            if (times[name] && seconds && times[name] <= floor)
+                times[name] = idleSteps[name].filter(t => t > floor).sort((a, b) => a - b)[0] ?? 0;
+            if (times[name]) floor = times[name];
+        }
+        let ceiling = seconds || Infinity;
+        for (const name of idleOrder.slice(0, at).reverse()) {
+            if (times[name] && times[name] >= ceiling)
+                times[name] = idleSteps[name].filter(t => t > 0 && t < ceiling).sort((a, b) => b - a)[0] ?? 0;
+            if (times[name]) ceiling = times[name];
+        }
         IdleOptions.set(times.lock ? Math.round(times.lock / 2) : 0, times.lock, times.screenOff, times.sleep);
     }
     component Idle: SettingPick {
