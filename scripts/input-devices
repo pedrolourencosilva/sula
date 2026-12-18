@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Watch input hardware and read Hyprland's global input settings."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+FIELDS = {
+    "kb_layout": "str", "kb_variant": "str", "kb_options": "str",
+    "repeat_rate": "int", "repeat_delay": "int",
+    "sensitivity": "float", "left_handed": "bool", "accel_profile": "str",
+    "natural_scroll": "bool", "touchpad:natural_scroll": "bool",
+    "touchpad:tap_to_click": "bool", "touchpad:disable_while_typing": "bool",
+}
+TYPES = {"str": (str,), "int": (int,), "float": (int, float, bool), "bool": (bool,)}
+
+
+def hardware(device, seat):
+    node = device.get_device_file()
+    path = device.get_sysfs_path()
+    if not node or not Path(node).name.startswith("event"):
+        return None
+    if not path or path.startswith("/sys/devices/virtual/input/"):
+        return None
+    prop = device.get_property
+    if (prop("ID_SEAT") or "seat0") != seat:
+        return None
+    kinds = []
+    if prop("ID_INPUT_KEYBOARD") == "1":
+        kinds.append("keyboard")
+    if prop("ID_INPUT_TOUCHPAD") == "1":
+        kinds.append("touchpad")
+    elif prop("ID_INPUT_MOUSE") == "1":
+        kinds.append("mouse")
+    return dict(id=path, kinds=kinds) if kinds else None
+
+
+def hyprctl(*args):
+    return subprocess.check_output(["hyprctl", "-j", *args], text=True, timeout=2,
+                                   stderr=subprocess.DEVNULL)
+
+
+def read_globals():
+    batch = ";".join("getoption input:" + field for field in FIELDS)
+    reply = hyprctl("--batch", batch)
+    decoder = json.JSONDecoder()
+    values = {}
+    # Failed options have a plain-text response, while successful ones are JSON.
+    # Parse each response frame so an unsupported field does not hide the rest.
+    for frame in reply.split("\n\n"):
+        frame = frame.strip()
+        if not frame.startswith("{"):
+            continue
+        item, end = decoder.raw_decode(frame)
+        if frame[end:].strip():
+            raise ValueError("Unexpected option response")
+        option = item["option"]
+        if not option.startswith("input:"):
+            continue
+        field = option.removeprefix("input:")
+        kind = FIELDS.get(field)
+        value = item.get(kind)
+        if kind == "float" and value is None:
+            value = item.get("bool")
+        if kind and type(value) in TYPES[kind]:
+            values[field.replace(":", ".")] = "" if value == "[[EMPTY]]" else value
+    return values
+
+
+def read_devices():
+    reply = json.loads(hyprctl("devices"))
+    devices = []
+    for group, kind in (("mice", "pointer"), ("keyboards", "keyboard")):
+        for device in reply[group]:
+            row = dict(id=device["address"], name=device["name"], kind=kind,
+                       effective=None, overrides=None)
+            if kind == "keyboard":
+                row.update(layout=device.get("layout"), variant=device.get("variant"),
+                           activeKeymap=device.get("active_keymap"),
+                           activeLayoutIndex=device.get("active_layout_index"), main=device.get("main"))
+            devices.append(row)
+    return devices
+
+
+def publish(**message):
+    print(json.dumps(message), flush=True)
+
+
+def watch():
+    import gi
+    gi.require_version("GUdev", "1.0")
+    from gi.repository import GLib, GUdev
+
+    loop = GLib.MainLoop()
+    client = GUdev.Client.new(["input"])
+    seat = os.environ.get("XDG_SEAT") or "seat0"
+    pending = 0
+
+    def snapshot(*_):
+        nonlocal pending
+        pending = 0
+        devices = [hardware(device, seat) for device in client.query_by_subsystem("input")]
+        publish(hardware=sorted((device for device in devices if device),
+                                key=lambda device: device["id"]))
+        data = {}
+        for key, read in (("globals", read_globals), ("devices", read_devices)):
+            try:
+                data[key] = read()
+            except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                data[key] = None
+        publish(**data)
+        return GLib.SOURCE_REMOVE
+
+    def schedule(*_):
+        nonlocal pending
+        if not pending:
+            publish(invalidate=True)
+            pending = GLib.timeout_add(100, snapshot)
+
+    def uevent(_, action, device):
+        node = device.get_device_file()
+        if action in ("add", "remove", "change", "bind", "unbind") and node:
+            if Path(node).name.startswith("event"):
+                schedule()
+
+    def request(_, condition):
+        if condition & (GLib.IO_HUP | GLib.IO_ERR) or not os.read(0, 4096):
+            loop.quit()
+            return GLib.SOURCE_REMOVE
+        schedule()
+        return GLib.SOURCE_CONTINUE
+
+    client.connect("uevent", uevent)
+    GLib.io_add_watch(0, GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, request)
+    snapshot()
+    loop.run()
+
+
+if __name__ == "__main__":
+    try:
+        watch()
+    except (ImportError, OSError, ValueError):
+        sys.exit(1)
