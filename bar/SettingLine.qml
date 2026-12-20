@@ -22,7 +22,7 @@ Item {
     default property alias control: end.data
     property alias below: under.data   // what comes out under the line
     readonly property real outBelow: under.height
-    readonly property real closed: Math.max(words.height, tall) + 2 * Theme.settingsLinePad
+    readonly property real closed: Math.max(words.height, end.height, tall) + 2 * Theme.settingsLinePad
     signal chosen()
 
     readonly property bool found: view.found === key
@@ -75,22 +75,24 @@ Item {
             id: words
             x: line.inset + line.indent
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, (readout.visible ? readout.x : end.x) - x - end.spacing)
             spacing: 2
-            Label { text: line.text; font.weight: Theme.normalWeight }
-            Label { visible: text !== ""; text: line.note; color: Theme.dimmed }
+            Label { width: parent.width; text: line.text; font.weight: Theme.normalWeight; elide: Text.ElideRight }
+            Label { visible: text !== ""; width: parent.width; text: line.note; color: Theme.dimmed; wrapMode: Text.Wrap }
         }
         Row {
             id: end
             anchors { right: parent.right; rightMargin: line.inset; verticalCenter: parent.verticalCenter }
-            spacing: 10
+            spacing: Theme.settingsLinePad
         }
         Label {
             id: readout
-            anchors { right: end.left; rightMargin: end.width > 0 ? 10 : 0; verticalCenter: parent.verticalCenter }
+            anchors { right: end.left; rightMargin: end.width > 0 ? end.spacing : 0; verticalCenter: parent.verticalCenter }
             width: Math.min(implicitWidth, line.width / 2)
-            visible: opacity > 0
+            visible: text !== "" && opacity > 0
             color: Theme.dimmed
             elide: Text.ElideMiddle
+            horizontalAlignment: Text.AlignRight
             opacity: Math.max(0, Math.min(1, arrived.value))
             Spring { id: arrived; target: line.value !== "" ? 1 : 0 }
             // Keep the old value available to draw while it fades away.
@@ -100,12 +102,13 @@ Item {
                 function onValueChanged() { if (line.value !== "") readout.text = line.value; }
             }
         }
-        Label {
+        Icon {
             parent: end
             visible: line.chevron || line.unfolds
-            anchors.verticalCenter: parent?.verticalCenter
-            text: line.unfolds ? "⌄" : "›"
-            font.pixelSize: Theme.largeFontSize
+            anchors.verticalCenter: parent.verticalCenter
+            path: Icons.chevronRight
+            size: Theme.smallIconSize
+            rotation: line.unfolds ? 90 : 0
             color: Theme.dimmed
         }
     }

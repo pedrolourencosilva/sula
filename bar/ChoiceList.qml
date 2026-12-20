@@ -72,14 +72,14 @@ Item {
             IconImage {
                 id: art
                 visible: list.pictured
-                x: 8
+                x: Theme.settingsTileGap
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.largeIconSize
                 height: width
                 source: option.modelData.icon ? Launch.iconOf(option.modelData.icon) : ""
             }
             Label {
-                x: 8 + (list.pictured ? art.width + 10 : 0)
+                x: Theme.settingsTileGap + (list.pictured ? art.width + Theme.settingsLinePad : 0)
                 width: parent.width - x - 36
                 height: parent.height
                 text: option.modelData.name
@@ -87,7 +87,7 @@ Item {
             }
             Icon {
                 visible: list.current === option.modelData.value
-                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                anchors { right: parent.right; rightMargin: Theme.settingsTileGap; verticalCenter: parent.verticalCenter }
                 path: Icons.check
                 size: Theme.smallIconSize
             }

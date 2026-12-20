@@ -15,8 +15,8 @@ SettingLine {
     below: SettingUnfold {
         view: choice.view
         out: choice.out
-        x: choice.inset + choice.indent - 10
-        width: choice.width - x - choice.inset + 10
+        x: choice.inset + choice.indent - Theme.settingsTileGap
+        width: choice.width - x - choice.inset + Theme.settingsTileGap
         content: ChoiceList {
             width: parent?.width ?? 0
             options: typeof choice.options[0] === "string"

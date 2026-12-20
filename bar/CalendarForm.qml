@@ -77,7 +77,7 @@ Item {
     Item {   // the help, only when asked for
         id: ask
         y: Theme.settingsItem + 8
-        width: words.width + 32
+        width: 2 * Theme.settingsInset + words.width + Theme.contextPadding + chevron.width
         height: Theme.settingsButton
         Rectangle {
             id: helpHighlight
@@ -89,7 +89,15 @@ Item {
             Spring { id: helpGlow; target: at.containsMouse || at.pressed ? 1 : 0 }
             PressSpring { id: helpPush; held: at.pressed; heldScale: Theme.menuPressScale }
         }
-        Label { id: words; x: 16; anchors.verticalCenter: parent.verticalCenter; text: "Where to find the address  ⌄"; color: Theme.dimmed }
+        Label { id: words; x: Theme.settingsInset; anchors.verticalCenter: parent.verticalCenter; text: "Where to find the address"; color: Theme.dimmed }
+        Icon {
+            id: chevron
+            anchors { left: words.right; leftMargin: Theme.contextPadding; verticalCenter: parent.verticalCenter }
+            path: Icons.chevronRight
+            size: Theme.smallIconSize
+            rotation: 90
+            color: Theme.dimmed
+        }
         MouseArea { id: at; anchors.fill: parent; hoverEnabled: true; onClicked: { Cove.tap(); form.helping = !form.helping; } }
     }
     Column {
