@@ -19,8 +19,6 @@ SettingLine {
         width: choice.width - x - choice.inset + 10
         content: ChoiceList {
             width: parent?.width ?? 0
-            height: implicitHeight + 14   // with the gap under the line and under the list
-            topMargin: 6
             options: typeof choice.options[0] === "string"
                 ? choice.options.map(name => ({ value: name, name: name })) : choice.options
             current: choice.current

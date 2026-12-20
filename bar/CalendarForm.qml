@@ -15,7 +15,7 @@ Item {
         "iCloud": ["In the Calendar app or on icloud.com, open the calendar’s sharing.", "Turn on “Public Calendar”.", "Copy its link (it starts with webcal://)."],
         "Other": ["Any link to an iCal (.ics) calendar: a timetable, a team, holidays.", "It must start with https://, http:// or webcal://.", "Files on this computer and account sign-ins do not work."] })
 
-    height: 6 + Theme.settingsItem + 8 + ask.height + (help.height + 10) * Math.max(0, shown.value) + 6
+    height: ask.y + ask.height + (help.height + 10) * Math.max(0, shown.value)
     clip: true
     Spring { id: shown; target: form.helping ? 1 : 0 }
     Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
@@ -44,7 +44,6 @@ Item {
     Component.onCompleted: field.forceActiveFocus()
 
     Rectangle {
-        y: 6
         width: parent.width - add.width - 8
         height: Theme.settingsItem
         radius: Theme.menuRadius
@@ -63,7 +62,6 @@ Item {
     Rectangle {
         id: add
         anchors.right: parent.right
-        y: 6
         width: 88
         height: Theme.settingsItem
         radius: Theme.menuRadius
@@ -75,7 +73,7 @@ Item {
     }
     Item {   // the help, only when asked for
         id: ask
-        y: 6 + Theme.settingsItem + 8
+        y: Theme.settingsItem + 8
         width: words.width + 32
         height: Theme.settingsButton
         Rectangle { anchors.fill: parent; radius: Theme.settingsButtonRadius; color: Theme.highlight; opacity: at.containsMouse ? 1 : 0 }

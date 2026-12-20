@@ -7,18 +7,17 @@ Item {
     id: unfold
     required property var view
     property bool out: false
-    property int lead: 0            // the space above, which comes and goes with it
     property Component content
     readonly property alias item: inside.item
 
     visible: height > 0.5
-    height: (inside.item ? inside.item.height + lead : 0) * Math.max(0, spread.value)
+    height: (inside.item ? inside.item.height + 2 * Theme.settingsLinePad : 0) * Math.max(0, spread.value)
     clip: true
     onOutChanged: if (out) view.inSight(unfold)
     Spring { id: spread; target: unfold.out ? 1 : 0 }
     Loader {
         id: inside
-        y: unfold.lead
+        y: Theme.settingsLinePad
         width: parent.width
         active: unfold.out || spread.value > 0.001
         sourceComponent: unfold.content

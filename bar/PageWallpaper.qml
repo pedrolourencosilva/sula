@@ -39,7 +39,7 @@ SettingSection {
                 view: page.view
                 width: options.width
                 out: page.view.opened === options.text
-                content: SettingRows {
+                content: Column {
                     SettingLine {
                         view: page.view
                         text: "Folder"

@@ -404,10 +404,9 @@ Item {
             x: Theme.settingsMargin
             y: Theme.settingsInset
             width: flick.width - 2 * x
-            spacing: pad
+            spacing: Theme.settingsGap
 
             Label {
-                x: Theme.settingsInset
                 text: settings.current.name
                 font.pixelSize: Theme.largeFontSize
                 font.weight: Theme.strongWeight

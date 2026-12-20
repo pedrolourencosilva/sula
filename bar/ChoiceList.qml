@@ -9,7 +9,6 @@ Item {
     property var options: []        // { value, name, icon: of an app }
     property var current: undefined
     property bool searchable: true   // a field to filter a long list; not for numbers
-    property int topMargin: 0      // the gap under the line it came from
     signal chosen(var value)
 
     readonly property bool long_: searchable && options.length > 7
@@ -24,7 +23,6 @@ Item {
 
     Rectangle {
         visible: list.long_
-        y: list.topMargin
         width: parent.width
         height: Theme.menuRowHeight
         radius: Theme.contextRowRadius
@@ -46,7 +44,7 @@ Item {
     ListView {
         id: view
         acceptedButtons: Qt.NoButton   // a press is a click, also just after the wheel
-        y: list.topMargin + list.head
+        y: list.head
         width: parent.width
         height: Math.min(list.cap, list.row * Math.max(1, list.options.length))
         clip: true
