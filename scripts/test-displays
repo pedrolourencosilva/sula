@@ -283,7 +283,8 @@ case $count in
     5) if [[ -f reset ]]; then cat pair; else touch reset; jq '.[1].mirrorOf="eDP-1"' pair; fi ;;
     3) jq '.[1].x=71' pair ;;
     7) if [[ -f restart ]]; then cat pair; else cat panel; fi ;;
-    8) jq '.[1].mirrorOf="eDP-1"' pair ;;
+    9|11) cat pair ;;
+    8|10|12) jq '.[1].mirrorOf="eDP-1"' pair ;;
     *) exit 99 ;;
 esac
 STUB
@@ -301,6 +302,11 @@ Scope {
         running: true
         repeat: true
         onTriggered: {
+            if (Displays.confirming) {
+                check(Displays.layoutBusy && Displays.secondsLeft > 0);
+                Displays.keep();
+                return;
+            }
             if (!SettingsApply.ready || !Displays.ready || Displays.busy || Displays.layoutBusy) return;
             const rows = Displays.snapshot();
             const rev = Displays.revision;
@@ -382,3 +388,38 @@ timeout 5s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || {
 }
 [[ $(wc -l < "$fixture/writes") == 8 && $(tail -1 "$fixture/writes") == eDP-1 ]]
 echo "Layout restart passed"
+
+# On two successive previews reject one explicitly and let the next expire.
+cat > "$fixture/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "common"
+Scope {
+    property int step: 0
+    Timer {
+        interval: 50
+        repeat: true
+        running: true
+        onTriggered: {
+            if (!SettingsApply.ready || !Displays.ready || Displays.busy) return;
+            if (Displays.confirming) {
+                if (step === 1) Displays.revert();
+                if (step === 2 && Displays.secondsLeft < 15) step = 3;
+                return;
+            }
+            if (Displays.layoutBusy) return;
+            const rows = Displays.snapshot();
+            if (Displays.layoutError || rows[1]?.mirror !== rows[0].id) throw new Error("Missing rollback");
+            if (step === 3) { console.log("Both rollbacks passed"); Qt.quit(); return; }
+            rows[1].mirror = "";
+            if (!Displays.applyLayout(rows, Displays.revision)) throw new Error("Preview rejected");
+            step++;
+        }
+    }
+}
+QML
+cp "$HOME/.config/sula/displays.json" "$fixture/confirmed"
+timeout 23s qs -p "$fixture/shell.qml" > "$fixture/log" 2>&1 || { cat "$fixture/log"; exit 1; }
+rg -q 'Both rollbacks passed' "$fixture/log"
+cmp "$fixture/confirmed" "$HOME/.config/sula/displays.json"
+echo "Explicit and timed rollback passed"

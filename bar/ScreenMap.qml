@@ -19,7 +19,7 @@ Item {
         return o.internal ? "Laptop" : Quickshell.screens.find(s => s.name === o.connector)?.model || o.name;
     }
     function sizeOf(o) {   // as it is placed: after its scale and its rotation
-        const g = o.geometry, scale = g.scale || 1, turned = g.transform % 2;
+        const g = o.geometry ?? {}, scale = g.scale || 1, turned = g.transform % 2;
         const w = (g.width || o.resolutions[0]?.width || 1920) / scale;
         const h = (g.height || o.resolutions[0]?.height || 1080) / scale;
         return { width: turned ? h : w, height: turned ? w : h };

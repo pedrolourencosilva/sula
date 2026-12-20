@@ -167,6 +167,39 @@ Singleton {
         }
     }
 
+    // Keep an unconfirmed layout out of displays.json. This timer lives in the
+    // shell, even if the change disconnects the screen holding Settings.
+    readonly property bool confirming: state.trial !== null
+    readonly property int secondsLeft: state.remaining
+
+    function keep() {
+        const job = state.trial;
+        if (!job || busy || error || topology() !== job.topology || !matches(job.rows)) return;
+        state.trial = null;
+        finish();
+    }
+
+    function revert() {
+        const job = state.trial;
+        if (!job) return;
+        state.trial = null;
+        if (job.topology !== topology() || error) {
+            state.failure = "stale";
+            state.job = null;
+            return;
+        }
+        job.rollback = true;
+        job.verify = false;
+        submit(job.before);
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.confirming
+        onTriggered: if (--state.remaining <= 0) root.revert()
+    }
+
     function finish() {
         const job = state.job;
         if (job.save && !job.rollback)
@@ -184,6 +217,14 @@ Singleton {
             if (validLayout(rows) && !matches(rows)) begin(rows, false);
             return;
         }
+        if (confirming) {
+            if (error || job.topology !== topology() || !matches(job.rows)) {
+                state.trial = null;
+                state.failure = "stale";
+                state.job = null;
+            }
+            return;
+        }
         if (!job.verify) return;
         if (error || job.topology !== topology()) {
             state.failure = error || "stale";
@@ -194,7 +235,10 @@ Singleton {
             if (!matches(job.before)) state.failure = "restore";
             finish();
         } else if (!job.failure && matches(job.rows)) {
-            finish();
+            if (job.save) {
+                state.remaining = 15;
+                state.trial = job;
+            } else finish();
         } else {
             state.failure = job.failure || "verify";
             if (matches(job.before)) state.job = null;
@@ -234,6 +278,7 @@ Singleton {
                 break;
             case "configreloaded":
                 settle.stop();
+                state.trial = null;
                 state.job = null;
                 state.script = "";
                 state.attempted = "";
@@ -252,6 +297,8 @@ Singleton {
         id: state
         property int revision: 0
         property var job: null
+        property var trial: null
+        property int remaining: 0
         property string script: ""
         property string failure: ""
         property string attempted: ""

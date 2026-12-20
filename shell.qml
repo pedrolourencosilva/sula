@@ -27,7 +27,6 @@ ShellRoot {
     readonly property var cove: Cove   // listen for Bluetooth audio connections even with the menus closed
     readonly property var clipboard: Clipboard   // from the start, to record what is copied
     readonly property var settingsApply: SettingsApply   // keep runtime overrides active with settings closed
-    readonly property var lidOptions: LidOptions   // apply saved lid actions throughout the session
     readonly property var nightLight: NightLight   // restore explicit night light choices with settings closed
     readonly property var displayBrightness: DisplayBrightness   // discover DDC brightness before settings open
     readonly property var wallpapers: Wallpapers   // and to draw the wallpaper
@@ -56,6 +55,11 @@ ShellRoot {
     GlobalShortcut { appid: "sula"; name: "switcher-back"; onPressed: Switcher.next(-1, true) }
     SwitcherWindow {}
     SettingsWindow {}
+    Spring { id: confirmation; target: Displays.confirming ? 1 : 0 }
+    Variants {
+        model: Displays.confirming || confirmation.value > 0.001 ? Quickshell.screens : []
+        DisplayConfirmation { progress: confirmation.value }
+    }
     // The workspace overview (Super+O) is postponed, unfinished (2026-12-15): off until it is done.
     // To turn it back on, restore its GlobalShortcut, its IpcHandler ("overview") and OverviewWindow {}.
     // Print: a region of the frozen screens to the clipboard
