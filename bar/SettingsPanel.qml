@@ -29,7 +29,7 @@ Scope {
     function toggle() {
         Cove.tap();
         if (open) { close(); return; }
-        if (!Settings.open) Settings.page = -1;
+        if (!Settings.open) Settings.select("appearance");
         if (Settings.windowed) Settings.open = !Settings.open;
         else show();
     }
@@ -39,6 +39,9 @@ Scope {
     }
     Connections {   // the other shape was chosen, in the settings themselves: they change at once
         target: Settings
+        function onShowRequested(screenName) {
+            if (host.window.screen?.name === screenName) host.show();
+        }
         function onWindowedChanged() {
             if (Settings.windowed && host.open) { host.close(); Settings.open = true; }
             else if (!Settings.windowed && Settings.open && Hyprland.focusedMonitor === Hyprland.monitorFor(host.window.screen)) {
@@ -126,7 +129,6 @@ Scope {
                     y: panel.bottom - height   // they come with the edge
                     width: parent.width
                     height: host.menuHeight
-                    named: true
                     onClosed: host.close()
                 }
             }

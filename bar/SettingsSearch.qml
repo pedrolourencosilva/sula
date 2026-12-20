@@ -2,12 +2,12 @@ import QtQuick
 import qs.common
 import "../common/search.js" as Find
 
-// The search of the settings: a field beside their title, written in at once, and what it finds in
-// the place of the blocks. Same matching as the launcher's. The arrows and Enter work too.
+// The search of the settings: a field beside the title and results beside the navigation. Same matching as the launcher's. The arrows and Enter work too.
 Item {
     id: search
     property var entries: []      // { id, name, page, icon, keywords }: what can be found
     property bool active: false   // the main menu is in sight
+    property real listX: 0
     property real listY: 0
     property real margin: 0
     property alias field: box     // to place it
@@ -40,9 +40,9 @@ Item {
     Rectangle {
         id: box
         width: Theme.settingsSearch
-        height: 34
-        radius: height / 2
-        color: Theme.settingsTileColor
+        height: Theme.settingsAction
+        radius: Theme.tileRadius
+        color: Theme.hairline
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
@@ -100,14 +100,30 @@ Item {
         }
     }
 
-    Item {
-        x: search.margin
+    Flickable {
+        id: list
+        x: search.listX
         y: search.listY
-        width: parent.width - 2 * x
+        width: parent.width - x - search.margin
         height: parent.height - y
         opacity: search.shown
         visible: opacity > 0
         enabled: search.searching
+        clip: true
+        contentHeight: search.results.length * Theme.launcherRow
+        acceptedButtons: Qt.NoButton
+        boundsBehavior: Flickable.StopAtBounds
+
+        Connections {
+            target: search
+            function onResultsChanged() { list.contentY = 0; }
+            function onSelectedChanged() {
+                const top = search.selected * Theme.launcherRow;
+                if (top < list.contentY) list.contentY = top;
+                else if (top + Theme.launcherRow > list.contentY + list.height)
+                    list.contentY = top + Theme.launcherRow - list.height;
+            }
+        }
 
         Label {
             visible: search.searching && search.results.length === 0
@@ -117,9 +133,8 @@ Item {
         }
         Rectangle {
             visible: search.results.length > 0
-            x: -10
             y: place.value
-            width: parent.width + 20
+            width: list.width
             height: Theme.launcherRow
             radius: Theme.settingsRadius
             color: Theme.highlight
@@ -132,19 +147,23 @@ Item {
                 required property var modelData
                 required property int index
                 y: index * Theme.launcherRow
-                width: parent.width
+                width: list.width
                 height: Theme.launcherRow
                 Item {
                     anchors.fill: parent
                     scale: push.factor
-                    Icon { id: mark; anchors.verticalCenter: parent.verticalCenter; path: row.modelData.icon }
+                    Icon { id: mark; x: Theme.settingsInset; anchors.verticalCenter: parent.verticalCenter; path: row.modelData.icon }
                     Label {
-                        anchors { left: mark.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                        anchors { left: mark.right; leftMargin: Theme.settingsTileGap; right: location.left; rightMargin: Theme.settingsTileGap; verticalCenter: parent.verticalCenter }
+                        elide: Text.ElideRight
                         text: row.modelData.name
                         font.weight: Theme.strongWeight
                     }
                     Label {
-                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        id: location
+                        anchors { right: parent.right; rightMargin: Theme.settingsInset; verticalCenter: parent.verticalCenter }
+                        width: Math.min(implicitWidth, parent.width / 2)
+                        elide: Text.ElideRight
                         text: row.modelData.genericName
                         color: Theme.dimmed
                     }
@@ -152,7 +171,7 @@ Item {
                 PressSpring { id: push; held: mouse.pressed; contentSize: row.width }
                 MouseArea {
                     id: mouse
-                    anchors { fill: parent; leftMargin: -10; rightMargin: -10 }
+                    anchors.fill: parent
                     hoverEnabled: true
                     onPositionChanged: search.selected = row.index
                     onClicked: search.choose(row.modelData)

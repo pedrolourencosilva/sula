@@ -41,32 +41,25 @@ Column {
         Column {
             width: parent.width
             SettingTiles {
-                Block { across: 4; text: "Default apps"; note: "Browser, files, terminal"; icon: Icons.apps }
-                Block { across: 4; text: "Start with the session"; note: "Apps opened at login"; icon: Icons.play }
-                Block { across: 4; text: "Language and region"; note: "Words, dates, numbers"; icon: Icons.globe }
-                Block { across: 4; text: "About"; note: "Sula"; icon: Icons.computer }
+                Block { across: 2; text: "Default apps"; note: "Browser, files, terminal"; icon: Icons.apps }
+                Block { across: 2; text: "Start with the session"; note: "Apps opened at login"; icon: Icons.play }
             }
             Card { name: "Default apps"; content: CardDefaultApps { view: page.view; kinds: page.kinds } }
             Card { name: "Start with the session"; content: CardStartup { view: page.view } }
-            Card { name: "Language and region"; content: CardLanguage { view: page.view } }
-            Card { name: "About"; content: CardAbout { view: page.view } }
         }
     }
     SettingSection {
-        title: "Open settings as"
-        PictureChoice {
+        title: "Language and region"
+        Block {
             width: parent.width
-            pictureHeight: Theme.settingsChoice
-            options: [{ value: "menu", name: "Menu", art: menu }, { value: "window", name: "Window", art: window_ }]
-            value: Options.settings === "window" ? "window" : "menu"
-            onChosen: value => Options.set("settings", value)
-            Component { id: menu; ScreenSketch { shows: "menu" } }
-            Component { id: window_; ScreenSketch { shows: "window" } }
-            SettingFound { view: page.view; name: "Open settings as" }
+            text: "Language and region"
+            note: "Words, dates, numbers"
+            icon: Icons.globe
         }
+        Card { name: "Language and region"; content: CardLanguage { view: page.view } }
     }
     SettingSection {
-        title: "Data"
+        title: "Desktop tools"
         Column {
             width: parent.width
             SettingTiles {
@@ -112,6 +105,19 @@ Column {
                 on: Options.clipboardRecording
                 onToggled: value => Clipboard.setRecording(value)
             }
+        }
+    }
+    SettingSection {
+        title: "Open settings as"
+        PictureChoice {
+            width: parent.width
+            pictureHeight: Theme.settingsChoice
+            options: [{ value: "menu", name: "Menu", art: menu }, { value: "window", name: "Window", art: window_ }]
+            value: Options.settings === "window" ? "window" : "menu"
+            onChosen: value => Options.set("settings", value)
+            Component { id: menu; ScreenSketch { shows: "menu" } }
+            Component { id: window_; ScreenSketch { shows: "window" } }
+            SettingFound { view: page.view; name: "Open settings as" }
         }
     }
 }

@@ -42,7 +42,6 @@ LazyLoader {
                 scale: fit
                 width: area * parent.width / fit
                 height: area * parent.height / fit
-                named: true
                 // Qt can round the screen ratio up. Size fullscreen textures for the actual output.
                 outputScale: window.fullscreen
                     ? (Hyprland.monitorFor(window.screen)?.lastIpcObject?.scale ?? Screen.devicePixelRatio)

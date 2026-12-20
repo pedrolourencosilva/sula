@@ -61,6 +61,7 @@ Item {
             x: line.inset
             anchors.verticalCenter: parent.verticalCenter
             path: line.icon
+            color: Theme.dimmed
         }
         IconImage {
             visible: line.image !== ""
@@ -75,7 +76,7 @@ Item {
             x: line.inset + line.indent
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Label { text: line.text; font.weight: Theme.strongWeight }
+            Label { text: line.text; font.weight: Theme.normalWeight }
             Label { visible: text !== ""; text: line.note; color: Theme.dimmed }
         }
         Row {

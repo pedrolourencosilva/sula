@@ -2,14 +2,13 @@ import QtQuick
 import qs.common
 
 // What sula is running on. A line with nothing to say is left out.
-SettingCard {
+SettingRows {
     id: card
     required property var view
     Component.onCompleted: About.load()
 
     component Fact: SettingLine {
         view: card.view
-        inset: 10
         clickable: false
         visible: value !== ""
     }
@@ -21,9 +20,10 @@ SettingCard {
     Repeater {
         model: About.graphics ?? []
         Fact {
+            required property int index
             required property var modelData
             text: "Graphics"
-            key: "Graphics " + modelData.slot
+            key: index === 0 ? text : "Graphics " + modelData.slot
             icon: Icons.gpu
             value: modelData.device
         }

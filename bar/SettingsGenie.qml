@@ -138,7 +138,7 @@ Scope {
     LazyLoader {
         id: loader
         property bool armed: false
-        readonly property bool seen: Settings.page === 3   // Bar & dock
+        readonly property bool seen: Settings.page === "bar-dock"
         onSeenChanged: if (seen) armed = true
         Component.onCompleted: armed = seen
         active: armed

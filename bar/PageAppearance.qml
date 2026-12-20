@@ -6,6 +6,11 @@ Column {
     required property var view
     spacing: Theme.settingsGap
 
+    Component.onCompleted: WallpaperTint.viewers++
+    Component.onDestruction: WallpaperTint.viewers--
+
+    PageWallpaper { width: parent.width; view: page.view }
+
     SettingSection {
         title: "Material"
         PictureChoice {

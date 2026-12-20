@@ -4,100 +4,121 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// What the settings show: a header that never moves (title or "‹ page", search, cross), the main
-// menu under it, a block per page, and the page that a block grows into. Design: .claude/docs/settings.md.
-// A new page is one more entry in `pages`, with its component (bar/Page*.qml) and its lines in `findable`.
+// The same navigation and pages sit on the menu's glass and in the settings window.
 Item {
     id: settings
-    property bool named: false   // in a window: room for multiple columns
     property real outputScale: Screen.devicePixelRatio
-    signal closed()              // its cross; the panel has none
+    signal closed()
 
-    // Under each name on the main menu goes what the page holds (`note`), never what is chosen in it.
+    readonly property int pad: Theme.settingsTileGap
+    readonly property int headerHeight: Theme.settingsSwatch
+    readonly property int rowHeight: Math.max(Theme.levelHeight, Theme.menuRowHeight)
     readonly property var pages: [
-        { name: "Appearance", note: "Material, glass and text", icon: Icons.palette, content: appearance, picture: true },
-        { name: "General", note: "Apps, data and system", icon: Icons.tune, content: general, picture: false },
-        { name: "Accessibility", note: "Motion, contrast and size", icon: Icons.eye, content: accessibility, picture: false },
-        { name: "Bar & dock", note: "Modules and dock", icon: Icons.widgets, content: barDock, picture: true },
-        { name: "Displays", note: "Screens and night light", icon: Icons.computer, content: displays, picture: false },
-        { name: "Wallpaper", note: "Background and colours", icon: Icons.image, content: wallpaper, picture: true },
-        { name: "Notifications", note: "Popups and quiet", icon: Icons.bell, content: notifications, picture: false },
-        { name: "Sound", note: "Devices and sounds", icon: Icons.volumeUp, content: sound, picture: false },
-        { name: "Power & lock", note: "Lock, sleep and battery", icon: Icons.lock, content: power, picture: false },
-        { name: "Keyboard & mouse", note: "Layouts, shortcuts and mouse", icon: Icons.keyboard, content: input, picture: false }
+        { id: "general", name: "General", icon: Icons.tune, content: general },
+        { id: "accessibility", name: "Accessibility", icon: Icons.eye, content: accessibility },
+        { id: "appearance", name: "Appearance", icon: Icons.palette, content: appearance, groupStart: true },
+        { id: "bar-dock", name: "Bar & Dock", icon: Icons.widgets, content: barDock },
+        { id: "notifications", name: "Notifications", icon: Icons.bell, content: notifications },
+        { id: "displays", name: "Displays", icon: Icons.computer, content: displays, groupStart: true },
+        { id: "sound", name: "Sound", icon: Icons.volumeUp, content: sound },
+        { id: "input", name: "Keyboard & Mouse", icon: Icons.keyboard, content: input },
+        { id: "power", name: "Power & Lock", icon: Icons.lock, content: power },
+        { id: "about", name: "About", icon: Icons.sula, content: about, groupStart: true }
     ]
+    readonly property var current: pages.find(page => page.id === Settings.page) ?? pages[2]
+
     // What the search finds: the pages and what is in them, by the name written there. A line with the
     // same name as another has its own `key`, given here after its words.
     readonly property var findable: {
-        const list = pages.map((p, i) => ({ id: p.name, name: p.name, page: i, icon: p.icon, genericName: "", keywords: [] }));
-        const add = (page, section, name, icon, words, key) => list.push({ id: key ?? name, name: name, page: page, icon: icon,
-            genericName: section ? pages[page].name + " · " + section : pages[page].name, keywords: words.split(" ") });
-        add(0, "", "Material", Icons.palette, "color colour liquid glass dark solid tone theme tint");
-        add(0, "Bar and menus", "Transparency", Icons.eye, "opacity solid clear see through glass");
-        add(0, "Bar and menus", "Blur", Icons.apps, "glass soft background");
-        add(0, "App windows", "Transparency", Icons.eye, "opacity windows see through", "Window transparency");
-        add(0, "App windows", "Blur", Icons.apps, "windows soft background", "Window blur");
-        add(0, "Text", "Font", Icons.text, "type letters family");
-        add(1, "Apps", "Default apps", Icons.apps, "browser files terminal images video text");
-        add(1, "Apps", "Start with the session", Icons.play, "autostart login startup");
-        add(1, "Apps", "Language and region", Icons.globe, "locale week dates");
-        add(1, "Apps", "About", Icons.computer, "version kernel graphics");
-        add(1, "", "Open settings as", Icons.tune, "window menu");
-        add(1, "Update", "Update Sula", Icons.bolt, "install version new check");
-        add(1, "Data", "Calendars", Icons.calculate, "events agenda ical");
-        add(1, "Data", "Screenshots folder", Icons.folder, "captures pictures");
-        add(1, "Data", "Clear the clipboard", Icons.clear, "history delete copy");
-        add(1, "Data", "Keep clipboard history", Icons.file, "copy paste");
-        add(2, "", "Text size", Icons.text, "large small font");
-        add(2, "", "Pointer", Icons.mouse, "cursor size");
-        add(2, "Effects", "Reduce motion", Icons.play, "animations");
-        add(2, "Effects", "Reduce transparency", Icons.eye, "solid glass");
-        add(2, "Effects", "Increase contrast", Icons.brightness, "text edges");
-        add(3, "", "Edit bar", Icons.tune, "modules pieces move");
-        add(3, "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
-        add(3, "Dock", "Open on a free screen", Icons.eye, "dock show hide");
-        add(3, "", "Switcher background", Icons.apps, "window switcher alt tab super");
-        add(4, "Arrangement", "Mirror the laptop", Icons.devices, "monitor duplicate");
-        add(4, "Arrangement", "Use this screen", Icons.power, "monitor off");
-        add(4, "This screen", "Brightness", Icons.brightness, "light backlight");
-        add(4, "This screen", "Resolution", Icons.computer, "pixels monitor");
-        add(4, "This screen", "Refresh rate", Icons.speed, "hertz hz");
-        add(4, "This screen", "Scale", Icons.search, "size zoom");
-        add(4, "", "Rotation", Icons.devices, "portrait turn");
-        add(4, "Night light", "Night light", Icons.sleep, "warm blue evening");
-        add(4, "Night light", "Warmth", Icons.temperature, "night colour temperature");
-        add(5, "Picture", "Change wallpaper", Icons.image, "background image picture");
-        add(5, "Picture", "Folder", Icons.folder, "wallpapers pictures");
-        add(5, "Changing it", "Change by itself", Icons.coffee, "rotate hourly daily");
-        add(5, "Changing it", "Fade", Icons.play, "transition animation background");
-        add(5, "Changing it", "One per screen", Icons.computer, "monitor different");
-        if (followsColors) add(5, "Changing it", "Colours in the apps", Icons.palette, "colors matugen theme follow");
-        add(6, "", "Where they come out", Icons.bell, "position left right centre popup");
-        add(6, "Showing", "On", Icons.computer, "screen monitor popup");
-        add(6, "Showing", "Stay for", Icons.coffee, "duration time seconds");
-        add(6, "Showing", "Hide the text", Icons.eyeOff, "private privacy");
-        add(6, "Quiet", "Do not disturb", Icons.bellOff, "silence quiet");
-        add(6, "Quiet", "While sharing the screen", Icons.computer, "silence presentation");
-        add(6, "Quiet", "By app", Icons.apps, "silence mute");
-        add(6, "Sula", "Update notices", Icons.bolt, "updates version new");
-        add(7, "Devices", "Output", Icons.speaker, "speakers headphones");
-        add(7, "Devices", "Input", Icons.volumeUp, "microphone");
-        add(7, "Interface", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
-        add(7, "Interface", "Notification sound", Icons.bell, "audio chime");
-        add(7, "Interface", "Their volume", Icons.volumeDown, "sounds loudness");
-        add(8, "Power", "Power profile", Icons.speed, "performance battery saver");
-        add(8, "When idle", "Lock after", Icons.lock, "idle timeout");
-        add(8, "When idle", "Screen off after", Icons.computer, "idle timeout dpms");
-        add(8, "When idle", "Sleep after", Icons.sleep, "suspend idle");
-        add(8, "Battery", "Closing the lid", Icons.power, "laptop suspend");
-        add(8, "Battery", "Charge up to", Icons.batteryLimit, "battery limit health");
-        add(9, "Keyboard", "Layouts", Icons.keyboard, "language keys");
-        add(9, "Keyboard", "Shortcuts", Icons.search, "keys bindings");
-        add(9, "Keyboard", "Key repeat", Icons.speed, "delay rate");
-        add(9, "Mouse", "Scroll with the content", Icons.play, "natural direction");
-        add(9, "Touchpad", "Natural scrolling", Icons.play, "direction");
-        add(9, "Touchpad", "Tap to click", Icons.check, "tap");
-        add(9, "Touchpad", "Off while typing", Icons.keyboard, "palm");
+        const list = pages.map(p => ({ id: p.name, name: p.name, page: p.id, icon: p.icon, genericName: "", keywords: [] }));
+        const add = (page, section, name, icon, words, key, card) => {
+            const category = pages.find(p => p.id === page).name;
+            list.push({
+                id: key ?? name, name: name, page: page, card: card, icon: icon,
+                genericName: section ? category + " · " + section : category,
+                keywords: words.split(" ")
+            });
+        };
+        add("appearance", "", "Material", Icons.palette, "color colour liquid glass dark solid tone theme tint");
+        add("appearance", "Bar and menus", "Transparency", Icons.eye, "opacity solid clear see through glass");
+        add("appearance", "Bar and menus", "Blur", Icons.apps, "glass soft background");
+        add("appearance", "App windows", "Transparency", Icons.eye, "opacity windows see through", "Window transparency");
+        add("appearance", "App windows", "Blur", Icons.apps, "windows soft background", "Window blur");
+        add("appearance", "Text", "Font", Icons.text, "type letters family");
+        add("general", "Apps", "Default apps", Icons.apps, "browser files terminal images video text");
+        add("general", "Apps", "Start with the session", Icons.play, "autostart login startup");
+        add("general", "Language and region", "Language and region", Icons.globe, "locale week dates");
+        add("general", "", "Open settings as", Icons.tune, "window menu");
+        add("general", "Desktop tools", "Calendars", Icons.calculate, "events agenda ical");
+        add("general", "Desktop tools", "Screenshots folder", Icons.folder, "captures pictures");
+        add("general", "Desktop tools", "Clear the clipboard", Icons.clear, "history delete copy");
+        add("general", "Desktop tools", "Keep clipboard history", Icons.file, "copy paste");
+        add("accessibility", "", "Text size", Icons.text, "large small font");
+        add("accessibility", "", "Pointer", Icons.mouse, "cursor size");
+        add("accessibility", "Effects", "Reduce motion", Icons.play, "animations");
+        add("accessibility", "Effects", "Reduce transparency", Icons.eye, "solid glass");
+        add("accessibility", "Effects", "Increase contrast", Icons.brightness, "text edges");
+        add("bar-dock", "", "Edit bar", Icons.tune, "modules pieces move");
+        add("bar-dock", "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
+        add("bar-dock", "Dock", "Open on a free screen", Icons.eye, "dock show hide");
+        add("bar-dock", "", "Switcher background", Icons.apps, "window switcher alt tab super");
+        add("displays", "Arrangement", "Mirror the laptop", Icons.devices, "monitor duplicate");
+        add("displays", "Arrangement", "Use this screen", Icons.power, "monitor off");
+        add("displays", "This screen", "Brightness", Icons.brightness, "light backlight");
+        add("displays", "This screen", "Resolution", Icons.computer, "pixels monitor");
+        add("displays", "This screen", "Refresh rate", Icons.speed, "hertz hz");
+        add("displays", "This screen", "Scale", Icons.search, "size zoom");
+        add("displays", "", "Rotation", Icons.devices, "portrait turn");
+        add("displays", "Night light", "Night light", Icons.sleep, "warm blue evening");
+        add("displays", "Night light", "Warmth", Icons.temperature, "night colour temperature");
+        add("appearance", "Wallpaper", "Change wallpaper", Icons.image, "background image picture");
+        add("appearance", "Wallpaper", "Change by itself", Icons.coffee, "rotate hourly daily");
+        add("appearance", "Wallpaper", "Wallpaper options", Icons.tune, "pictures background");
+        add("appearance", "Wallpaper", "Folder", Icons.folder, "wallpapers pictures", "Folder", "Wallpaper options");
+        add("appearance", "Wallpaper", "Fade", Icons.play, "transition animation background", "Fade", "Wallpaper options");
+        if (Quickshell.screens.length > 1)
+            add("appearance", "Wallpaper", "One per screen", Icons.computer, "monitor different", "One per screen", "Wallpaper options");
+        if (followsColors)
+            add("appearance", "Wallpaper", "Colours in the apps", Icons.palette, "colors matugen theme follow", "Colours in the apps", "Wallpaper options");
+        add("notifications", "", "Where they come out", Icons.bell, "position left right centre popup");
+        add("notifications", "Showing", "On", Icons.computer, "screen monitor popup");
+        add("notifications", "Showing", "Stay for", Icons.coffee, "duration time seconds");
+        add("notifications", "Showing", "Hide the text", Icons.eyeOff, "private privacy");
+        add("notifications", "Quiet", "Do not disturb", Icons.bellOff, "silence quiet");
+        add("notifications", "Quiet", "While sharing the screen", Icons.computer, "silence presentation");
+        add("notifications", "Quiet", "By app", Icons.apps, "silence mute");
+        add("notifications", "Sula", "Update notices", Icons.bolt, "updates version new");
+        add("sound", "Devices", "Output", Icons.speaker, "speakers headphones");
+        add("sound", "Devices", "Input", Icons.volumeUp, "microphone");
+        add("sound", "Interface", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
+        add("sound", "Interface", "Notification sound", Icons.bell, "audio chime");
+        add("sound", "Interface", "Their volume", Icons.volumeDown, "sounds loudness");
+        add("power", "Power", "Power profile", Icons.speed, "performance battery saver");
+        add("power", "When idle", "Lock after", Icons.lock, "idle timeout");
+        add("power", "When idle", "Screen off after", Icons.computer, "idle timeout dpms");
+        add("power", "When idle", "Sleep after", Icons.sleep, "suspend idle");
+        add("power", "Battery", "Closing the lid", Icons.power, "laptop suspend");
+        add("power", "Battery", "Charge up to", Icons.batteryLimit, "battery limit health");
+        add("input", "Keyboard", "Layouts", Icons.keyboard, "language keys");
+        add("input", "Keyboard", "Shortcuts", Icons.search, "keys bindings");
+        add("input", "Keyboard", "Key repeat", Icons.speed, "delay rate");
+        if (KeyboardOptions.available)
+            add("input", "Layouts", "Add a layout", Icons.keyboard, "language keys", "Add a layout", "Layouts");
+        add("input", "Mouse", "Scroll with the content", Icons.play, "natural direction");
+        add("input", "Touchpad", "Natural scrolling", Icons.play, "direction");
+        add("input", "Touchpad", "Tap to click", Icons.check, "tap");
+        add("input", "Touchpad", "Off while typing", Icons.keyboard, "palm");
+        add("general", "Language and region", "Language", Icons.globe, "locale", "Language", "Language and region");
+        add("general", "Language and region", "Region", Icons.globe, "formats dates", "Region", "Language and region");
+        add("general", "Language and region", "Week starts on", Icons.calculate, "calendar monday sunday", "Week starts on", "Language and region");
+        for (const app of ["Browser", "Files", "Images", "Video", "Text", "Terminal"])
+            add("general", "Default apps", app, Icons.apps, "default application", "Default " + (app === "Terminal" ? "terminal" : app), "Default apps");
+        add("general", "Start with the session", "Add an app", Icons.play, "autostart login", "Add an app", "Start with the session");
+        add("general", "Desktop tools", "Add a calendar", Icons.calculate, "ical events", "Add a calendar", "Calendars");
+        add("general", "Desktop tools", "Clear it now", Icons.clear, "delete copy history", "Clear it now", "Clear the clipboard");
+        add("about", "Sula", "Software update", Icons.bolt, "update install version check", "Software update");
+        for (const name of ["Sula", "Hyprland", "Quickshell", "Kernel", "Graphics"])
+            add("about", "System", name, Icons.computer, "system revision version");
         return list;
     }
     readonly property bool followsColors: matugen.loaded
@@ -108,27 +129,28 @@ Item {
         printErrors: false
     }
 
-    // What was searched for stays lit for a moment, in its page, and is brought into sight.
+
     property string found: ""
-    property Item wanted: null   // the line of it, until the page has grown to show it
+    property Item wanted: null
     Timer { id: forget; interval: Theme.settingsFound; onTriggered: settings.found = "" }
     function go(entry) {
-        found = entry.genericName === "" ? "" : entry.id;
-        forget.restart();
-        search.clear();
-        Settings.page = entry.page;
+        select(entry.page);
+        if (entry.card) opened = entry.card;
+        mark(entry.genericName ? entry.id : "");
     }
-    function reveal(item) { wanted = item; if (grow.value >= 0.999) flick.reveal(); }
+    function mark(key) {
+        found = "";
+        found = key;
+        if (key !== "") forget.restart();
+    }
+    function reveal(item) { wanted = item; Qt.callLater(flick.reveal); }
 
-    // What is out in the page, by name, "" for none: the card under a row of blocks, and the list or
-    // field under a line, in a card or not. One of each at a time.
     property string opened: ""
     property string unfolded: ""
     onOpenedChanged: { unfolded = ""; search.listen(); }
-    onUnfoldedChanged: if (unfolded === "") search.listen()   // one writes into the search again
+    onUnfoldedChanged: if (unfolded === "") search.listen()
     function inSight(item) { flick.inSight(item); }
 
-    // Escape puts away what is out, one thing at a time; false when there is nothing of ours to put away.
     function dismiss() {
         if (search.searching) search.clear();
         else if (unfolded !== "") unfolded = "";
@@ -137,349 +159,271 @@ Item {
         return true;
     }
 
-    readonly property int margin: named ? Theme.settingsWindowMargin : Theme.settingsMargin
-    readonly property int gap: Theme.settingsTileGap
-    readonly property int titleY: 14
-    readonly property int titleHeight: 34
-    readonly property int blocksY: titleY + titleHeight + 10
-
-    // A new Sula: a lit block (white, as "Edit bar") at the foot of the menu, that squeezes the others while it is there.
-    readonly property bool updateOut: Updates.state === "available"
-    Spring { id: updateSlide; target: settings.updateOut ? 1 : 0 }
-    readonly property real updateHeight: Theme.settingsAction + 2 * Theme.settingsLinePad
-    readonly property real foot: Math.max(0, updateSlide.value) * (updateHeight + gap)
-
-
-    // The page in sight, kept while it goes back into its block.
-    property int shown: Math.max(0, Settings.page)
+    property var past: []
+    property var future: []
+    function select(page) {
+        search.clear();
+        Settings.anchor = "";
+        if (page === Settings.page) return;
+        past.push(Settings.page);
+        future = [];
+        Settings.page = page;
+    }
     Connections {
         target: Settings
         function onPageChanged() {
             settings.wanted = null;
+            settings.found = "";
             flick.follow = null;
+            flick.resetPosition();
             settings.opened = "";
             settings.unfolded = "";
-            if (Settings.page < 0) { grow.target = 0; return; }
-            if (settings.shown !== Settings.page && grow.value > 0) { grow.target = 0; grow.snap(); }
-            settings.shown = Settings.page;
-            settings.visited = true;
-            grow.target = 1;
+            pageIn.target = 0;
+            pageIn.snap();
+            pageIn.target = 1;
         }
+        function onAnchorChanged() { settings.showAnchor(); }
     }
-    Spring { id: grow; Component.onCompleted: { if (Settings.page >= 0) { target = 1; snap(); } } }
-    readonly property real grown: Math.max(0, Math.min(1, grow.value))
-    readonly property rect from: place(shown)
-    function between(a, b) { return a + (b - a) * grown; }
+    Component.onCompleted: showAnchor()
+    function showAnchor() {
+        if (Settings.anchor === "Calendars") opened = Settings.anchor;
+        mark(Settings.anchor);
+    }
+    Spring { id: pageIn; target: 1 }
 
-    Component.onCompleted: WallpaperTint.viewers++   // to show its colour among the others
-    Component.onDestruction: WallpaperTint.viewers--
-
-    // The main menu: Appearance is two columns wide and as high as what stacks at its right, three
-    // blocks in a window; the others go under them.
-    readonly property int stacked: named ? 3 : 0
-    readonly property int columns: named ? 3 : 2
-    readonly property int extraRows: Math.ceil((pages.length - 1 - stacked) / columns)
-    readonly property real cell: (width - 2 * margin - gap * (columns - 1)) / columns
-    // In the panel the blocks give way on a low screen, so that none is cut.
-    readonly property real blockHeight: named ? Math.max(0, (height - blocksY - margin - foot - gap * (stacked - 1 + extraRows)) / (stacked + extraRows))
-        : Math.min(Theme.settingsTile, (height - blocksY - margin - foot - pictureHeight - gap * extraRows) / extraRows)
-    readonly property real pictureHeight: named ? stacked * blockHeight + (stacked - 1) * gap : Math.round((2 * cell + gap) * 0.6)
-    function place(index) {
-        if (index === 0) return Qt.rect(margin, blocksY, 2 * cell + gap, pictureHeight);
-        const n = index - 1;
-        if (n < stacked) return Qt.rect(margin + 2 * (cell + gap), blocksY + n * (blockHeight + gap), cell, blockHeight);
-        const below = n - stacked;
-        const y = pictureHeight + gap + Math.floor(below / columns) * (blockHeight + gap);
-        return Qt.rect(margin + below % columns * (cell + gap), blocksY + y, cell, blockHeight);
+    Label {
+        x: pad * 2
+        height: headerHeight
+        text: AppNames.settingsName
+        font.pixelSize: Theme.largeFontSize
+        font.weight: Theme.strongWeight
+    }
+    CloseButton {
+        id: cross
+        z: 6
+        anchors { right: parent.right; rightMargin: pad + Theme.contextPadding }
+        y: (headerHeight - height) / 2
+        shown: true
+        onClicked: settings.closed()
     }
 
-    component Face: Item {   // what is on a block: its icon at the top, its name and value at the bottom
-        property int index
-        property real push: 1
-        property bool iconless: false
-        Icon {
-            visible: !parent.iconless
-            x: 18
-            y: 18
-            path: settings.pages[parent.index].icon
-            size: Theme.largeIconSize
-            scale: parent.push
-        }
-        Column {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 18; rightMargin: 8; bottomMargin: 16 }
-            spacing: 2
-            Label { width: parent.width; text: settings.pages[parent.parent.index].name; font.weight: Theme.strongWeight; elide: Text.ElideRight }
-            Label { width: parent.width; visible: text !== ""; text: settings.pages[parent.parent.index].note; color: Theme.dimmed; elide: Text.ElideRight }
-        }
-    }
-
-    // One picture for all: the block of Appearance becomes the card at the top of its page, and of the
-    // others with one. On the wallpaper's page what is on the desktop goes away.
-    property real heroLit: 0
-    PictureFade {
-        readonly property rect block: settings.place(0)
-        readonly property bool kept: settings.pages[settings.shown].picture
-        readonly property real way: kept ? settings.grown : 0
-        function to(a, b) { return a + (b - a) * way; }
-        x: to(block.x, settings.margin)
-        y: to(block.y, settings.blocksY)
-        width: to(block.width, settings.width - 2 * settings.margin)
-        height: to(block.height, Theme.settingsBanner)
-        radius: Theme.menuRadius
-        strength: 0
-        rasterDensity: settings.scale > 1 ? settings.scale * settings.outputScale : 0
-        opacity: (kept ? 1 : home.opacity) * (1 - search.shown)
-        visible: opacity > 0
-        z: kept && settings.grown > 0 ? 0.5 : 0
-        Miniature {
-            id: desktop
-            anchors.fill: parent
-            wallpaperPixels: settings.width * settings.scale * settings.outputScale
-            lift: 62
-            furnished: settings.pages[settings.shown].name === "Wallpaper" ? Math.max(0, 1 - 2 * settings.grown) : 1
-            inset: 0
-            start: settings.named ? 18 : 3 * unit   // in line with the text under it
-        }
-        Item {   // the name of Appearance goes with the picture
-            anchors.fill: parent
-            opacity: Math.max(0, 1 - 2 * settings.grown)
-            Rectangle {   // so that its name reads over the picture
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: 96
-                gradient: Gradient {
-                    GradientStop { position: 0; color: "transparent" }
-                    GradientStop { position: 0.75; color: Qt.alpha(BarTone.color, Theme.menuGlass.a) }
-                }
-            }
-            Rectangle { anchors.fill: parent; color: Theme.hairline; opacity: settings.heroLit }
-            Face { anchors.fill: parent; index: 0; iconless: true }
-        }
-    }
-
-    Item {
-        id: home
-        anchors.fill: parent
-        opacity: 1 - settings.grown
-        visible: opacity > 0
-        enabled: Settings.page < 0
+    Flickable {
+        id: sidebar
+        x: 0
+        y: headerHeight + pad * 2
+        height: Math.max(0, settings.height - y - pad)
+        width: Math.max(Theme.contextWidth, longest.implicitWidth + Theme.menuIndent + pad * 4)
+        contentHeight: links.height
+        acceptedButtons: Qt.NoButton
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
         Label {
-            x: settings.margin
-            y: settings.titleY
-            height: settings.titleHeight
-            opacity: Math.max(0, 1 - 2 * settings.grown) / Math.max(0.001, home.opacity)
-            text: AppNames.settingsName
-            font.pixelSize: Theme.largeFontSize
+            id: longest
+            text: "Keyboard & Mouse"
             font.weight: Theme.strongWeight
+            visible: false
         }
+        function keepSelectedVisible() {
+            const row = routes.itemAt(settings.pages.indexOf(settings.current));
+            if (!row) return;
+            if (row.y < contentY) contentY = row.y;
+            else if (row.y + row.height > contentY + height)
+                contentY = Math.max(0, Math.min(contentHeight - height, row.y + row.height - height));
+        }
+        Component.onCompleted: Qt.callLater(keepSelectedVisible)
+        onHeightChanged: Qt.callLater(keepSelectedVisible)
+        Connections {
+            target: settings
+            function onCurrentChanged() { Qt.callLater(sidebar.keepSelectedVisible); }
+        }
+        Spring {
+            id: slide
+            target: {
+                const index = settings.pages.indexOf(settings.current);
+                return index * settings.rowHeight + settings.pages.slice(0, index + 1).filter(page => page.groupStart).length * pad;
+            }
+        }
+        Spring { id: whiteRow; target: Updates.state === "available" ? 1 : 0 }
         Rectangle {
-            id: update
-            x: settings.margin
-            y: settings.height - settings.margin - settings.updateHeight
-            width: settings.width - 2 * settings.margin
-            height: settings.updateHeight
-            radius: Theme.menuRadius
-            color: Theme.text
-            opacity: Math.max(0, updateSlide.value) * (1 - search.shown) * (Updates.installing ? Theme.disabled.a : 1)
-            visible: opacity > 0
-            enabled: settings.updateOut && !Updates.installing && !search.searching
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                color: Theme.dark
-                opacity: 0.08 * hoverGlow.value
-                Spring { id: hoverGlow; target: updateTap.containsMouse ? 1 : 0 }
-            }
-            Row {
-                x: Theme.settingsInset
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 2 * Theme.settingsInset
-                spacing: 12
-                scale: updatePress.factor
-                Icon { anchors.verticalCenter: parent.verticalCenter; path: Icons.bolt; color: Theme.dark }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - Theme.largeIconSize - 12
-                    Label { width: parent.width; text: "Update Sula"; font.weight: Theme.strongWeight; color: Theme.dark; elide: Text.ElideRight }
-                    Label {
-                        width: parent.width
-                        color: Theme.dark
-                        elide: Text.ElideRight
-                        text: Updates.installing ? "Updating, the shell restarts in a moment"
-                            : Updates.installError !== "" ? "Could not update. Your own changes are in the way."
-                            : Updates.version !== "" ? "Sula " + Updates.version + " is out" : "A new Sula is out"
-                    }
-                }
-            }
-            PressSpring { id: updatePress; held: updateTap.pressed; contentSize: update.width }
-            MouseArea {
-                id: updateTap
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: { Cove.tap(); Updates.install(); }
-            }
-        }
-        Repeater {
-            model: settings.pages
-            Rectangle {
-                id: block
-                required property var modelData
-                required property int index
-                readonly property rect spot: settings.place(index)
-                readonly property bool pictured: index === 0
-                x: spot.x
-                y: spot.y
-                width: spot.width
-                height: spot.height
-                radius: Theme.menuRadius
-                // Until the picture is there, its block is as the others.
-                color: pictured ? Qt.alpha(Theme.settingsTileColor, Theme.settingsTileColor.a * (1 - desktop.arrived)) : Theme.settingsTileColor
-                // While its page is out, the block is that page: not drawn twice.
-                opacity: index > 0 && index === settings.shown && settings.grown > 0 ? 0 : 1 - search.shown
-                visible: opacity > 0
-                enabled: !search.searching
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    color: Theme.highlight
-                    opacity: block.pictured ? 0 : glow.value
-                    Spring { id: glow; target: mouse.containsMouse ? 1 : 0; onValueChanged: if (block.pictured) settings.heroLit = value }
-                }
-                Face { visible: !block.pictured; anchors.fill: parent; index: block.index; push: push.factor }
-                PressSpring { id: push; held: mouse.pressed; symbol: block.modelData.icon }
-                MouseArea {
-                    id: mouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: {
-                        Cove.tap();
-                        Settings.page = block.index;
-                    }
-                }
-            }
-        }
-    }
-
-    Item {   // the page: the block, growing to all of the room under the header
-        visible: settings.grown > 0
-        x: settings.between(settings.from.x, 0)
-        y: settings.between(settings.from.y, settings.blocksY)
-        width: settings.between(settings.from.width, settings.width)
-        height: settings.between(settings.from.height, settings.height - settings.blocksY)
-        clip: true
-        enabled: Settings.page >= 0 && !search.searching
-
-        Rectangle {   // solid on the way, so the others do not show through it
-            anchors.fill: parent
-            radius: Theme.menuRadius
-            color: Qt.alpha(BarTone.window, 1)
-            opacity: Math.min(1, 4 * (1 - settings.grown), settings.shown === 0 ? 3 * settings.grown : 1) * (1 - search.shown)
-        }
-        Rectangle {
-            anchors.fill: parent
-            radius: Theme.menuRadius
+            x: pad
+            y: slide.value + Theme.contextPadding
+            width: sidebar.width - 2 * pad
+            height: settings.rowHeight - 2 * Theme.contextPadding
+            radius: Theme.tileRadius
             color: Theme.settingsTileColor
-            opacity: settings.shown === 0 ? 0 : 1 - settings.grown
         }
-        Face {   // on the way back it takes the face of its block
-            visible: settings.shown !== 0
-            anchors.fill: parent
-            index: settings.shown
-            opacity: Math.max(0, 1 - 2 * settings.grown)
-        }
-        Item {
-            id: sheet
-            readonly property var page: settings.pages[settings.shown]
-            width: settings.width
-            height: settings.height - settings.blocksY
-            opacity: Math.max(0, Math.min(1, 2 * settings.grown - 0.6)) * (1 - search.shown)
+        Column {
+            id: links
+            x: pad
+            width: sidebar.width - 2 * pad
+            Repeater {
+                id: routes
+                model: settings.pages
+                delegate: Item {
+                    id: entry
+                    required property var modelData
+                    readonly property bool selected: modelData.id === Settings.page
+                    readonly property bool isAbout: modelData.id === "about"
+                    readonly property color ink: isAbout ? BarTone.mix(Theme.text, Theme.inverse, whiteRow.value) : Theme.text
+                    width: links.width
+                    height: settings.rowHeight + (modelData.groupStart ? pad : 0)
 
-            Flickable {
-                id: flick
-                // The mouse does not drag the page: a press just after the wheel stopped the page
-                // instead of clicking. The wheel and touch scroll it.
-                acceptedButtons: Qt.NoButton
-                // To what was searched for, if it is out of sight.
-                function reveal() {
-                    const item = settings.wanted;
-                    if (!item || !content.item || !interactive) return;
-                    const end = item.mapToItem(contentItem, 0, 0).y + item.height + Theme.settingsGap;
-                    if (end <= contentY + height) return;
-                    scroll.value = contentY;
-                    scroll.target = Math.min(end, contentHeight) - height;
-                }
-                // What unfolds under the fold is brought up as it grows: moved in the same step as the
-                // growth, with no spring of its own, or the two would disagree and the page would jump.
-                property Item follow: null
-                property real was: 0
-                function inSight(item) { scroll.stop(); follow = item; }
-                function catchUp() {
-                    const before = was;
-                    was = contentHeight;
-                    const item = follow, end = contentHeight - height;
-                    if (contentHeight <= before || !item || end <= contentY) return;
-                    const top = item.mapToItem(contentItem, 0, 0).y;
-                    // At the foot of the page it stays there; else only as far as what grows needs.
-                    const stuck = before > height && contentY >= before - height - 1;
-                    const want = Math.min(stuck ? end : top + item.height + Theme.settingsGap - height, end, top - Theme.settingsAction);
-                    if (want > contentY) contentY = want;
-                }
-                // Folding away what was at the end does not leave the page past it.
-                onContentHeightChanged: {
-                    if (!scroll.running && contentY > 0 && contentY > contentHeight - height) contentY = Math.max(0, contentHeight - height);
-                    catchUp();
-                }
-                Spring { id: scroll; onValueChanged: if (running) flick.contentY = value }
-                onMovementStarted: scroll.stop()
-                Connections { target: settings; function onGrownChanged() { if (settings.grown === 1) flick.reveal(); } }
-                y: sheet.page.picture ? Theme.settingsBanner : 0
-                width: parent.width
-                // Stops short of the edge, as the main menu does: nothing is cut against the outline.
-                height: parent.height - y - settings.margin
-                // With the room the last line's hover box takes below it (SettingRows does not count it).
-                contentHeight: content.height + content.y + Theme.settingsLinePad
-                interactive: contentHeight > height
-                boundsBehavior: Flickable.StopAtBounds
-                clip: true
-
-                // What goes on past an edge fades into it. A page that fits is drawn as it is.
-                // Kept while the fade goes, so that it does not vanish at once when the page fits again.
-                readonly property bool faded: interactive || above.value > 0.01 || below.value > 0.01
-                layer.enabled: faded
-                layer.textureSize: Qt.size(Math.ceil(width * density), Math.ceil(height * density))
-                layer.effect: MultiEffect { maskEnabled: true; maskSource: edges; maskSpreadAtMin: 1; maskThresholdMin: 0.5 }
-                readonly property real density: Math.max(1, settings.scale) * settings.outputScale
-                Spring { id: above; target: flick.contentY > 1 ? 1 : 0 }
-                Spring { id: below; target: flick.contentHeight - flick.height - flick.contentY > 1 ? 1 : 0 }
-                Item {
-                    id: edges
-                    parent: flick.parent   // outside what it cuts
-                    width: flick.width
-                    height: flick.height
-                    visible: false
-                    layer.enabled: flick.faded
                     Rectangle {
-                        id: shade
-                        anchors.fill: parent
-                        readonly property real reach: Math.min(0.5, settings.margin / Math.max(1, height))
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: Qt.alpha("white", 1 - Math.max(0, Math.min(1, above.value))) }
-                            GradientStop { position: shade.reach; color: "white" }
-                            GradientStop { position: 1 - shade.reach; color: "white" }
-                            GradientStop { position: 1; color: Qt.alpha("white", 1 - Math.max(0, Math.min(1, below.value))) }
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: settings.rowHeight
+                        radius: Theme.settingsRadius
+                        color: Qt.alpha(Theme.text, hover.value * Theme.hairline.a)
+                        Spring { id: hover; target: hit.containsMouse && !entry.selected ? 1 : 0 }
+                        PressSpring { id: press; held: hit.pressed; heldScale: Theme.menuPressScale }
+                        transform: Scale { origin.y: settings.rowHeight / 2; yScale: press.factor }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width
+                            height: parent.height - 2 * Theme.contextPadding
+                            radius: Theme.tileRadius
+                            visible: entry.isAbout && whiteRow.value > 0
+                            color: Qt.alpha(Theme.text, whiteRow.value * Theme.text.a)
+                        }
+                        Icon {
+                            x: pad
+                            anchors.verticalCenter: parent.verticalCenter
+                            path: entry.modelData.icon
+                            color: entry.ink
+                        }
+                        Label {
+                            x: pad + Theme.menuIndent
+                            height: parent.height
+                            text: entry.modelData.name
+                            color: entry.ink
+                            font.weight: entry.selected ? Theme.strongWeight : Theme.normalWeight
+                        }
+                        Label {
+                            anchors { right: parent.right; rightMargin: pad }
+                            height: parent.height
+                            visible: entry.isAbout && opacity > 0
+                            opacity: whiteRow.value
+                            text: "Update"
+                            color: entry.ink
+                            font.weight: Theme.strongWeight
+                        }
+                        MouseArea {
+                            id: hit
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: { Cove.tap(); settings.select(entry.modelData.id); }
                         }
                     }
                 }
-                Loader {
-                    id: content
-                    x: settings.margin
-                    y: Theme.settingsGap / 2
-                    width: parent.width - 2 * x
-                    active: settings.grown > 0
-                    sourceComponent: sheet.page.content
-                    onLoaded: flick.contentY = 0
+            }
+        }
+    }
+
+    Flickable {
+        id: flick
+        // The mouse does not drag the page: a press just after the wheel stopped the page
+        // instead of clicking. The wheel and touch scroll it.
+        acceptedButtons: Qt.NoButton
+        // To what was searched for, if it is out of sight.
+        function reveal() {
+            const item = settings.wanted;
+            if (!item || !content.item || !interactive) return;
+            const end = item.mapToItem(contentItem, 0, 0).y + item.height + Theme.settingsGap;
+            const top = item.mapToItem(contentItem, 0, 0).y;
+            if (top >= contentY && end <= contentY + height) return;
+            scroll.value = contentY;
+            scroll.target = Math.max(0, top < contentY || end - top > height ? top - pad
+                : Math.min(end, contentHeight) - height);
+        }
+        // What unfolds under the fold is brought up as it grows: moved in the same step as the
+        // growth, with no spring of its own, or the two would disagree and the page would jump.
+        property Item follow: null
+        property real was: 0
+        function inSight(item) { scroll.stop(); follow = item; }
+        function catchUp() {
+            const before = was;
+            was = contentHeight;
+            const item = follow, end = contentHeight - height;
+            if (contentHeight <= before || !item || end <= contentY) return;
+            const top = item.mapToItem(contentItem, 0, 0).y;
+            // At the foot of the page it stays there; else only as far as what grows needs.
+            const stuck = before > height && contentY >= before - height - 1;
+            const want = Math.min(stuck ? end : top + item.height + Theme.settingsGap - height, end, top - Theme.settingsAction);
+            if (want > contentY) contentY = want;
+        }
+        // Folding away what was at the end does not leave the page past it.
+        onContentHeightChanged: {
+            if (!scroll.running && contentY > 0 && contentY > contentHeight - height) contentY = Math.max(0, contentHeight - height);
+            catchUp();
+        }
+        Spring { id: scroll; onValueChanged: if (running) flick.contentY = value }
+        onMovementStarted: scroll.stop()
+        x: sidebar.width
+        y: headerHeight
+        width: settings.width - x
+        height: settings.height - y
+        contentHeight: body.y + body.height + Theme.settingsGap
+        opacity: pageIn.value * (1 - search.shown)
+        visible: opacity > 0
+        enabled: !search.searching
+        function resetPosition() { cancelFlick(); scroll.stop(); contentY = 0; }
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+
+        // What goes on past an edge fades into it. A page that fits is drawn as it is.
+        // Kept while the fade goes, so that it does not vanish at once when the page fits again.
+        readonly property bool faded: interactive || above.value > 0.01 || below.value > 0.01
+        layer.enabled: faded
+        layer.textureSize: Qt.size(Math.ceil(width * density), Math.ceil(height * density))
+        layer.effect: MultiEffect { maskEnabled: true; maskSource: edges; maskSpreadAtMin: 1; maskThresholdMin: 0.5 }
+        readonly property real density: Math.max(1, settings.scale) * settings.outputScale
+        Spring { id: above; target: flick.contentY > 1 ? 1 : 0 }
+        Spring { id: below; target: flick.contentHeight - flick.height - flick.contentY > 1 ? 1 : 0 }
+        Item {
+            id: edges
+            parent: flick.parent   // outside what it cuts
+            width: flick.width
+            height: flick.height
+            visible: false
+            layer.enabled: flick.faded
+            Rectangle {
+                id: shade
+                anchors.fill: parent
+                readonly property real reach: Math.min(0.5, Theme.settingsMargin / Math.max(1, height))
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.alpha("white", 1 - Math.max(0, Math.min(1, above.value))) }
+                    GradientStop { position: shade.reach; color: "white" }
+                    GradientStop { position: 1 - shade.reach; color: "white" }
+                    GradientStop { position: 1; color: Qt.alpha("white", 1 - Math.max(0, Math.min(1, below.value))) }
                 }
+            }
+        }
+        Column {
+            id: body
+            x: Theme.settingsMargin
+            y: Theme.settingsInset
+            width: flick.width - 2 * x
+            spacing: pad
+
+            Label {
+                x: Theme.settingsInset
+                text: settings.current.name
+                font.pixelSize: Theme.largeFontSize
+                font.weight: Theme.strongWeight
+            }
+            Loader {
+                width: parent.width
+                active: Settings.page === "appearance"
+                visible: active
+                sourceComponent: SettingsPreview { density: flick.density }
+            }
+            Loader {
+                id: content
+                width: parent.width
+                sourceComponent: settings.current.content
+                onLoaded: Qt.callLater(flick.reveal)
             }
         }
     }
@@ -490,59 +434,13 @@ Item {
         anchors.fill: parent
         entries: settings.findable
         active: true
-        margin: settings.margin
-        listY: settings.blocksY
-        field { x: search.width - search.margin - search.field.width - (settings.named ? cross.width + 18 : 0); y: settings.titleY }
+        margin: Theme.settingsMargin
+        listX: sidebar.width + margin
+        listY: headerHeight + Theme.settingsInset
+        field { x: cross.x - pad - Theme.contextPadding - search.field.width; y: (headerHeight - search.field.height) / 2 }
         onChosen: entry => settings.go(entry)
     }
 
-    Item {
-        id: back
-        x: settings.margin
-        y: settings.titleY
-        opacity: Math.max(0, 2 * settings.grown - 1)
-        visible: opacity > 0
-        enabled: Settings.page >= 0
-        width: names.width
-        height: settings.titleHeight
-        Rectangle {
-            anchors { fill: parent; leftMargin: -10; rightMargin: -10 }
-            radius: Theme.settingsRadius
-            color: Theme.highlight
-            opacity: lit.value
-            Spring { id: lit; target: backMouse.containsMouse ? 1 : 0 }
-        }
-        Row {
-            id: names
-            height: parent.height
-            spacing: 10
-            scale: backPush.factor
-            Label { height: parent.height; text: "‹"; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight; color: backMouse.containsMouse ? Theme.text : Theme.dimmed }
-            Label { height: parent.height; text: sheet.page.name; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight }
-        }
-        PressSpring { id: backPush; held: backMouse.pressed; contentSize: names.width }
-        MouseArea {
-            id: backMouse
-            anchors { fill: parent; leftMargin: -10; rightMargin: -10 }
-            hoverEnabled: true
-            onClicked: {
-                Cove.tap();
-                search.clear();
-                Settings.page = -1;
-            }
-        }
-    }
-    CloseButton {
-        id: cross
-        z: 6
-        anchors { right: parent.right; rightMargin: settings.margin - 6; verticalCenter: parent.top; verticalCenterOffset: settings.titleY + settings.titleHeight / 2 }
-        visible: settings.named
-        shown: settings.named
-        onClicked: settings.closed()
-    }
-
-    // The side buttons of the mouse, as in a browser: back to the main menu, and again to the page left.
-    property bool visited: false
     MouseArea {
         anchors.fill: parent
         z: 10
@@ -550,9 +448,13 @@ Item {
         onPressed: mouse => {
             const back = mouse.button === Qt.BackButton;
             if (back && search.searching) search.clear();
-            else if (back && Settings.page >= 0) Settings.page = -1;
-            else if (!back && Settings.page < 0 && settings.visited) Settings.page = settings.shown;
-            else return;
+            else {
+                const from = back ? settings.past : settings.future;
+                const to = back ? settings.future : settings.past;
+                if (!from.length) return;
+                to.push(Settings.page);
+                Settings.page = from.pop();
+            }
             Cove.tap();
         }
     }
@@ -560,11 +462,11 @@ Item {
     Component { id: appearance; PageAppearance { view: settings } }
     Component { id: general; PageGeneral { view: settings } }
     Component { id: barDock; PageBarDock { view: settings } }
-    Component { id: wallpaper; PageWallpaper { view: settings } }
     Component { id: sound; PageSound { view: settings } }
     Component { id: accessibility; PageAccessibility { view: settings } }
     Component { id: displays; PageDisplays { view: settings } }
     Component { id: notifications; PageNotifications { view: settings } }
     Component { id: power; PagePower { view: settings } }
     Component { id: input; PageInput { view: settings } }
+    Component { id: about; PageAbout { view: settings } }
 }
