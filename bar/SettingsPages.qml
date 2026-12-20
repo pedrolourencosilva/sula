@@ -36,7 +36,7 @@ Item {
             let connector = "";
             if (page === "displays" && section !== "Night light") {
                 const fits = o => capabilities.display(id, o);
-                const preferred = Settings.page === "displays" ? content.item?.output : Displays.focusedOutput;
+                const preferred = displayed?.id === "displays" ? content.item?.output : Displays.focusedOutput;
                 const output = fits(preferred) ? preferred : Displays.outputs.find(fits);
                 if (!output) return;
                 connector = output.connector;
@@ -123,14 +123,23 @@ Item {
 
     property string found: ""
     property Item wanted: null
-    Timer { id: forget; interval: Theme.settingsFound; onTriggered: settings.found = "" }
+    property var pendingEntry: null
+    Timer { id: forget; interval: Theme.settingsFound; onTriggered: settings.mark("") }
     function go(entry) {
         select(entry.page);
+        if (displayed !== current) {
+            pendingEntry = entry;
+            return;
+        }
+        openEntry(entry);
+    }
+    function openEntry(entry) {
         if (entry.connector && content.item) content.item.pick(entry.connector);
         if (entry.card) opened = entry.card;
         mark(entry.genericName ? entry.id : "");
     }
     function mark(key) {
+        wanted = null;
         found = "";
         found = key;
         if (key !== "") forget.restart();
@@ -164,24 +173,41 @@ Item {
     Connections {
         target: Settings
         function onPageChanged() {
-            settings.wanted = null;
-            settings.found = "";
-            flick.follow = null;
-            flick.resetPosition();
-            settings.opened = "";
-            settings.unfolded = "";
-            pageIn.target = 0;
-            pageIn.snap();
-            pageIn.target = 1;
+            settings.pendingEntry = null;
+            if (search.shown === 1) settings.showPage();
         }
         function onAnchorChanged() { settings.showAnchor(); }
     }
-    Component.onCompleted: showAnchor()
+    // Change pages at the midpoint of the fade so the new controls are ready promptly.
+    // Selecting the visible page again reverses the same spring from its current speed.
+    property var displayed: null
+    Component.onCompleted: {
+        displayed = current;
+        showAnchor();
+    }
+    function showPage() {
+        if (displayed === current) return;
+        mark("");
+        flick.follow = null;
+        flick.resetPosition();
+        opened = "";
+        unfolded = "";
+        displayed = current;
+        const entry = pendingEntry;
+        pendingEntry = null;
+        if (entry) openEntry(entry);
+        else showAnchor();
+    }
     function showAnchor() {
+        if (displayed !== current) return;
         if (Settings.anchor === "Calendars") opened = Settings.anchor;
         mark(Settings.anchor);
     }
-    Spring { id: pageIn; target: 1 }
+    Spring {
+        id: pageIn
+        target: !settings.displayed || settings.displayed === settings.current ? 1 : 0
+        onValueChanged: if (value <= 0.5) settings.showPage()
+    }
 
     Label {
         x: pad * 2
@@ -237,6 +263,7 @@ Item {
             }
         }
         Spring { id: whiteRow; target: Updates.state === "available" ? 1 : 0 }
+        readonly property real updateInk: Math.max(0, Math.min(1, whiteRow.value))
         Rectangle {
             x: pad
             y: slide.value + Theme.contextPadding
@@ -257,7 +284,7 @@ Item {
                     required property var modelData
                     readonly property bool selected: modelData.id === Settings.page
                     readonly property bool isAbout: modelData.id === "about"
-                    readonly property color ink: isAbout ? BarTone.mix(Theme.text, Theme.inverse, whiteRow.value) : Theme.text
+                    readonly property color ink: isAbout ? BarTone.mix(Theme.text, Theme.inverse, sidebar.updateInk) : Theme.text
                     width: links.width
                     height: settings.rowHeight + (modelData.groupStart ? pad : 0)
 
@@ -266,7 +293,7 @@ Item {
                         width: parent.width
                         height: settings.rowHeight
                         radius: Theme.settingsRadius
-                        color: Qt.alpha(Theme.text, hover.value * Theme.hairline.a)
+                        color: Qt.alpha(Theme.text, Math.max(0, Math.min(1, hover.value)) * Theme.hairline.a)
                         Spring { id: hover; target: hit.containsMouse && !entry.selected ? 1 : 0 }
                         PressSpring { id: press; held: hit.pressed; heldScale: Theme.menuPressScale }
                         transform: Scale { origin.y: settings.rowHeight / 2; yScale: press.factor }
@@ -275,8 +302,8 @@ Item {
                             width: parent.width
                             height: parent.height - 2 * Theme.contextPadding
                             radius: Theme.tileRadius
-                            visible: entry.isAbout && whiteRow.value > 0
-                            color: Qt.alpha(Theme.text, whiteRow.value * Theme.text.a)
+                            visible: entry.isAbout && sidebar.updateInk > 0
+                            color: Qt.alpha(Theme.text, sidebar.updateInk * Theme.text.a)
                         }
                         Icon {
                             x: pad
@@ -295,7 +322,7 @@ Item {
                             anchors { right: parent.right; rightMargin: pad }
                             height: parent.height
                             visible: entry.isAbout && opacity > 0
-                            opacity: whiteRow.value
+                            opacity: sidebar.updateInk
                             text: "Update"
                             color: entry.ink
                             font.weight: Theme.strongWeight
@@ -318,26 +345,42 @@ Item {
         // instead of clicking. The wheel and touch scroll it.
         acceptedButtons: Qt.NoButton
         // To what was searched for, if it is out of sight.
+        readonly property real scrollEnd: Math.max(0, contentHeight - height)
+        // Track the positioners that place the result, including after a page loads.
+        readonly property real wantedTop: {
+            let top = 0;
+            for (let item = settings.wanted; item && item !== contentItem; item = item.parent)
+                top += item.y;
+            return top;
+        }
+        readonly property real wantedHeight: settings.wanted?.height ?? 0
+        onWantedTopChanged: if (settings.wanted) Qt.callLater(reveal)
+        onWantedHeightChanged: if (settings.wanted) Qt.callLater(reveal)
         function reveal() {
             const item = settings.wanted;
-            if (!item || !content.item || !interactive) return;
-            const end = item.mapToItem(contentItem, 0, 0).y + item.height + Theme.settingsGap;
-            const top = item.mapToItem(contentItem, 0, 0).y;
-            if (top >= contentY && end <= contentY + height) return;
-            scroll.value = contentY;
-            scroll.target = Math.max(0, top < contentY || end - top > height ? top - pad
-                : Math.min(end, contentHeight) - height);
+            if (!item || !content.item || height <= 0) return;
+            const top = wantedTop;
+            const end = top + wantedHeight + Theme.settingsGap;
+            const from = scroll.running ? scroll.target : contentY;
+            const target = Math.max(0, Math.min(scrollEnd, top < from || end - top > height ? top - pad
+                : Math.max(from, end - height)));
+            if (target === from) return;
+            if (!scroll.running) {
+                scroll.target = contentY;
+                scroll.snap();
+            }
+            scroll.target = target;
         }
         // What unfolds under the fold is brought up as it grows: moved in the same step as the
         // growth, with no spring of its own, or the two would disagree and the page would jump.
         property Item follow: null
         property real was: 0
-        function inSight(item) { scroll.stop(); follow = item; }
+        function inSight(item) { settings.wanted = null; scroll.stop(); follow = item; }
         function catchUp() {
             const before = was;
             was = contentHeight;
             const item = follow, end = contentHeight - height;
-            if (contentHeight <= before || !item || end <= contentY) return;
+            if (contentHeight <= before || !item || settings.wanted || end <= contentY) return;
             const top = item.mapToItem(contentItem, 0, 0).y;
             // At the foot of the page it stays there; else only as far as what grows needs.
             const stuck = before > height && contentY >= before - height - 1;
@@ -345,20 +388,22 @@ Item {
             if (want > contentY) contentY = want;
         }
         // Folding away what was at the end does not leave the page past it.
-        onContentHeightChanged: {
-            if (!scroll.running && contentY > 0 && contentY > contentHeight - height) contentY = Math.max(0, contentHeight - height);
-            catchUp();
+        onScrollEndChanged: {
+            if (contentY > scrollEnd) contentY = scrollEnd;
+            if (settings.wanted) Qt.callLater(reveal);
         }
-        Spring { id: scroll; onValueChanged: if (running) flick.contentY = value }
-        onMovementStarted: scroll.stop()
+        onHeightChanged: if (settings.wanted) Qt.callLater(reveal)
+        onContentHeightChanged: catchUp()
+        Spring { id: scroll; onValueChanged: flick.contentY = Math.max(0, Math.min(flick.scrollEnd, value)) }
+        onMovementStarted: { settings.wanted = null; scroll.stop(); }
         x: sidebar.width
         y: headerHeight
         width: settings.width - x
         height: settings.height - y
         contentHeight: body.y + body.height + Theme.settingsGap
-        opacity: pageIn.value * (1 - search.shown)
+        opacity: Math.max(0, Math.min(1, pageIn.value)) * (1 - search.shown)
         visible: opacity > 0
-        enabled: !search.searching
+        enabled: !search.searching && settings.displayed === settings.current
         function resetPosition() { cancelFlick(); scroll.stop(); contentY = 0; }
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -377,20 +422,20 @@ Item {
             spacing: Theme.settingsGap
 
             Label {
-                text: settings.current.name
+                text: settings.displayed?.name ?? ""
                 font.pixelSize: Theme.largeFontSize
                 font.weight: Theme.strongWeight
             }
             Loader {
                 width: parent.width
-                active: Settings.page === "appearance"
+                active: settings.displayed?.id === "appearance"
                 visible: active
                 sourceComponent: SettingsPreview { density: flick.density }
             }
             Loader {
                 id: content
                 width: parent.width
-                sourceComponent: settings.current.content
+                sourceComponent: settings.displayed?.content ?? null
                 onLoaded: Qt.callLater(flick.reveal)
             }
         }

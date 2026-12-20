@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(root / directory, home / directory)
     for name, anchor, code in [
         ("SettingsSearch", "id: search", "property alias testQuery: input.text"),
-        ("SettingsPages", "id: settings", "property alias query: search.testQuery\n    property alias testPage: content.item")
+        ("SettingsPages", "id: settings", "property alias query: search.testQuery\n    property alias testPage: content.item\n    property alias viewport: flick\n    property alias searchBox: search")
     ]:
         path = home / "bar" / (name + ".qml")
         path.write_text(path.read_text().replace(anchor, anchor + "\n    " + code, 1))
@@ -31,18 +31,27 @@ ShellRoot {
         visible: true
         implicitWidth: Theme.settingsWindowWidth
         implicitHeight: Theme.settingsWindowHeight
-        SettingsPages { id: pages; anchors.fill: parent }
+        SettingsPages { id: pages; width: parent.width; height: parent.height }
         CalendarMenu { id: calendar; visible: false; month: new Date(2026, 2, 1) }
         Timer {
             property int step: 0
             interval: 350
             running: true
             repeat: true
-            onTriggered: {
+            function checkScroll() {
+                const view = pages.viewport;
+                const item = pages.wanted;
+                if (!item || view.contentY <= 0 || view.contentY > view.contentHeight - view.height + 1)
+                    throw new Error("Scroll outside page or still at top: " + view.contentY);
+                const y = item.mapToItem(view, 0, 0).y;
+                if (y < -1 || y + item.height > view.height + 1) throw new Error("Search result out of sight");
+            }
+            onTriggered: { try { advance(); } catch (error) { console.error(error); Qt.quit(); } }
+            function advance() {
                 const state = ["appearance", "general", "accessibility", "bar-dock", "notifications",
                     "displays", "sound", "input", "power", "about"];
                 if (step < state.length) {
-                    if (!pages.testPage || state[step] !== pages.current.id) throw new Error("Missing " + state[step]);
+                    if (!pages.testPage || state[step] !== pages.displayed?.id) throw new Error("Missing " + state[step]);
                     if (++step < state.length) Settings.select(state[step]);
                     else pages.query = "week";
                     return;
@@ -69,8 +78,32 @@ ShellRoot {
                     pages.support.tools = ["startup", "folder", "screenshots", "history"];
                     pages.query = "startup";
                     break;
-                default:
+                case 13:
                     if (!pages.findable.some(e => e.id === "Start with the session")) throw new Error("Missing startup");
+                    // A short viewport puts the last choice below the fold on every machine.
+                    pages.height = 410;
+                    interval = 700;
+                    pages.query = "open settings";
+                    break;
+                case 14:
+                case 16:
+                case 18:
+                    pages.searchBox.choose(pages.searchBox.results.find(e => e.id === "Open settings as"));
+                    if (pages.searchBox.shown > 0 && !pages.searchBox.visibleResults.length)
+                        throw new Error("Results disappeared during fade");
+                    break;
+                case 15:
+                    checkScroll();
+                    pages.viewport.contentY = 0;
+                    pages.query = "open settings";
+                    break;
+                case 17:
+                    checkScroll();
+                    Settings.select("appearance");
+                    pages.query = "open settings";
+                    break;
+                default:
+                    checkScroll();
                     console.log("Settings pages passed");
                     Qt.quit();
                 }
@@ -80,7 +113,7 @@ ShellRoot {
 }
 """)
     result = subprocess.run(["qs", "-p", str(home / "shell.qml")], env=env, text=True,
-                            capture_output=True, timeout=14)
+                            capture_output=True, timeout=20)
     log = result.stdout + result.stderr
     assert not result.returncode and "Settings pages passed" in log and "WARN scene" not in log, log
     print("Settings pages passed")

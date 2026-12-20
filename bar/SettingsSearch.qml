@@ -16,11 +16,23 @@ Item {
     readonly property var prepared: entries.map(Find.prepare)
     readonly property string query: input.text.trim()
     readonly property var results: query === "" ? [] : Find.find(prepared, query, {}, Date.now())
+    // Keep the rows and their scroll position until the closing spring has hidden them.
+    property var visibleResults: []
     property int selected: 0
-    onResultsChanged: selected = 0
+    onResultsChanged: {
+        if (query === "") return;
+        visibleResults = results;
+        selected = 0;
+        list.contentY = 0;
+    }
+    onQueryChanged: if (query === "" && shown === 0) visibleResults = []
     readonly property bool searching: query !== ""
     readonly property real shown: Math.max(0, Math.min(1, reveal.value))   // the results, over the blocks
-    Spring { id: reveal; target: search.searching ? 1 : 0 }
+    Spring {
+        id: reveal
+        target: search.searching ? 1 : 0
+        onValueChanged: if (value <= 0 && search.query === "") search.visibleResults = []
+    }
 
     // The field has the keyboard from the start, so that one just writes, but shows no cursor until
     // there is something written or it is clicked: nothing blinks while nobody is writing.
@@ -110,13 +122,12 @@ Item {
         visible: opacity > 0
         enabled: search.searching
         clip: true
-        contentHeight: search.results.length * Theme.launcherRow
+        contentHeight: search.visibleResults.length * Theme.launcherRow
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
 
         Connections {
             target: search
-            function onResultsChanged() { list.contentY = 0; }
             function onSelectedChanged() {
                 const top = search.selected * Theme.launcherRow;
                 if (top < list.contentY) list.contentY = top;
@@ -126,13 +137,13 @@ Item {
         }
 
         Label {
-            visible: search.searching && search.results.length === 0
+            visible: search.visibleResults.length === 0
             height: Theme.launcherRow
             text: "Nothing found"
             color: Theme.dimmed
         }
         Rectangle {
-            visible: search.results.length > 0
+            visible: search.visibleResults.length > 0
             y: place.value
             width: list.width
             height: Theme.launcherRow
@@ -141,7 +152,7 @@ Item {
             Spring { id: place; target: search.selected * Theme.launcherRow }
         }
         Repeater {
-            model: search.results
+            model: search.visibleResults
             Item {
                 id: row
                 required property var modelData
