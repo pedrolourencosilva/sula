@@ -59,16 +59,19 @@ Item {
         }
         Wheel { anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } turning: form.waiting }
     }
-    Rectangle {
+    Item {
         id: add
         anchors.right: parent.right
         width: 88
         height: Theme.settingsItem
-        radius: Theme.menuRadius
-        color: field.text === "" ? Theme.settingsTileColor : Theme.text
-        scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
-        PressSpring { id: press; held: over.pressed }
-        Label { anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: field.text === "" ? Theme.disabled : Theme.dark }
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.menuRadius
+            color: field.text === "" ? Theme.settingsTileColor : Theme.text
+            scale: press.factor
+            Label { anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: field.text === "" ? Theme.disabled : Theme.dark }
+        }
+        PressSpring { id: press; held: over.pressed; contentSize: add.width }
         MouseArea { id: over; anchors.fill: parent; onClicked: form.submit() }
     }
     Item {   // the help, only when asked for
@@ -76,7 +79,16 @@ Item {
         y: Theme.settingsItem + 8
         width: words.width + 32
         height: Theme.settingsButton
-        Rectangle { anchors.fill: parent; radius: Theme.settingsButtonRadius; color: Theme.highlight; opacity: at.containsMouse ? 1 : 0 }
+        Rectangle {
+            id: helpHighlight
+            anchors.fill: parent
+            radius: Theme.settingsButtonRadius
+            color: Theme.highlight
+            opacity: helpGlow.value
+            transform: Scale { origin.y: helpHighlight.height / 2; yScale: helpPush.factor }
+            Spring { id: helpGlow; target: at.containsMouse || at.pressed ? 1 : 0 }
+            PressSpring { id: helpPush; held: at.pressed; heldScale: Theme.menuPressScale }
+        }
         Label { id: words; x: 16; anchors.verticalCenter: parent.verticalCenter; text: "Where to find the address  ⌄"; color: Theme.dimmed }
         MouseArea { id: at; anchors.fill: parent; hoverEnabled: true; onClicked: { Cove.tap(); form.helping = !form.helping; } }
     }

@@ -63,20 +63,26 @@ Item {
     }
 
     Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
-    Rectangle {
+    Spring { id: glowLevel; target: over.containsMouse || over.pressed || chip.waiting ? 1 : 0 }
+    PressSpring { id: push; held: over.pressed; contentSize: chip.width }
+    Item {
         anchors.fill: parent
-        radius: Theme.settingsButtonRadius
-        color: over.containsMouse || chip.waiting ? Theme.highlight : Theme.settingsTileColor   // a key, at rest too
-        border { width: chip.waiting ? 1 : 0; color: Theme.text }
+        scale: push.factor
         transform: Translate { x: shake.value }
-        RefusedGlow { id: glow }
-    }
-    Label {
-        id: label
-        anchors.centerIn: parent
-        transform: Translate { x: shake.value }
-        text: !chip.waiting ? chip.value : chip.held !== "" ? chip.held + " + …" : "Press the new keys"
-        color: chip.waiting ? Theme.text : Theme.dimmed
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.settingsButtonRadius
+            color: Qt.alpha(Theme.settingsTileColor,
+                Theme.settingsTileColor.a + (Theme.highlight.a - Theme.settingsTileColor.a) * Math.max(0, Math.min(1, glowLevel.value)))
+            border { width: chip.waiting ? 1 : 0; color: Theme.text }
+            RefusedGlow { id: glow }
+        }
+        Label {
+            id: label
+            anchors.centerIn: parent
+            text: !chip.waiting ? chip.value : chip.held !== "" ? chip.held + " + …" : "Press the new keys"
+            color: chip.waiting ? Theme.text : Theme.dimmed
+        }
     }
     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: chip.toggle() }
 }

@@ -59,7 +59,16 @@ Item {
             required property var modelData
             width: ListView.view.width
             height: list.row
-            Rectangle { anchors.fill: parent; radius: Theme.contextRowRadius; color: Theme.highlight; opacity: pointer.containsMouse ? 1 : 0 }
+            Rectangle {
+                id: highlight
+                anchors.fill: parent
+                radius: Theme.contextRowRadius
+                color: Theme.highlight
+                opacity: glow.value
+                transform: Scale { origin.y: highlight.height / 2; yScale: push.factor }
+                Spring { id: glow; target: pointer.containsMouse || pointer.pressed ? 1 : 0 }
+                PressSpring { id: push; held: pointer.pressed; heldScale: Theme.menuPressScale }
+            }
             IconImage {
                 id: art
                 visible: list.pictured

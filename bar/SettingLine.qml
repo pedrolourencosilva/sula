@@ -85,14 +85,20 @@ Item {
             spacing: 10
         }
         Label {
+            id: readout
             anchors { right: end.left; rightMargin: end.width > 0 ? 10 : 0; verticalCenter: parent.verticalCenter }
             width: Math.min(implicitWidth, line.width / 2)
-            visible: text !== ""
-            text: line.value
+            visible: opacity > 0
             color: Theme.dimmed
             elide: Text.ElideMiddle
             opacity: Math.max(0, Math.min(1, arrived.value))
-            Spring { id: arrived; target: line.value !== "" ? 1 : 0 }   // one that arrives late fades in
+            Spring { id: arrived; target: line.value !== "" ? 1 : 0 }
+            // Keep the old value available to draw while it fades away.
+            Component.onCompleted: text = line.value
+            Connections {
+                target: line
+                function onValueChanged() { if (line.value !== "") readout.text = line.value; }
+            }
         }
         Label {
             parent: end

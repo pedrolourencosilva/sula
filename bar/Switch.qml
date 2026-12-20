@@ -5,6 +5,7 @@ import qs.common
 Rectangle {
     id: track
     property bool on: false
+    readonly property real progress: Math.max(0, Math.min(1, slide.value))
 
     implicitWidth: 30
     implicitHeight: 18
@@ -16,12 +17,13 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: Theme.text
-        opacity: Math.max(0, Math.min(1, slide.value))
+        opacity: track.progress
     }
     Rectangle {
         x: 2 + slide.value * (track.width - width - 4)
         y: 2
         width: 14; height: 14; radius: 7
-        color: track.on ? Theme.inverse : Theme.text
+        color: Qt.alpha(BarTone.mix(Theme.text, Theme.inverse, track.progress),
+            Theme.text.a + (Theme.inverse.a - Theme.text.a) * track.progress)
     }
 }
