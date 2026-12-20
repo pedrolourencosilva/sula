@@ -8,11 +8,11 @@ Scope {
     id: root
 
     readonly property bool enabled: Options.updateNotices
-    readonly property bool busy: enabled && phase !== ""
+    readonly property bool busy: phase !== ""
     readonly property string error: resultError
     readonly property var count: result?.count ?? null
     readonly property var checkedAt: result?.checkedAt ?? null
-    readonly property string state: !enabled ? "disabled" : busy ? "checking"
+    readonly property string state: busy ? "checking" : !enabled && !result && !error ? "disabled"
         : error ? (result ? "stale" : "unavailable")
         : !result ? "unknown" : count > 0 ? "available" : "current"
 
@@ -33,7 +33,7 @@ Scope {
     // Said once per base and count, so that a restart does not say it again.
     function announce(base, count) {
         const signature = base + ":" + count;
-        if (count < 1 || !Options.ready || Options.stored("updateAnnounced") === signature)
+        if (!enabled || count < 1 || !Options.ready || Options.stored("updateAnnounced") === signature)
             return;
         if (!Options.set("updateAnnounced", signature))
             return;
@@ -83,9 +83,10 @@ Scope {
         return Options.set("updateNotices", value);
     }
 
-    function refresh(): bool {
-        if (!enabled || phase !== "")
+    function refresh(manual = false) {
+        if ((!enabled && !manual) || phase !== "" || installing)
             return false;
+        installError = "";
         phase = "local";
         local.running = true;
         return true;
@@ -134,8 +135,11 @@ Scope {
 
     Process {
         id: local
-        command: ["timeout", "--kill-after=1s", "3s", "git", "--git-dir",
-                  Quickshell.shellPath(".git"), "rev-parse", "--verify", "HEAD^{commit}"]
+        command: ["timeout", "--kill-after=1s", "3s", "sh", "-c", `
+            test "$(git --git-dir "$1" symbolic-ref --short HEAD)" = main &&
+            git --git-dir "$1" remote get-url origin >/dev/null &&
+            git --git-dir "$1" rev-parse --verify 'HEAD^{commit}'
+        `, "sh", Quickshell.shellPath(".git")]
         stdout: StdioCollector { id: head }
         stderr: StdioCollector {}
         onExited: (code, status) => {

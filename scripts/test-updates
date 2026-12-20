@@ -22,6 +22,8 @@ set -eu
 shift 2
 mode=$(< "$SULA_UPDATES_FIXTURE/mode")
 case "$*" in
+    'symbolic-ref --short HEAD') echo main ;;
+    'remote get-url origin') echo fixture ;;
     'rev-parse --verify HEAD^{commit}')
         echo git >> "$SULA_UPDATES_FIXTURE/calls"
         [[ $mode != local ]]
@@ -29,7 +31,7 @@ case "$*" in
     'fetch --quiet origin main')
         echo fetch >> "$SULA_UPDATES_FIXTURE/calls"
         [[ $GIT_TERMINAL_PROMPT == 0 && $GIT_SSH_COMMAND == *BatchMode=yes* ]]
-        case $mode in offline) exit 128 ;; slow) exec sleep 30 ;; esac ;;
+        case $mode in offline) exit 128 ;; slow) echo started > "$SULA_UPDATES_FIXTURE/slow"; exec sleep 30 ;; esac ;;
     --work-tree*' merge --ff-only --quiet origin/main')
         echo merge >> "$SULA_UPDATES_FIXTURE/calls" ;;
     'describe --tags --abbrev=0 origin/main')
@@ -37,7 +39,7 @@ case "$*" in
         echo v0.2.0 ;;
     'rev-list --count HEAD..origin/main')
         echo count >> "$SULA_UPDATES_FIXTURE/calls"
-        case $mode in ahead) echo 3 ;; same|behind) echo 0 ;; invalid) echo x ;; *) exit 99 ;; esac ;;
+        case $mode in manual) echo 4 ;; ahead) echo 3 ;; same|behind) echo 0 ;; invalid) echo x ;; *) exit 99 ;; esac ;;
     *) exit 99 ;;
 esac
 GIT
@@ -72,6 +74,14 @@ Scope {
         }
     }
 
+    property bool manual: false
+    FileView {
+        id: slow
+        path: Quickshell.shellPath("slow")
+        blockLoading: true
+        printErrors: false
+    }
+    function modeForManual() { manual = true; refresh("manual"); }
     function refresh(mode) {
         nextMode.setText(mode);
     }
@@ -79,7 +89,7 @@ Scope {
     FileView {
         id: nextMode
         path: Quickshell.shellPath("mode")
-        onSaved: test.check(Updates.refresh(), "Refresh rejected")
+        onSaved: test.check(Updates.refresh(test.manual), "Refresh rejected")
     }
 
     Timer {
@@ -130,12 +140,19 @@ Scope {
                 break;
             case 8:
                 if (Updates.phase !== "remote") return;
+                slow.reload();
+                if (slow.text().trim() !== "started") return;
                 test.check(!Updates.refresh() && Updates.setEnabled(false), "Cannot disable an active check");
                 break;
             case 9:
                 if (Updates.state !== "disabled" || Updates.phase !== "") return;
                 test.check(Updates.count === null && Updates.checkedAt === null && !Updates.error
                            && !Updates.refresh(), "Disabled check leaked its result");
+                test.modeForManual();
+                break;
+            case 10:
+                if (Updates.busy || Updates.phase !== "" || !Updates.checkedAt) return;
+                test.check(!Updates.enabled && Updates.state === "available" && Updates.count === 4, "Manual check failed");
                 console.log("Update checks passed");
                 Qt.quit();
                 break;
@@ -153,10 +170,10 @@ if rg 'WARN|ERROR' "$fixture/log" |
     rg -v 'Quickshell was built against Qt|quickshell.ipc: Failed to start IPC server'; then
     exit 1
 fi
-[[ $(rg -c '^git$' "$fixture/calls") == 7 ]]
-[[ $(rg -c '^fetch$' "$fixture/calls") == 6 ]]
-[[ $(rg -c '^count$' "$fixture/calls") == 4 ]]
+[[ $(rg -c '^git$' "$fixture/calls") == 8 ]]
+[[ $(rg -c '^fetch$' "$fixture/calls") == 7 ]]
+[[ $(rg -c '^count$' "$fixture/calls") == 5 ]]
 [[ $(rg -c '^notify$' "$fixture/calls") == 1 ]]
 [[ $(rg -c '^merge$' "$fixture/calls") == 1 ]]
 [[ $(rg -c '^restart$' "$fixture/calls") == 1 ]]
-[[ $(rg -c '^describe$' "$fixture/calls") == 1 ]]
+[[ $(rg -c '^describe$' "$fixture/calls") == 2 ]]
