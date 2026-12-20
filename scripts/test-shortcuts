@@ -141,7 +141,12 @@ Scope {
             }
             if (test.step !== 0) return;
             Qt.callLater(() => {
-                test.check(Shortcuts.bindings.length === 5, "initial bindings");
+                test.check(Shortcuts.bindings.length === 5 && Shortcuts.identifiable, "initial bindings");
+                const opaque = { key: "A", modmask: 64, keycode: 0, submap: "",
+                    dispatcher: "HL.Dispatcher(global)", arg: "opaque" };
+                test.check(Shortcuts.binding(opaque).opaque, "unidentified Lua global");
+                opaque.description = "sula:launcher";
+                test.check(!Shortcuts.binding(opaque).opaque, "identified Lua global");
                 test.check(Shortcuts.bindings[0].actionId === "launcher", "recognized action");
                 test.check(!JSON.stringify(Shortcuts.bindings).includes("PRIVATE"), "redacted arguments");
                 test.check(Shortcuts.validate("launcher", Qt.Key_A, Qt.ShiftModifier) === "needs-modifier", "plain letter");

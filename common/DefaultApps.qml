@@ -51,17 +51,14 @@ Scope {
     }
 
     function terminalCommand(command) {
-        const selected = terminalState === "set" ? terminalExecutable(terminalId) : "";
         return ["sh", "-c", `
-            selected=$1
-            shift
             command -v xdg-terminal-exec >/dev/null && exec xdg-terminal-exec "$@"
-            for terminal in "$selected" "$TERMINAL" ${terminalExecutables.join(" ")}; do
+            for terminal in "$TERMINAL" ${terminalExecutables.join(" ")}; do
                 case "$terminal" in ""|-*) continue ;; esac
                 command -v "$terminal" >/dev/null && exec "$terminal" -e "$@"
             done
             exit 127
-        `, "sh", selected, ...command];
+        `, "sh", ...command];
     }
 
     function validType(type) {

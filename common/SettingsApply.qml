@@ -11,8 +11,6 @@ Singleton {
     readonly property var overrides: ({
         shortcuts: Shortcuts.overrideScript,
         blur: Blur.script,
-        windowTransparency: WindowOptions.transparencyScript,
-        windowBlur: WindowOptions.blurScript,
         displays: Displays.layoutScript || undefined,
         pointerSize: Accessibility.pointerOverride,
         keyboardLayouts: KeyboardOptions.layoutOverride,

@@ -12,25 +12,11 @@ Column {
         target: Clipboard
         function onClearFinished(success) { if (success) cleared.restart(); }
     }
-    readonly property var kinds: [
-        { name: "Browser", icon: Icons.globe, types: ["browser"] },
-        { name: "Files", icon: Icons.folder, types: ["inode/directory"] },
-        { name: "Images", icon: Icons.image, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"] },
-        { name: "Video", icon: Icons.play, types: ["video/mp4", "video/x-matroska", "video/webm", "video/quicktime"] },
-        { name: "Text", icon: Icons.file, types: ["text/plain"] }
-    ]
-    // Asked as the page opens (it takes some 600 ms), so that the names are there when the card comes out.
-    Component.onCompleted: DefaultApps.refresh([].concat(...kinds.map(k => k.types)))
 
     SettingSection {
-        title: "Apps"
+        title: "Startup"
+        visible: page.view.support.startup
         SettingRows {
-            SettingGroup {
-                view: page.view
-                text: "Default apps"
-                icon: Icons.apps
-                content: CardDefaultApps { view: page.view; kinds: page.kinds }
-            }
             SettingGroup {
                 view: page.view
                 text: "Start with the session"
@@ -40,12 +26,7 @@ Column {
         }
     }
     SettingSection {
-        title: "Language and region"
-        note: LocaleOptions.error === "" ? "Language and region apply at the next login." : "The language could not be saved."
-        LanguageRows { view: page.view }
-    }
-    SettingSection {
-        title: "Desktop tools"
+        title: "Calendar"
         SettingRows {
             SettingGroup {
                 view: page.view
@@ -53,6 +34,23 @@ Column {
                 icon: Icons.calculate
                 content: CardCalendars { view: page.view }
             }
+            SettingChoice {
+                view: page.view
+                text: "Week starts on"
+                icon: Icons.calculate
+                options: ["System default", "Monday", "Sunday"]
+                value: current
+                current: Options.calendarFirstWeekday === 1 ? "Monday"
+                    : Options.calendarFirstWeekday === 0 ? "Sunday" : "System default"
+                onPicked: day => day === "System default" ? Options.unset("calendarFirstWeekday")
+                    : Options.set("calendarFirstWeekday", day === "Monday" ? 1 : 0)
+            }
+        }
+    }
+    SettingSection {
+        title: "Screenshots"
+        visible: page.view.support.screenshots
+        SettingRows {
             SettingLine {
                 view: page.view
                 text: "Screenshots folder"
@@ -65,6 +63,12 @@ Column {
                     FolderChooser.choose("Where screenshots are saved", Screenshot.folder, path => Screenshot.setFolder(path));
                 }
             }
+        }
+    }
+    SettingSection {
+        title: "Clipboard"
+        visible: page.view.support.history
+        SettingRows {
             SettingToggle {
                 view: page.view
                 text: "Keep clipboard history"
@@ -75,11 +79,11 @@ Column {
             }
             SettingGroup {
                 view: page.view
-                text: "Clear the clipboard"
+                text: "Clear clipboard history"
                 value: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "That did not work" : ""
                 icon: Icons.clear
                 content: SettingCard {
-                    CardNote { text: "Everything that was copied goes away for good. Pinned items are kept."; topPadding: 8 }
+                    CardNote { text: "This permanently removes the history. Pinned items are kept."; topPadding: 8 }
                     SettingLine {
                         view: page.view
                         inset: 10

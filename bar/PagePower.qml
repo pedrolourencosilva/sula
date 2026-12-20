@@ -10,13 +10,13 @@ Column {
     property var release: null   // the profiles are followed while the page is up
     Component.onCompleted: {
         release = PowerOptions.acquire();
-        LidOptions.refresh();   // one probe, to know whether there is a lid at all
+        IdleOptions.refresh();
     }
     Component.onDestruction: if (release) release()
 
     SettingSection {
         title: "Power"
-        visible: !PowerOptions.ready || PowerOptions.available   // no profiles to offer, no section
+        visible: PowerOptions.profiles.length > 1
         SettingRows {
             SettingChoice {
                 view: page.view
@@ -29,60 +29,62 @@ Column {
             }
         }
     }
-    // What the choices offer, in seconds (0 is Never), in the order they must keep: lock, screen off, sleep.
-    readonly property var idleSteps: ({ lock: [60, 300, 600, 0], screenOff: [300, 600, 1800, 0], sleep: [900, 1800, 3600, 0] })
-    readonly property var idleOrder: ["lock", "screenOff", "sleep"]
-    // The time just picked stays; one that would then fall at or before an earlier one moves to its
-    // next choice after it (or to Never), and one that would fall at or after a later one moves to its
-    // last choice before it. Dimming goes at half the time to the lock, as in the first hypridle file.
-    function setIdle(field, seconds) {
-        const times = { lock: IdleOptions.lock, screenOff: IdleOptions.screenOff, sleep: IdleOptions.sleep };
-        times[field] = seconds;
-        const at = idleOrder.indexOf(field);
-        let floor = seconds;
-        for (const name of idleOrder.slice(at + 1)) {
-            if (times[name] && seconds && times[name] <= floor)
-                times[name] = idleSteps[name].filter(t => t > floor).sort((a, b) => a - b)[0] ?? 0;
-            if (times[name]) floor = times[name];
-        }
-        let ceiling = seconds || Infinity;
-        for (const name of idleOrder.slice(0, at).reverse()) {
-            if (times[name] && times[name] >= ceiling)
-                times[name] = idleSteps[name].filter(t => t > 0 && t < ceiling).sort((a, b) => b - a)[0] ?? 0;
-            if (times[name]) ceiling = times[name];
-        }
-        IdleOptions.set(times.lock ? Math.round(times.lock / 2) : 0, times.lock, times.screenOff, times.sleep);
-    }
+    // A choice never changes another timer. Keep custom values readable.
     component Idle: SettingChoice {
-        property string field
-        property var seconds: []
+        required property string field
+        required property var seconds
+        property int after: 0
+        property int before: 0
         view: page.view
-        usable: IdleOptions.ready && IdleOptions.error === ""
-        value: options[seconds.indexOf(IdleOptions[field])] ?? ""
-        onPicked: name => page.setIdle(field, seconds[options.indexOf(name)])
+        usable: !IdleOptions.busy
+        function label(t) {
+            if (!t) return "Never";
+            if (t % 3600 === 0) return (t / 3600) + " h";
+            if (t % 60 === 0) return (t / 60) + " min";
+            return Math.floor(t / 60) + " min " + (t % 60) + " s";
+        }
+        current: IdleOptions[field]
+        value: label(current)
+        options: seconds.filter(t => !t || (t > after && (!before || t < before)))
+            .map(t => ({ value: t, name: label(t) }))
+        onPicked: t => {
+            const times = { lock: IdleOptions.lock, screenOff: IdleOptions.screenOff, sleep: IdleOptions.sleep };
+            times[field] = t;
+            IdleOptions.update(IdleOptions.dim, times.lock, times.screenOff, times.sleep);
+        }
+    }
+    CardNote {
+        visible: !page.view.support.power
+        text: PowerOptions.ready ? "No supported power controls on this system." : "Checking power controls…"
     }
     SettingSection {
         title: "When idle"
+        visible: page.view.support.idle
+        note: "Changes take effect the next time hypridle starts."
         SettingRows {
-            Idle { text: "Lock after"; icon: Icons.lock; field: "lock"; options: ["1 min", "5 min", "10 min", "Never"]; seconds: [60, 300, 600, 0] }
-            Idle { text: "Screen off after"; icon: Icons.computer; field: "screenOff"; options: ["5 min", "10 min", "30 min", "Never"]; seconds: [300, 600, 1800, 0] }
-            Idle { text: "Sleep after"; icon: Icons.sleep; field: "sleep"; options: ["15 min", "30 min", "1 h", "Never"]; seconds: [900, 1800, 3600, 0] }
+            Idle {
+                text: "Lock after"; icon: Icons.lock; field: "lock"
+                seconds: [60, 300, 600, 0]
+                after: IdleOptions.dim
+                before: IdleOptions.screenOff || IdleOptions.sleep
+            }
+            Idle {
+                text: "Screen off after"; icon: Icons.computer; field: "screenOff"
+                seconds: [300, 450, 600, 1800, 0]
+                after: IdleOptions.lock || IdleOptions.dim
+                before: IdleOptions.sleep
+            }
+            Idle {
+                text: "Sleep after"; icon: Icons.sleep; field: "sleep"
+                seconds: [600, 900, 1800, 3600, 0]
+                after: IdleOptions.screenOff || IdleOptions.lock || IdleOptions.dim
+            }
         }
     }
     SettingSection {
         title: "Battery"
+        visible: ChargeLimit.percent > 0
         SettingRows {
-            SettingChoice {
-                readonly property var ids: ["sleep", "lock", "nothing"]
-                view: page.view
-                visible: !LidOptions.ready || LidOptions.available   // no lid, no line
-                text: "Closing the lid"
-                icon: Icons.power
-                options: ["Sleeps", "Locks", "Nothing"]
-                usable: LidOptions.ready && LidOptions.error === ""
-                value: LidOptions.battery === LidOptions.ac ? options[ids.indexOf(LidOptions.battery)] ?? "" : ""
-                onPicked: name => { const id = ids[options.indexOf(name)]; LidOptions.set(id, id); }
-            }
             SettingChoice {
                 view: page.view
                 text: "Charge up to"

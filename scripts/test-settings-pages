@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Exercise the actual page loaders, capability filters and calendar in an isolated session."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    env = dict(HOME=tmp, PATH="/usr/bin", QT_QPA_PLATFORM="offscreen", LANG="C.UTF-8",
+               XDG_RUNTIME_DIR=tmp, DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
+    for key in ("CONFIG", "CACHE", "DATA", "STATE"):
+        env["XDG_" + key + "_HOME"] = str(home / key.lower())
+    for directory in ("bar", "common", "scripts", "lock"):
+        shutil.copytree(root / directory, home / directory)
+    for name, anchor, code in [
+        ("SettingsSearch", "id: search", "property alias testQuery: input.text"),
+        ("SettingsPages", "id: settings", "property alias query: search.testQuery\n    property alias testPage: content.item")
+    ]:
+        path = home / "bar" / (name + ".qml")
+        path.write_text(path.read_text().replace(anchor, anchor + "\n    " + code, 1))
+    (home / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+import qs.bar
+import qs.common
+
+ShellRoot {
+    FloatingWindow {
+        visible: true
+        implicitWidth: Theme.settingsWindowWidth
+        implicitHeight: Theme.settingsWindowHeight
+        SettingsPages { id: pages; anchors.fill: parent }
+        CalendarMenu { id: calendar; visible: false; month: new Date(2026, 2, 1) }
+        Timer {
+            property int step: 0
+            interval: 350
+            running: true
+            repeat: true
+            onTriggered: {
+                const state = ["appearance", "general", "accessibility", "bar-dock", "notifications",
+                    "displays", "sound", "input", "power", "about"];
+                if (step < state.length) {
+                    if (!pages.testPage || state[step] !== pages.current.id) throw new Error("Missing " + state[step]);
+                    if (++step < state.length) Settings.select(state[step]);
+                    else pages.query = "week";
+                    return;
+                }
+                if (Options.saving) return;
+                switch (step++) {
+                case 10: {
+                    const ids = pages.findable.map(e => e.id);
+                    for (const id of ["Closing the lid", "Default apps", "Default terminal", "Language", "Region",
+                            "Window blur", "Window transparency", "Start with the session", "Tap to click",
+                            "Use this screen", "Mirror the laptop", "On", "Lock after", "Shortcuts"])
+                        if (ids.includes(id)) throw new Error("Should not list " + id);
+                    pages.go(pages.findable.find(e => e.id === "Week starts on"));
+                    Options.set("calendarFirstWeekday", 0);
+                    break;
+                }
+                case 11:
+                    if (Settings.page !== "general" || pages.found !== "Week starts on") throw new Error("Week search");
+                    if (calendar.firstCell.getDate() !== 1 || calendar.firstCell.getDay() !== 0) throw new Error("Sunday");
+                    Options.set("calendarFirstWeekday", 1);
+                    break;
+                case 12:
+                    if (calendar.firstCell.getDate() !== 23 || calendar.firstCell.getDay() !== 1) throw new Error("Monday");
+                    pages.support.tools = ["startup", "folder", "screenshots", "history"];
+                    pages.query = "startup";
+                    break;
+                default:
+                    if (!pages.findable.some(e => e.id === "Start with the session")) throw new Error("Missing startup");
+                    console.log("Settings pages passed");
+                    Qt.quit();
+                }
+            }
+        }
+    }
+}
+""")
+    result = subprocess.run(["qs", "-p", str(home / "shell.qml")], env=env, text=True,
+                            capture_output=True, timeout=14)
+    log = result.stdout + result.stderr
+    assert not result.returncode and "Settings pages passed" in log and "WARN scene" not in log, log
+    print("Settings pages passed")

@@ -43,6 +43,7 @@ SettingSection {
                     SettingLine {
                         view: page.view
                         text: "Folder"
+                        visible: page.view.support.folder
                         value: WallpaperFile.effectiveFolder.replace(Quickshell.env("HOME"), "~")
                         note: WallpaperFile.folderError !== "" ? "That folder cannot be used" : ""
                         icon: Icons.folder
@@ -71,7 +72,7 @@ SettingSection {
                     }
                     SettingToggle {
                         view: page.view
-                        visible: page.view.followsColors
+                        visible: page.view.support.colors
                         text: "Colours in the apps"
                         note: "They follow the wallpaper"
                         icon: Icons.palette

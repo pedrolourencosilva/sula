@@ -37,6 +37,7 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "On"
+                visible: Quickshell.screens.length > 1
                 icon: Icons.computer
                 options: ["The screen in use"].concat(page.screens.map(s => s.label))
                 value: page.screens.find(s => s.name === Notices.popupScreen)?.label ?? "The screen in use"

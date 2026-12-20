@@ -19,6 +19,9 @@ Singleton {
     readonly property var overrideScript: state.script
     onSnapshotChanged: refresh()
     readonly property var bindings: state.bindings
+    // Lua can expose a global dispatcher without the target it invokes.
+    // Never present an opaque binding as an unassigned shortcut.
+    readonly property bool identifiable: ready && !error && !bindings.some(b => b.opaque)
     readonly property bool ready: state.ready
     readonly property bool busy: state.reading || state.pending || Options.saving
     readonly property string error: state.error
@@ -248,6 +251,8 @@ Singleton {
         const actionId = actionFor(row);
         return {
             actionId,
+            opaque: !actionId && (row.dispatcher === "global" || row.dispatcher === "HL.Dispatcher(global)")
+                && !/^[^:\s]+:[^:\s]+$/.test(row.arg),
             owner: actionId || (/^[a-z_]+$/.test(row.dispatcher) ? row.dispatcher
                 : /^HL\.Dispatcher\(([a-z_]+)\)$/.exec(row.dispatcher)?.[1] || "external"),
             key: key === "page_up" ? "prior" : key === "page_down" ? "next" : key,

@@ -18,7 +18,8 @@ Item {
     property date selected: today
     property bool dayOpen: false
 
-    readonly property date firstCell: addDays(month, -(month.getDay() + 6) % 7)   // a Monday
+    readonly property int firstDay: Options.calendarFirstWeekday ?? (Qt.locale().firstDayOfWeek % 7)
+    readonly property date firstCell: addDays(month, -((month.getDay() - firstDay + 7) % 7))
     readonly property var monthEvents: Agenda.between(firstCell, addDays(firstCell, 42))
     readonly property var dayEvents: Agenda.between(selected, addDays(selected, 1))
     readonly property var next: Agenda.between(now, addDays(now, 60)).find(e => e.start > now) ?? null
@@ -77,7 +78,7 @@ Item {
 
         Row {
             Repeater {
-                model: [1, 2, 3, 4, 5, 6, 0]
+                model: Array.from({ length: 7 }, (_, i) => (menu.firstDay + i) % 7)
                 Label {
                     required property int modelData
                     width: 36

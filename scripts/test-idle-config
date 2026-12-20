@@ -36,6 +36,7 @@ fi
     personal.parent.mkdir()
     personal.write_text("untouched")
     assert call("get") == {"times": None}
+    assert call("update", 150, 300, 450, 600) == {"error": "unmanaged"}
     assert call("set", 150, 100, 0, 0)["error"] == "order"
     assert call("set", 0, 100, 0, 100)["error"] == "order"
     assert call("set", -1, 0, 0, 0)["error"] == "invalid"
@@ -45,6 +46,10 @@ fi
     assert config.read_text().split("\n", 1)[1] == (home / "lock/hypridle.conf").read_text()
     assert 'hypridle -c "%E/sula/hypridle.conf"' in unit.read_text()
     saved = config.read_bytes(), unit.read_bytes()
+    config.write_bytes(saved[0] + b"# user changes\n")
+    assert call("update", *defaults) == {"error": "conflict"}
+    config.write_bytes(saved[0])
+    assert call("update", *defaults) == {"times": defaults}
     for args in [("set", 0, 0, 0, 0), ("reset",)]:
         (home / "fail").touch()
         assert call(*args)["error"] == "unit"

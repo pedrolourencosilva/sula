@@ -23,6 +23,8 @@ Column {
     }
     SettingSection {
         title: "Pointer"
+        visible: Accessibility.pointerAvailable
+        note: "Some apps need to reopen before the pointer changes."
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice

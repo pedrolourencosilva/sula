@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.common
 
 // The same navigation and pages sit on the menu's glass and in the settings window.
@@ -29,11 +28,22 @@ Item {
     // What the search finds: the pages and what is in them, by the name written there. A line with the
     // same name as another has its own `key`, given here after its words.
     readonly property var findable: {
-        const list = pages.map(p => ({ id: p.name, name: p.name, page: p.id, icon: p.icon, genericName: "", keywords: [] }));
+        if (!search.searching) return [];
+        const list = pages.filter(p => p.id !== "power" || capabilities.power).map(p => ({ id: p.name, name: p.name, page: p.id, icon: p.icon, genericName: "", keywords: [] }));
         const add = (page, section, name, icon, words, key, card) => {
+            const id = key ?? name;
+            if (!capabilities.available(id)) return;
+            let connector = "";
+            if (page === "displays" && section !== "Night light") {
+                const fits = o => capabilities.display(id, o);
+                const preferred = Settings.page === "displays" ? content.item?.output : Displays.focusedOutput;
+                const output = fits(preferred) ? preferred : Displays.outputs.find(fits);
+                if (!output) return;
+                connector = output.connector;
+            }
             const category = pages.find(p => p.id === page).name;
             list.push({
-                id: key ?? name, name: name, page: page, card: card, icon: icon,
+                id: id, connector: connector, name: name, page: page, card: card, icon: icon,
                 genericName: section ? category + " · " + section : category,
                 keywords: words.split(" ")
             });
@@ -41,16 +51,13 @@ Item {
         add("appearance", "", "Material", Icons.palette, "color colour liquid glass dark solid tone theme tint");
         add("appearance", "Bar and menus", "Transparency", Icons.eye, "opacity solid clear see through glass");
         add("appearance", "Bar and menus", "Blur", Icons.apps, "glass soft background");
-        add("appearance", "App windows", "Transparency", Icons.eye, "opacity windows see through", "Window transparency");
-        add("appearance", "App windows", "Blur", Icons.apps, "windows soft background", "Window blur");
         add("appearance", "Text", "Font", Icons.text, "type letters family");
-        add("general", "Apps", "Default apps", Icons.apps, "browser files terminal images video text");
-        add("general", "Apps", "Start with the session", Icons.play, "autostart login startup");
+        add("general", "Startup", "Start with the session", Icons.play, "autostart login startup");
         add("general", "", "Open settings as", Icons.tune, "window menu");
-        add("general", "Desktop tools", "Calendars", Icons.calculate, "events agenda ical");
-        add("general", "Desktop tools", "Screenshots folder", Icons.folder, "captures pictures");
-        add("general", "Desktop tools", "Clear the clipboard", Icons.clear, "history delete copy");
-        add("general", "Desktop tools", "Keep clipboard history", Icons.file, "copy paste");
+        add("general", "Calendar", "Calendars", Icons.calculate, "events agenda ical");
+        add("general", "Screenshots", "Screenshots folder", Icons.folder, "captures pictures");
+        add("general", "Clipboard", "Clear clipboard history", Icons.clear, "history delete copy");
+        add("general", "Clipboard", "Keep clipboard history", Icons.file, "copy paste");
         add("accessibility", "", "Text size", Icons.text, "large small font");
         add("accessibility", "", "Pointer", Icons.mouse, "cursor size");
         add("accessibility", "Effects", "Reduce motion", Icons.play, "animations");
@@ -74,10 +81,8 @@ Item {
         add("appearance", "Wallpaper", "Wallpaper options", Icons.tune, "pictures background");
         add("appearance", "Wallpaper", "Folder", Icons.folder, "wallpapers pictures", "Folder", "Wallpaper options");
         add("appearance", "Wallpaper", "Fade", Icons.play, "transition animation background", "Fade", "Wallpaper options");
-        if (Quickshell.screens.length > 1)
-            add("appearance", "Wallpaper", "One per screen", Icons.computer, "monitor different", "One per screen", "Wallpaper options");
-        if (followsColors)
-            add("appearance", "Wallpaper", "Colours in the apps", Icons.palette, "colors matugen theme follow", "Colours in the apps", "Wallpaper options");
+        add("appearance", "Wallpaper", "One per screen", Icons.computer, "monitor different", "One per screen", "Wallpaper options");
+        add("appearance", "Wallpaper", "Colours in the apps", Icons.palette, "colors matugen theme follow", "Colours in the apps", "Wallpaper options");
         add("notifications", "", "Where they come out", Icons.bell, "position left right centre popup");
         add("notifications", "Showing", "On", Icons.computer, "screen monitor popup");
         add("notifications", "Showing", "Stay for", Icons.coffee, "duration time seconds");
@@ -95,44 +100,33 @@ Item {
         add("power", "When idle", "Lock after", Icons.lock, "idle timeout");
         add("power", "When idle", "Screen off after", Icons.computer, "idle timeout dpms");
         add("power", "When idle", "Sleep after", Icons.sleep, "suspend idle");
-        add("power", "Battery", "Closing the lid", Icons.power, "laptop suspend");
         add("power", "Battery", "Charge up to", Icons.batteryLimit, "battery limit health");
         add("input", "Keyboard", "Layouts", Icons.keyboard, "language keys");
         add("input", "Keyboard", "Shortcuts", Icons.search, "keys bindings");
         add("input", "Keyboard", "Key repeat", Icons.speed, "delay rate");
-        if (KeyboardOptions.available)
-            add("input", "Layouts", "Add a layout", Icons.keyboard, "language keys", "Add a layout", "Layouts");
+        add("input", "Layouts", "Add a layout", Icons.keyboard, "language keys", "Add a layout", "Layouts");
         add("input", "Mouse", "Scroll with the content", Icons.play, "natural direction");
         add("input", "Touchpad", "Natural scrolling", Icons.play, "direction");
         add("input", "Touchpad", "Tap to click", Icons.check, "tap");
         add("input", "Touchpad", "Off while typing", Icons.keyboard, "palm");
-        add("general", "Language and region", "Language", Icons.globe, "locale");
-        add("general", "Language and region", "Region", Icons.globe, "formats dates");
-        add("general", "Language and region", "Week starts on", Icons.calculate, "calendar monday sunday");
-        for (const app of ["Browser", "Files", "Images", "Video", "Text", "Terminal"])
-            add("general", "Default apps", app, Icons.apps, "default application", "Default " + (app === "Terminal" ? "terminal" : app), "Default apps");
+        add("general", "Calendar", "Week starts on", Icons.calculate, "calendar monday sunday");
         add("general", "Start with the session", "Add an app", Icons.play, "autostart login", "Add an app", "Start with the session");
-        add("general", "Desktop tools", "Add a calendar", Icons.calculate, "ical events", "Add a calendar", "Calendars");
-        add("general", "Desktop tools", "Clear it now", Icons.clear, "delete copy history", "Clear it now", "Clear the clipboard");
+        add("general", "Calendar", "Add a calendar", Icons.calculate, "ical events", "Add a calendar", "Calendars");
+        add("general", "Clipboard", "Clear it now", Icons.clear, "delete copy history", "Clear it now", "Clear clipboard history");
         add("about", "Sula", "Software update", Icons.bolt, "update install version check", "Software update");
         for (const name of ["Sula", "Hyprland", "Quickshell", "Kernel", "Graphics"])
             add("about", "System", name, Icons.computer, "system revision version");
         return list;
     }
-    readonly property bool followsColors: matugen.loaded
-    FileView {   // without it, the apps have no colours to follow
-        id: matugen
-        path: Quickshell.env("HOME") + "/.config/matugen/config.toml"
-        blockLoading: true
-        printErrors: false
-    }
-
+    readonly property alias support: capabilities
+    SettingsSupport { id: capabilities; searching: search.searching }
 
     property string found: ""
     property Item wanted: null
     Timer { id: forget; interval: Theme.settingsFound; onTriggered: settings.found = "" }
     function go(entry) {
         select(entry.page);
+        if (entry.connector && content.item) content.item.pick(entry.connector);
         if (entry.card) opened = entry.card;
         mark(entry.genericName ? entry.id : "");
     }

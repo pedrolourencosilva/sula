@@ -368,7 +368,8 @@ cat "$HOME/families"
     assert terminal_run(command).stdout.splitlines() == ["kitty", "-e", *args]
     recorder("custom")
     recorder("foot")
-    assert terminal_run(command).stdout.splitlines() == ["foot", "-e", *args]
+    # A legacy preference cannot override the session terminal.
+    assert terminal_run(command).stdout.splitlines() == ["custom", "-e", *args]
     assert terminal_run(fallback).stdout.splitlines() == ["custom", "-e", *args]
     recorder("xdg-terminal-exec")
     assert terminal_run(command).stdout.splitlines() == ["xdg-terminal-exec", *args]

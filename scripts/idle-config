@@ -82,6 +82,16 @@ def run(args):
     old_unit, old_config = read(unit), read(config)
     if old_unit not in (None, override) or (old_config is not None and not old_config.startswith(marker)):
         raise Failure("conflict")
+    if args[:1] == ["update"] and len(args) == 5:
+        if old_unit != override or not old_config:
+            raise Failure("unmanaged")
+        previous = json.loads(old_config.splitlines()[0][len(marker):])
+        if not isinstance(previous, list):
+            raise Failure("invalid")
+        validate(previous)
+        if old_config != render(previous):
+            raise Failure("conflict")
+        args = ["set", *args[1:]]
     if args == ["get"]:
         if old_unit is None:
             return None

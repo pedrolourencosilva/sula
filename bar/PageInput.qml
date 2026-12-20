@@ -13,7 +13,7 @@ Column {
     component Touch: SettingToggle {
         property string field
         view: page.view
-        usable: TouchpadOptions.available(field)
+        visible: TouchpadOptions.available(field)
         on: TouchpadOptions.value(field) === true
         onToggled: value => TouchpadOptions.set(field, value)
     }
@@ -25,12 +25,13 @@ Column {
                 view: page.view
                 text: "Layouts"
                 icon: Icons.keyboard
-                usable: KeyboardOptions.available
+                visible: page.view.support.layouts
                 content: CardLayouts { view: page.view }
             }
             SettingGroup {
                 view: page.view
                 text: "Shortcuts"
+                visible: Shortcuts.identifiable
                 icon: Icons.search
                 content: CardShortcuts { view: page.view }
             }
@@ -48,7 +49,7 @@ Column {
     }
     SettingSection {
         title: "Mouse"
-        visible: !MouseOptions.ready || MouseOptions.available   // no mouse, no section
+        visible: MouseOptions.available   // no mouse, no section
         SettingRows {
             SettingToggle {
                 view: page.view
@@ -63,7 +64,7 @@ Column {
     }
     SettingSection {
         title: "Touchpad"
-        visible: !TouchpadOptions.ready || TouchpadOptions.hasTouchpad   // no touchpad, no section
+        visible: page.view.support.touchpad   // no touchpad, no section
         SettingRows {
             Touch { field: "naturalScroll"; text: "Natural scrolling"; note: "The content follows the fingers"; icon: Icons.play }
             Touch { field: "tapToClick"; text: "Tap to click"; note: "A tap is a click"; icon: Icons.check }

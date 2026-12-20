@@ -53,7 +53,7 @@ case "$1" in
 esac
 """)
     helper.chmod(0o700)
-    for name in ("Accessibility.qml", "Blur.qml", "WindowOptions.qml"):
+    for name in ("Accessibility.qml", "Blur.qml"):
         shutil.copy(repo / "common" / name, home)
     (home / "Options.qml").write_text("""pragma Singleton
 import QtQuick
@@ -244,20 +244,7 @@ import Quickshell
 ShellRoot {
     readonly property var service: SettingsApply
     property int step: 0
-    function expectOpacity(overridden, baselineActive, baselineInactive) {
-        const data = WindowOptions.transparencyReadback
-        if (!data || data.overridden !== overridden ||
-            data.configuredActive !== baselineActive || data.configuredInactive !== baselineInactive ||
-            data.active !== (overridden ? 1 : baselineActive) ||
-            data.inactive !== (overridden ? 1 : baselineInactive))
-            console.error("wrong opacity readback", JSON.stringify(data))
-    }
     function reload() { Options.rawEvent({name:"configreloaded"}) }
-    function expectBlur(overridden, explicit) {
-        if (WindowOptions.blurOverridden !== overridden || WindowOptions.blur === overridden ||
-            WindowOptions.blurSet !== explicit || WindowOptions.blurError)
-            console.error("wrong app window blur state")
-    }
     Timer {
         interval: 30
         running: true
@@ -301,61 +288,14 @@ ShellRoot {
     case 2: Options.value=-1; break
 """, "blur blur 4 blur 4 9")
     (home / "state").unlink()
+    # Legacy preferences must not submit compositor-wide window overrides.
     run("""
-    case 0: Options.ready=true; break
+    case 0: Options.windowBlur=false; Options.windowTransparency=false; Options.ready=true; break
     case 1:
-        expectOpacity(false, 0.8, 0.6)
-        if (WindowOptions.setTransparency("false")) console.error("accepted invalid choice")
-        WindowOptions.setTransparency(false); break
-    case 2: expectOpacity(true, 0.8, 0.6); break
-""", "blur 4 opacity=1,1")
-    run("""
-    case 0: WindowOptions.setTransparency(false); Options.ready=true; break
-    case 1: expectOpacity(true, 0.8, 0.6); reload(); break
-    case 2: expectOpacity(true, 0.9, 0.7); WindowOptions.setTransparency(true); break
-    case 3: expectOpacity(false, 0.9, 0.7); WindowOptions.setTransparency(false); break
-    case 4: expectOpacity(true, 0.9, 0.7); WindowOptions.resetTransparency(); break
-    case 5: expectOpacity(false, 0.9, 0.7); break
-""", "blur 4 opacity=1,1 blur 4 opacity=1,1 opacity=0.9,0.7 opacity=1,1 opacity=0.9,0.7")
-    (home / "state").unlink()
-    run("""
-    case 0: Options.ready=true; break
-    case 1:
-        expectBlur(false, false); expectOpacity(false, 0.8, 0.6)
-        if (WindowOptions.setBlur("false")) console.error("accepted invalid blur choice")
-        WindowOptions.setBlur(false); break
-    case 2:
-        expectBlur(true, true); expectOpacity(false, 0.8, 0.6)
-        WindowOptions.setTransparency(false); break
-    case 3:
-        expectBlur(true, true); expectOpacity(true, 0.8, 0.6)
-        WindowOptions.setBlur(true); break
-    case 4:
-        expectBlur(false, true); expectOpacity(true, 0.8, 0.6)
-        WindowOptions.setBlur(false); break
-    case 5: reload(); break
-    case 6: expectBlur(true, true); reload(); break
-    case 7: expectBlur(true, true); break
-""", "blur 4 app-blur-rule-created opacity=1,1 app-blur-rule=false app-blur-rule=true "
-     "blur 4 opacity=1,1 app-blur-rule-created blur 4 opacity=1,1 app-blur-rule-created")
-    # A compositor handle may survive a shell restart. Restore only that rule.
-    (home / "deny-rule").touch()
-    run("""
-    case 0:
-        SettingsApply.generation=2
-        WindowOptions.setBlur(false); Options.ready=true; break
-    case 1: expectBlur(true, true); WindowOptions.resetBlur(); break
-    case 2:
-        if (WindowOptions.blurOverridden !== null || WindowOptions.blurError !== "eval")
-            console.error("missing failed blur readback")
-        WindowOptions.setBlur(false); break
-    case 3: expectBlur(true, true); break
-""", "blur 4 opacity=0.9,0.7")
-    (home / "deny-rule").unlink()
-    run("""
-    case 0: SettingsApply.generation=2; Options.ready=true; break
-    case 1: expectBlur(false, false); break
-""", "blur 4 app-blur-rule=false")
+        if ("windowBlur" in SettingsApply.overrides || "windowTransparency" in SettingsApply.overrides)
+            console.error("unexpected window override")
+        break
+""", "blur 4")
     (home / "state").unlink()
     env.update(HYPRLAND_INSTANCE_SIGNATURE="fake", XCURSOR_THEME="Test-Cursor",
                HYPRCURSOR_SIZE="28", XCURSOR_SIZE="32")

@@ -13,14 +13,14 @@ Column {
         && !Displays.layoutBusy && !Displays.error
     // Another screen keeps a picture of its own, so this one may go off or show another's.
     readonly property bool spare: Displays.outputs.some(o => o.enabled && !o.mirrorOf && o.id !== output?.id)
-    readonly property var mode: output ? ({ width: output.geometry.width, height: output.geometry.height,
+    readonly property var mode: output?.geometry ? ({ width: output.geometry.width, height: output.geometry.height,
         rate: output.currentRate, scale: output.geometry.scale, transform: output.geometry.transform }) : null
-    readonly property var group: output?.resolutions.find(r => r.width === mode.width && r.height === mode.height) ?? null
+    function pick(connector) { map.picked = connector; }
+    function offers(key) { return view.support.display(key, output); }
+    readonly property var group: view.support.resolutions(output) ?? null
     function hertz(rate) { return Math.round(rate * 100) / 100 + " Hz"; }
     function percent(scale) { return Math.round(scale * 100) + " %"; }
-    // The usual scales that this resolution allows, and the one in use.
-    readonly property var scales: (group?.scales ?? []).filter(s =>
-        s === mode.scale || [1, 1.25, 1.5, 5 / 3, 2].some(u => Math.abs(s - u) < 0.005))
+    readonly property var scales: view.support.scales(output)
 
     // Sends the screens as they are, with `patch` on the one picked. They are moved as little as it
     // takes for all to keep touching, none over another.
@@ -57,21 +57,23 @@ Column {
 
     readonly property var shade: output ? DisplayBrightness.external(output.id) : null
     // Only where it can be changed: a monitor that refuses a change loses the line.
-    readonly property bool lit: (!!shade?.available && shade.error !== "write")
-        || (!!output && DisplayBrightness.available(output.id))
+    readonly property bool lit: offers("Brightness")
     Component.onCompleted: {
         Displays.refresh();
         DisplayBrightness.refresh();
         NightLight.refresh();
     }
 
-    ScreenMap { id: map }
+    ScreenMap { id: map; visible: Displays.outputs.length > 0 }
+    CardNote { text: Displays.error ? "Could not read the connected screens." : "" }
+    CardNote { text: Displays.layoutError ? "Could not apply the display layout. Check the connected screens." : "" }
     SettingSection {
         title: "Arrangement"
+        visible: page.offers("Use this screen") || page.offers("Mirror the laptop")
         SettingRows {
             SettingToggle {
                 view: page.view
-                visible: !!page.output && !page.output.internal && !!page.panel
+                visible: page.offers(text)
                 text: "Mirror the laptop"
                 note: "The same picture on both"
                 icon: Icons.devices
@@ -82,6 +84,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Use this screen"
+                visible: page.offers(text)
                 note: "Off, it stays dark"
                 icon: Icons.power
                 usable: !!page.output && !Displays.busy && !Displays.layoutBusy && (!page.output.enabled || page.spare)
@@ -89,10 +92,10 @@ Column {
                 onToggled: value => value ? page.wake() : page.change({ enabled: false })
             }
         }
-        CardNote { text: Displays.layoutError !== "" ? "That did not work; the screens are as they were." : "" }
     }
     SettingSection {
         title: "This screen"
+        visible: page.lit || page.offers("Resolution") || page.offers("Refresh rate") || page.offers("Scale")
         SettingRows {
             SettingLevel {
                 property real dragged: -1
@@ -116,6 +119,7 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "Resolution"
+                visible: page.offers(text)
                 searchable: false
                 icon: Icons.computer
                 usable: page.live && !!page.group
@@ -132,6 +136,7 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "Refresh rate"
+                visible: page.offers(text)
                 searchable: false
                 icon: Icons.speed
                 usable: page.live && !!page.group
@@ -143,6 +148,7 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "Scale"
+                visible: page.offers(text)
                 icon: Icons.search
                 usable: page.live && page.scales.length > 0
                 options: page.scales.map(page.percent)
@@ -153,6 +159,7 @@ Column {
     }
     SettingSection {
         title: "Rotation"
+        visible: page.offers("Rotation")
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice
@@ -169,6 +176,7 @@ Column {
     }
     SettingSection {
         title: "Night light"
+        visible: NightLight.available
         SettingRows {
             SettingChoice {
                 view: page.view

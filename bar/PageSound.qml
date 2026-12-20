@@ -15,15 +15,19 @@ Column {
         required property var devices
         required property var device
         view: page.view
-        usable: devices.length > 0
+        visible: devices.length > 0
+        clickable: devices.length > 1
+        unfolds: clickable
         value: device?.name ?? ""
         current: device?.id
         options: devices.map(d => ({ value: d.id, name: d.name }))
+        onClickableChanged: if (!clickable && view?.unfolded === key) view.unfolded = ""
         onPicked: id => AudioDevices.set(kind, id)
     }
 
     SettingSection {
         title: "Devices"
+        visible: AudioDevices.outputs.length > 0 || AudioDevices.inputs.length > 0
         SettingRows {
             Device {
                 text: "Output"
@@ -43,6 +47,7 @@ Column {
     }
     SettingSection {
         title: "Interface"
+        visible: Cove.allowed
         SettingRows {
             SettingToggle {
                 view: page.view

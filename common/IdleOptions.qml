@@ -28,6 +28,11 @@ Singleton {
 
     function refresh() { return request(["get"]); }
     function reset() { return request(["reset"]); }
+    // The Settings page can only edit a previously opted-in configuration.
+    function update(dim, lock, off, sleep) {
+        if (!configured || error) return "unmanaged";
+        return request(["update", dim, lock, off, sleep]);
+    }
     function set(dimSeconds, lockSeconds, offSeconds, sleepSeconds) {
         const times = [dimSeconds, lockSeconds, offSeconds, sleepSeconds];
         let last = 0;
