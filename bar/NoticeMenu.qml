@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import QtQuick.Layouts
 import qs.common
 
@@ -66,6 +67,13 @@ Item {
             icon: Icons.clear
             text: "Clear all"
             onChosen: Notices.clear()
+        }
+
+        MenuRow {
+            Layout.topMargin: Theme.sectionGap - 2
+            icon: Icons.tune
+            text: "Notification settings"
+            onChosen: Settings.showPage("notifications", "", menu.QsWindow.window?.screen?.name)
         }
     }
 }

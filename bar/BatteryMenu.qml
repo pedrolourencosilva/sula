@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.common
@@ -95,9 +96,18 @@ Item {
         }
 
         PowerMode {
+            id: powerMode
             Layout.topMargin: Theme.sectionGap - 2
             Layout.fillWidth: true
             transform: Translate { y: limitList.offset }
+        }
+
+        MenuRow {
+            Layout.topMargin: Theme.sectionGap - 2
+            icon: Icons.tune
+            transform: Translate { y: limitList.offset + powerMode.offset }
+            text: "Power & lock settings"
+            onChosen: Settings.showPage("power", "", menu.QsWindow.window?.screen?.name)
         }
     }
 }

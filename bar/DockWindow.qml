@@ -345,12 +345,15 @@ PanelWindow {
         appIcon: Dock.icon(key)
         function offer(app, x) {
             key = app;
-            commands = Dock.commands(app);
+            commands = [...Dock.commands(app), "", "Dock settings"];
             const many = Dock.windows(app).length;
             note = many === 0 ? "" : many === 1 ? "1 window" : many + " windows";
             show(x, panel.height - panel.reach - 8);
         }
-        onChosen: command => Dock.run(key, command)
+        onChosen: command => {
+            if (command === "Dock settings") Settings.showPage("bar-dock", "Dock background", panel.screen.name);
+            else Dock.run(key, command);
+        }
     }
     HyprlandFocusGrab {
         active: menu.open

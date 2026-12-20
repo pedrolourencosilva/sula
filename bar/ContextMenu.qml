@@ -29,7 +29,7 @@ PopupWindow {
     function symbolOf(command) {
         const known = {
             "New window": Icons.addBox, "Pin": Icons.pin, "Unpin": Icons.pin, "Close": Icons.close, "Close all": Icons.close,
-            "Quit": Icons.quit, "Force Quit": Icons.warning, "Disconnect": Icons.offline,
+            "Dock settings": Icons.tune, "Quit": Icons.quit, "Force Quit": Icons.warning, "Disconnect": Icons.offline,
             "Forget This Network": Icons.clear, "Forget This Device": Icons.clear, "Delete": Icons.clear
         };
         return known[command] ?? (/private|incognito/i.test(command) ? Icons.eyeOff : /window/i.test(command) ? Icons.addBox : Icons.more);

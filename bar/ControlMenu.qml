@@ -164,5 +164,20 @@ Item {
                 }
             }
         }
+
+        MenuRow {
+            Layout.topMargin: Theme.sectionGap - 2
+            icon: Icons.computer
+            transform: Translate { y: powerMode.offset + powerList.offset }
+            text: "Display settings"
+            onChosen: Settings.showPage("displays", "", menu.QsWindow.window?.screen?.name)
+        }
+        MenuRow {
+            visible: !(UPower.displayDevice?.isPresent ?? false)
+            icon: Icons.tune
+            transform: Translate { y: powerMode.offset + powerList.offset }
+            text: "Power & lock settings"
+            onChosen: Settings.showPage("power", "", menu.QsWindow.window?.screen?.name)
+        }
     }
 }

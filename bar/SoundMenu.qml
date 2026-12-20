@@ -156,6 +156,14 @@ Item {
                 }
             }
         }
+
+        MenuRow {
+            Layout.topMargin: Theme.sectionGap - 2
+            icon: Icons.tune
+            transform: Translate { y: output.offset + input.offset }
+            text: "Sound settings"
+            onChosen: Settings.showPage("sound", "", menu.QsWindow.window?.screen?.name)
+        }
     }
 
     // The device in use; clicking it unfolds the others.
