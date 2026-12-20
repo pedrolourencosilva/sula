@@ -6,7 +6,7 @@ Label {
     visible: text !== ""
     x: 10
     width: (parent?.width ?? 0) - 20
-    topPadding: 4
+    topPadding: Theme.settingsTileGap
     bottomPadding: 6
     color: Theme.dimmed
     wrapMode: Text.WordWrap

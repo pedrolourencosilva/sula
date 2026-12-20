@@ -50,6 +50,9 @@ Item {
         clip: true
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
+        layer.enabled: edges.active
+        layer.effect: edges.effect
+        ScrollEdges { id: edges; viewport: view }
         model: list.shown
         delegate: Item {
             id: option

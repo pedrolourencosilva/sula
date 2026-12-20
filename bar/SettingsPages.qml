@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import qs.common
@@ -371,34 +370,11 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
-        // What goes on past an edge fades into it. A page that fits is drawn as it is.
-        // Kept while the fade goes, so that it does not vanish at once when the page fits again.
-        readonly property bool faded: interactive || above.value > 0.01 || below.value > 0.01
-        layer.enabled: faded
-        layer.textureSize: Qt.size(Math.ceil(width * density), Math.ceil(height * density))
-        layer.effect: MultiEffect { maskEnabled: true; maskSource: edges; maskSpreadAtMin: 1; maskThresholdMin: 0.5 }
         readonly property real density: Math.max(1, settings.scale) * settings.outputScale
-        Spring { id: above; target: flick.contentY > 1 ? 1 : 0 }
-        Spring { id: below; target: flick.contentHeight - flick.height - flick.contentY > 1 ? 1 : 0 }
-        Item {
-            id: edges
-            parent: flick.parent   // outside what it cuts
-            width: flick.width
-            height: flick.height
-            visible: false
-            layer.enabled: flick.faded
-            Rectangle {
-                id: shade
-                anchors.fill: parent
-                readonly property real reach: Math.min(0.5, Theme.settingsMargin / Math.max(1, height))
-                gradient: Gradient {
-                    GradientStop { position: 0; color: Qt.alpha("white", 1 - Math.max(0, Math.min(1, above.value))) }
-                    GradientStop { position: shade.reach; color: "white" }
-                    GradientStop { position: 1 - shade.reach; color: "white" }
-                    GradientStop { position: 1; color: Qt.alpha("white", 1 - Math.max(0, Math.min(1, below.value))) }
-                }
-            }
-        }
+        layer.enabled: edges.active
+        layer.textureSize: Qt.size(Math.ceil(width * density), Math.ceil(height * density))
+        layer.effect: edges.effect
+        ScrollEdges { id: edges; viewport: flick }
         Column {
             id: body
             x: Theme.settingsMargin
