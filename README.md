@@ -4,7 +4,7 @@ A small, quiet desktop shell for [Hyprland](https://hypr.land), built with [Quic
 
 For now it is just a status bar (workspaces, current app, system stats, media, tray, network, sound, battery, control centre and clock), notifications, a launcher, a clipboard history, a dock, the wallpaper, and a popup for the volume, brightness and Caps Lock keys.
 
-## Upgrading from kyma
+## Renaming kyma to sula
 
 Keep your existing settings by moving `~/.config/kyma` to `~/.config/sula`
 before starting the new version. Move the `kyma` folders under
@@ -14,8 +14,12 @@ and update Hyprland's autostart, `sula:` shortcuts and `sula-*` layer rules.
 If you use the password prompt, stop and disable the old `kyma-polkit` unit
 before enabling `sula-polkit`. Rebuild the native module for the new QML import.
 
-The SDDM data directory remains `/var/lib/kyma` so existing login screens
-can still load the saved wallpaper and display settings.
+For SDDM, move `/var/lib/kyma` to `/var/lib/sula` to keep the wallpaper, fonts
+and display scales. Install the updated `sddm/` theme under
+`/usr/share/sddm/themes/sula` and update the SDDM configuration to
+`Current=sula`. If an autostart entry under `~/.config/autostart` has the
+`X-Kyma-Startup=true` marker, rename that key to `X-Sula-Startup` so sula can
+continue to manage it.
 
 ## Running
 
@@ -215,12 +219,12 @@ So that a crash of hyprlock can be recovered by starting it again, set `misc.all
 
 ## Login screen
 
-`sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so sula writes a small, blurred copy of your wallpaper to `/var/lib/kyma/<your user>` when you choose one, if that folder exists and is yours. Each person has their own, and the login shows the wallpaper of the person chosen. Once, as root (`$USER` being you; for another person who uses sula, their user name):
+`sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so sula writes a small, blurred copy of your wallpaper to `/var/lib/sula/<your user>` when you choose one, if that folder exists and is yours. Each person has their own, and the login shows the wallpaper of the person chosen. Once, as root (`$USER` being you; for another person who uses sula, their user name):
 
 ```sh
 install -d /usr/share/sddm/themes/sula
 cp -r sddm/. /usr/share/sddm/themes/sula/
-install -d -o "$USER" -m 755 "/var/lib/kyma/$USER"
+install -d -o "$USER" -m 755 "/var/lib/sula/$USER"
 ```
 
 Then set `Current=sula` under `[Theme]` in a file of `/etc/sddm.conf.d/` (SDDM reads every file there, backups too) and restart. Try it first without logging out:

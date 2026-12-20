@@ -295,7 +295,7 @@ def tell_login(monitors):
     otherwise: it finds each one's scale here, by size and model, as names of empty files (data,
     not code, in the person's own folder, where sula also writes their login wallpaper). Only if root
     made that folder for them: theirs, and writable."""
-    home = os.path.join("/var/lib/kyma", pwd.getpwuid(os.getuid()).pw_name)
+    home = os.path.join("/var/lib/sula", pwd.getpwuid(os.getuid()).pw_name)
     try:
         if os.stat(home).st_uid != os.getuid() or not os.access(home, os.W_OK):
             return

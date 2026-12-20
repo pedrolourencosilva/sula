@@ -7,7 +7,7 @@ import QtQuick.Effects
 // unlocking feel like one thing. A greeter cannot import Quickshell, so the values of
 // common/Theme.qml and the spring of common/Spring.qml are copied here.
 // Sizes are in sula's units times the scale Hyprland gives this screen: SDDM runs on X11, which
-// has no scales and other names for the screens, so lock-screen leaves them in /var/lib/kyma/<user>/scales
+// has no scales and other names for the screens, so lock-screen leaves them in /var/lib/sula/<user>/scales
 // as names of empty files: "<width>x<height>@<scale>@<model>". Without them, scale 1. Each person has
 // their own folder (made by root for them), with their scales and their wallpaper: the login shows
 // those of the person chosen, and their fonts (below).
@@ -24,13 +24,13 @@ Rectangle {
     readonly property color alert: "#ff6961"
     // The system's font (Pedro, 2026-12-15), as fontconfig gives it to the chosen person: the greeter runs
     // as another user, who does not see their fontconfig, so lock-screen leaves the families in
-    // /var/lib/kyma/<user>/font as names of empty files: "text@<family>", and "display@<family>" for the
+    // /var/lib/sula/<user>/font as names of empty files: "text@<family>", and "display@<family>" for the
     // time. Without them, this user's own.
     property string font: "sans-serif"
     property string timeFont: font
     FolderListModel {
         id: fonts
-        folder: root.person ? "file:///var/lib/kyma/" + root.person.login + "/font" : ""
+        folder: root.person ? "file:///var/lib/sula/" + root.person.login + "/font" : ""
         showDirs: false
         onFolderChanged: root.findFonts()
         onStatusChanged: if (status === FolderListModel.Ready) root.findFonts()
@@ -84,7 +84,7 @@ Rectangle {
     function px(v) { return Math.round(v * s); }
     FolderListModel {
         id: scales
-        folder: root.person ? "file:///var/lib/kyma/" + root.person.login + "/scales" : ""
+        folder: root.person ? "file:///var/lib/sula/" + root.person.login + "/scales" : ""
         showDirs: false
         onStatusChanged: if (status === FolderListModel.Ready) root.findScale()
         onCountChanged: if (status === FolderListModel.Ready) root.findScale()
@@ -161,7 +161,7 @@ Rectangle {
     // The chosen person's wallpaper, written by their sula: small, blurred and darkened already.
     // Two images, so that changing person fades the new one in over the old one; the old one stays
     // under it until it is fully there, and goes if the new person has none (the colour shows).
-    readonly property string wallpaper: person ? "file:///var/lib/kyma/" + person.login + "/login-wallpaper.jpg" : ""
+    readonly property string wallpaper: person ? "file:///var/lib/sula/" + person.login + "/login-wallpaper.jpg" : ""
     property int front: 0
     onWallpaperChanged: {
         front = 1 - front;

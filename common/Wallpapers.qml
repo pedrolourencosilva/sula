@@ -278,14 +278,14 @@ Singleton {
     }
 
     // The login screen's copy (sddm/), where the greeter can read it: only if root made this person's
-    // folder for them (/var/lib/kyma/<user>, theirs alone; one per person, so the login shows each
+    // folder for them (/var/lib/sula/<user>, theirs alone; one per person, so the login shows each
     // one's own). Small, blurred and darkened here, once (about 0.1 s), so the greeter only shows it.
     Timer {
         id: login
         property string image: ""
         interval: 1500
         onTriggered: Quickshell.execDetached(["sh", "-c", `
-            dir="/var/lib/kyma/$(id -un)"
+            dir="/var/lib/sula/$(id -un)"
             [ -d "$dir" ] && [ -O "$dir" ] && [ -w "$dir" ] || exit 0
             nice -n 15 magick "$1" -resize 480x -blur 0x6 -modulate 55,112 -quality 85 "$dir/.login-wallpaper.jpg" &&
                 mv -f "$dir/.login-wallpaper.jpg" "$dir/login-wallpaper.jpg"
