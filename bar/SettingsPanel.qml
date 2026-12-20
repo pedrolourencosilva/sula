@@ -126,6 +126,16 @@ Scope {
 
                 SettingsPages {
                     id: pages
+                    // Present the glass before building the page's render layers.
+                    // Keep the controls loaded so search can take focus immediately.
+                    property bool presented: false
+                    Connections {
+                        target: area.Window.window
+                        enabled: !pages.presented
+                        function onFrameSwapped() { pages.presented = true; }
+                    }
+                    visible: presented
+                    opacity: Math.max(0, Math.min(1, panel.bottom / Math.max(1, height)))
                     y: panel.bottom - height   // they come with the edge
                     width: parent.width
                     height: host.menuHeight
