@@ -82,11 +82,10 @@ Column {
                 text: "Clear clipboard history"
                 value: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "That did not work" : ""
                 icon: Icons.clear
-                content: SettingCard {
+                content: Column {
                     CardNote { text: "This permanently removes the history. Pinned items are kept."; topPadding: 8 }
                     SettingLine {
                         view: page.view
-                        inset: 10
                         text: "Clear it now"
                         icon: Icons.clear
                         onChosen: { Cove.tap(); Clipboard.clear(); page.view.opened = ""; }

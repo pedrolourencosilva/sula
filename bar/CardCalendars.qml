@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 
 // The calendars: their names, and the field to add one by its address, which is a secret.
-SettingCard {
+Column {
     id: card
     required property var view
     Component.onCompleted: Agenda.refresh()
@@ -15,7 +15,6 @@ SettingCard {
                 required property var modelData
                 view: card.view
                 key: modelData.id
-                inset: 10
                 text: modelData.name || "Calendar"
                 icon: Icons.calculate
                 clickable: false
@@ -26,7 +25,6 @@ SettingCard {
     SettingLine {
         view: card.view
         key: "Add a calendar"
-        inset: 10
         text: "Add a calendar…"
         icon: Icons.more
         readonly property bool out: card.view.unfolded === key

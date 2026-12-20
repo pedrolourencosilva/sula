@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 
 // What the keyboard types: the layouts, the first one is the one in use. The last one stays.
-SettingCard {
+Column {
     id: card
     required property var view
     Component.onCompleted: KeyboardOptions.refresh()
@@ -16,7 +16,6 @@ SettingCard {
                 required property int index
                 view: card.view
                 key: "Layout " + modelData.id
-                inset: 10
                 text: modelData.name
                 icon: Icons.keyboard
                 clickable: false
@@ -31,7 +30,6 @@ SettingCard {
     SettingChoice {
         view: card.view
         key: "Add a layout"
-        inset: 10
         text: "Add a layout…"
         icon: Icons.more
         usable: KeyboardOptions.available && KeyboardOptions.catalogReady && !KeyboardOptions.busy && KeyboardOptions.configuredLayouts.length < 4

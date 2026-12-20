@@ -100,12 +100,11 @@ Item {
         spacing: 10
         opacity: Math.max(0, Math.min(1, shown.value))
         visible: opacity > 0.01
-        PictureChoice {
+        ChoiceList {
             width: parent.width
-            height: Theme.settingsAction
-            pictureHeight: Theme.settingsAction
             options: Object.keys(form.steps).map(n => ({ value: n, name: n }))
-            value: form.from
+            current: form.from
+            searchable: false
             onChosen: value => form.from = value
         }
         Repeater {

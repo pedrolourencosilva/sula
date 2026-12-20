@@ -92,9 +92,9 @@ Column {
                 below: SettingUnfold {
                     view: page.view
                     out: byApp.out
-                    x: byApp.inset + byApp.indent - 10
+                    x: Theme.menuIndent
                     width: byApp.width - x
-                    content: SettingCard {
+                    content: Column {
                         CardNote {
                             text: Notices.notificationApps.length === 0 ? "The apps that send one are listed here." : ""
                             topPadding: 8
@@ -105,7 +105,6 @@ Column {
                                 SettingToggle {
                                     required property var modelData
                                     view: page.view
-                                    inset: 10
                                     text: modelData.name
                                     key: "app " + modelData.id
                                     icon: Icons.bell

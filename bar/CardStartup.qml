@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 
 // The apps that start with the session.
-SettingCard {
+Column {
     id: card
     required property var view
     Component.onCompleted: StartupApps.refresh()
@@ -15,7 +15,6 @@ SettingCard {
                 required property var modelData
                 view: card.view
                 key: "Startup " + modelData.id
-                inset: 10
                 text: modelData.name
                 note: modelData.enabled ? "" : "Off"
                 icon: Icons.apps
@@ -31,7 +30,6 @@ SettingCard {
     SettingChoice {
         view: card.view
         key: "Add an app"
-        inset: 10
         text: "Add an app…"
         icon: Icons.more
         usable: StartupApps.ready && !StartupApps.busy

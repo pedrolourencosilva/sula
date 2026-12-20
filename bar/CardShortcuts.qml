@@ -3,7 +3,7 @@ import qs.common
 
 // The shortcuts of Sula: each line ends in its keys. Only these can be changed; what is in the user's
 // own Hyprland config is not touched.
-SettingCard {
+Column {
     id: card
     required property var view
     Component.onCompleted: Shortcuts.refresh()
@@ -36,7 +36,6 @@ SettingCard {
                 readonly property bool changed: Shortcuts.assignments.some(a => a.actionId === modelData)
                 view: card.view
                 key: "Shortcut " + modelData
-                inset: 10
                 text: card.names[modelData]
                 note: chip.note
                 icon: Icons.keyboard
