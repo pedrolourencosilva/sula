@@ -18,12 +18,12 @@ Item {
         height: thickness.value
         radius: height / 2
         color: Theme.highlight
-        // The fill follows the value with a spring when it jumps (a click, the wheel, another
-        // app); while dragging it stays under the finger, with no delay.
-        Spring { id: fill; target: mouse.pressed ? mouse.dragAt : slider.value }
-        Connections {
-            target: mouse
-            function onDragAtChanged() { fill.snap(); }
+        // Snap after the target has changed so the fill stays under the pointer while held.
+        // The wheel and external changes still move the fill with the spring.
+        Spring {
+            id: fill
+            target: mouse.pressed ? mouse.dragAt : slider.value
+            onTargetChanged: if (mouse.pressed) snap()
         }
         Spring { id: thickness; target: mouse.pressed ? 12 : mouse.containsMouse ? 10 : 8 }
 
