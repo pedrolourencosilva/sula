@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// The card of what a block opened: a line per item.
+// The contents of an expanded group, one line per item.
 Rectangle {
     id: card
     default property alias content: lines.data

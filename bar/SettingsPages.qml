@@ -47,7 +47,6 @@ Item {
         add("appearance", "Text", "Font", Icons.text, "type letters family");
         add("general", "Apps", "Default apps", Icons.apps, "browser files terminal images video text");
         add("general", "Apps", "Start with the session", Icons.play, "autostart login startup");
-        add("general", "Language and region", "Language and region", Icons.globe, "locale week dates");
         add("general", "", "Open settings as", Icons.tune, "window menu");
         add("general", "Desktop tools", "Calendars", Icons.calculate, "events agenda ical");
         add("general", "Desktop tools", "Screenshots folder", Icons.folder, "captures pictures");
@@ -89,7 +88,7 @@ Item {
         add("notifications", "Quiet", "By app", Icons.apps, "silence mute");
         add("notifications", "Sula", "Update notices", Icons.bolt, "updates version new");
         add("sound", "Devices", "Output", Icons.speaker, "speakers headphones");
-        add("sound", "Devices", "Input", Icons.volumeUp, "microphone");
+        add("sound", "Devices", "Input", Icons.microphone, "microphone");
         add("sound", "Interface", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
         add("sound", "Interface", "Notification sound", Icons.bell, "audio chime");
         add("sound", "Interface", "Their volume", Icons.volumeDown, "sounds loudness");
@@ -108,9 +107,9 @@ Item {
         add("input", "Touchpad", "Natural scrolling", Icons.play, "direction");
         add("input", "Touchpad", "Tap to click", Icons.check, "tap");
         add("input", "Touchpad", "Off while typing", Icons.keyboard, "palm");
-        add("general", "Language and region", "Language", Icons.globe, "locale", "Language", "Language and region");
-        add("general", "Language and region", "Region", Icons.globe, "formats dates", "Region", "Language and region");
-        add("general", "Language and region", "Week starts on", Icons.calculate, "calendar monday sunday", "Week starts on", "Language and region");
+        add("general", "Language and region", "Language", Icons.globe, "locale");
+        add("general", "Language and region", "Region", Icons.globe, "formats dates");
+        add("general", "Language and region", "Week starts on", Icons.calculate, "calendar monday sunday");
         for (const app of ["Browser", "Files", "Images", "Video", "Text", "Terminal"])
             add("general", "Default apps", app, Icons.apps, "default application", "Default " + (app === "Terminal" ? "terminal" : app), "Default apps");
         add("general", "Start with the session", "Add an app", Icons.play, "autostart login", "Add an app", "Start with the session");

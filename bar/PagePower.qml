@@ -18,7 +18,7 @@ Column {
         title: "Power"
         visible: !PowerOptions.ready || PowerOptions.available   // no profiles to offer, no section
         SettingRows {
-            SettingPick {
+            SettingChoice {
                 view: page.view
                 text: "Power profile"
                 icon: Icons.speed
@@ -53,7 +53,7 @@ Column {
         }
         IdleOptions.set(times.lock ? Math.round(times.lock / 2) : 0, times.lock, times.screenOff, times.sleep);
     }
-    component Idle: SettingPick {
+    component Idle: SettingChoice {
         property string field
         property var seconds: []
         view: page.view
@@ -72,7 +72,7 @@ Column {
     SettingSection {
         title: "Battery"
         SettingRows {
-            SettingPick {
+            SettingChoice {
                 readonly property var ids: ["sleep", "lock", "nothing"]
                 view: page.view
                 visible: !LidOptions.ready || LidOptions.available   // no lid, no line
@@ -83,7 +83,7 @@ Column {
                 value: LidOptions.battery === LidOptions.ac ? options[ids.indexOf(LidOptions.battery)] ?? "" : ""
                 onPicked: name => { const id = ids[options.indexOf(name)]; LidOptions.set(id, id); }
             }
-            SettingPick {
+            SettingChoice {
                 view: page.view
                 text: "Charge up to"
                 icon: Icons.batteryLimit

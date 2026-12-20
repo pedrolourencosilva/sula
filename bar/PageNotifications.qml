@@ -34,7 +34,7 @@ Column {
     SettingSection {
         title: "Showing"
         SettingRows {
-            SettingPick {
+            SettingChoice {
                 view: page.view
                 text: "On"
                 icon: Icons.computer
@@ -42,7 +42,7 @@ Column {
                 value: page.screens.find(s => s.name === Notices.popupScreen)?.label ?? "The screen in use"
                 onPicked: label => Notices.setPopupScreen(page.screens.find(s => s.label === label)?.name ?? "")
             }
-            SettingPick {
+            SettingChoice {
                 view: page.view
                 text: "Stay for"
                 icon: Icons.coffee

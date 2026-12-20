@@ -22,68 +22,62 @@ Column {
     // Asked as the page opens (it takes some 600 ms), so that the names are there when the card comes out.
     Component.onCompleted: DefaultApps.refresh([].concat(...kinds.map(k => k.types)))
 
-    function unfold(name) { view.opened = view.opened === name ? "" : name; }
-    component Card: SettingUnfold {   // under a row of blocks
-        property string name
-        view: page.view
-        out: page.view.opened === name
-        width: parent?.width ?? 0
-        lead: Theme.settingsTileGap
-    }
-    component Block: SettingTile {
-        view: page.view
-        open: page.view.opened === text
-        onChosen: page.unfold(text)
-    }
-
     SettingSection {
         title: "Apps"
-        Column {
-            width: parent.width
-            SettingTiles {
-                Block { across: 2; text: "Default apps"; note: "Browser, files, terminal"; icon: Icons.apps }
-                Block { across: 2; text: "Start with the session"; note: "Apps opened at login"; icon: Icons.play }
+        SettingRows {
+            SettingGroup {
+                view: page.view
+                text: "Default apps"
+                icon: Icons.apps
+                content: CardDefaultApps { view: page.view; kinds: page.kinds }
             }
-            Card { name: "Default apps"; content: CardDefaultApps { view: page.view; kinds: page.kinds } }
-            Card { name: "Start with the session"; content: CardStartup { view: page.view } }
+            SettingGroup {
+                view: page.view
+                text: "Start with the session"
+                icon: Icons.play
+                content: CardStartup { view: page.view }
+            }
         }
     }
     SettingSection {
         title: "Language and region"
-        Block {
-            width: parent.width
-            text: "Language and region"
-            note: "Words, dates, numbers"
-            icon: Icons.globe
-        }
-        Card { name: "Language and region"; content: CardLanguage { view: page.view } }
+        note: LocaleOptions.error === "" ? "Language and region apply at the next login." : "The language could not be saved."
+        LanguageRows { view: page.view }
     }
     SettingSection {
         title: "Desktop tools"
-        Column {
-            width: parent.width
-            SettingTiles {
-                Block { across: 3; text: "Calendars"; note: "Your events"; icon: Icons.calculate }
-                SettingTile {
-                    view: page.view
-                    across: 3
-                    text: "Screenshots folder"
-                    note: Screenshot.folder !== "" ? Screenshot.folder.replace(Quickshell.env("HOME"), "~") : "Where captures go"
-                    icon: Icons.folder
-                    usable: !FolderChooser.busy
-                    onChosen: FolderChooser.choose("Where screenshots are saved", Screenshot.folder, path => Screenshot.setFolder(path))
-                }
-                Block {
-                    id: clear
-                    across: 3
-                    text: "Clear the clipboard"
-                    note: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "That did not work" : "All that was copied"
-                    icon: Icons.clear
+        SettingRows {
+            SettingGroup {
+                view: page.view
+                text: "Calendars"
+                icon: Icons.calculate
+                content: CardCalendars { view: page.view }
+            }
+            SettingLine {
+                view: page.view
+                text: "Screenshots folder"
+                icon: Icons.folder
+                value: Screenshot.folder ? Screenshot.folder.replace(Quickshell.env("HOME"), "~") : "Default"
+                chevron: true
+                usable: !FolderChooser.busy
+                onChosen: {
+                    Cove.tap();
+                    FolderChooser.choose("Where screenshots are saved", Screenshot.folder, path => Screenshot.setFolder(path));
                 }
             }
-            Card { name: "Calendars"; content: CardCalendars { view: page.view } }
-            Card {
-                name: "Clear the clipboard"
+            SettingToggle {
+                view: page.view
+                text: "Keep clipboard history"
+                note: "What you copy stays until you clear it"
+                icon: Icons.file
+                on: Options.clipboardRecording
+                onToggled: value => Clipboard.setRecording(value)
+            }
+            SettingGroup {
+                view: page.view
+                text: "Clear the clipboard"
+                value: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "That did not work" : ""
+                icon: Icons.clear
                 content: SettingCard {
                     CardNote { text: "Everything that was copied goes away for good. Pinned items are kept."; topPadding: 8 }
                     SettingLine {
@@ -94,16 +88,6 @@ Column {
                         onChosen: { Cove.tap(); Clipboard.clear(); page.view.opened = ""; }
                     }
                 }
-            }
-        }
-        SettingRows {
-            SettingToggle {
-                view: page.view
-                text: "Keep clipboard history"
-                note: "What you copy stays until you clear it"
-                icon: Icons.file
-                on: Options.clipboardRecording
-                onToggled: value => Clipboard.setRecording(value)
             }
         }
     }

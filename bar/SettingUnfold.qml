@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// What comes out under a line or a row of blocks, growing with the spring. It takes no room, and
+// What comes out under a line, growing with the spring. It takes no room, and
 // holds nothing, while it is in.
 Item {
     id: unfold

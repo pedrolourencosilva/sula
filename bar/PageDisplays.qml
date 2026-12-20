@@ -140,7 +140,7 @@ Column {
                 value: page.group && page.mode.rate ? page.hertz(page.mode.rate) : ""
                 onPicked: rate => page.change({ rate: rate })
             }
-            SettingPick {
+            SettingChoice {
                 view: page.view
                 text: "Scale"
                 icon: Icons.search
@@ -170,7 +170,7 @@ Column {
     SettingSection {
         title: "Night light"
         SettingRows {
-            SettingPick {
+            SettingChoice {
                 view: page.view
                 text: "Night light"
                 icon: Icons.sleep

@@ -1,0 +1,18 @@
+import QtQuick
+import qs.common
+
+// A group can stay open while a choice inside it unfolds.
+SettingLine {
+    id: group
+    required property Component content
+    unfolds: true
+    onChosen: { Cove.tap(); view.opened = view.opened === key ? "" : key; }
+
+    below: SettingUnfold {
+        view: group.view
+        out: group.view.opened === group.key
+        x: Theme.menuIndent
+        width: group.width - x
+        content: group.content
+    }
+}

@@ -16,7 +16,7 @@ SettingSection {
             chevron: true
             onChosen: Wallpapers.toggle()
         }
-        SettingPick {
+        SettingChoice {
             view: page.view
             text: "Change by itself"
             icon: Icons.coffee
