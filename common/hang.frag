@@ -27,6 +27,7 @@ layout(std140, binding = 0) uniform buf {
     float thick;      // regular: 0 for a control or the bar, 1 for the settings panel
     float half_;      // clear: half the height of the piece
     float softLod;    // regular: how far apart the reads of the blurred pictures are for the largest pieces, in pixels
+    vec4 stain;       // dark: what it goes to, black or the wallpaper's colour ("tinted")
     float lift;       // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
     vec2 size;
     vec2 origin;      // of this item, from the left of the screen and the bottom of the bar
@@ -121,8 +122,10 @@ vec3 lightGlass(vec3 near, vec3 around) {
 // keeps 1 - lift of its light (Apple's dark Regular kept more and looked grey to Pedro), never past the cap white text
 // needs; what is near and the colour as the light glass. White text reads on it.
 vec3 darkGlass(vec3 near, vec3 around) {
-    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(min((1.0 - lift) * wide, cap) + mix(0.4, 0.15, thick) * (l - wide), 0.0);
-    vec3 o = L + (near - l) * 0.55 + (around - wide) * 0.15;
+    // "tinted" (optic 7): it goes towards the wallpaper's colour instead of black, the same share
+    float ls = dot(stain.rgb, LUMA);
+    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(min((1.0 - lift) * wide + lift * ls, cap) + mix(0.4, 0.15, thick) * (l - wide), 0.0);
+    vec3 o = L + (near - l) * 0.55 + (around - wide) * 0.15 + (stain.rgb - ls) * lift;
     float lo = min(o.r, min(o.g, o.b)), hi = max(o.r, max(o.g, o.b));
     if (lo < 0.0) o = L + (o - L) * (L / max(L - lo, 1e-4));
     if (hi > 1.0) o = L + (o - L) * ((1.0 - L) / max(hi - L, 1e-4));

@@ -77,9 +77,9 @@ Singleton {
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
-        case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft", "light", "dark"].includes(value);
-        case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft", "light", "dark"].includes(value);
-        case "dockOptic": return ["stock", "clear", "light", "dark"].includes(value);
+        case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft", "light", "dark", "tinted"].includes(value);
+        case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft", "light", "dark", "tinted"].includes(value);
+        case "dockOptic": return ["stock", "clear", "light", "dark", "tinted"].includes(value);
         case "nightLightMode": return ["off", "night", "always"].includes(value);
         case "nightLightLocation":
             return value !== null && typeof value === "object" && !Array.isArray(value)

@@ -15,7 +15,7 @@ ShaderEffect {
     // Trial optics (common/hang.frag): "stock" the glass as it was, "regular", "clear", "regular4", "regular4soft", "light" or "dark" (Options.liquidOptic)
     property string opticName: Options.liquidOptic
     property real extent: 0          // how large the piece is: its width, or the height of a control
-    readonly property real optic: ({ regular: 1, clear: 2, regular4: 3, regular4soft: 4, light: 5, dark: 6 })[opticName] ?? 0
+    readonly property real optic: ({ regular: 1, clear: 2, regular4: 3, regular4soft: 4, light: 5, dark: 6, tinted: 7 })[opticName] ?? 0
     readonly property real thick: Math.max(0, Math.min(1, (extent - 48) / (840 - 48)))   // 0 a control or the bar, 1 the settings panel
     readonly property real half_: extent / 2
     readonly property real softLod: 9   // pixels: the settings panel scatters about 12 px, a menu about 9
@@ -38,6 +38,7 @@ ShaderEffect {
     readonly property real blend: Theme.liquidBlend
     readonly property real cap: Theme.liquidCap
     readonly property real lift: Options.lightLift
+    readonly property color stain: (Options.liquidOptic === "tinted" || Options.levelOptic === "tinted" || Options.dockOptic === "tinted") && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
     readonly property real seen: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
     readonly property real shown: Math.max(0, Math.min(1, arrive.value))
     Spring { id: arrive; target: glass.windows && glance.item?.ready ? 1 : 0 }

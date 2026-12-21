@@ -30,6 +30,7 @@ layout(std140, binding = 0) uniform buf {
     float painted;    // trial, the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
                       // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's light Regular (dockOptic "light")
     vec4 hue;         // trial black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
+    vec4 stain;       // dark: what it goes to, black or the wallpaper's colour ("tinted")
     float lift;       // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
 };
 layout(binding = 1) uniform sampler2D paper;
@@ -85,9 +86,9 @@ void main() {
             }
         near /= 9.0; around /= 9.0;
         bool night = painted > 3.5;   // the same made dark (hang.frag darkGlass), under the cap white names need
-        float l = dot(near, Y), wide = dot(around, Y), L = night ? max(min((1.0 - lift) * wide, 0.36) + 0.4 * (l - wide), 0.0)
+        float l = dot(near, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(min((1.0 - lift) * wide + lift * ls, 0.36) + 0.4 * (l - wide), 0.0)
                                                                  : max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
-        vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15;
+        vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15 + (night ? (stain.rgb - ls) * lift : vec3(0.0));
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
         if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));

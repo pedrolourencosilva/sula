@@ -16,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 tint;     // of the colour, as BarTone.popup
     float optic;   // trial (Options.liquidOptic): 3 Apple's dark Regular (R4), 4 the same with a softer rim, 5 the light Regular; else this glass
     float cap;     // Theme.liquidCap: the most light left behind the white text
+    vec4 stain;    // dark: what it goes to, black or the wallpaper's colour ("tinted")
     float lift;    // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
 };
 layout(binding = 1) uniform sampler2D behind;
@@ -49,13 +50,13 @@ void main() {
             for (int j = -1; j <= 1; j++) around += texture(behind, (origin + size * (0.5 + 0.4 * vec2(i, j))) / whole).rgb;
         around /= 9.0;
         bool night = optic > 5.5;   // the same made dark (hang.frag darkGlass)
-        float l = dot(b, Y), wide = dot(around, Y), L = night ? max(min((1.0 - lift) * wide, cap) + 0.4 * (l - wide), 0.0)
+        float l = dot(b, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(min((1.0 - lift) * wide + lift * ls, cap) + 0.4 * (l - wide), 0.0)
                                                               : max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
-        vec3 c = L + (b - l) * 0.55 + (around - wide) * 0.15;
+        vec3 c = L + (b - l) * 0.55 + (around - wide) * 0.15 + (night ? (stain.rgb - ls) * lift : vec3(0.0));
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
         if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));
-        c = mix(night ? vec3(0.110, 0.133, 0.149) : vec3(0.957, 0.965, 0.969), c, through);   // paper or darkPopup
+        c = mix(night ? (optic > 6.5 ? stain.rgb : vec3(0.110, 0.133, 0.149)) : vec3(0.957, 0.965, 0.969), c, through);   // paper or darkPopup
         // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
         c = mix(c, night ? clamp(b * 1.5 + 0.09, 0.0, 1.0) : clamp(c * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);

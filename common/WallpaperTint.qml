@@ -10,6 +10,7 @@ Singleton {
     id: tint
 
     readonly property bool wanted: Options.tone === "wallpaper" || viewers > 0
+                                   || [Options.liquidOptic, Options.levelOptic, Options.dockOptic].includes("tinted")   // the glass trial
     property int viewers: 0   // the settings, while they show it among the colours
     readonly property string wallpaper: WallpaperFile.path
     property bool known: false
