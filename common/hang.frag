@@ -37,6 +37,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 origin;      // of this item, from the left of the screen and the bottom of the bar
     vec4 wall;        // from there to the picture: offset and scale
     vec4 view;        // the same, to the picture of the screen
+    vec4 fallbackBackdrop; // replaces the missing wallpaper in a detached menu
     vec4 tint;        // the bar's colour. a: how solid
     vec4 piece0;      // what hangs: left, right, bottom, radius of its corners. None with a radius under 0
     vec4 piece1;
@@ -68,7 +69,13 @@ float sdf(vec2 p, float least) {
     if (piece2.w >= 0.0) d = min(d, one(p, piece2, least));
     return d;
 }
-vec3 paper(vec2 p, float level) { return textureLod(source, clamp(wall.xy + p * wall.zw, 0.0, 1.0), level).rgb; }
+vec3 paper(vec2 p, float level) {
+    if (separate > 0.0) {   // detached: the selected optic's own backdrop until the wallpaper has come, then it fades in
+        if (seen <= 0.0) return fallbackBackdrop.rgb;
+        if (seen < 1.0) return mix(fallbackBackdrop.rgb, textureLod(source, clamp(wall.xy + p * wall.zw, 0.0, 1.0), level).rgb, seen);
+    }
+    return textureLod(source, clamp(wall.xy + p * wall.zw, 0.0, 1.0), level).rgb;
+}
 vec3 desk(vec2 p, float level) { return textureLod(screenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), level).rgb; }
 vec3 both(vec2 p, float level, float s) {
     if (s <= 0.0) return paper(p, level);
@@ -214,7 +221,7 @@ void main() {
     float d = sdf(p, 0.0);
     float cover = clamp(0.5 - d * density, 0.0, 1.0);
     if (cover <= 0.0) { fragColor = vec4(0.0); return; }
-    if (optic > 0.5 && seen > 0.0) { trialOptic(p, d, cover); return; }
+    if (optic > 0.5 && (seen > 0.0 || separate > 0.0)) { trialOptic(p, d, cover); return; }
     float s = shown * (separate > 0.0 ? 1.0 : smoothstep(0.0, blend, p.y));
     vec3 soft = blurred(p, s);
     float light = dot(soft, LUMA), veil = needed(soft);

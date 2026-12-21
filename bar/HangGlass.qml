@@ -44,10 +44,17 @@ ShaderEffect {
     readonly property real cap: Theme.liquidCap
     readonly property real lift: Options.lightLift
     readonly property color stain: opticName === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
-    readonly property real seen: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
+    readonly property real loaded: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
+    // Detached: the wallpaper comes in over the fallback on the spring, with no jump. Connected keeps it as it was.
+    Spring { id: reveal; target: glass.loaded }
+    readonly property real seen: detached ? Math.max(0, Math.min(1, reveal.value)) : loaded
     readonly property real shown: Math.max(0, Math.min(1, arrive.value))
     Spring { id: arrive; target: glass.windows && glance.item?.ready ? 1 : 0 }
     readonly property color tint: BarTone.liquid
+    // What a detached piece shows until the wallpaper's picture comes (or for good, with no wallpaper): the selected optic's
+    // own backdrop, so Dark, Wallpaper and Light keep their look from the first frame instead of passing through Liquid's
+    readonly property color fallbackBackdrop: opticName === "light" ? Theme.paper
+        : opticName === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Theme.darkPopup
 
     // The wallpaper as the screen crops it. Small, as the edge softens it, and one for all windows (Qt's cache).
     readonly property vector4d wall: {

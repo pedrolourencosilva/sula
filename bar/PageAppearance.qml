@@ -11,48 +11,29 @@ Column {
 
     PageWallpaper { width: parent.width; view: page.view }
 
+    // The detached and floating styles on the same small screen as the notification position sketches (ScreenSketch: 84 × 50,
+    // bar 6, the menu 48 wide from x 18): the bar is a plate with a gap around it, or only its items, and the menu stands apart.
     component BarStyleSample: Item {
         id: sample
-        property bool joined: false
         property bool plate: true
-        Item {
-            anchors { fill: parent; margins: Theme.settingsLinePad }
+        Rectangle {
+            anchors.centerIn: parent
+            width: 84; height: 50; radius: 6
+            color: Theme.settingsTileColor
             Rectangle {
-                id: strip
-                width: parent.width
-                height: Theme.smallIconSize
-                radius: Theme.contextPadding
-                color: Theme.outline
                 visible: sample.plate
+                x: 4; y: 3; width: parent.width - 8; height: 6; radius: 3
+                color: Qt.alpha(Theme.text, 0.35)
             }
             Row {
-                height: strip.height
-                anchors { right: parent.right; rightMargin: Theme.contextPadding }
-                spacing: Theme.contextPadding
+                x: parent.width - width - 9; y: 4.5
+                spacing: 3
                 Repeater {
                     model: 3
-                    Rectangle {
-                        width: height
-                        height: Theme.contextPadding
-                        anchors.verticalCenter: parent.verticalCenter
-                        radius: height / 2
-                        color: Theme.dimmed
-                    }
+                    Rectangle { width: 3; height: 3; radius: 1.5; color: Qt.alpha(Theme.text, sample.plate ? 0.6 : 0.35) }
                 }
             }
-            Rectangle {
-                anchors { top: strip.bottom; right: parent.right; topMargin: sample.joined ? 0 : Theme.contextPadding }
-                width: parent.width / 2
-                height: Math.max(0, parent.height - y)
-                radius: Theme.contextPadding
-                color: Theme.outline
-                Rectangle {
-                    visible: sample.joined
-                    width: parent.width
-                    height: parent.radius
-                    color: parent.color
-                }
-            }
+            Rectangle { x: 18; y: 13; width: 48; height: 26; radius: 5; color: Theme.text }
         }
     }
 
@@ -88,7 +69,7 @@ Column {
             ]
             value: Options.barStyle
             onChosen: style => Options.set("barStyle", style)
-            Component { id: connected; BarStyleSample { joined: true } }
+            Component { id: connected; ScreenSketch { shows: "menu" } }
             Component { id: detached; BarStyleSample {} }
             Component { id: floating; BarStyleSample { plate: false } }
             SettingFound { view: page.view; name: "Bar style" }
