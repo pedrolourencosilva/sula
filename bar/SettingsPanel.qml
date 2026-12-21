@@ -112,7 +112,9 @@ Scope {
             exclusionMode: ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
             WlrLayershell.namespace: "sula-menu"   // to share its blur rule
-            WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            // The keyboard only after the first frame: taken as the layer maps, Hyprland drew at half
+            // the rate for the first quarter second of the reveal (measured 2026-12-21).
+            WlrLayershell.keyboardFocus: host.open && ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region { item: host.open ? footprint : null }
 
             Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) host.close() }

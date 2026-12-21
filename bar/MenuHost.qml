@@ -58,7 +58,9 @@ Scope {
         function onVisibleChanged() { if (!host.openItem.visible) host.close(); }
     }
 
-    Spring { id: reveal; target: host.open ? 1 : 0 }
+    // Moves only once the window has shown its first frame, as the settings do: else the
+    // first part of the move passes while the window is made, and the glass starts part way down.
+    Spring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
     Spring { id: appear; target: 1 }
 
     LazyLoader {
@@ -75,6 +77,12 @@ Scope {
         // does. Otherwise the tone would jump where a window is behind the menu.
         PanelWindow {
             id: panel
+            property bool ready: false
+            Connections {
+                target: area.Window.window
+                enabled: !panel.ready
+                function onFrameSwapped() { panel.ready = true; }
+            }
 
             readonly property int curve: Theme.menuRadius
             readonly property int menuWidth: body.item?.implicitWidth ?? 0
@@ -113,10 +121,11 @@ Scope {
             WlrLayershell.namespace: "sula-menu"
             mask: Region { item: area }
 
-            // Takes the keyboard while open (Hyprland gives it to the layer as it appears), for
-            // Escape and for what the menu types in.
+            // Takes the keyboard while open, for Escape and for what the menu types in. Only after
+            // the first frame: taken as the layer maps, Hyprland drew at half the rate for the
+            // first quarter second of the reveal (measured 2026-12-21).
             readonly property bool typing: body.item?.wantsKeyboard ?? false
-            WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: host.open && ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             // While typing, the field has Escape for itself (the Wi-Fi password goes back).
             Shortcut { sequence: "Escape"; enabled: !panel.typing; onActivated: host.close() }
 
