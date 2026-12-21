@@ -13,7 +13,7 @@ Rectangle {
     property var screen: null
     property point place: Qt.point(-1, -1)   // its top left on the screen
     property int blurMax: 16   // of the picture behind, with the trial optic: about 6 px, as Apple's small pieces
-    readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5 })[Options.liquidOptic] ?? 0
+    readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5, dark: 6 })[Options.liquidOptic] ?? 0
     readonly property bool apple: Options.liquid && optic > 0 && screen !== null && place.x >= 0
     radius: 12
     color: Options.liquid ? "transparent" : tint

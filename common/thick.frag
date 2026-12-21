@@ -48,16 +48,18 @@ void main() {
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++) around += texture(behind, (origin + size * (0.5 + 0.4 * vec2(i, j))) / whole).rgb;
         around /= 9.0;
-        float l = dot(b, Y), wide = dot(around, Y), L = max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
+        bool night = optic > 5.5;   // the same made dark (hang.frag darkGlass)
+        float l = dot(b, Y), wide = dot(around, Y), L = night ? max(min((1.0 - lift) * wide, cap) + 0.4 * (l - wide), 0.0)
+                                                              : max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
         vec3 c = L + (b - l) * 0.55 + (around - wide) * 0.15;
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
         if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));
-        c = mix(vec3(0.957, 0.965, 0.969), c, through);
+        c = mix(night ? vec3(0.110, 0.133, 0.149) : vec3(0.957, 0.965, 0.969), c, through);   // paper or darkPopup
         // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
-        c = mix(c, clamp(c * 0.73 + 0.345, 0.0, 1.0), lit);
-        fragColor = mix(vec4(0.0, 0.0, 0.0, 0.2 * wide_ * wide_), vec4(c, 1.0), cover) * qt_Opacity;   // Apple's shadow here is wide and faint
+        c = mix(c, night ? clamp(b * 1.5 + 0.09, 0.0, 1.0) : clamp(c * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);
+        fragColor = mix(night ? under : vec4(0.0, 0.0, 0.0, 0.2 * wide_ * wide_), vec4(c, 1.0), cover) * qt_Opacity;   // Apple's shadow here is wide and faint
         return;
     }
     if (optic > 2.5) {

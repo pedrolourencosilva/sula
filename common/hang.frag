@@ -117,9 +117,20 @@ vec3 lightGlass(vec3 near, vec3 around) {
     if (hi > 1.0) o = L + (o - L) * ((1.0 - L) / max(hi - L, 1e-4));
     return o;
 }
+// The same model made dark (optic 6, a trial, Pedro 2026-12-21): the mirror of the light glass, what is far around
+// keeps 1 - lift of its light (Apple's dark Regular kept more and looked grey to Pedro), never past the cap white text
+// needs; what is near and the colour as the light glass. White text reads on it.
+vec3 darkGlass(vec3 near, vec3 around) {
+    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(min((1.0 - lift) * wide, cap) + mix(0.4, 0.15, thick) * (l - wide), 0.0);
+    vec3 o = L + (near - l) * 0.55 + (around - wide) * 0.15;
+    float lo = min(o.r, min(o.g, o.b)), hi = max(o.r, max(o.g, o.b));
+    if (lo < 0.0) o = L + (o - L) * (L / max(L - lo, 1e-4));
+    if (hi > 1.0) o = L + (o - L) * ((1.0 - L) / max(hi - L, 1e-4));
+    return o;
+}
 void trialOptic(vec2 p, float d, float cover) {
     float s = shown * smoothstep(0.0, blend, p.y);
-    bool clear = optic > 1.5 && optic < 2.5, pale = optic > 4.5;
+    bool clear = optic > 1.5 && optic < 2.5, pale = optic > 4.5, night = optic > 5.5;
     float k = clear ? 0.0 : thick * smoothstep(0.0, 24.0, p.y);   // the bar's own thickness where a menu joins it
     float w = clear ? 0.37 * half_ : 12.0 + 10.0 * k;
     float inside = sdf(p, w);
@@ -149,11 +160,12 @@ void trialOptic(vec2 p, float d, float cover) {
     }
     if (pale) {
         // What is far around: one read of a mip about 64 px wide. Less transparent, it goes to the bar's colour (Light: paper)
-        vec3 glass = mix(lightGlass(c, both(p, 6.0, s)), tint.rgb, tint.a);
+        vec3 glass = mix(night ? darkGlass(c, both(p, 6.0, s)) : lightGlass(c, both(p, 6.0, s)), tint.rgb, tint.a);
         // The rim, about 1.3 px: the glass made lighter, towards a warm white (the flower: 255,241,206 over yellow)
         // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
-        glass = mix(glass, clamp(glass * 0.73 + 0.345, 0.0, 1.0), lit);
+        // dark: Apple's dark rim, what is behind made much lighter (as R4), in the same place
+        glass = mix(glass, night ? clamp(c * 1.5 + 0.09, 0.0, 1.0) : clamp(glass * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);
         fragColor = vec4(glass, 1.0) * (cover * qt_Opacity);
         return;
     }

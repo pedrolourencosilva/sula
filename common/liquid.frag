@@ -84,14 +84,16 @@ void main() {
                 around += seen(place + size * (0.5 + 0.45 * vec2(i, j)), 5.0);
             }
         near /= 9.0; around /= 9.0;
-        float l = dot(near, Y), wide = dot(around, Y), L = max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
+        bool night = painted > 3.5;   // the same made dark (hang.frag darkGlass), under the cap white names need
+        float l = dot(near, Y), wide = dot(around, Y), L = night ? max(min((1.0 - lift) * wide, 0.36) + 0.4 * (l - wide), 0.0)
+                                                                 : max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
         vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15;
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
         if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
-        c = mix(c, clamp(c * 0.73 + 0.345, 0.0, 1.0), lit);
-        fragColor = mix(under * 0.5, vec4(c, 1.0) * bend, cover) * qt_Opacity;
+        c = mix(c, night ? clamp(near * 1.5 + 0.09, 0.0, 1.0) : clamp(c * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);
+        fragColor = mix(under * (night ? 1.0 : 0.5), vec4(c, 1.0) * bend, cover) * qt_Opacity;
         return;
     }
     float film = bend * dim;

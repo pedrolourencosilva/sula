@@ -34,10 +34,10 @@ Singleton {
     // Trial optics of the liquid glass, with no switch in the settings: options.json only (glass.md). Light sets all three.
     readonly property string liquidOptic: light ? "light" : choice("liquidOptic")
     readonly property string levelOptic: light ? "light" : choice("levelOptic")
-    readonly property string dockOptic: light ? "light" : choice("dockOptic")
+    readonly property string dockOptic: light ? "light" : choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher (glass.md); "light": Apple's light Regular; "dark": the same model, dark
     // How much of the dark behind the light glass keeps: Apple 0.47; Pedro chose 0.75, less white (2026-12-21).
     // options.json can still try others ("lightLift")
-    readonly property real lightLift: typeof file.document.lightLift === "number" ? Math.max(0.3, Math.min(0.9, file.document.lightLift)) : 0.75   // "clear": the Clear of the material on the dock and the switcher (glass.md); "light": Apple's light Regular
+    readonly property real lightLift: typeof file.document.lightLift === "number" ? Math.max(0.3, Math.min(0.9, file.document.lightLift)) : 0.75
     // Keep the existing interface-sound binding while callers migrate to Cove.
     readonly property bool sounds: choice("interfaceSounds")
     readonly property bool notificationSounds: choice("notificationSounds")
@@ -77,9 +77,9 @@ Singleton {
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
-        case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft", "light"].includes(value);
-        case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft", "light"].includes(value);
-        case "dockOptic": return ["stock", "clear", "light"].includes(value);
+        case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft", "light", "dark"].includes(value);
+        case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft", "light", "dark"].includes(value);
+        case "dockOptic": return ["stock", "clear", "light", "dark"].includes(value);
         case "nightLightMode": return ["off", "night", "always"].includes(value);
         case "nightLightLocation":
             return value !== null && typeof value === "object" && !Array.isArray(value)
