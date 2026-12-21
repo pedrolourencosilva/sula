@@ -144,16 +144,26 @@ PopupWindow {
                 readonly property real cap: Theme.liquidCap
                 readonly property real lift: Options.lightLift
                 readonly property color stain: Options.liquidOptic === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
+                readonly property vector3d shade: Qt.vector3d(Theme.smallShadowStrength, Theme.smallShadowReach, Theme.smallShadowDrop)
+                readonly property vector3d contact: Qt.vector3d(Theme.contactShadowStrength, Theme.contactShadowReach, Theme.contactShadowDrop)
                 fragmentShader: Qt.resolvedUrl("../common/thick.frag.qsb")
             }
+        }
+        RectangularShadow {   // low, as in the liquid glass (thick.frag)
+            visible: plateBox.visible
+            anchors.fill: parent
+            offset.y: Theme.smallShadowDrop
+            radius: Theme.contextRadius
+            blur: Theme.smallShadowReach
+            color: Qt.rgba(0, 0, 0, Theme.smallShadowStrength)   // under what Hyprland blurs
         }
         RectangularShadow {
             visible: plateBox.visible
             anchors.fill: parent
-            offset.y: Theme.shadowDrop
+            offset.y: Theme.contactShadowDrop
             radius: Theme.contextRadius
-            blur: Theme.shadowReach / 2
-            color: Qt.rgba(0, 0, 0, Theme.shadowStrength)   // under what Hyprland blurs
+            blur: Theme.contactShadowReach
+            color: Qt.rgba(0, 0, 0, Theme.contactShadowStrength)
         }
         Rectangle {
             id: plateBox

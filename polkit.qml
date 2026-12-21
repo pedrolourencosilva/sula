@@ -120,6 +120,7 @@ ShellRoot {
             MenuGlass {
                 id: glass
                 detached: panel.detached
+                high: true
                 anchors.fill: parent
                 screen: panel.screen
                 across: (panel.screen.width - panel.width) / 2

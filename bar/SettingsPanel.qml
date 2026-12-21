@@ -123,6 +123,7 @@ Scope {
             MenuGlass {
                 id: glass
                 detached: panel.detached
+                high: true
                 keepsPicture: true
                 visible: Options.liquid || b > 0
                 diffuseBevel: true

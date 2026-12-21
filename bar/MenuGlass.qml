@@ -21,6 +21,8 @@ Item {
     property bool diffuseBevel: false
     property string optic: Options.liquidOptic   // trial optics: see HangGlass
     property real extent: r - l                  // stays as it opens: the width
+    // How high it sits, by its shadow (Theme): high for settings, the launcher and the password prompt.
+    property bool high: false
 
     visible: b > 0   // with no height, its outline would still be a line
 
@@ -34,9 +36,13 @@ Item {
         readonly property real separate: root.detached ? 1 : 0
         visible: root.b > 0
         // Goes with the last of the glass, while the corners shrink: whole, it would vanish in one frame.
-        property real strength: Theme.shadowStrength * Math.min(1, root.b / (2 * Theme.menuRadius))
-        property real reach: Theme.shadowReach
-        property real drop: Theme.shadowDrop
+        readonly property real going: Math.min(1, root.b / (2 * Theme.menuRadius))
+        property real strength: (root.high ? Theme.shadowStrength : Theme.menuShadowStrength) * going
+        property real reach: root.high ? Theme.shadowReach : Theme.menuShadowReach
+        property real drop: root.high ? Theme.shadowDrop : Theme.menuShadowDrop
+        property real contact: Theme.contactShadowStrength * going
+        property real contactReach: Theme.contactShadowReach
+        property real contactDrop: Theme.contactShadowDrop
         property real radius: root.c   // a circle, just inside the curve of the glass: no gap
         property size size: Qt.size(width, height)
         property size glass: Qt.size(root.r - root.l, root.b)

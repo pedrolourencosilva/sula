@@ -80,11 +80,26 @@ Singleton {
     // their filled area in the 24-unit grid (lan: 33 % against 16–23 %). The list is `Icons.dense`.
     readonly property int denseIconSize: smallIconSize
     readonly property int menuRadius: 16
-    // The shadow of the menus. With the outline on top it has to stay under 0.35 (the
-    // ignore_alpha of the blur rule), or Hyprland would blur it: a bright line.
+    // Elevation (Pedro, 2026-12-21, after macOS): the higher a piece sits, the larger, softer and
+    // lower its shadow. Each level is a wide shadow plus the same short one at the edge (contact).
+    // With the outline on top, the two together have to stay under 0.35 (the ignore_alpha of
+    // the blur rule), or Hyprland would blur them: a bright line.
+    // High: settings, launcher, password prompt. Its reach and drop are also the room left for any shadow.
     readonly property real shadowStrength: 0.27
     readonly property int shadowReach: 56
     readonly property int shadowDrop: 10
+    // Middle: the bar's menus, notifications, the volume and brightness popup.
+    readonly property real menuShadowStrength: 0.24
+    readonly property int menuShadowReach: 44
+    readonly property int menuShadowDrop: 8
+    // Low: right click menus.
+    readonly property real smallShadowStrength: 0.2
+    readonly property int smallShadowReach: 26
+    readonly property int smallShadowDrop: 6
+    // At every level.
+    readonly property real contactShadowStrength: 0.1
+    readonly property int contactShadowReach: 6
+    readonly property int contactShadowDrop: 1
     readonly property int trayMenuWidth: 256   // longer text is cut
     readonly property int menuMaxHeight: 640
     readonly property int menuRowHeight: Math.round(28 * grow)

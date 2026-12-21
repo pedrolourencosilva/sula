@@ -18,6 +18,8 @@ layout(std140, binding = 0) uniform buf {
     float cap;     // Theme.liquidCap: the most light left behind the white text
     vec4 stain;    // dark: what it goes to, black or the wallpaper's colour ("tinted")
     float lift;    // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
+    vec3 shade;    // its shadow (Theme, low): strength, reach, drop
+    vec3 contact;  // and the short one at its edge
 };
 layout(binding = 1) uniform sampler2D behind;
 float sdf(vec2 p, float r) {
@@ -28,9 +30,9 @@ void main() {
     vec2 at = qt_TexCoord0 * (size + 2.0 * pad) - pad, p = at - size * 0.5;
     float d = sdf(p, radius);
     float cover = clamp(0.5 - d, 0.0, 1.0);
-    float wide = clamp(1.0 - (sdf(p - vec2(0.0, 12.0), radius) + 8.0) / pad, 0.0, 1.0);
-    float near = clamp(1.0 - (sdf(p - vec2(0.0, 3.0), radius) + 2.0) / 9.0, 0.0, 1.0);
-    vec4 under = vec4(0.0, 0.0, 0.0, 0.34 * wide * wide + 0.22 * near * near);
+    float wide = clamp(1.0 - (sdf(p - vec2(0.0, shade.z), radius) + shade.z) / (shade.y + shade.z), 0.0, 1.0);
+    float near = clamp(1.0 - (sdf(p - vec2(0.0, contact.z), radius) + contact.z) / (contact.y + contact.z), 0.0, 1.0);
+    vec4 under = vec4(0.0, 0.0, 0.0, 1.0 - (1.0 - shade.x * wide * wide) * (1.0 - contact.x * near * near));
     float wide_ = wide;
     if (optic > 4.5) under = vec4(0.0, 0.0, 0.0, 0.2 * wide * wide);
     under *= 1.0 - smoothstep(0.0, pad, d);   // gone by the edge of the window, so it never ends in a line (the dock names)

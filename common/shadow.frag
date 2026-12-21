@@ -19,6 +19,9 @@ layout(std140, binding = 0) uniform buf {
     vec2 glass;     // width and height; it is centred, at the top
     float follows;  // 0 to 1: there is a picture of what is behind, and it goes by it
     vec4 view;      // from this item to that picture: offset and scale
+    float contact;  // the short shadow at the edge: how strong, how far, how much lower
+    float contactReach;
+    float contactDrop;
 };
 
 // Distance to the edge of the glass, negative inside. It goes on above the top.
@@ -29,14 +32,21 @@ float edge(vec2 p) {
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
 }
 
+// How dark a shadow that goes `far` from a shape `drop` lower is here, before its strength.
+float shade(vec2 p, float drop, float far) {
+    float fade = clamp(1.0 - (edge(p - vec2(0.0, drop)) + drop) / far, 0.0, 1.0);
+    return fade * fade;
+}
+
 void main() {
     vec2 p = qt_TexCoord0 * size - vec2(size.x / 2.0, topRoom);
     // The window starts at the bar's edge, so the shadow cannot go on above it: it used to stop
     // there in a straight line. It gets shorter towards that edge instead, down to nothing, and
     // its outer edge bends round the corner of the glass.
     float down = clamp((p.y + topRoom) / (reach + drop), 0.0, 1.0);
-    float far = mix(1.0, reach + drop, 1.0 - (1.0 - down) * (1.0 - down));
-    float fade = clamp(1.0 - (edge(p - vec2(0.0, drop)) + drop) / far, 0.0, 1.0);
+    float grown = 1.0 - (1.0 - down) * (1.0 - down);
+    float wide = strength * shade(p, drop, mix(1.0, reach + drop, grown));
+    float near = contact * shade(p, contactDrop, mix(1.0, contactReach + contactDrop, grown));
     float outside = smoothstep(-0.5, 0.5, edge(p));
-    fragColor = vec4(0.0, 0.0, 0.0, level * strength * fade * fade * outside * qt_Opacity);
+    fragColor = vec4(0.0, 0.0, 0.0, level * (1.0 - (1.0 - wide) * (1.0 - near)) * outside * qt_Opacity);
 }

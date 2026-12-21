@@ -19,6 +19,9 @@ layout(std140, binding = 0) uniform buf {
     vec2 glass;     // width and height; it is centred, at the top
     float follows;  // 0 to 1: there is a picture of what is behind, and it goes by it
     vec4 view;      // from this item to that picture: offset and scale
+    float contact;  // the short shadow at the edge: how strong, how far, how much lower
+    float contactReach;
+    float contactDrop;
 };
 layout(binding = 1) uniform sampler2D source;
 

@@ -133,6 +133,7 @@ Scope {
             MenuGlass {
                 id: glass
                 detached: panel.detached
+                high: true
                 anchors.fill: parent
                 screen: panel.screen
                 down: strip.launcher.floating ? 0 : Theme.barHeight
