@@ -31,8 +31,12 @@ float edge(vec2 p) {
 
 void main() {
     vec2 p = qt_TexCoord0 * size - vec2(size.x / 2.0, topRoom);
-    float fade = clamp(1.0 - (edge(p - vec2(0.0, drop)) + drop) / (reach + drop), 0.0, 1.0);
+    // The window starts at the bar's edge, so the shadow cannot go on above it: it used to stop
+    // there in a straight line. It gets shorter towards that edge instead, down to nothing, and
+    // its outer edge bends round the corner of the glass.
+    float down = clamp((p.y + topRoom) / (reach + drop), 0.0, 1.0);
+    float far = mix(1.0, reach + drop, 1.0 - (1.0 - down) * (1.0 - down));
+    float fade = clamp(1.0 - (edge(p - vec2(0.0, drop)) + drop) / far, 0.0, 1.0);
     float outside = smoothstep(-0.5, 0.5, edge(p));
-    float top = separate > 0.0 ? smoothstep(-topRoom, 0.0, p.y) : smoothstep(0.0, reach * 0.7, p.y);
-    fragColor = vec4(0.0, 0.0, 0.0, level * strength * fade * fade * outside * top * qt_Opacity);
+    fragColor = vec4(0.0, 0.0, 0.0, level * strength * fade * fade * outside * qt_Opacity);
 }
