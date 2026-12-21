@@ -37,8 +37,9 @@ Column {
             SettingLevel {
                 view: page.view
                 text: Options.usesGlassClarity ? "Glass clarity" : "Transparency"
-                low: Options.usesGlassClarity ? "Frosted" : ""
-                high: Options.usesGlassClarity ? "Clear" : ""
+                low: Options.usesGlassClarity ? "Frosted" : "Opaque"
+                high: Options.usesGlassClarity ? "Clear" : "Transparent"
+                showCurrentBelow: !Options.usesGlassClarity
                 usable: !Options.usesGlassClarity || !Options.solid
                 icon: Icons.eye
                 readonly property string option: Options.usesGlassClarity ? "glassClarity" : "transparency"
