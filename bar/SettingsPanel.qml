@@ -76,7 +76,7 @@ Scope {
         }
     }
 
-    Spring { id: reveal; target: host.open ? 1 : 0 }
+    Spring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     LazyLoader {
         id: catcher
@@ -90,54 +90,67 @@ Scope {
 
         PanelWindow {
             id: panel
+            // Let Qt create the surface and its render layers before the edge starts moving.
+            property bool ready: false
+            Connections {
+                target: area.Window.window
+                enabled: !panel.ready
+                function onFrameSwapped() { panel.ready = true; }
+            }
+            readonly property real margin: Math.min(host.joinLeft, Theme.shadowReach + Theme.shadowDrop)
             readonly property real bottom: Math.max(0, reveal.value * host.menuHeight)
             readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
 
             visible: true
             color: "transparent"
             screen: host.window.screen
-            anchors { top: true; left: true; right: true }
+            anchors { top: true; left: true }
+            margins.left: host.joinLeft - margin
+            implicitWidth: host.menuWidth + 2 * margin
             implicitHeight: host.menuHeight + Theme.shadowReach + Theme.shadowDrop
             exclusionMode: ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
             WlrLayershell.namespace: "sula-menu"   // to share its blur rule
             WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-            mask: Region { item: host.open ? area : null }
+            mask: Region { item: host.open ? footprint : null }
 
             Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) host.close() }
             ClickGuard {}
 
             MenuGlass {
                 keepsPicture: true
+                visible: Options.liquid || b > 0
                 diffuseBevel: true
                 anchors.fill: parent
                 screen: panel.screen
-                l: host.joinLeft
-                r: host.joinRight
+                across: host.joinLeft - panel.margin
+                l: panel.margin
+                r: l + host.menuWidth
                 b: panel.bottom
                 c: panel.corner
                 fade: Math.min(b, Theme.menuMaxHeight / 2)   // as dense as a menu where the text is
             }
+            // Keep the Wayland input region fixed during the reveal. Clicks in the
+            // part the glass has not reached still close the menu.
+            MouseArea {
+                id: footprint
+                x: panel.margin
+                width: host.menuWidth
+                height: host.menuHeight
+                acceptedButtons: Qt.AllButtons
+                onPressed: mouse => { if (mouse.y > panel.bottom) host.close(); }
+            }
             Item {
                 id: area
-                x: host.joinLeft
+                x: panel.margin
                 width: host.menuWidth
                 height: panel.bottom
                 clip: true
 
+                // One edge reveals the page and the glass together.
                 SettingsPages {
                     id: pages
-                    // Present the glass before building the page's render layers.
-                    // Keep the controls loaded so search can take focus immediately.
-                    property bool presented: false
-                    Connections {
-                        target: area.Window.window
-                        enabled: !pages.presented
-                        function onFrameSwapped() { pages.presented = true; }
-                    }
-                    visible: presented
-                    opacity: Math.max(0, Math.min(1, panel.bottom / Math.max(1, height)))
-                    y: panel.bottom - height   // they come with the edge
+                    layer.enabled: true
                     width: parent.width
                     height: host.menuHeight
                     onClosed: host.close()
