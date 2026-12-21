@@ -11,7 +11,7 @@ SettingLine {
     below: SettingUnfold {
         view: group.view
         out: group.view.opened === group.key
-        x: Theme.menuIndent
+        x: group.indent
         width: group.width - x
         content: group.content
     }

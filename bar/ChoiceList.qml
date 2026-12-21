@@ -27,10 +27,24 @@ Item {
         height: Theme.menuRowHeight
         radius: Theme.contextRowRadius
         color: Theme.highlight
-        Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; path: Icons.search; size: Theme.smallIconSize; color: Theme.dimmed }
+        Icon {
+            id: lens
+            x: Theme.settingsTileGap
+            anchors.verticalCenter: parent.verticalCenter
+            path: Icons.search
+            size: Theme.smallIconSize
+            color: Theme.dimmed
+        }
         TextInput {
             id: typed
-            anchors { fill: parent; leftMargin: 30; rightMargin: 8 }
+            anchors {
+                left: lens.right
+                leftMargin: Theme.contextPadding
+                right: parent.right
+                rightMargin: Theme.settingsTileGap
+                top: parent.top
+                bottom: parent.bottom
+            }
             verticalAlignment: TextInput.AlignVCenter
             clip: true
             color: Theme.text
@@ -80,12 +94,13 @@ Item {
             }
             Label {
                 x: Theme.settingsTileGap + (list.pictured ? art.width + Theme.settingsLinePad : 0)
-                width: parent.width - x - 36
+                anchors { right: tick.left; rightMargin: Theme.settingsLinePad }
                 height: parent.height
                 text: option.modelData.name
                 elide: Text.ElideRight
             }
             Icon {
+                id: tick
                 visible: list.current === option.modelData.value
                 anchors { right: parent.right; rightMargin: Theme.settingsTileGap; verticalCenter: parent.verticalCenter }
                 path: Icons.check

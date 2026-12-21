@@ -92,7 +92,7 @@ Column {
                 below: SettingUnfold {
                     view: page.view
                     out: byApp.out
-                    x: Theme.menuIndent
+                    x: byApp.indent
                     width: byApp.width - x
                     content: Column {
                         CardNote {
