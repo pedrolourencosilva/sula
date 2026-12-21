@@ -18,7 +18,7 @@ Scope {
 
     // On a screen too small for it, it gives way.
     readonly property int menuWidth: Math.min(Theme.settingsWindowWidth, window.width - 2 * Theme.menuRadius)
-    readonly property int menuHeight: Math.min(Theme.settingsWindowHeight, window.screen.height - Theme.barHeight - Theme.shadowReach)
+    readonly property int menuHeight: Math.min(Theme.settingsWindowHeight, window.screen.height - Theme.barHeight - Theme.shadowReach - Options.menuOffset)
 
     // Where the glass meets the bar.
     readonly property bool joined: loader.item !== null
@@ -107,7 +107,8 @@ Scope {
             anchors { top: true; left: true }
             margins.left: host.joinLeft - margin
             implicitWidth: host.menuWidth + 2 * margin
-            implicitHeight: host.menuHeight + Theme.shadowReach + Theme.shadowDrop
+            readonly property bool detached: Options.detachedMenus
+            implicitHeight: host.menuHeight + Theme.shadowReach + Theme.shadowDrop + glass.offset
             exclusionMode: ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
             WlrLayershell.namespace: "sula-menu"   // to share its blur rule
@@ -118,6 +119,8 @@ Scope {
             ClickGuard {}
 
             MenuGlass {
+                id: glass
+                detached: panel.detached
                 keepsPicture: true
                 visible: Options.liquid || b > 0
                 diffuseBevel: true
@@ -134,6 +137,7 @@ Scope {
             // part the glass has not reached still close the menu.
             MouseArea {
                 id: footprint
+                y: glass.offset
                 x: panel.margin
                 width: host.menuWidth
                 height: host.menuHeight
@@ -142,6 +146,7 @@ Scope {
             }
             Item {
                 id: area
+                y: glass.offset
                 x: panel.margin
                 width: host.menuWidth
                 height: panel.bottom

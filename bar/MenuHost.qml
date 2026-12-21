@@ -103,7 +103,8 @@ Scope {
 
             visible: true
             color: "transparent"
-            implicitHeight: Theme.menuMaxHeight + Theme.shadowReach + Theme.shadowDrop
+            readonly property bool detached: Options.detachedMenus
+            implicitHeight: Theme.menuMaxHeight + Theme.shadowReach + Theme.shadowDrop + glass.offset
             screen: host.window.screen
             // As wide as the bar, so that sliding does not move the window, only the drawing.
             anchors { top: true; left: true; right: true }
@@ -130,6 +131,8 @@ Scope {
 
             ClickGuard {}
             MenuGlass {
+                id: glass
+                detached: panel.detached
                 anchors.fill: parent
                 screen: panel.screen
                 l: panel.left + panel.curve
@@ -140,6 +143,7 @@ Scope {
 
             Item {
                 id: area
+                y: glass.offset
                 x: panel.left + panel.curve
                 width: panel.glassWidth
                 height: panel.menuHeight

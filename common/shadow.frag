@@ -12,6 +12,8 @@ layout(std140, binding = 0) uniform buf {
     float strength;
     float reach;    // how far it goes
     float drop;     // how much lower than the glass it is
+    float topRoom;
+    float separate;
     float radius;   // of the corners of the glass
     vec2 size;
     vec2 glass;     // width and height; it is centred, at the top
@@ -21,14 +23,16 @@ layout(std140, binding = 0) uniform buf {
 
 // Distance to the edge of the glass, negative inside. It goes on above the top.
 float edge(vec2 p) {
-    vec2 q = vec2(abs(p.x) - glass.x / 2.0, p.y - glass.y) + radius;
+    vec2 q = vec2(abs(p.x) - glass.x / 2.0, p.y - glass.y);
+    if (separate > 0.0) q.y = abs(p.y - glass.y / 2.0) - glass.y / 2.0;
+    q += radius;
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
 }
 
 void main() {
-    vec2 p = qt_TexCoord0 * size - vec2(size.x / 2.0, 0.0);
+    vec2 p = qt_TexCoord0 * size - vec2(size.x / 2.0, topRoom);
     float fade = clamp(1.0 - (edge(p - vec2(0.0, drop)) + drop) / (reach + drop), 0.0, 1.0);
     float outside = smoothstep(-0.5, 0.5, edge(p));
-    float top = smoothstep(0.0, reach * 0.7, p.y);
+    float top = separate > 0.0 ? smoothstep(-topRoom, 0.0, p.y) : smoothstep(0.0, reach * 0.7, p.y);
     fragColor = vec4(0.0, 0.0, 0.0, level * strength * fade * fade * outside * top * qt_Opacity);
 }

@@ -45,7 +45,8 @@ Scope {
             anchors { top: true; left: true }
             margins.left: popup.joinLeft - margin   // room for the shadow at each side
             implicitWidth: 2 * margin + Theme.noticeWidth
-            implicitHeight: Theme.menuMaxHeight + margin
+            readonly property bool detached: Options.detachedMenus && !popup.fullscreen
+            implicitHeight: Theme.menuMaxHeight + margin + glass.offset
             // Over a full screen window the bar is not there: it comes out of the edge.
             exclusionMode: popup.fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
@@ -55,6 +56,8 @@ Scope {
             ClickGuard {}
 
             MenuGlass {
+                id: glass
+                detached: panel.detached
                 anchors.fill: parent
                 screen: panel.screen
                 across: popup.joinLeft - panel.margin
@@ -67,6 +70,7 @@ Scope {
 
             Item {
                 id: area
+                y: glass.offset
                 x: panel.margin
                 width: Theme.noticeWidth
                 height: panel.glassHeight

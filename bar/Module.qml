@@ -57,6 +57,7 @@ Item {
         height: parent.height
         Loader {
             id: loader
+            readonly property color barInk: BarTone.barInkAt(module.x + holder.x + holder.width / 2, module.row.width)
             active: module.zone !== "removed" || module.carried
             sourceComponent: module.piece
         }

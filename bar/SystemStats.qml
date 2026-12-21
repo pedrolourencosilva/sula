@@ -6,6 +6,7 @@ import qs.common
 Row {
     id: stats
     required property MenuHost menus
+    readonly property color barInk: parent?.barInk ?? Theme.text
 
     Component { id: systemMenu; SystemMenu {} }
     // CPU and graphics are read only while their piece is shown.
@@ -15,7 +16,7 @@ Row {
         id: load
         required property int percent
         text: percent < 0 ? "" : percent + "%"
-        color: Theme.dimmed
+        color: dimmedInk
         active: stats.menus.openItem === load
         onLeftClicked: stats.menus.toggle(load, systemMenu)
     }
@@ -25,7 +26,7 @@ Row {
         shown: ModuleOptions.statsShown.showMemory
         text: "􀫦  " + Math.floor(100 * Sensors.usedGib / Math.max(1, Sensors.totalGib)) + "%"
         tooltip: Sensors.usedGib.toFixed(1) + " of " + Sensors.totalGib.toFixed(1) + " GiB"
-        color: Theme.dimmed
+        color: dimmedInk
         active: stats.menus.openItem === memory
         onLeftClicked: stats.menus.toggle(memory, systemMenu)
     }
@@ -47,7 +48,7 @@ Row {
         iconTrim: 5
         shown: ModuleOptions.statsShown.showTemperature
         text: Sensors.degrees + "°"
-        color: Sensors.degrees >= 90 ? Theme.alert : Theme.dimmed
+        color: Sensors.degrees >= 90 ? Theme.alert : dimmedInk
         active: stats.menus.openItem === temperature
         onLeftClicked: stats.menus.toggle(temperature, systemMenu)
     }

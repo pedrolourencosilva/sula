@@ -58,6 +58,7 @@ Row {
             MonoIcon {
                 scale: push.factor
                 anchors.centerIn: parent
+                color: tray.parent?.barInk ?? Theme.text
                 source: icon.symbol || icon.modelData.icon
             }
             MouseArea {

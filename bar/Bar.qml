@@ -52,6 +52,7 @@ PanelWindow {
 
     // The glass that hangs from the bar now, from left to right.
     readonly property var joins: {
+        if (Options.detachedMenus) return [];
         const found = [];
         for (const glass of [prompt, menuHost, settings, launcher.strip, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
             if (glass.joined && !found.some(g => g.joinLeft <= glass.joinRight && glass.joinLeft <= g.joinRight)) found.push(glass);
@@ -70,10 +71,10 @@ PanelWindow {
         id: strip
         anchors { top: parent.top; left: parent.left; right: parent.right }
         height: Theme.barHeight
-        color: Options.liquid ? "transparent" : BarTone.color
+        color: Options.floatingBar || Options.liquid ? "transparent" : BarTone.color
         Loader {
             anchors.fill: parent
-            active: Options.liquid
+            active: Options.liquid && !Options.floatingBar
             sourceComponent: HangGlass {
                 screen: bar.modelData
                 base: Theme.barHeight
@@ -87,7 +88,7 @@ PanelWindow {
         // Bottom line. Where a menu joins the bar, it bends into the outline of the menu.
         // A number as the model, and not the list: the pieces stay while the glass moves.
         Repeater {
-            model: Options.liquid ? 0 : bar.joins.length + 1
+            model: Options.floatingBar || Options.liquid ? 0 : bar.joins.length + 1
             Rectangle {
                 required property int index
                 readonly property var before: bar.joins[index - 1] ?? null
@@ -139,7 +140,11 @@ PanelWindow {
             width: Theme.launcherWidth
             height: parent.height
             opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
-            sourceComponent: LauncherField { swapped: launcher.swapped; turned: launcher.turned }
+            sourceComponent: LauncherField {
+                swapped: launcher.swapped
+                turned: launcher.turned
+                ink: BarTone.barInkAt(strip.width / 2, strip.width)
+            }
         }
 
         BarModules {   // every piece of the bar, placed by BarLayout

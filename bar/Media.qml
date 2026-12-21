@@ -24,7 +24,7 @@ BarItem {
 
     Component { id: mediaMenu; MediaMenu { player: media.player } }
 
-    color: playing ? Theme.dimmed : Theme.disabled
+    color: playing ? dimmedInk : Qt.alpha(ink, Theme.disabled.a)
     visible: title !== ""
     icon: Icons.music
     text: line

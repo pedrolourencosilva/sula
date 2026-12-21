@@ -7,7 +7,7 @@ BarItem {
     required property MenuHost menus
     Component { id: noticeMenu; NoticeMenu { onChosen: menus.close() } }
     icon: Notices.quiet ? Icons.bellOff : Icons.bell
-    color: Notices.all.length > 0 ? Theme.text : Theme.dimmed
+    color: Notices.all.length > 0 ? ink : dimmedInk
     active: item.menus.openItem === item
     onLeftClicked: item.menus.toggle(item, noticeMenu)
 }

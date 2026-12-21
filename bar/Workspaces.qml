@@ -7,6 +7,8 @@ Row {
     id: row
     required property var monitor   // this screen's HyprlandMonitor
 
+    readonly property color ink: parent?.barInk ?? Theme.text
+
     Repeater {
         id: repeater
         model: Hyprland.workspaces.values
@@ -29,7 +31,7 @@ Row {
                 scale: (1 + pulse.value) * push.factor
                 PressSpring { id: push; held: mouse.pressed; contentSize: shape.width }
                 color: dot.modelData.urgent ? Theme.alert
-                     : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, strength.value)
+                     : Qt.alpha(row.ink, strength.value)
 
                 // Urgent is not only red: the dot swells once when it turns urgent.
                 Spring { id: pulse }
@@ -40,7 +42,7 @@ Row {
                 Spring { id: stretch; target: dot.modelData.active ? 22 : 8 }
                 Spring {
                     id: strength
-                    target: dot.modelData.active ? Theme.text.a
+                    target: dot.modelData.active ? row.ink.a
                           : mouse.containsMouse ? Theme.dimmed.a : 0.32
                 }
             }

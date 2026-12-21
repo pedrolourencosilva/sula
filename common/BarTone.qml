@@ -52,6 +52,17 @@ Singleton {
 
     function linear(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
     function luminance(r, g, b) { return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b); }
+    // The sampled top of the wallpaper, shared with the bar's normal contrast calculation.
+    function barInkAt(x, width) {
+        if (!Options.floatingBar || cells.length === 0 || width <= 0) return Theme.text;
+        const cell = cells[Math.min(cells.length - 1, Math.max(0, Math.floor(x * cells.length / width)))];
+        const under = luminance(...cell) + 0.05;
+        const light = Theme.paperPopup;
+        const dark = Theme.dark;
+        const lightContrast = (luminance(light.r, light.g, light.b) + 0.05) / under;
+        const darkContrast = under / (luminance(dark.r, dark.g, dark.b) + 0.05);
+        return lightContrast >= darkContrast ? light : dark;
+    }
     // The least glass over `behind` (r, g, b, 0 to 1) that keeps Theme.dimmed readable.
     function needed(glass, behind) {
         const ink = Theme.dimmed;

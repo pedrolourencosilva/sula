@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     float bezel;      // width of the round edge
     float depth;      // how thick the glass is, for that width
     float frost;
+    float separate;
     float faceMip;
     float faceSpread;
     float clarityActive;
@@ -55,6 +56,12 @@ float one(vec2 p, vec4 g, float least) {   // the bar and a piece; inside, corne
     return max(g.w, min(p.y, box)) - length(u);
 }
 float sdf(vec2 p, float least) {
+    if (separate > 0.0) {
+        vec2 halfBox = vec2(piece0.y - piece0.x, piece0.z) * 0.5;
+        float r = min(max(piece0.w, least), min(halfBox.x, halfBox.y));
+        vec2 q = abs(p - vec2(piece0.x + halfBox.x, halfBox.y)) - halfBox + r;
+        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    }
     float d = p.y;
     if (piece0.w >= 0.0) d = min(d, one(p, piece0, least));
     if (piece1.w >= 0.0) d = min(d, one(p, piece1, least));
@@ -137,9 +144,9 @@ vec3 darkGlass(vec3 near, vec3 around) {
     return o;
 }
 void trialOptic(vec2 p, float d, float cover) {
-    float s = shown * smoothstep(0.0, blend, p.y);
+    float s = shown * (separate > 0.0 ? 1.0 : smoothstep(0.0, blend, p.y));
     bool clear = optic > 1.5 && optic < 2.5, pale = optic > 4.5, night = optic > 5.5;
-    float k = clear ? 0.0 : thick * smoothstep(0.0, 24.0, p.y);   // the bar's own thickness where a menu joins it
+    float k = clear ? 0.0 : thick * (separate > 0.0 ? 1.0 : smoothstep(0.0, 24.0, p.y));   // the bar's own thickness where a menu joins it
     float w = clear ? 0.37 * half_ : 12.0 + 10.0 * k;
     float inside = sdf(p, w);
     float depth = -inside, t = clamp(depth / w, 0.0, 1.0), u = 1.0 - t;
@@ -208,7 +215,7 @@ void main() {
     float cover = clamp(0.5 - d * density, 0.0, 1.0);
     if (cover <= 0.0) { fragColor = vec4(0.0); return; }
     if (optic > 0.5 && seen > 0.0) { trialOptic(p, d, cover); return; }
-    float s = shown * smoothstep(0.0, blend, p.y);
+    float s = shown * (separate > 0.0 ? 1.0 : smoothstep(0.0, blend, p.y));
     vec3 soft = blurred(p, s);
     float light = dot(soft, LUMA), veil = needed(soft);
     vec4 plate = vec4(mix(soft, tint.rgb, veil), 1.0);

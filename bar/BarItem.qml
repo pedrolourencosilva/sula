@@ -12,7 +12,9 @@ Item {
     property Component lead: null   // or something else, before the text
     property string text: ""
     property string tooltip: ""
-    property color color: Theme.text
+    readonly property color ink: parent?.barInk ?? Theme.text
+    readonly property color dimmedInk: Qt.alpha(ink, Theme.dimmed.a)
+    property color color: ink
     property bool active: false   // its menu is open
     property int fontWeight: Theme.normalWeight
 

@@ -19,6 +19,10 @@ Singleton {
     readonly property string switcherChosen: choice("switcher")
     readonly property string switcher: solid ? "none" : switcherChosen
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
+    readonly property string barStyle: choice("barStyle")
+    readonly property bool floatingBar: barStyle === "floating"
+    readonly property bool detachedMenus: barStyle !== "connected"
+    readonly property int menuOffset: detachedMenus ? Theme.contextPadding : 0
     readonly property string tone: choice("tone")
     readonly property bool liquidChosen: choice("liquid")
     readonly property real transparencyChosen: choice("transparency")
@@ -59,7 +63,7 @@ Singleton {
 
     readonly property var defaults: ({
         dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false, light: false,
-        transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true, windowTransparency: true, windowBlur: true,
+        barStyle: "connected", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "",
@@ -80,6 +84,7 @@ Singleton {
             && value.every(action => ["sleep", "lock", "nothing"].includes(action));
         case "dock":
         case "switcher": return ["none", "shelf", "glass"].includes(value);
+        case "barStyle": return ["connected", "detached", "floating"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
         case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft", "light", "dark", "tinted"].includes(value);

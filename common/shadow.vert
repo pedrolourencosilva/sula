@@ -12,6 +12,8 @@ layout(std140, binding = 0) uniform buf {
     float strength;
     float reach;    // how far it goes
     float drop;     // how much lower than the glass it is
+    float topRoom;
+    float separate;
     float radius;   // of the corners of the glass
     vec2 size;
     vec2 glass;     // width and height; it is centred, at the top

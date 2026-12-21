@@ -59,7 +59,8 @@ Scope {
             screen: popup.screen
             anchors.top: true
             implicitWidth: Theme.levelWidth + 2 * margin
-            implicitHeight: Theme.levelHeight + margin   // also room for the spring, and see Bar
+            readonly property bool detached: Options.detachedMenus && !panel.overFullscreen
+            implicitHeight: Theme.levelHeight + margin + glass.offset   // also room for the spring, and see Bar
             exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
@@ -67,6 +68,8 @@ Scope {
             mask: Region {}   // clicks go through
 
             MenuGlass {
+                id: glass
+                detached: panel.detached
                 anchors.fill: parent
                 screen: panel.screen
                 across: (panel.screen.width - panel.width) / 2
@@ -81,6 +84,7 @@ Scope {
 
             Item {
                 x: panel.margin
+                y: glass.offset
                 width: Theme.levelWidth
                 height: panel.glassHeight
                 clip: true

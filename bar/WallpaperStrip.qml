@@ -37,7 +37,8 @@ Scope {
             color: "transparent"
             screen: strip.launcher.screen
             anchors { top: true; left: true; right: true }
-            implicitHeight: full + Theme.shadowReach + Theme.shadowDrop
+            readonly property bool detached: Options.detachedMenus && !strip.launcher.floating
+            implicitHeight: full + Theme.shadowReach + Theme.shadowDrop + glass.offset
             exclusionMode: strip.launcher.floating ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
@@ -130,16 +131,20 @@ Scope {
             }
 
             MenuGlass {
+                id: glass
+                detached: panel.detached
                 anchors.fill: parent
                 screen: panel.screen
                 down: strip.launcher.floating ? 0 : Theme.barHeight
-                l: -2   // the sides are out of the screen
-                r: panel.width + 2
+                l: detached ? 0 : -2   // the joined strip has its sides out of the screen
+                r: detached ? panel.width : panel.width + 2
                 b: panel.glassHeight
+                c: detached ? Math.min(Theme.menuRadius, b / 2) : 0
             }
 
             Item {
                 id: area
+                y: glass.offset
                 width: parent.width
                 height: panel.glassHeight
                 clip: true

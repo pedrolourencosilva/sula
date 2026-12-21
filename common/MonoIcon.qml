@@ -6,6 +6,7 @@ import qs.common
 Item {
     id: icon
     property string source: ""
+    property color color: Theme.text
     property int size: Theme.iconSize
 
     width: size
@@ -24,7 +25,7 @@ Item {
     ShaderEffect {
         anchors.fill: parent
         property var source: original
-        property color color: Theme.text
+        property color color: icon.color
         property real pixel: 1 / (width * Screen.devicePixelRatio)
         fragmentShader: Qt.resolvedUrl("mono.frag.qsb")
         layer.enabled: true   // kept, so it is worked out only when the icon changes

@@ -105,7 +105,8 @@ ShellRoot {
             screen: Quickshell.screens.find(s => s.name === root.screenName) ?? Quickshell.screens[0]
             anchors.top: true
             implicitWidth: Theme.authWidth + 2 * margin
-            implicitHeight: content.implicitHeight + margin
+            readonly property bool detached: Options.detachedMenus && !panel.overFullscreen
+            implicitHeight: content.implicitHeight + margin + glass.offset
             exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
@@ -117,6 +118,8 @@ ShellRoot {
             Spring { id: tall; target: content.implicitHeight }
 
             MenuGlass {
+                id: glass
+                detached: panel.detached
                 anchors.fill: parent
                 screen: panel.screen
                 across: (panel.screen.width - panel.width) / 2
@@ -129,6 +132,7 @@ ShellRoot {
 
             Item {
                 id: area
+                y: glass.offset
                 x: panel.margin
                 width: Theme.authWidth
                 height: panel.glassHeight

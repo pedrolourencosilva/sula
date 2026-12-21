@@ -12,6 +12,8 @@ Item {
     property var screen: null
     property real across: 0          // where it is on the screen
     property real down: Theme.barHeight
+    property bool detached: false
+    property int offset: detached ? Options.menuOffset : 0
     property real fade: b   // how far down it reaches its full density
     // For a menu where the material is chosen: the picture of the screen is taken as it opens and
     // kept. Taken on coming back to liquid, it would have this menu in it.
@@ -25,8 +27,11 @@ Item {
     ShaderEffect {
         readonly property real around: reach + drop
         x: root.l - around
+        y: root.offset - topRoom
         width: root.r - root.l + 2 * around
-        height: root.b + around
+        height: root.b + around + topRoom
+        readonly property real topRoom: root.detached ? root.offset : 0
+        readonly property real separate: root.detached ? 1 : 0
         visible: root.b > 0
         // Goes with the last of the glass, while the corners shrink: whole, it would vanish in one frame.
         property real strength: Theme.shadowStrength * Math.min(1, root.b / (2 * Theme.menuRadius))
@@ -39,7 +44,7 @@ Item {
         readonly property Item source: Options.liquid ? liquid.item?.screenshot ?? null : null
         readonly property real follows: source ? liquid.item.shown : 0
         readonly property vector4d view: root.screen === null ? Qt.vector4d(0, 0, 0, 0)
-            : Qt.vector4d((root.across + x) / root.screen.width, root.down / root.screen.height, 1 / root.screen.width, 1 / root.screen.height)
+            : Qt.vector4d((root.across + x) / root.screen.width, (root.down + y) / root.screen.height, 1 / root.screen.width, 1 / root.screen.height)
         vertexShader: Qt.resolvedUrl("../common/shadow.vert.qsb")
         fragmentShader: Qt.resolvedUrl("../common/shadow.frag.qsb")
     }
@@ -47,8 +52,9 @@ Item {
     Loader {
         id: liquid   // only as large as the glass: the window may be as wide as the screen
         x: root.l - root.c
+        y: root.offset
         width: root.r - root.l + 2 * root.c
-        height: Math.min(root.height, root.b + 1)
+        height: Math.min(root.height - y, root.b + 1)
         active: (Options.liquid || root.keepsPicture) && root.screen !== null
         visible: Options.liquid
         sourceComponent: HangGlass {
@@ -59,12 +65,13 @@ Item {
             opticName: root.optic
             extent: root.extent
             across: root.across + root.l - root.c
-            down: root.down
+            down: root.down + root.offset
+            detached: root.detached
             pieces: [Qt.vector4d(root.across + root.l, root.across + root.r, root.b, root.c)]
         }
     }
     Shape {
-        visible: !Options.liquid
+        visible: !Options.liquid && !root.detached
         anchors.fill: parent
         // Hard edges on purpose: Hyprland's blur is all or nothing per pixel, so a
         // soft edge would leave bright dots along the corners. The outline hides it.
@@ -89,7 +96,7 @@ Item {
     }
 
     Shape {
-        visible: !Options.liquid
+        visible: !Options.liquid && !root.detached
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
@@ -107,4 +114,15 @@ Item {
             PathQuad { controlX: root.r; controlY: -0.5; x: root.r + root.c; y: -0.5 }
         }
     }
+    Rectangle {
+        visible: root.detached && !Options.liquid
+        x: root.l
+        y: root.offset
+        width: Math.max(0, root.r - root.l)
+        height: root.b
+        radius: root.c
+        color: BarTone.menu
+        border.color: Theme.hairline
+    }
+
 }

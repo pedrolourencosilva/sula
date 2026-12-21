@@ -28,6 +28,7 @@ Label {
         return open.includes(last) ? last : (open[0] ?? null);
     }
 
+    color: parent?.barInk ?? Theme.text
     text: window?.wayland?.appId ? AppNames.of(window.wayland.appId) : ""
     visible: text !== ""
     font.weight: Theme.strongWeight

@@ -83,7 +83,8 @@ Scope {
             screen: launcher.screen
             anchors.top: true
             implicitWidth: Theme.launcherWidth + 2 * margin
-            implicitHeight: Theme.menuMaxHeight + margin
+            readonly property bool detached: Options.detachedMenus && !launcher.floating
+            implicitHeight: Theme.menuMaxHeight + margin + glass.offset
             exclusionMode: launcher.floating ? ExclusionMode.Ignore : ExclusionMode.Normal
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
@@ -114,6 +115,8 @@ Scope {
 
             ClickGuard {}
             MenuGlass {
+                id: glass
+                detached: panel.detached
                 anchors.fill: parent
                 screen: panel.screen
                 across: (panel.screen.width - panel.width) / 2
@@ -127,6 +130,7 @@ Scope {
 
             Item {
                 id: area
+                y: glass.offset
                 x: panel.margin
                 width: Theme.launcherWidth
                 height: panel.glassHeight
@@ -300,7 +304,7 @@ Scope {
                             onMenuWanted: (entry, x, y) => {
                                 contextMenu.entry = entry;
                                 contextMenu.commands = [entry.pinned ? "Unpin" : "Pin", "Delete"];
-                                contextMenu.show(x + panel.margin + panel.gap, y + clips.y);
+                                contextMenu.show(x + panel.margin + panel.gap, y + clips.y + glass.offset);
                             }
                         }
                     }
@@ -311,7 +315,7 @@ Scope {
                 id: contextMenu
                 property var entry: null
                 area: backdrop
-                origin: Qt.point((panel.screen.width - panel.width) / 2, launcher.floating ? 0 : Theme.barHeight)
+                origin: Qt.point((panel.screen.width - panel.width) / 2, glass.down)
                 onChosen: command => {
                     if (command === "Delete") Clipboard.remove(entry);
                     else Clipboard.pin(entry);

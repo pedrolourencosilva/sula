@@ -6,6 +6,8 @@ import qs.common
 Item {
     id: field
     property real swapped: 0   // from the launcher (0) to the clipboard history (1)
+    property color ink: Theme.text
+    readonly property color dimmedInk: Qt.alpha(ink, Theme.dimmed.a)
     property real turned: 0    // and from either to the wallpaper picker
     readonly property var source: Launch.source
     readonly property var prompt: ({ apps: hint, clipboard: clipboardHint, wallpapers: wallpaperHint })[Launch.mode]
@@ -28,9 +30,9 @@ Item {
         width: Math.min(field.width - 2 * field.edge, contentWidth + 2)
         anchors.verticalCenter: parent.verticalCenter
         clip: contentWidth > width
-        color: Theme.text
+        color: field.ink
         selectionColor: Theme.highlight
-        selectedTextColor: Theme.text
+        selectedTextColor: field.ink
         renderType: TextInput.CurveRendering
         font.family: Theme.fontFamily   // as the clock
         font.pixelSize: Theme.fontSize
@@ -77,7 +79,7 @@ Item {
         x: input.x + input.contentWidth + 2
         anchors.verticalCenter: parent.verticalCenter
         text: field.source.completion
-        color: Theme.disabled
+        color: Qt.alpha(field.ink, Theme.disabled.a)
         font.weight: Theme.strongWeight
     }
     Label {
@@ -86,7 +88,7 @@ Item {
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(field.swapped, field.turned)))
         text: "Search"
-        color: Theme.dimmed
+        color: field.dimmedInk
         font.weight: Theme.strongWeight
     }
     Label {
@@ -95,7 +97,7 @@ Item {
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 2 * (field.swapped - field.turned) - 1))
         text: "Clipboard"
-        color: Theme.dimmed
+        color: field.dimmedInk
         font.weight: Theme.strongWeight
     }
     Label {
@@ -104,7 +106,7 @@ Item {
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 2 * field.turned - 1))
         text: "Wallpapers"
-        color: Theme.dimmed
+        color: field.dimmedInk
         font.weight: Theme.strongWeight
     }
 }

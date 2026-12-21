@@ -18,7 +18,7 @@ Component { id: batteryMenu; BatteryMenu {} }
     readonly property string glyph: charging ? "" : icons[Math.round(charge / 25)]
     visible: battery?.isPresent ?? false
     text: ModuleOptions.showBatteryPercentage ? charge + "%" : ""
-    color: charge <= 15 && !charging ? Theme.alert : Theme.text
+    color: charge <= 15 && !charging ? Theme.alert : ink
     active: cell.menus.openItem === cell
     onLeftClicked: cell.menus.toggle(cell, batteryMenu)
 

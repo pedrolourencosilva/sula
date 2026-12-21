@@ -11,6 +11,51 @@ Column {
 
     PageWallpaper { width: parent.width; view: page.view }
 
+    component BarStyleSample: Item {
+        id: sample
+        property bool joined: false
+        property bool plate: true
+        Item {
+            anchors { fill: parent; margins: Theme.settingsLinePad }
+            Rectangle {
+                id: strip
+                width: parent.width
+                height: Theme.smallIconSize
+                radius: Theme.contextPadding
+                color: Theme.outline
+                visible: sample.plate
+            }
+            Row {
+                height: strip.height
+                anchors { right: parent.right; rightMargin: Theme.contextPadding }
+                spacing: Theme.contextPadding
+                Repeater {
+                    model: 3
+                    Rectangle {
+                        width: height
+                        height: Theme.contextPadding
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: height / 2
+                        color: Theme.dimmed
+                    }
+                }
+            }
+            Rectangle {
+                anchors { top: strip.bottom; right: parent.right; topMargin: sample.joined ? 0 : Theme.contextPadding }
+                width: parent.width / 2
+                height: Math.max(0, parent.height - y)
+                radius: Theme.contextPadding
+                color: Theme.outline
+                Rectangle {
+                    visible: sample.joined
+                    width: parent.width
+                    height: parent.radius
+                    color: parent.color
+                }
+            }
+        }
+    }
+
     SettingSection {
         title: "Material"
         PictureChoice {
@@ -34,6 +79,20 @@ Column {
     }
     SettingSection {
         title: "Bar and menus"
+        PictureChoice {
+            width: parent.width
+            options: [
+                { value: "connected", name: "Connected", art: connected },
+                { value: "detached", name: "Detached", art: detached },
+                { value: "floating", name: "Floating", art: floating }
+            ]
+            value: Options.barStyle
+            onChosen: style => Options.set("barStyle", style)
+            Component { id: connected; BarStyleSample { joined: true } }
+            Component { id: detached; BarStyleSample {} }
+            Component { id: floating; BarStyleSample { plate: false } }
+            SettingFound { view: page.view; name: "Bar style" }
+        }
         SettingRows {
             SettingLevel {
                 view: page.view

@@ -12,6 +12,7 @@ import Quickshell
 Singleton {
     readonly property bool off: !Options.blur || Options.transparency <= 0
     readonly property bool dockGlass: Options.dockGlass
+    readonly property bool floatingBar: Options.floatingBar
     readonly property bool liquid: Options.liquid   // the menus blur by themselves, and the dock is clear
     readonly property bool plates: dockGlass && !liquid   // a flat dock is blurred as the bar, with only the wallpaper
     readonly property string script: `
@@ -24,6 +25,8 @@ Singleton {
             sula_switcher_flat:set_enabled(${!liquid && !off})
             sula_liquid_glass = sula_liquid_glass or hl.layer_rule({ name = "sula-liquid-glass", match = { namespace = "^sula-(bar|menu)$" }, blur = false })
             sula_liquid_glass:set_enabled(${liquid})
+            sula_floating_bar = sula_floating_bar or hl.layer_rule({ name = "sula-floating-bar", match = { namespace = "^sula-bar$" }, blur = false, blur_popups = false })
+            sula_floating_bar:set_enabled(${floatingBar})
             sula_sharp_layers = sula_sharp_layers or hl.layer_rule({ name = "sula-sharp-layers", match = { namespace = "^sula-(bar|menu|dock-plate)$" }, blur = false, blur_popups = false })
             sula_sharp_layers:set_enabled(${off})
             sula_sharp_window = sula_sharp_window or hl.window_rule({ name = "sula-sharp-window", match = { class = "^(org\\\\.quickshell)$" }, no_blur = true })
