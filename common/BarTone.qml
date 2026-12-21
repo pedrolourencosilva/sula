@@ -25,7 +25,7 @@ Singleton {
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
 
     // The colours: the base, what opens over it when solid and with glass, and the dark of the tooltips.
-    readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
+    readonly property bool tinted: Options.tone === "wallpaper" && !Options.liquidChosen && WallpaperTint.known   // Liquid has its own, dark (Pedro, 2026-12-21)
     function tint(lightness) {
         const found = Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation);
         return Qt.hsla(WallpaperTint.hue, WallpaperTint.saturation < Theme.tintGrey ? found : Math.max(Theme.tintLeastSaturation, found), lightness, 1);

@@ -24,8 +24,9 @@ Column {
             ]
             value: Options.lightChosen ? "light" : Options.liquidChosen ? "liquid" : Options.tone
             onChosen: value => Options.setMaterial(value)
-            Component { id: dark; MaterialSample { solid: Theme.dark; least: Theme.darkLeast } }
-            Component { id: tinted; MaterialSample { solid: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.darkPopup; least: Theme.background.a } }
+            // Dark and Wallpaper are glass: what is behind goes this far (Options.lightLift) towards black or the wallpaper's colour
+            Component { id: dark; MaterialSample { solid: Qt.rgba(0, 0, 0, 1); least: Options.lightLift } }
+            Component { id: tinted; MaterialSample { solid: WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1); least: Options.lightLift } }
             Component { id: liquid; MaterialSample { glass: true } }
             Component { id: paper; MaterialSample { light: true; solid: Theme.paper; least: 0.55 } }   // about the light glass over this
             SettingFound { view: page.view; name: "Material" }

@@ -86,8 +86,8 @@ void main() {
             }
         near /= 9.0; around /= 9.0;
         bool night = painted > 3.5;   // the same made dark (hang.frag darkGlass), under the cap white names need
-        float l = dot(near, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(min((1.0 - lift) * wide + lift * ls, 0.36) + 0.4 * (l - wide), 0.0)
-                                                                 : max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
+        float l = dot(near, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much (Pedro, 2026-12-21) */, 0.36) + 0.4 * (l - wide), 0.0)
+                                                                 : max(1.0 - lift * (1.0 - wide), 0.62) + 0.4 * (l - wide);
         vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15 + (night ? (stain.rgb - ls) * lift : vec3(0.0));
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));

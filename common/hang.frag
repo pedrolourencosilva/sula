@@ -116,7 +116,7 @@ vec3 vivid(vec3 c, vec3 was, float veil) {   // under the veil, the colour of wh
 vec3 lightGlass(vec3 near, vec3 around) {
     // Large pieces are thicker glass (Apple): the settings panel keeps Apple's 0.15 of what is near, so a busy page
     // behind it leaves no blots under the text
-    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(1.0 - lift * (1.0 - wide), 0.53) + mix(0.4, 0.15, thick) * (l - wide);
+    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(1.0 - lift * (1.0 - wide), 0.62) + mix(0.4, 0.15, thick) * (l - wide);
     vec3 o = L + (near - l) * 0.55 + (around - wide) * 0.15;
     float lo = min(o.r, min(o.g, o.b)), hi = max(o.r, max(o.g, o.b));   // a colour past black or white keeps its hue
     if (lo < 0.0) o = L + (o - L) * (L / max(L - lo, 1e-4));
@@ -129,7 +129,7 @@ vec3 lightGlass(vec3 near, vec3 around) {
 vec3 darkGlass(vec3 near, vec3 around) {
     // "tinted" (optic 7): it goes towards the wallpaper's colour instead of black, the same share
     float ls = dot(stain.rgb, LUMA);
-    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(min((1.0 - lift) * wide + lift * ls, cap) + mix(0.4, 0.15, thick) * (l - wide), 0.0);
+    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much (Pedro, 2026-12-21) */, cap) + mix(0.4, 0.15, thick) * (l - wide), 0.0);
     vec3 o = L + (near - l) * 0.55 + (around - wide) * 0.15 + (stain.rgb - ls) * lift;
     float lo = min(o.r, min(o.g, o.b)), hi = max(o.r, max(o.g, o.b));
     if (lo < 0.0) o = L + (o - L) * (L / max(L - lo, 1e-4));
@@ -168,7 +168,8 @@ void trialOptic(vec2 p, float d, float cover) {
     }
     if (pale) {
         // What is far around: one read of a mip about 64 px wide. Less transparent, it goes to the bar's colour (Light: paper)
-        vec3 glass = mix(night ? darkGlass(c, both(p, 6.0, s)) : lightGlass(c, both(p, 6.0, s)), tint.rgb, tint.a);
+        // tint comes premultiplied (Qt): over the glass as it is, or a half transparent one dips dark before turning solid
+        vec3 glass = (night ? darkGlass(c, both(p, 6.0, s)) : lightGlass(c, both(p, 6.0, s))) * (1.0 - tint.a) + tint.rgb;
         // The rim, about 1.3 px: the glass made lighter, towards a warm white (the flower: 255,241,206 over yellow)
         // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));

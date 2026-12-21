@@ -88,7 +88,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Pointer size": return Accessibility.pointerAvailable;
         case "Glass clarity": return Options.usesGlassClarity;
         case "Transparency": return !Options.usesGlassClarity;
-        case "Blur": return Options.transparencyChosen > 0;
+        case "Blur": return false;   // every Material is glass now and blurs by itself (2026-12-21); solid, nothing shows through
         case "Reserve screen space": return Options.dockAlwaysOpen;
         case "Font": return FontOptions.available && FontOptions.families.length > 0;
         case "Sula": return !!About.sulaRevision;

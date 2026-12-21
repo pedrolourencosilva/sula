@@ -51,8 +51,8 @@ void main() {
             for (int j = -1; j <= 1; j++) around += texture(behind, (origin + size * (0.5 + 0.4 * vec2(i, j))) / whole).rgb;
         around /= 9.0;
         bool night = optic > 5.5;   // the same made dark (hang.frag darkGlass)
-        float l = dot(b, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(min((1.0 - lift) * wide + lift * ls, cap) + 0.4 * (l - wide), 0.0)
-                                                              : max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
+        float l = dot(b, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much (Pedro, 2026-12-21) */, cap) + 0.4 * (l - wide), 0.0)
+                                                              : max(1.0 - lift * (1.0 - wide), 0.62) + 0.4 * (l - wide);
         vec3 c = L + (b - l) * 0.55 + (around - wide) * 0.15 + (night ? (stain.rgb - ls) * lift : vec3(0.0));
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));

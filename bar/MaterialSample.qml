@@ -40,7 +40,7 @@ Item {
                 anchors.fill: parent
                 radius: 12
                 color: Qt.alpha(sample.solid, 1 - sample.through * (1 - sample.least))
-                border { width: sample.light ? 1 : 0; color: Qt.alpha(Theme.paperPopup, 0.8) }
+                border { width: 1; color: Qt.alpha(Theme.paperPopup, sample.light ? 0.8 : 0.15) }   // the rim of the glass: faint on the dark ones
             }
             Loader {
                 anchors.fill: parent
