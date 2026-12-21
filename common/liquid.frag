@@ -21,7 +21,34 @@ layout(std140, binding = 0) uniform buf {
     float ground;     // how much more of `tint` is under that text
     vec2 size;
     vec4 tint;        // the bar's colour. a: how solid
+    float clearOptic; // trial (Options.dockOptic "clear"): Apple's Clear, what is behind bent at the edge
+    float half_;      // half the smaller side: the bend scales with it, as measured at 2:34 of WWDC25 session 219
+    vec2 place;       // the glass's top left on the screen
+    vec4 wall;        // the wallpaper as the screen crops it: uv = wall.xy + screen point * wall.zw
+    float behindOn;   // 0 the wallpaper, 1 the windows' picture, blurred (bar/Underneath.qml); between, on a spring
+    vec4 behindMap;   // uv = behindMap.xy + screen point * behindMap.zw
+    float painted;    // trial, the solid materials' Clear (same option): 1 Ink, the shapes behind in the dark's tones;
+                      // 2 Aurora, the colours behind, very soft. Opaque as the material: nothing shows through
 };
+layout(binding = 1) uniform sampler2D paper;
+layout(binding = 2) uniform sampler2D behind;
+
+vec3 seen(vec2 there, float lod) {   // what is behind a point of the screen: the wallpaper, the windows' picture, or on the way
+    vec3 w = behindOn < 0.999 ? textureLod(paper, clamp(wall.xy + there * wall.zw, 0.0, 1.0), lod).rgb : vec3(0.0);
+    vec3 b = behindOn > 0.001 ? texture(behind, clamp(behindMap.xy + there * behindMap.zw, 0.0, 1.0)).rgb : vec3(0.0);
+    return mix(w, b, behindOn);
+}
+vec3 hsl(vec3 c) {
+    float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), l = (hi + lo) * 0.5, d = hi - lo;
+    if (d < 1e-5) return vec3(0.0, 0.0, l);
+    float s = l < 0.5 ? d / (hi + lo) : d / (2.0 - hi - lo);
+    float h = c.r == hi ? (c.g - c.b) / d : c.g == hi ? 2.0 + (c.b - c.r) / d : 4.0 + (c.r - c.g) / d;
+    return vec3(fract(h / 6.0), s, l);
+}
+vec3 rgb(vec3 c) {
+    vec3 k = mod(vec3(0.0, 8.0, 4.0) + c.x * 12.0, 12.0);
+    return c.z - c.y * min(c.z, 1.0 - c.z) * clamp(min(k - 3.0, 9.0 - k), -1.0, 1.0);
+}
 
 float sdf(vec2 p, float r) {
     vec2 q = abs(p) - size * 0.5 + r;
@@ -45,7 +72,21 @@ void main() {
     float film = bend * dim;
     if (names > 0.0) film += (1.0 - film) * bend * ground * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
     film = mix(film, 1.0, tint.a);
-    vec4 plate = vec4(tint.rgb, 1.0) * film;
+    vec3 colour = tint.rgb;
+    if (painted > 0.5) {
+        vec2 here = place + at;
+        if (painted < 1.5) {   // Ink: the light of what is behind, from the dark to a step above it
+            float y = pow(clamp(dot(seen(here, 1.0), vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0), 0.6);   // dark wallpapers still show
+            colour = mix(tint.rgb * 0.8, tint.rgb + 0.19, y);
+        } else {               // Aurora: the colours behind, averaged far around, dark and at most this strong
+            vec3 sum = vec3(0.0);
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++) sum += seen(here + vec2(i, j) * 28.0, 5.0);
+            vec3 c = hsl(sum / 9.0);
+            colour = rgb(vec3(c.x, min(0.6, c.y * 1.4), 0.06 + 0.18 * sqrt(c.z)));
+        }
+    }
+    vec4 plate = vec4(colour, 1.0) * film;
 
     plate = vec4(bend * white) + plate * (1.0 - bend * white);
 
@@ -60,5 +101,18 @@ void main() {
     float shine = rim * bend * clamp(lit, 0.0, 1.0) * 0.75;
     plate = vec4(shine) + plate * (1.0 - shine);
     plate.rgb *= 1.0 - 0.10 * bend * edge * max(-facing, 0.0);
+    if (clearOptic > 0.5) {
+        // Under all that, in the edge, the wallpaper bent inwards: most at the rim, nothing where the edge ends, so it
+        // meets the wallpaper Hyprland draws behind with no seam
+        float w = 0.37 * half_, depth = -d;
+        if (depth < w) {
+            float v = 1.0 - clamp(depth / w, 0.0, 1.0);
+            float shift = bend * (0.74 * half_ * pow(v, 1.67) + 0.56 * half_ * exp(-depth / max(0.011 * half_, 0.3)));
+            vec2 there = place + at - n * shift;
+            vec3 bent = seen(there, 0.0);
+            float keep = smoothstep(0.0, 0.35, v);   // fades out where the bend is nearly none
+            plate += vec4(bent, 1.0) * keep * (1.0 - plate.a);
+        }
+    }
     fragColor = mix(under, plate, cover) * qt_Opacity;
 }

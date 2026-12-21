@@ -47,12 +47,26 @@ Column {
         }
         SettingRows {
             SettingToggle {
+                id: alwaysOpen
                 view: page.view
-                text: "Open on a free screen"
-                note: "Off, only under the pointer"
-                icon: Icons.eye
-                on: Options.dockOpenOnFreeScreen
-                onToggled: value => Options.set("dockOpenOnFreeScreen", value)
+                text: "Always open"
+                note: "Off, it steps aside for windows"
+                icon: Icons.pin
+                on: Options.dockAlwaysOpen
+                onToggled: value => Options.setDockAlwaysOpen(value)
+            }
+            SettingAppear {   // what staying open allows: a part of it, under its name, as what unfolds
+                shown: page.view.support.available("Windows make room")
+                SettingToggle {
+                    x: alwaysOpen.indent
+                    width: parent.width - x
+                    view: page.view
+                    text: "Windows make room"
+                    note: "They end above the dock"
+                    icon: Icons.makeRoom
+                    on: Options.dockMakeRoom
+                    onToggled: value => Options.set("dockMakeRoom", value)
+                }
             }
         }
     }

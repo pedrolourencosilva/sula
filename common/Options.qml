@@ -12,6 +12,8 @@ Singleton {
     readonly property string dockChosen: choice("dock")
     readonly property string dock: solid ? "none" : dockChosen
     readonly property bool dockOpenOnFreeScreen: file.document.dockOpenOnFreeScreen !== false
+    readonly property bool dockAlwaysOpen: file.document.dockAlwaysOpen === true
+    readonly property bool dockMakeRoom: file.document.dockMakeRoom === true   // with it always open, windows end above it
     readonly property string switcherChosen: choice("switcher")
     readonly property string switcher: solid ? "none" : switcherChosen
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
@@ -23,6 +25,10 @@ Singleton {
     readonly property real transparency: solid ? 0 : transparencyChosen
     readonly property bool blur: !solid && blurChosen
     readonly property string settings: choice("settings")
+    // Trial optics of the liquid glass, with no switch in the settings: options.json only (glass.md)
+    readonly property string liquidOptic: choice("liquidOptic")
+    readonly property string levelOptic: choice("levelOptic")
+    readonly property string dockOptic: choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher: Apple's with Liquid, Ink with Dark, Aurora with Wallpaper
     // Keep the existing interface-sound binding while callers migrate to Cove.
     readonly property bool sounds: choice("interfaceSounds")
     readonly property bool notificationSounds: choice("notificationSounds")
@@ -38,9 +44,9 @@ Singleton {
         ? file.document.calendarFirstWeekday : undefined
 
     readonly property var defaults: ({
-        dock: "none", dockOpenOnFreeScreen: true, switcher: "none", tone: "dark", liquid: false,
+        dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
-        settings: "menu", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
+        settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "",
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
@@ -62,6 +68,9 @@ Singleton {
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
+        case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft"].includes(value);
+        case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft"].includes(value);
+        case "dockOptic": return value === "stock" || value === "clear";
         case "nightLightMode": return ["off", "night", "always"].includes(value);
         case "nightLightLocation":
             return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -105,6 +114,8 @@ Singleton {
         case "touchpadTapToClick":
         case "touchpadDisableWhileTyping":
         case "dockOpenOnFreeScreen":
+        case "dockAlwaysOpen":
+        case "dockMakeRoom":
         case "windowTransparency":
         case "windowBlur":
         case "liquid":
@@ -177,6 +188,11 @@ Singleton {
         const key = keyFor(name);
         value = normalize(key, value);
         return valid(key, value) && commit({ [key]: value });
+    }
+
+    // Closing it takes "Windows make room" with it: it is only there while the dock stays open
+    function setDockAlwaysOpen(value) {
+        return commit(value ? { dockAlwaysOpen: true } : { dockAlwaysOpen: false, dockMakeRoom: false });
     }
 
     function unset(name) {

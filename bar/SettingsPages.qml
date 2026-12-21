@@ -65,7 +65,8 @@ Item {
         add("accessibility", "Effects", "Increase contrast", Icons.brightness, "text edges");
         add("bar-dock", "", "Edit bar", Icons.tune, "modules pieces move");
         add("bar-dock", "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
-        add("bar-dock", "Dock", "Open on a free screen", Icons.eye, "dock show hide");
+        add("bar-dock", "Dock", "Always open", Icons.pin, "dock show hide auto keep");
+        add("bar-dock", "Dock", "Windows make room", Icons.makeRoom, "dock space reserve push");
         add("bar-dock", "", "Switcher background", Icons.apps, "window switcher alt tab super");
         add("displays", "Arrangement", "Mirror the laptop", Icons.devices, "monitor duplicate");
         add("displays", "Arrangement", "Use this screen", Icons.power, "monitor off");

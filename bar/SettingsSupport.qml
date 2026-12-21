@@ -87,6 +87,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Colours in the apps": return colors;
         case "Pointer": return Accessibility.pointerAvailable;
         case "Blur": return Options.transparencyChosen > 0;
+        case "Windows make room": return Options.dockAlwaysOpen;
         case "Font": return FontOptions.available && FontOptions.families.length > 0;
         case "Sula": return !!About.sulaRevision;
         case "Hyprland": return !!About.hyprlandVersion;

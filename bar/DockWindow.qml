@@ -22,7 +22,7 @@ PanelWindow {
     readonly property int reach: Theme.dockFloat + Theme.dockHeight   // how high it gets
     readonly property bool free: !Dock.covered(screen, length + 2 * Theme.dockPadding, reach)
     readonly property bool opensFree: free && Options.dockOpenOnFreeScreen
-    readonly property bool wanted: opensFree || hover.hovered || menu.open || dragged !== ""
+    readonly property bool wanted: opensFree || Options.dockAlwaysOpen || hover.hovered || menu.open || dragged !== ""
     property bool grown: false
     property string dragged: ""   // the app in the hand
     property string pointed: ""   // and the one under the pointer
@@ -64,7 +64,13 @@ PanelWindow {
     visible: keys.length > 0 || shown.length > 0
     color: "transparent"
     anchors.bottom: true
-    exclusionMode: ExclusionMode.Ignore
+    // Always open, it may keep its height for itself: windows then end above it
+    readonly property bool roomy: Options.dockAlwaysOpen && Options.dockMakeRoom
+    exclusionMode: roomy ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: roomy ? reach : 0
+    // The windows grow or shrink with no event of Hyprland's: ask where they are, again once they settle
+    onRoomyChanged: { Dock.look(); resettled.restart(); }
+    Timer { id: resettled; interval: 500; onTriggered: Dock.look() }
     // In steps, so that it hardly ever changes size.
     implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
     implicitHeight: reach + 24   // the icons grow out of it
@@ -105,6 +111,10 @@ PanelWindow {
         height: Math.max(0, Theme.dockHeight * panel.spread)
         visible: height > 0.5 && opacity > 0
         opacity: Dock.plate
+        screen: panel.screen
+        place: Qt.point((panel.screen.width - panel.width) / 2 + x, panel.screen.height - panel.height + y)
+        free: panel.free
+        underPart: Qt.rect(0, panel.screen.height - panel.reach - 48, panel.screen.width, panel.reach + 48)
     }
 
     AppShelf {
@@ -330,6 +340,8 @@ PanelWindow {
             y: whole(parent.height - height - 4 - 4 * fade.value - panel.zoom * Theme.dockIcon * 0.6)
             width: Math.ceil(label.implicitWidth) + 24
             height: 32
+            screen: panel.screen
+            place: Qt.point((panel.screen.width - panel.width) / 2 + x, panel.screen.height - panel.reach - names.implicitHeight + y)
             Label { id: label; anchors.centerIn: parent; text: Dock.name(tip.key) }
         }
     }
