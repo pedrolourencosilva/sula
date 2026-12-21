@@ -22,6 +22,11 @@ layout(std140, binding = 0) uniform buf {
     float seen;       // 0 to 1: the picture of the wallpaper came
     float shown;      // 0 to 1: and that of the screen
     float cap;        // the most light left behind the text
+    float diffuseBevel;  // the wider, softer refraction of the settings panel
+    float optic;      // 0 the glass above; trial (Options.liquidOptic): 1 regular, 2 clear
+    float thick;      // regular: 0 for a control or the bar, 1 for the settings panel
+    float half_;      // clear: half the height of the piece
+    float softLod;    // regular: how far apart the reads of the blurred pictures are for the largest pieces, in pixels
     vec2 size;
     vec2 origin;      // of this item, from the left of the screen and the bottom of the bar
     vec4 wall;        // from there to the picture: offset and scale
@@ -33,6 +38,7 @@ layout(std140, binding = 0) uniform buf {
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D screenshot;
+layout(binding = 3) uniform sampler2D softScreenshot;   // the screen blurred once, read whole (bar/Softened.qml)
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
@@ -62,44 +68,128 @@ vec3 blurred(vec2 p, float s) {   // what is behind, far out of focus: a coarse 
     return 0.25 * (both(p + vec2(-o, -o * 0.4), 4.3, s) + both(p + vec2(o * 0.4, -o), 4.3, s)
                  + both(p + vec2(o, o * 0.4), 4.3, s) + both(p + vec2(-o * 0.4, o), 4.3, s));
 }
-vec3 bent(vec2 p, vec2 shift, float s, float level) {   // what the edge bends, with its colours a little apart. Soft enough for text to leave no letters
+vec3 bent(vec2 p, vec2 shift, float s, float level, int pairs) {   // what the edge bends, with its colours a little apart. Soft enough for text to leave no letters
     vec3 sum = vec3(0.0);
-    for (int i = 0; i < 5; i++) {
-        float r = frost * sqrt((float(i) + 0.5) / 5.0), a = float(i) * 2.39996;
+    for (int i = 0; i < pairs; i++) {
+        float r = frost * sqrt((float(i) + 0.5) / float(pairs)), a = float(i) * 2.39996;
         vec2 at = p + r * vec2(cos(a), sin(a));
         vec3 near = both(at - shift * (1.0 - fringe), level, s), far = both(at - shift * (1.0 + fringe), level, s);
         sum += vec3(near.r, 0.5 * (near.g + far.g), far.b);
     }
-    return sum / 5.0;
+    return sum / float(pairs);
 }
 float needed(vec3 c) {   // how much of the bar's colour this needs over it, for the text
     float light = dot(c, LUMA), dark = dot(tint.rgb, LUMA), knee = 0.6 * cap;
     float kept = light < knee ? light : knee + (cap - knee) * (1.0 - exp((knee - light) / (cap - knee)));
     return mix(clamp((light - kept) / max(light - 0.6 * dark, 0.02), 0.0, 1.0), 1.0, tint.a);
 }
+
+// The trial optics (regular and clear). Fitted to Apple's WWDC25 "Meet Liquid Glass": the edge bends what is behind
+// inwards, most at the rim, as the split at 2:34; the regular face is blurred once, its colour kept as the light is held
+// under the text. Numbers here until Pedro picks one: then they go to Theme.
+vec3 softBoth(vec2 p, float s) {   // the wallpaper by the bar from its mipmap; the screen from its picture blurred once
+    return mix(paper(p, 3.5), textureLod(softScreenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), 0.0).rgb, s);
+}
+vec3 softer(vec2 p, float r, float s) {   // larger pieces scatter more: four reads around, r apart
+    if (r < 0.5) return softBoth(p, s);
+    return 0.25 * (softBoth(p + vec2(-r, -0.4 * r), s) + softBoth(p + vec2(0.4 * r, -r), s)
+                 + softBoth(p + vec2(r, 0.4 * r), s) + softBoth(p + vec2(-0.4 * r, r), s));
+}
+vec3 vivid(vec3 c, vec3 was, float veil) {   // under the veil, the colour of what is behind stays: Apple's vibrancy
+    float l = dot(c, LUMA);
+    vec3 o = c + (was - dot(was, LUMA)) * veil * (1.0 - tint.a);
+    float m = min(o.r, min(o.g, o.b));
+    return m < 0.0 ? l + (o - l) * (l / max(l - m, 1e-4)) : o;
+}
+void trialOptic(vec2 p, float d, float cover) {
+    float s = shown * smoothstep(0.0, blend, p.y);
+    bool clear = optic > 1.5 && optic < 2.5;
+    float k = clear ? 0.0 : thick * smoothstep(0.0, 24.0, p.y);   // the bar's own thickness where a menu joins it
+    float w = clear ? 0.37 * half_ : 12.0 + 10.0 * k;
+    float inside = sdf(p, w);
+    float depth = -inside, t = clamp(depth / w, 0.0, 1.0), u = 1.0 - t;
+    float spread = softLod * k;
+    vec3 face = softer(p, spread, s);   // only for the tone: smooth, with no letters
+    float cap_ = clear ? 0.5 : cap;
+    vec3 c;
+    if (depth >= w) c = clear ? both(p, 0.0, s) : face;
+    else {
+        const vec2 e = vec2(0.5, 0.0);
+        vec2 n = vec2(sdf(p + e.xy, w) - sdf(p - e.xy, w), sdf(p + e.yx, w) - sdf(p - e.yx, w));
+        n /= max(length(n), 0.001);
+        float shift = clear ? 0.74 * half_ * pow(u, 1.67) + 0.56 * half_ * exp(-depth / max(0.011 * half_, 0.3))
+                            : (6.0 + 8.0 * k) * pow(u, 1.67) + (3.0 + 4.0 * k) * exp(-depth / 1.6);
+        vec2 at = p - n * shift;
+        // A clear piece bends what is behind as it is; a regular one bends it blurred, so text leaves no letters
+        vec3 near = clear ? both(at + n * shift * 0.03, 0.0, s) : softBoth(at + n * shift * 0.03, s);
+        vec3 far = clear ? both(at - n * shift * 0.03, 0.0, s) : softBoth(at - n * shift * 0.03, s);
+        c = vec3(near.r, 0.5 * (near.g + far.g), far.b);
+        if (!clear) c = mix(c, face, smoothstep(0.5, 1.0, t));   // into the face with no step where the edge ends
+        // the colours around, in the edge, as the glass above
+        vec3 round_ = both(p + n * (around * 0.2 + depth), 3.0, s) * 0.6 + both(p + n * (around * 0.7 + depth), 3.0, s) * 0.4;
+        float sheen = 1.0 - 0.8 * smoothstep(0.2, 0.6, dot(round_, LUMA));
+        round_ = max(mix(vec3(dot(round_, LUMA)), round_, 1.6), 0.0);
+        c += round_ * mirror * sheen * (1.0 - 0.7 * smoothstep(0.3, 0.8, dot(face, LUMA))) * seen * 0.5 * u * u * u * (1.0 - clamp(c, 0.0, 1.0));
+    }
+    // The tone: what the text needs, from the blurred face so a clear piece is not dimmed letter by letter
+    float light = dot(face, LUMA), knee = 0.6 * cap_, dark = dot(tint.rgb, LUMA);
+    float kept = light < knee ? light : knee + (cap_ - knee) * (1.0 - exp((knee - light) / (cap_ - knee)));
+    bool r4 = optic > 2.5;   // Apple's dark Regular, 14:00 of the session: what is behind darkens by 1 - 0.55 of its light
+    if (r4) kept = min(kept, light * (1.0 - 0.55 * light));
+    float veil = mix(clamp((light - kept) / max(light - 0.6 * dark, 0.02), 0.0, 1.0), 1.0, tint.a);
+    vec3 plate = vivid(mix(c, tint.rgb, veil), c, clear ? 0.0 : veil);
+    // A thin light on the rim, about a point wide, brighter where it faces the light (both ways)
+    float facing = abs(dot(normalize(vec2(sdf(p + vec2(0.5, 0.0), 0.0) - sdf(p - vec2(0.5, 0.0), 0.0),
+                                          sdf(p + vec2(0.0, 0.5), 0.0) - sdf(p - vec2(0.0, 0.5), 0.0)) + 1e-5), vec2(-0.6, -0.8)));
+    if (r4) {
+        // Apple's rim is what is behind, made much lighter (yellow gives a light yellow, black a faint grey), about
+        // 1.5 px wide and brightest where it faces the light. optic 4: the same at half strength.
+        vec3 lit = clamp(c * 1.5 + 0.09, 0.0, 1.0);
+        float a = (optic > 3.5 ? 0.45 : 0.9) * exp(-max(-d, 0.0) / 1.2) * (0.55 + 0.45 * facing * facing);
+        plate = mix(plate, lit, a);
+    } else {
+        float shine = rim * 0.85 * exp(-max(-d, 0.0)) * (0.3 + 0.7 * facing * facing);
+        plate = shine + plate * (1.0 - shine);
+    }
+    fragColor = vec4(plate, 1.0) * (cover * qt_Opacity);
+}
 void main() {
     vec2 p = qt_TexCoord0 * size + origin;
     float d = sdf(p, 0.0);
     float cover = clamp(0.5 - d * density, 0.0, 1.0);
     if (cover <= 0.0) { fragColor = vec4(0.0); return; }
+    if (optic > 0.5 && seen > 0.0) { trialOptic(p, d, cover); return; }
     float s = shown * smoothstep(0.0, blend, p.y);
     vec3 soft = blurred(p, s);
     float light = dot(soft, LUMA), veil = needed(soft);
     vec4 plate = vec4(mix(soft, tint.rgb, veil), 1.0);
+    bool diffuse = diffuseBevel > 0.0;
+    float width = diffuse ? 1.60 * bezel : bezel;
     float inside = sdf(p, bezel);
-    if (inside < -bezel) { fragColor = plate * (cover * qt_Opacity); return; }   // most of it
+    if (inside < -width) { fragColor = plate * (cover * qt_Opacity); return; }   // most of it
 
     const vec2 e = vec2(0.5, 0.0);
     vec2 n = vec2(sdf(p + e.xy, bezel) - sdf(p - e.xy, bezel), sdf(p + e.yx, bezel) - sdf(p - e.yx, bezel));
     n /= max(length(n), 0.001);
-    float t = clamp(-inside / bezel, 0.02, 1.0), u = 1.0 - t, thick = bezel * depth;
-    float h = pow(1.0 - u * u * u * u, 0.25);
-    float a = atan(t >= 1.0 ? 0.0 : u * u * u / (h * h * h) * thick / bezel), b = asin(sin(a) / 1.5);
-    float most = bezel * 2.5;
-    float shift = most * (1.0 - exp(-tan(a - b) * (h * thick + thick) / most));
-    vec3 c = bent(p, n * shift, s, mix(4.3, 3.3, u));   // as soft as the middle where they meet
-
-    float clear = 0.85 * smoothstep(0.0, 1.0, u) * seen, glare = smoothstep(0.3, 0.8, light);   // over the light the edge stays with the middle
+    float t = clamp(-inside / width, diffuse ? 0.0 : 0.02, 1.0), u = 1.0 - t;
+    vec3 c;
+    float clear;
+    if (diffuse) {
+        // Curve the backdrop through the shoulder, with zero offset at both ends.
+        float shoulder = sin(3.14159265 * t);
+        float shift = 0.28 * width * shoulder;
+        c = bent(p, n * shift, s, mix(4.3, 1.9, shoulder), 3);
+        clear = 0.91 * shoulder * seen;
+    } else {
+        float thick = bezel * depth;
+        float h = pow(1.0 - u * u * u * u, 0.25);
+        float a = atan(t >= 1.0 ? 0.0 : u * u * u / (h * h * h) * thick / bezel), b = asin(sin(a) / 1.5);
+        float most = bezel * 2.5;
+        float shift = most * (1.0 - exp(-tan(a - b) * (h * thick + thick) / most));
+        c = bent(p, n * shift, s, mix(4.3, 3.3, u), 5);   // as soft as the middle where they meet
+        clear = 0.85 * smoothstep(0.0, 1.0, u) * seen;
+    }
+    float glare = smoothstep(0.3, 0.8, light);   // over the light the edge stays with the middle
     plate = mix(plate, vec4(mix(c, tint.rgb, max(veil, needed(c))), 1.0), clear);   // the same tone as the middle, or what is light beside the menu would light up a corner
 
     float edge = u * u * u;   // the same all around: corners that caught more light stood out
@@ -107,8 +197,14 @@ void main() {
     float sheen = 1.0 - 0.8 * smoothstep(0.2, 0.6, dot(near, LUMA));
     near = max(mix(vec3(dot(near, LUMA)), near, 1.6), 0.0);
     plate.rgb += near * mirror * sheen * (1.0 - 0.7 * glare) * seen * 0.5 * edge * (1.0 - clamp(plate.rgb, 0.0, 1.0));
-    float lit = smoothstep(-1.7, -0.7, d) * 0.55;
-    float shine = rim * lit * 0.75;
-    plate = vec4(shine) + plate * (1.0 - shine);
+    if (diffuse) {
+        float relief = smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.21, 0.79, t));
+        float direction = dot(n, vec2(-0.57, 0.82));
+        plate.rgb = clamp(plate.rgb + 0.014 * relief * direction * glare * seen, 0.0, 1.0);
+    } else {
+        float lit = smoothstep(-1.7, -0.7, d) * 0.55;
+        float shine = rim * lit * 0.75;
+        plate = vec4(shine) + plate * (1.0 - shine);
+    }
     fragColor = plate * (cover * qt_Opacity);
 }

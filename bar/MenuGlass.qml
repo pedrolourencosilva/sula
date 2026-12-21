@@ -16,6 +16,9 @@ Item {
     // For a menu where the material is chosen: the picture of the screen is taken as it opens and
     // kept. Taken on coming back to liquid, it would have this menu in it.
     property bool keepsPicture: false
+    property bool diffuseBevel: false
+    property string optic: Options.liquidOptic   // trial optics: see HangGlass
+    property real extent: r - l                  // stays as it opens: the width
 
     visible: b > 0   // with no height, its outline would still be a line
 
@@ -52,6 +55,9 @@ Item {
             screen: root.screen
             windows: BarTone.flows
             keeps: root.keepsPicture
+            diffuseBevel: root.diffuseBevel ? 1 : 0
+            opticName: root.optic
+            extent: root.extent
             across: root.across + root.l - root.c
             down: root.down
             pieces: [Qt.vector4d(root.across + root.l, root.across + root.r, root.b, root.c)]

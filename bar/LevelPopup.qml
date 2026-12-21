@@ -75,6 +75,8 @@ Scope {
                 r: l + Theme.levelWidth
                 b: panel.glassHeight
                 c: panel.corner
+                optic: Options.levelOptic
+                extent: Theme.levelHeight   // a control: thin glass, and its clear lens by its height
             }
 
             Item {

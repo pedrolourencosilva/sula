@@ -189,6 +189,10 @@ Item {
                 height: tooltipText.implicitHeight + 12
                 radius: 9
                 tint: BarTone.panel
+                // The bar's window starts at the corner of its screen: where the item is in it is where it is on the screen
+                screen: QsWindow.window?.screen ?? null
+                readonly property point at: item.mapToItem(null, item.width / 2, item.height)
+                place: Qt.point(at.x - width / 2, at.y + y)
                 Label { id: tooltipText; anchors.centerIn: parent; text: item.tooltip }
             }
         }

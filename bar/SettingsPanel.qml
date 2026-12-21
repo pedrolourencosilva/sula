@@ -109,6 +109,7 @@ Scope {
 
             MenuGlass {
                 keepsPicture: true
+                diffuseBevel: true
                 anchors.fill: parent
                 screen: panel.screen
                 l: host.joinLeft

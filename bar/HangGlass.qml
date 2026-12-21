@@ -11,6 +11,14 @@ ShaderEffect {
     property real down: 0
     property real base: down         // where the bar ends, or the edge of the screen when there is no bar
     property bool windows: false     // shows the windows behind, and not only the wallpaper
+    property real diffuseBevel: 0
+    // Trial optics (common/hang.frag): "stock" the glass as it was, "regular", "clear", "regular4" or "regular4soft" (Options.liquidOptic)
+    property string opticName: Options.liquidOptic
+    property real extent: 0          // how large the piece is: its width, or the height of a control
+    readonly property real optic: ({ regular: 1, clear: 2, regular4: 3, regular4soft: 4 })[opticName] ?? 0
+    readonly property real thick: Math.max(0, Math.min(1, (extent - 48) / (840 - 48)))   // 0 a control or the bar, 1 the settings panel
+    readonly property real half_: extent / 2
+    readonly property real softLod: 9   // pixels: the settings panel scatters about 12 px, a menu about 9
     property bool keeps: false       // holds the picture of the screen, for the windows to come back to
 
     readonly property var none: Qt.vector4d(0, 0, 0, -1)
@@ -71,6 +79,18 @@ ShaderEffect {
                 captureSource: glass.screen
                 live: false
             }
+        }
+    }
+    // For the trial optics, the picture of the screen blurred once (Softened), as it comes.
+    readonly property Item softScreenshot: softGlance.item
+    Loader {
+        id: softGlance
+        active: glass.optic > 0 && (glance.item?.ready ?? false)
+        sourceComponent: Softened {
+            picture: glance.item
+            across: glance.item.textureSize.width
+            tall: glance.item.textureSize.height
+            span: glass.screen.width
         }
     }
     fragmentShader: Qt.resolvedUrl("../common/hang.frag.qsb")

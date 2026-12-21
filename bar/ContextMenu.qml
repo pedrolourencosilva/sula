@@ -47,6 +47,7 @@ PopupWindow {
     property point cursor      // where it opens, on the screen
     property bool waited: false
     readonly property bool liquid: Options.liquid
+    readonly property bool apple: Options.liquidOptic === "regular4" || Options.liquidOptic === "regular4soft"   // trial optic (thick.frag)
     readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
     Timer { running: menu.open && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
 
@@ -110,7 +111,7 @@ PopupWindow {
                 autoPaddingEnabled: false
                 blurEnabled: true
                 blur: 1
-                blurMax: 48
+                blurMax: menu.apple ? 16 : 48   // R4 scatters as Apple's small menus: about 6 px
                 visible: false
                 layer.enabled: true
             }
@@ -139,6 +140,8 @@ PopupWindow {
                 readonly property real through: BarTone.through
                 readonly property color tint: Theme.darkPopup
                 readonly property Item behind: menu.plate
+                readonly property real optic: ({ regular4: 3, regular4soft: 4 })[Options.liquidOptic] ?? 0
+                readonly property real cap: Theme.liquidCap
                 fragmentShader: Qt.resolvedUrl("../common/thick.frag.qsb")
             }
         }
