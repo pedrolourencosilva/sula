@@ -231,7 +231,6 @@ Item {
 
         // --- all the events of a day ---
         Unfold {
-            id: dayList
             open: menu.dayOpen
             contentHeight: dayColumn.implicitHeight
 
@@ -263,14 +262,6 @@ Item {
                 }
                 Item { implicitHeight: 2 }
             }
-        }
-
-        MenuRow {
-            Layout.topMargin: Theme.sectionGap - 2
-            icon: Icons.tune
-            text: "Calendar settings"
-            transform: Translate { y: dayList.offset }
-            onChosen: Settings.showPage("general", "Calendars", menu.QsWindow.window?.screen?.name)
         }
     }
 
