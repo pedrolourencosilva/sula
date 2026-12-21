@@ -36,17 +36,21 @@ Column {
         SettingRows {
             SettingLevel {
                 view: page.view
-                text: "Transparency"
+                text: Options.usesGlassClarity ? "Glass clarity" : "Transparency"
+                low: Options.usesGlassClarity ? "Frosted" : ""
+                high: Options.usesGlassClarity ? "Clear" : ""
+                usable: !Options.usesGlassClarity || !Options.solid
                 icon: Icons.eye
-                level_: Options.transparencyChosen
+                readonly property string option: Options.usesGlassClarity ? "glassClarity" : "transparency"
+                level_: Options.choice(option)
                 function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
                 onMoved: at => {
                     const value = whole(at);
-                    if (value === Options.transparencyChosen) return;
-                    Options.show("transparency", value);
+                    if (value === level_) return;
+                    Options.show(option, value);
                     Cove.level();
                 }
-                onSettled: at => Options.set("transparency", whole(at))
+                onSettled: at => Options.set(option, whole(at))
             }
             SettingToggle {
                 view: page.view

@@ -33,6 +33,8 @@ Singleton {
     // The dock and the switcher: the colour of the bar, so that they go with it. With the liquid glass, clear;
     // without it, as a menu. `flows`: the menus of the bar show the windows behind them.
     readonly property bool flows: Options.liquid && through > 0
+    readonly property real clarity: Math.max(0, Math.min(1, clarityMotion.value))
+    Spring { id: clarityMotion; target: Options.usesGlassClarity ? Options.glassClarity : 0.5 }
     readonly property color liquid: Options.liquid ? Qt.rgba(base.now.r, base.now.g, base.now.b, 1 - through) : menu
     // Light: one paper white, and pure white over it
     Tint { id: base; to: Options.light ? Theme.paper : tone.tinted ? tone.tint(Theme.tintLightness) : Theme.dark }

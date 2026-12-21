@@ -14,6 +14,9 @@ layout(std140, binding = 0) uniform buf {
     float bezel;      // width of the round edge
     float depth;      // how thick the glass is, for that width
     float frost;
+    float faceMip;
+    float faceSpread;
+    float clarityActive;
     float fringe;
     float rim;
     float mirror;
@@ -66,9 +69,10 @@ vec3 both(vec2 p, float level, float s) {
     return mix(paper(p, level), desk(p, level), s);
 }
 vec3 blurred(vec2 p, float s) {   // what is behind, far out of focus: a coarse mipmap, with its squares smoothed away
-    const float o = 13.0;
-    return 0.25 * (both(p + vec2(-o, -o * 0.4), 4.3, s) + both(p + vec2(o * 0.4, -o), 4.3, s)
-                 + both(p + vec2(o, o * 0.4), 4.3, s) + both(p + vec2(-o * 0.4, o), 4.3, s));
+    float o = clarityActive > 0.0 ? faceSpread : 13.0;
+    float level = clarityActive > 0.0 ? faceMip : 4.3;
+    return 0.25 * (both(p + vec2(-o, -o * 0.4), level, s) + both(p + vec2(o * 0.4, -o), level, s)
+                 + both(p + vec2(o, o * 0.4), level, s) + both(p + vec2(-o * 0.4, o), level, s));
 }
 vec3 bent(vec2 p, vec2 shift, float s, float level, int pairs) {   // what the edge bends, with its colours a little apart. Soft enough for text to leave no letters
     vec3 sum = vec3(0.0);
@@ -90,6 +94,7 @@ float needed(vec3 c) {   // how much of the bar's colour this needs over it, for
 // inwards, most at the rim, as the split at 2:34; the regular face is blurred once, its colour kept as the light is held
 // under the text. Numbers here until Pedro picks one: then they go to Theme.
 vec3 softBoth(vec2 p, float s) {   // the wallpaper by the bar from its mipmap; the screen from its picture blurred once
+    if (clarityActive > 0.0) return both(p, faceMip - 0.8, s);
     return mix(paper(p, 3.5), textureLod(softScreenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), 0.0).rgb, s);
 }
 vec3 softer(vec2 p, float r, float s) {   // larger pieces scatter more: four reads around, r apart
@@ -178,6 +183,8 @@ void trialOptic(vec2 p, float d, float cover) {
     bool r4 = optic > 2.5;   // Apple's dark Regular, 14:00 of the session: what is behind darkens by 1 - 0.55 of its light
     if (r4) kept = min(kept, light * (1.0 - 0.55 * light));
     float veil = mix(clamp((light - kept) / max(light - 0.6 * dark, 0.02), 0.0, 1.0), 1.0, tint.a);
+    if (clarityActive > 0.0 && !clear && depth < w)
+        veil = max(veil, needed(c));   // bright details in a less diffuse bevel still need the text's contrast
     vec3 plate = vivid(mix(c, tint.rgb, veil), c, clear ? 0.0 : veil);
     // A thin light on the rim, about a point wide, brighter where it faces the light (both ways)
     float facing = abs(dot(normalize(vec2(sdf(p + vec2(0.5, 0.0), 0.0) - sdf(p - vec2(0.5, 0.0), 0.0),
@@ -227,7 +234,7 @@ void main() {
         float a = atan(t >= 1.0 ? 0.0 : u * u * u / (h * h * h) * thick / bezel), b = asin(sin(a) / 1.5);
         float most = bezel * 2.5;
         float shift = most * (1.0 - exp(-tan(a - b) * (h * thick + thick) / most));
-        c = bent(p, n * shift, s, mix(4.3, 3.3, u), 5);   // as soft as the middle where they meet
+        c = bent(p, n * shift, s, mix(4.3, 3.3, u) + (clarityActive > 0.0 ? faceMip - 4.3 : 0.0), 5);   // as soft as the middle where they meet
         clear = 0.85 * smoothstep(0.0, 1.0, u) * seen;
     }
     float glare = smoothstep(0.3, 0.8, light);   // over the light the edge stays with the middle

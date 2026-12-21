@@ -28,6 +28,10 @@ Singleton {
     readonly property real liquidBarBezel: 24   // the width of their round edge, which fades into the middle
     readonly property real liquidBarDepth: 2.4
     readonly property real liquidBarFringe: 0.05
+    readonly property real liquidFrostedMip: 5.3
+    readonly property real liquidClearMip: 3.3
+    readonly property real liquidFrostedSpread: 21
+    readonly property real liquidClearSpread: 5
     readonly property real liquidBarFrost: 6    // how soft what is behind gets in it: no letters to read
     readonly property real liquidBarRim: 0.12   // and the light on it
     readonly property real liquidBarMirror: 0.4 // and what it reflects: less than the dock's, or the middle looks dark beside it

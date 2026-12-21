@@ -31,6 +31,9 @@ ShaderEffect {
     readonly property real bezel: Theme.liquidBarBezel
     readonly property real depth: Theme.liquidBarDepth
     readonly property real frost: Theme.liquidBarFrost
+    readonly property real faceMip: Theme.liquidFrostedMip + BarTone.clarity * (Theme.liquidClearMip - Theme.liquidFrostedMip)
+    readonly property real faceSpread: Theme.liquidFrostedSpread + BarTone.clarity * (Theme.liquidClearSpread - Theme.liquidFrostedSpread)
+    readonly property real clarityActive: Options.usesGlassClarity && optic < 4.5 ? 1 : 0
     readonly property real fringe: Theme.liquidBarFringe
     readonly property real rim: Theme.liquidBarRim
     readonly property real mirror: Theme.liquidBarMirror
@@ -87,7 +90,7 @@ ShaderEffect {
     readonly property Item softScreenshot: softGlance.item
     Loader {
         id: softGlance
-        active: glass.optic > 0 && (glance.item?.ready ?? false)
+        active: glass.optic > 0 && !glass.clarityActive && (glance.item?.ready ?? false)
         sourceComponent: Softened {
             picture: glance.item
             across: glance.item.textureSize.width

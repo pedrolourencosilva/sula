@@ -86,6 +86,8 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Wallpaper folder": return folder;
         case "Wallpaper colours in apps": return colors;
         case "Pointer size": return Accessibility.pointerAvailable;
+        case "Glass clarity": return Options.usesGlassClarity;
+        case "Transparency": return !Options.usesGlassClarity;
         case "Blur": return Options.transparencyChosen > 0;
         case "Reserve screen space": return Options.dockAlwaysOpen;
         case "Font": return FontOptions.available && FontOptions.families.length > 0;

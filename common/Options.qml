@@ -22,11 +22,13 @@ Singleton {
     readonly property string tone: choice("tone")
     readonly property bool liquidChosen: choice("liquid")
     readonly property real transparencyChosen: choice("transparency")
+    readonly property bool usesGlassClarity: liquidChosen && !lightChosen
+    readonly property real glassClarity: choice("glassClarity")
     readonly property bool blurChosen: choice("blur")
     // Dark and Wallpaper (Pedro, 2026-12-21) are glass too, the liquid glass made dark or in the wallpaper's colour:
     // drawn by the same glass, so `liquid` is on for every Material; Reduce transparency keeps their solid colours.
     readonly property bool liquid: !solid
-    readonly property real transparency: solid ? 0 : transparencyChosen   // Dark and Wallpaper: their own slider (keyFor)
+    readonly property real transparency: solid ? 0 : usesGlassClarity ? 1 : transparencyChosen
     readonly property bool blur: !solid && blurChosen
     readonly property string settings: choice("settings")
     // Light (Pedro, 2026-12-21): the fourth Material, the liquid glass in Apple's light Regular with dark text. Kept with
@@ -57,7 +59,7 @@ Singleton {
 
     readonly property var defaults: ({
         dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false, light: false,
-        transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
+        transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "",
@@ -117,6 +119,7 @@ Singleton {
         case "fontFamily":
             return typeof value === "string" && value.length > 0
                 && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
+        case "glassClarity":
         case "transparency":
         case "soundVolume":
         case "solidTransparency": return typeof value === "number" && value >= 0 && value <= 1;
@@ -192,7 +195,6 @@ Singleton {
     }
 
     function setMaterial(value) {
-        // Liquid still uses the last solid tone when it is not fully transparent.
         if (value === "liquid") return commit({ liquid: true, light: false });
         if (value === "light") return commit({ liquid: true, light: true });   // the liquid glass, light
         return valid("tone", value) && commit({ tone: value, liquid: false, light: false });
