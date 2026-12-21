@@ -93,10 +93,15 @@ Item {
                 source: option.modelData.icon ? Launch.iconOf(option.modelData.icon) : ""
             }
             Label {
-                x: Theme.settingsTileGap + (list.pictured ? art.width + Theme.settingsLinePad : 0)
-                anchors { right: tick.left; rightMargin: Theme.settingsLinePad }
+                anchors {
+                    left: parent.left
+                    leftMargin: Theme.settingsTileGap + (list.pictured ? art.width + Theme.settingsLinePad : 0)
+                    right: tick.left
+                    rightMargin: Theme.settingsLinePad
+                }
                 height: parent.height
                 text: option.modelData.name
+                horizontalAlignment: Text.AlignLeft
                 elide: Text.ElideRight
             }
             Icon {
