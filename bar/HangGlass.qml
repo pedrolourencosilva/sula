@@ -12,10 +12,10 @@ ShaderEffect {
     property real base: down         // where the bar ends, or the edge of the screen when there is no bar
     property bool windows: false     // shows the windows behind, and not only the wallpaper
     property real diffuseBevel: 0
-    // Trial optics (common/hang.frag): "stock" the glass as it was, "regular", "clear", "regular4" or "regular4soft" (Options.liquidOptic)
+    // Trial optics (common/hang.frag): "stock" the glass as it was, "regular", "clear", "regular4", "regular4soft" or "light" (Options.liquidOptic)
     property string opticName: Options.liquidOptic
     property real extent: 0          // how large the piece is: its width, or the height of a control
-    readonly property real optic: ({ regular: 1, clear: 2, regular4: 3, regular4soft: 4 })[opticName] ?? 0
+    readonly property real optic: ({ regular: 1, clear: 2, regular4: 3, regular4soft: 4, light: 5 })[opticName] ?? 0
     readonly property real thick: Math.max(0, Math.min(1, (extent - 48) / (840 - 48)))   // 0 a control or the bar, 1 the settings panel
     readonly property real half_: extent / 2
     readonly property real softLod: 9   // pixels: the settings panel scatters about 12 px, a menu about 9

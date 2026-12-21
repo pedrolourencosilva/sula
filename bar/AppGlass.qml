@@ -28,9 +28,11 @@ Item {
     // Wallpaper: under the wallpaper's colour.
     readonly property bool solidClear: !plate.liquid && Options.dockOptic === "clear" && screen !== null && place.x >= 0
                                        && wallImage.status === Image.Ready
-    readonly property int painted: !solidClear ? 0 : BarTone.tinted ? 2 : 1
+    // Trial (Options.dockOptic "light", Pedro 2026-12-21): Apple's light Regular, as the menus with liquidOptic "light"
+    readonly property bool pale: Options.dockOptic === "light" && screen !== null && place.x >= 0 && wallImage.status === Image.Ready
+    readonly property int painted: pale ? 3 : !solidClear ? 0 : BarTone.tinted ? 2 : 1
     property rect underPart: Qt.rect(place.x - 48, place.y - 48, width + 96, height + 96)
-    readonly property bool overWindows: (clear || solidClear) && !free && (under.item?.ready ?? false)
+    readonly property bool overWindows: (clear || solidClear || pale) && !free && (under.item?.ready ?? false)
     readonly property bool bends: clear
     // From the wallpaper to the windows' picture and back on the spring, not in one frame (Pedro, 2026-12-21): until the
     // picture comes, and while a window leaves, the wallpaper. Both are read only while it moves.
@@ -38,13 +40,13 @@ Item {
     readonly property real overAmount: toWindows.value
     Loader {
         id: under
-        active: (plate.clear || plate.solidClear) && (!plate.free || toWindows.value > 0.001)
+        active: (plate.clear || plate.solidClear || plate.pale) && (!plate.free || toWindows.value > 0.001)
         sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage }
     }
     Image {
         id: wallImage
         visible: false
-        source: Options.dockOptic === "clear" && plate.screen !== null && WallpaperFile.path !== ""
+        source: (Options.dockOptic === "clear" || Options.dockOptic === "light") && plate.screen !== null && WallpaperFile.path !== ""
             ? "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/") : ""
         sourceSize.width: plate.screen?.width ?? 1280   // sharp: what is behind the clear glass is not blurred
         mipmap: true   // the solid materials' Clear reads it blurred

@@ -48,14 +48,17 @@ Singleton {
     readonly property real sharpAlpha: 0.94           // the least dense any glass gets without blur: the text behind must not read
     // Increase contrast (Pedro, 2026-12-18): the same white, stronger.
     readonly property bool strong: Accessibility.increaseContrast
-    readonly property color hairline: Qt.rgba(1, 1, 1, strong ? 0.18 : 0.07)
-    readonly property color outline: Qt.rgba(1, 1, 1, strong ? 0.30 : 0.12)
+    // Trial light glass (Options.liquidOptic "light", Pedro 2026-12-21): dark text on it, the ink of round 8's light mode
+    readonly property bool lightGlass: Options.liquid && Options.liquidOptic === "light"
+    function ink(a, light) { return lightGlass ? Qt.rgba(12/255, 16/255, 18/255, light) : Qt.rgba(1, 1, 1, a) }
+    readonly property color hairline: ink(strong ? 0.18 : 0.07, strong ? 0.18 : 0.07)
+    readonly property color outline: ink(strong ? 0.30 : 0.12, strong ? 0.30 : 0.12)
 
-    readonly property color text: Qt.rgba(1, 1, 1, strong ? 1 : 0.92)
-    readonly property color dimmed: Qt.rgba(1, 1, 1, strong ? 0.85 : Options.liquid ? 0.75 : 0.60)   // stronger on the liquid glass, which is lighter
-    readonly property color disabled: Qt.rgba(1, 1, 1, strong ? 0.55 : 0.35)
+    readonly property color text: ink(strong ? 1 : 0.92, strong ? 1 : 0.9)
+    readonly property color dimmed: ink(strong ? 0.85 : Options.liquid ? 0.75 : 0.60, strong ? 0.85 : 0.74)   // stronger on the liquid glass, which is lighter
+    readonly property color disabled: ink(strong ? 0.55 : 0.35, strong ? 0.55 : 0.36)
     readonly property color inverse: "#0c1012"   // text on something white
-    readonly property color highlight: Qt.rgba(1, 1, 1, strong ? 0.22 : 0.14)
+    readonly property color highlight: ink(strong ? 0.22 : 0.14, strong ? 0.18 : 0.1)
     readonly property color alert: "#ff6961"
 
     // The system's font, through fontconfig (Pedro, 2026-12-15): sula ships none of its own.

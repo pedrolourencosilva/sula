@@ -23,7 +23,7 @@ layout(std140, binding = 0) uniform buf {
     float shown;      // 0 to 1: and that of the screen
     float cap;        // the most light left behind the text
     float diffuseBevel;  // the wider, softer refraction of the settings panel
-    float optic;      // 0 the glass above; trial (Options.liquidOptic): 1 regular, 2 clear
+    float optic;      // 0 the glass above; trial (Options.liquidOptic): 1 regular, 2 clear, 3/4 dark Regular (R4), 5 light Regular
     float thick;      // regular: 0 for a control or the bar, 1 for the settings panel
     float half_;      // clear: half the height of the piece
     float softLod;    // regular: how far apart the reads of the blurred pictures are for the largest pieces, in pixels
@@ -101,9 +101,22 @@ vec3 vivid(vec3 c, vec3 was, float veil) {   // under the veil, the colour of wh
     float m = min(o.r, min(o.g, o.b));
     return m < 0.0 ? l + (o - l) * (l / max(l - m, 1e-4)) : o;
 }
+// Apple's light Regular (optic 5), measured on session 219 (the panel over grey and black, 4:26; the menu over the flower,
+// 7:16; the edit menu over a white page, 14:00): the light of what is far around lifted towards white, 1 - 0.47 of what
+// is left; the light of what is near kept at 0.15 of how it differs from that (0.4 here: Pedro chose to see more of what is
+// behind, 2026-12-21); its colour at 0.55, and 0.15 of the colour
+// far around (the flower's yellow warms the whole menu). Dark text reads on it.
+vec3 lightGlass(vec3 near, vec3 around) {
+    float l = dot(near, LUMA), wide = dot(around, LUMA), L = 1.0 - 0.47 * (1.0 - wide) + 0.4 * (l - wide);
+    vec3 o = L + (near - l) * 0.55 + (around - wide) * 0.15;
+    float lo = min(o.r, min(o.g, o.b)), hi = max(o.r, max(o.g, o.b));   // a colour past black or white keeps its hue
+    if (lo < 0.0) o = L + (o - L) * (L / max(L - lo, 1e-4));
+    if (hi > 1.0) o = L + (o - L) * ((1.0 - L) / max(hi - L, 1e-4));
+    return o;
+}
 void trialOptic(vec2 p, float d, float cover) {
     float s = shown * smoothstep(0.0, blend, p.y);
-    bool clear = optic > 1.5 && optic < 2.5;
+    bool clear = optic > 1.5 && optic < 2.5, pale = optic > 4.5;
     float k = clear ? 0.0 : thick * smoothstep(0.0, 24.0, p.y);   // the bar's own thickness where a menu joins it
     float w = clear ? 0.37 * half_ : 12.0 + 10.0 * k;
     float inside = sdf(p, w);
@@ -129,7 +142,17 @@ void trialOptic(vec2 p, float d, float cover) {
         vec3 round_ = both(p + n * (around * 0.2 + depth), 3.0, s) * 0.6 + both(p + n * (around * 0.7 + depth), 3.0, s) * 0.4;
         float sheen = 1.0 - 0.8 * smoothstep(0.2, 0.6, dot(round_, LUMA));
         round_ = max(mix(vec3(dot(round_, LUMA)), round_, 1.6), 0.0);
-        c += round_ * mirror * sheen * (1.0 - 0.7 * smoothstep(0.3, 0.8, dot(face, LUMA))) * seen * 0.5 * u * u * u * (1.0 - clamp(c, 0.0, 1.0));
+        if (!pale) c += round_ * mirror * sheen * (1.0 - 0.7 * smoothstep(0.3, 0.8, dot(face, LUMA))) * seen * 0.5 * u * u * u * (1.0 - clamp(c, 0.0, 1.0));
+    }
+    if (pale) {
+        // What is far around: one read of a mip about 64 px wide. A solid light glass is a paper white
+        vec3 glass = mix(lightGlass(c, both(p, 6.0, s)), vec3(0.957, 0.965, 0.969), tint.a);
+        // The rim, about 1.3 px: the glass made lighter, towards a warm white (the flower: 255,241,206 over yellow)
+        // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
+        float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
+        glass = mix(glass, clamp(glass * 0.73 + 0.345, 0.0, 1.0), lit);
+        fragColor = vec4(glass, 1.0) * (cover * qt_Opacity);
+        return;
     }
     // The tone: what the text needs, from the blurred face so a clear piece is not dimmed letter by letter
     float light = dot(face, LUMA), knee = 0.6 * cap_, dark = dot(tint.rgb, LUMA);

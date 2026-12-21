@@ -30,7 +30,7 @@ Singleton {
     // Trial optics of the liquid glass, with no switch in the settings: options.json only (glass.md)
     readonly property string liquidOptic: choice("liquidOptic")
     readonly property string levelOptic: choice("levelOptic")
-    readonly property string dockOptic: choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher: Apple's with Liquid, Ink with Dark, Aurora with Wallpaper
+    readonly property string dockOptic: choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher (glass.md); "light": Apple's light Regular
     // Keep the existing interface-sound binding while callers migrate to Cove.
     readonly property bool sounds: choice("interfaceSounds")
     readonly property bool notificationSounds: choice("notificationSounds")
@@ -70,9 +70,9 @@ Singleton {
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "tone": return value === "wallpaper" || value === "dark";
         case "settings": return value === "menu" || value === "window";
-        case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft"].includes(value);
-        case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft"].includes(value);
-        case "dockOptic": return value === "stock" || value === "clear";
+        case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft", "light"].includes(value);
+        case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft", "light"].includes(value);
+        case "dockOptic": return ["stock", "clear", "light"].includes(value);
         case "nightLightMode": return ["off", "night", "always"].includes(value);
         case "nightLightLocation":
             return value !== null && typeof value === "object" && !Array.isArray(value)

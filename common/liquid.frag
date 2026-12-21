@@ -28,7 +28,7 @@ layout(std140, binding = 0) uniform buf {
     float behindOn;   // 0 the wallpaper, 1 the windows' picture, blurred (bar/Underneath.qml); between, on a spring
     vec4 behindMap;   // uv = behindMap.xy + screen point * behindMap.zw
     float painted;    // trial, the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
-                      // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper)
+                      // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's light Regular (dockOptic "light")
     vec4 hue;         // trial black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
 };
 layout(binding = 1) uniform sampler2D paper;
@@ -70,6 +70,29 @@ void main() {
     n /= max(length(n), 0.001);
     float u = 1.0 - clamp(-sdf(p, soft) / bezel, 0.0, 1.0);
 
+    if (painted > 2.5) {
+        // Apple's light Regular, as the menus (hang.frag): what is far around lifted towards white, 1 - 0.47 of what is
+        // left; what is near kept at 0.4 of how it differs (Apple 0.15); its colour at 0.55, and 0.15 of the colour far around; a rim
+        // of the glass made lighter, towards a warm white, brightest about a point in. Opaque: the glass is the picture.
+        const vec3 Y = vec3(0.299, 0.587, 0.114);
+        vec2 here = place + at;
+        vec3 near = vec3(0.0), around = vec3(0.0);
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) {
+                near += seen(here + vec2(i, j) * 6.0, 3.0);
+                around += seen(place + size * (0.5 + 0.45 * vec2(i, j)), 5.0);
+            }
+        near /= 9.0; around /= 9.0;
+        float l = dot(near, Y), wide = dot(around, Y), L = 1.0 - 0.47 * (1.0 - wide) + 0.4 * (l - wide);
+        vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15;
+        float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
+        if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
+        if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));
+        float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
+        c = mix(c, clamp(c * 0.73 + 0.345, 0.0, 1.0), lit);
+        fragColor = mix(under * 0.5, vec4(c, 1.0) * bend, cover) * qt_Opacity;
+        return;
+    }
     float film = bend * dim;
     if (names > 0.0) film += (1.0 - film) * bend * ground * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
     film = mix(film, 1.0, tint.a);

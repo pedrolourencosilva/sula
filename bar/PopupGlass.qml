@@ -12,7 +12,8 @@ Rectangle {
     property color tint: BarTone.popup
     property var screen: null
     property point place: Qt.point(-1, -1)   // its top left on the screen
-    readonly property real optic: ({ regular4: 3, regular4soft: 4 })[Options.liquidOptic] ?? 0
+    property int blurMax: 16   // of the picture behind, with the trial optic: about 6 px, as Apple's small pieces
+    readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5 })[Options.liquidOptic] ?? 0
     readonly property bool apple: Options.liquid && optic > 0 && screen !== null && place.x >= 0
     radius: 12
     color: Options.liquid ? "transparent" : tint
@@ -28,7 +29,7 @@ Rectangle {
         sourceComponent: Item {
             readonly property bool hasContent: view.hasContent
             readonly property alias soft: soft
-            readonly property int margin: 24   // for the blur
+            readonly property int margin: Math.max(24, box.blurMax * 1.5)   // for the blur
             ScreencopyView { id: view; width: box.screen.width; height: box.screen.height; captureSource: box.screen; live: false }
             ShaderEffectSource {
                 id: crop
@@ -47,7 +48,7 @@ Rectangle {
                 autoPaddingEnabled: false
                 blurEnabled: true
                 blur: 1
-                blurMax: 16   // about 6 px, as Apple's small pieces
+                blurMax: box.blurMax
                 visible: false
                 layer.enabled: true
             }

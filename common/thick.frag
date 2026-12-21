@@ -14,7 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 whole;    // size of what is behind
     float through; // of the liquid: 0 solid, 1 all glass
     vec4 tint;     // of the colour, as BarTone.popup
-    float optic;   // trial (Options.liquidOptic): 3 Apple's dark Regular (R4), 4 the same with a softer rim; else this glass
+    float optic;   // trial (Options.liquidOptic): 3 Apple's dark Regular (R4), 4 the same with a softer rim, 5 the light Regular; else this glass
     float cap;     // Theme.liquidCap: the most light left behind the white text
 };
 layout(binding = 1) uniform sampler2D behind;
@@ -29,11 +29,36 @@ void main() {
     float wide = clamp(1.0 - (sdf(p - vec2(0.0, 12.0), radius) + 8.0) / pad, 0.0, 1.0);
     float near = clamp(1.0 - (sdf(p - vec2(0.0, 3.0), radius) + 2.0) / 9.0, 0.0, 1.0);
     vec4 under = vec4(0.0, 0.0, 0.0, 0.34 * wide * wide + 0.22 * near * near);
+    float wide_ = wide;
+    if (optic > 4.5) under = vec4(0.0, 0.0, 0.0, 0.2 * wide * wide);
     if (cover <= 0.0) { fragColor = under * qt_Opacity; return; }
 
     const vec2 e = vec2(0.5, 0.0);
     vec2 n = vec2(sdf(p + e.xy, radius) - sdf(p - e.xy, radius), sdf(p + e.yx, radius) - sdf(p - e.yx, radius));
     n /= max(length(n), 0.001);
+    if (optic > 4.5) {
+        // Apple's light Regular, as hang.frag: what is far around lifted towards white, 1 - 0.47 of what is left; what is
+        // near kept at 0.4 of how it differs (Apple 0.15; Pedro chose to see more); its colour at 0.55, and 0.15 of the colour far around; a rim of the glass made lighter, towards a warm white.
+        const vec3 Y = vec3(0.299, 0.587, 0.114);
+        float depth = -d, w = 13.0, t = clamp(depth / w, 0.0, 1.0), v = 1.0 - t;
+        float shift = depth < w ? 5.0 * pow(v, 1.67) + 2.5 * exp(-depth / 1.6) : 0.0;
+        vec3 b = texture(behind, (origin + at - n * shift) / whole).rgb;
+        vec3 around = vec3(0.0);   // nine reads over the box
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) around += texture(behind, (origin + size * (0.5 + 0.4 * vec2(i, j))) / whole).rgb;
+        around /= 9.0;
+        float l = dot(b, Y), wide = dot(around, Y), L = 1.0 - 0.47 * (1.0 - wide) + 0.4 * (l - wide);
+        vec3 c = L + (b - l) * 0.55 + (around - wide) * 0.15;
+        float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
+        if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
+        if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));
+        c = mix(vec3(0.957, 0.965, 0.969), c, through);
+        // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
+        float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
+        c = mix(c, clamp(c * 0.73 + 0.345, 0.0, 1.0), lit);
+        fragColor = mix(vec4(0.0, 0.0, 0.0, 0.2 * wide_ * wide_), vec4(c, 1.0), cover) * qt_Opacity;   // Apple's shadow here is wide and faint
+        return;
+    }
     if (optic > 2.5) {
         // R4, as hang.frag: a slight bend of the soft picture at the edge; what is behind darkened by 1 - 0.55 of its light,
         // and no more than the text needs, with its colour kept; a rim of that colour made lighter.
