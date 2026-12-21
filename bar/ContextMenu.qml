@@ -143,7 +143,7 @@ PopupWindow {
                 readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5, dark: 6, tinted: 7 })[Options.liquidOptic] ?? 0
                 readonly property real cap: Theme.liquidCap
                 readonly property real lift: Options.lightLift
-                readonly property color stain: (Options.liquidOptic === "tinted" || Options.levelOptic === "tinted" || Options.dockOptic === "tinted") && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
+                readonly property color stain: Options.liquidOptic === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
                 fragmentShader: Qt.resolvedUrl("../common/thick.frag.qsb")
             }
         }

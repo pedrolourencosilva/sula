@@ -23,8 +23,10 @@ Singleton {
     readonly property bool liquidChosen: choice("liquid")
     readonly property real transparencyChosen: choice("transparency")
     readonly property bool blurChosen: choice("blur")
-    readonly property bool liquid: !solid && liquidChosen
-    readonly property real transparency: solid ? 0 : transparencyChosen
+    // Dark and Wallpaper (Pedro, 2026-12-21) are glass too, the liquid glass made dark or in the wallpaper's colour:
+    // drawn by the same glass, so `liquid` is on for every Material; Reduce transparency keeps their solid colours.
+    readonly property bool liquid: !solid
+    readonly property real transparency: solid ? 0 : transparencyChosen   // Dark and Wallpaper: their own slider (keyFor)
     readonly property bool blur: !solid && blurChosen
     readonly property string settings: choice("settings")
     // Light (Pedro, 2026-12-21): the fourth Material, the liquid glass in Apple's light Regular with dark text. Kept with
@@ -32,9 +34,10 @@ Singleton {
     readonly property bool lightChosen: liquidChosen && choice("light")
     readonly property bool light: lightChosen
     // Trial optics of the liquid glass, with no switch in the settings: options.json only (glass.md). Light sets all three.
-    readonly property string liquidOptic: light ? "light" : choice("liquidOptic")
-    readonly property string levelOptic: light ? "light" : choice("levelOptic")
-    readonly property string dockOptic: light ? "light" : choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher (glass.md); "light": Apple's light Regular; "dark": the same model, dark
+    readonly property string materialOptic: light ? "light" : liquidChosen ? "" : tone === "wallpaper" ? "tinted" : "dark"
+    readonly property string liquidOptic: materialOptic || choice("liquidOptic")
+    readonly property string levelOptic: materialOptic || choice("levelOptic")
+    readonly property string dockOptic: materialOptic || choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher (glass.md); "light": Apple's light Regular; "dark": the same model, dark
     // How much of the dark behind the light glass keeps: Apple 0.47; Pedro chose 0.75, less white (2026-12-21).
     // options.json can still try others ("lightLift")
     readonly property real lightLift: typeof file.document.lightLift === "number" ? Math.max(0.3, Math.min(0.9, file.document.lightLift)) : 0.75

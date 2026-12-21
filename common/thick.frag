@@ -33,6 +33,7 @@ void main() {
     vec4 under = vec4(0.0, 0.0, 0.0, 0.34 * wide * wide + 0.22 * near * near);
     float wide_ = wide;
     if (optic > 4.5) under = vec4(0.0, 0.0, 0.0, 0.2 * wide * wide);
+    under *= 1.0 - smoothstep(0.0, pad, d);   // gone by the edge of the window, so it never ends in a line (the dock names)
     if (cover <= 0.0) { fragColor = under * qt_Opacity; return; }
 
     const vec2 e = vec2(0.5, 0.0);

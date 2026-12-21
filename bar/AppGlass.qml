@@ -90,7 +90,7 @@ Item {
             readonly property real clearOptic: plate.bends ? 1 : 0
             readonly property real painted: plate.painted
             readonly property real lift: Options.lightLift
-            readonly property color stain: (Options.liquidOptic === "tinted" || Options.levelOptic === "tinted" || Options.dockOptic === "tinted") && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
+            readonly property color stain: Options.dockOptic === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))
             readonly property Item behind: under.item?.picture ?? wallImage
             readonly property vector4d behindMap: Qt.vector4d(-plate.underPart.x / plate.underPart.width, -plate.underPart.y / plate.underPart.height,
