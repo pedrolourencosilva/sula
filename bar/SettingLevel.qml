@@ -34,10 +34,14 @@ SettingLine {
         Label { id: highLabel; anchors.right: parent.right; text: level.high; color: Theme.dimmed }
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: level.showCurrentBelow
+            width: percentage.width
+            horizontalAlignment: Text.AlignHCenter
+            visible: opacity > 0
                 && x >= lowLabel.x + lowLabel.width + Theme.settingsLinePad
                 && x + width <= highLabel.x - Theme.settingsLinePad
+            opacity: Math.max(0, Math.min(1, readoutFade.value))
             text: percentage.text
+            Spring { id: readoutFade; target: level.showCurrentBelow && level.usable && slider.interacting ? 1 : 0 }
             color: Theme.dimmed
         }
     }

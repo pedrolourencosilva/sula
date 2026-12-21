@@ -39,7 +39,7 @@ Column {
                 text: Options.usesGlassClarity ? "Glass clarity" : "Transparency"
                 low: Options.usesGlassClarity ? "Frosted" : "Opaque"
                 high: Options.usesGlassClarity ? "Clear" : "Transparent"
-                showCurrentBelow: !Options.usesGlassClarity
+                showCurrentBelow: true
                 usable: !Options.usesGlassClarity || !Options.solid
                 icon: Icons.eye
                 readonly property string option: Options.usesGlassClarity ? "glassClarity" : "transparency"
