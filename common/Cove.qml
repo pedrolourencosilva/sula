@@ -6,8 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
 
-// One listener for the shell, regardless of the number of bars. PipeWire opens
-// a stream only for the length of a cue.
+// One listener for the shell, regardless of the number of bars.
 Singleton {
     id: cove
     readonly property bool allowed: Quickshell.env("SULA_SOUNDS") !== "0"   // in this session
@@ -18,16 +17,35 @@ Singleton {
     readonly property bool notificationEnabled: allowed && notificationSounds
     readonly property bool interfaceAudible: enabled && volume > 0
     readonly property string streamName: "sula-cove"
+    readonly property var output: Pipewire.defaultAudioSink
+    readonly property string readyOutput: {
+        const name = output?.name ?? "";
+        if (!Options.ready || !(enabled || notificationEnabled) || volume <= 0 || output?.audio?.muted) return "";
+        const slowResume = output?.properties?.["node.slow-resume"];
+        return /hdmi/i.test(name) || slowResume === "true" || slowResume === "1" ? name : "";
+    }
+
+    PwObjectTracker { objects: cove.output && (cove.enabled || cove.notificationEnabled) ? [cove.output] : [] }
+
+    // Keep only the selected slow output ready. This stream belongs to the shell
+    // and ends when the output changes, is muted or both categories are disabled.
+    Process { id: keepReady }
+    onReadyOutputChanged: Qt.callLater(updateReadyOutput)
+    function updateReadyOutput() {
+        if (readyOutput === "") keepReady.running = false;
+        else keepReady.exec([Quickshell.shellDir + "/scripts/cove", "--keep-ready", readyOutput]);
+    }
 
     function setInterfaceSounds(on) { return Options.set("interfaceSounds", on); }
     function setNotificationSounds(on) { return Options.set("notificationSounds", on); }
     function setVolume(value) { return Options.set("soundVolume", value); }
 
     property real lastPlayed: 0
+    onOutputChanged: lastPlayed = 0
     function play(cue, cueVolume = 0.6) {
         const enabledForCue = cue === "notification" ? notificationEnabled : enabled;
         const gain = cueVolume * volume;
-        if (!enabledForCue || !Options.ready || !Pipewire.defaultAudioSink || !(gain > 0)) return;
+        if (!enabledForCue || !Options.ready || !output || !(gain > 0)) return;
         // After a silence the output may be asleep; the script checks, and wakes it before the cue.
         const now = Date.now(), rested = now - lastPlayed > 4500;
         lastPlayed = now;

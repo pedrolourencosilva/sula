@@ -75,7 +75,9 @@ with tempfile.TemporaryDirectory() as directory:
     cove = "\n".join(line for line in cove.splitlines()
                      if not line.startswith(("import Quickshell.Services.", "import Quickshell.Bluetooth")))
     cove = cove.replace("UPower.displayDevice", "null").replace("UPower.onBattery", "false")
-    cove = cove.replace("Bluetooth.devices.values", "[]").replace("Pipewire.defaultAudioSink", "true")
+    cove = cove.replace("Bluetooth.devices.values", "[]")
+    cove = cove.replace("Pipewire.defaultAudioSink", '({ name: "test-speakers" })')
+    cove = "\n".join(line for line in cove.splitlines() if not line.lstrip().startswith("PwObjectTracker {"))
     cove = cove.replace('"/sys" + topology[1]', 'Quickshell.shellDir + "/sys" + topology[1]')
     cove = cove.replace("Quickshell.execDetached(", "record(")
     cove = cove.replace("    id: cove", '    id: cove\n    function record(args) { console.log("ARGV", JSON.stringify(args)); }')
@@ -96,6 +98,7 @@ with tempfile.TemporaryDirectory() as directory:
     (home / "sounds").symlink_to(ROOT / "sounds")
     for command, source in {
         "pw-play": '#!/bin/sh\nprintf "%s\\n" "$@" >> "$HOME/player.log"\n',
+        "pw-cat": '#!/bin/sh\nif [ "$1" = --help ]; then echo --raw; else printf "%s\\n" "$@" > "$HOME/ready.log"; fi\n',
         "pactl": '#!/bin/sh\ncase "$1" in get-default-sink) echo test_HDMI;; list) echo test_HDMI SUSPENDED;; esac\n',
         "udevadm": """#!/bin/sh
 [ "$COVE_TEST_USB" = 1 ] || exit 0
@@ -149,6 +152,11 @@ event remove /3-5
         assert args[0] == "pw-play" and args[-3:] == [
             "--volume", gain, str(home / f"sounds/cove/{cue}.wav")]
     assert not start_shell(SULA_SOUNDS="0")
+
+    subprocess.run([script, "--keep-ready", "test_HDMI"], env=env, timeout=4, check=True)
+    ready = (home / "ready.log").read_text().splitlines()
+    assert ready[ready.index("--target") + 1] == "test_HDMI", ready
+    assert ready[ready.index("--volume") + 1] == "0", ready
 
     options.write_text('{"interfaceSounds": true}')
     shell.write_text("""

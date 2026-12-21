@@ -3,6 +3,21 @@
 # silence. A missing or stalled audio server must never prevent logout or hold up a lock operation.
 #   scripts/cove <cue> [volume]
 [ "${SULA_SOUNDS:-1}" != 0 ] || exit 0
+
+# Owned by Cove.qml. An explicitly targeted stream must never follow the default
+# or fall back to another device if the requested output disappears.
+if [ "$1" = --keep-ready ]; then
+    [ -n "${2:-}" ] || exit 2
+    if pw-cat --help 2>&1 | grep -q -e --raw; then
+        exec pw-cat --playback --raw --target "$2" --latency 100ms --media-role Notification --volume 0 \
+            --properties '{ node.name = sula-cove node.dont-fallback = true node.dont-move = true node.dont-reconnect = true state.restore-props = false }' \
+            - </dev/zero
+    fi
+    exec pacat --playback --raw --device="$2" --latency-msec=100 --volume=0 \
+        --property=node.name=sula-cove --property=media.role=Notification --property=node.dont-fallback=true \
+        --property=node.dont-move=true --property=node.dont-reconnect=true --property=state.restore-props=false </dev/zero
+fi
+
 sounds="$(dirname "$(readlink -f "$0")")/../sounds/cove"
 case "$1" in ''|*/*) exit 2 ;; esac
 [ -f "$sounds/$1.wav" ] || exit 2
