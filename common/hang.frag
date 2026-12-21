@@ -130,7 +130,7 @@ vec3 vivid(vec3 c, vec3 was, float veil) {   // under the veil, the colour of wh
 vec3 lightGlass(vec3 near, vec3 around) {
     // Large pieces are thicker glass (Apple): the settings panel keeps Apple's 0.15 of what is near, so a busy page
     // behind it leaves no blots under the text
-    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(1.0 - lift * (1.0 - wide), 0.70) + mix(0.4, 0.15, thick) * (l - wide);
+    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(1.0 - lift * (1.0 - wide), 0.78) + mix(0.4, 0.15, thick) * (l - wide);
     vec3 o = L + (near - l) * 0.55 + (around - wide) * 0.15;
     float lo = min(o.r, min(o.g, o.b)), hi = max(o.r, max(o.g, o.b));   // a colour past black or white keeps its hue
     if (lo < 0.0) o = L + (o - L) * (L / max(L - lo, 1e-4));
