@@ -18,7 +18,7 @@ SettingSection {
         }
         SettingChoice {
             view: page.view
-            text: "Change by itself"
+            text: "Wallpaper rotation"
             icon: Icons.coffee
             options: ["Never", "Hourly", "Daily"]
             value: WallpaperFile.rotation.charAt(0).toUpperCase() + WallpaperFile.rotation.slice(1)
@@ -42,21 +42,20 @@ SettingSection {
                 content: Column {
                     SettingLine {
                         view: page.view
-                        text: "Folder"
+                        text: "Wallpaper folder"
                         visible: page.view.support.folder
                         value: WallpaperFile.effectiveFolder.replace(Quickshell.env("HOME"), "~")
-                        note: WallpaperFile.folderError !== "" ? "That folder cannot be used" : ""
+                        note: WallpaperFile.folderError !== "" ? "Could not use that folder." : ""
                         icon: Icons.folder
                         usable: !FolderChooser.busy && !WallpaperFile.folderBusy
                         onChosen: {
                             Cove.tap();
-                            FolderChooser.choose("Where the wallpapers are", WallpaperFile.effectiveFolder, path => WallpaperFile.setFolder(path));
+                            FolderChooser.choose("Choose a wallpaper folder", WallpaperFile.effectiveFolder, path => WallpaperFile.setFolder(path));
                         }
                     }
                     SettingToggle {
                         view: page.view
-                        text: "Fade"
-                        note: "From one wallpaper to the next"
+                        text: "Fade between wallpapers"
                         icon: Icons.play
                         on: WallpaperFile.transition !== "none"
                         onToggled: value => WallpaperFile.setOption("transition", value ? "fade" : "none")
@@ -64,8 +63,8 @@ SettingSection {
                     SettingToggle {
                         view: page.view
                         visible: Quickshell.screens.length > 1
-                        text: "One per screen"
-                        note: "Each monitor its own"
+                        text: "Wallpaper per display"
+                        note: "Set a different wallpaper for each display."
                         icon: Icons.computer
                         on: WallpaperFile.perDisplay
                         onToggled: value => WallpaperFile.setPerDisplay(value)
@@ -73,8 +72,8 @@ SettingSection {
                     SettingToggle {
                         view: page.view
                         visible: page.view.support.colors
-                        text: "Colours in the apps"
-                        note: "They follow the wallpaper"
+                        text: "Wallpaper colours in apps"
+                        note: "Use wallpaper colours in apps configured with Matugen."
                         icon: Icons.palette
                         on: WallpaperFile.colors
                         onToggled: value => WallpaperFile.setOption("colors", value)

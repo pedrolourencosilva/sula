@@ -139,7 +139,7 @@ Item {
         Label {
             visible: search.visibleResults.length === 0
             height: Theme.launcherRow
-            text: "Nothing found"
+            text: "No results"
             color: Theme.dimmed
         }
         Rectangle {

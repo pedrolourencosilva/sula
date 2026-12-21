@@ -19,7 +19,7 @@ Column {
         SettingRows {
             SettingGroup {
                 view: page.view
-                text: "Start with the session"
+                text: "Startup apps"
                 icon: Icons.play
                 content: CardStartup { view: page.view }
             }
@@ -60,7 +60,7 @@ Column {
                 usable: !FolderChooser.busy
                 onChosen: {
                     Cove.tap();
-                    FolderChooser.choose("Where screenshots are saved", Screenshot.folder, path => Screenshot.setFolder(path));
+                    FolderChooser.choose("Choose a folder for screenshots", Screenshot.folder, path => Screenshot.setFolder(path));
                 }
             }
         }
@@ -72,7 +72,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Keep clipboard history"
-                note: "What you copy stays until you clear it"
+                note: "Save copied items to clipboard history."
                 icon: Icons.file
                 on: Options.clipboardRecording
                 onToggled: value => Clipboard.setRecording(value)
@@ -80,13 +80,13 @@ Column {
             SettingGroup {
                 view: page.view
                 text: "Clear clipboard history"
-                value: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "That did not work" : ""
+                value: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "Could not clear history" : ""
                 icon: Icons.clear
                 content: Column {
-                    CardNote { text: "This permanently removes the history. Pinned items are kept."; topPadding: 8 }
+                    CardNote { text: "Delete all unpinned items from clipboard history."; topPadding: 8 }
                     SettingLine {
                         view: page.view
-                        text: "Clear it now"
+                        text: "Clear history"
                         icon: Icons.clear
                         onChosen: { Cove.tap(); Clipboard.clear(); page.view.opened = ""; }
                     }

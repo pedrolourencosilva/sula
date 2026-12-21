@@ -61,8 +61,8 @@ ShellRoot {
                 case 10: {
                     const ids = pages.findable.map(e => e.id);
                     for (const id of ["Closing the lid", "Default apps", "Default terminal", "Language", "Region",
-                            "Window blur", "Window transparency", "Start with the session", "Tap to click",
-                            "Use this screen", "Mirror the laptop", "On", "Lock after", "Shortcuts"])
+                            "Window blur", "Window transparency", "Startup apps", "Tap to click",
+                            "Enable display", "Mirror built-in display", "Popup display", "Lock screen after", "Keyboard shortcuts"])
                         if (ids.includes(id)) throw new Error("Should not list " + id);
                     pages.go(pages.findable.find(e => e.id === "Week starts on"));
                     Options.set("calendarFirstWeekday", 0);
@@ -79,7 +79,7 @@ ShellRoot {
                     pages.query = "startup";
                     break;
                 case 13:
-                    if (!pages.findable.some(e => e.id === "Start with the session")) throw new Error("Missing startup");
+                    if (!pages.findable.some(e => e.id === "Startup apps")) throw new Error("Missing startup");
                     // A short viewport puts the last choice below the fold on every machine.
                     pages.height = 410;
                     interval = 700;

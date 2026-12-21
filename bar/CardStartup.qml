@@ -37,6 +37,6 @@ Column {
         onPicked: id => StartupApps.add(id)
     }
     CardNote {
-        text: StartupApps.error === "" ? "" : StartupApps.error === "sync" ? "Saved, but the session did not take it yet." : "That did not work."
+        text: StartupApps.error === "" ? "" : StartupApps.error === "sync" ? "Saved. The change takes effect at the next login." : "Could not change startup apps."
     }
 }

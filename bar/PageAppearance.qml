@@ -49,7 +49,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Blur"
-                note: "Softens what is behind the glass"
+                note: "Blur the wallpaper behind the bar and menus."
                 icon: Icons.apps
                 visible: page.view.support.available("Blur")
                 on: Options.blurChosen

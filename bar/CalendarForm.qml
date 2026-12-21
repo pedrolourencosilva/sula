@@ -50,7 +50,7 @@ Item {
         color: Theme.settingsTileColor
         transform: Translate { x: shake.value }
         RefusedGlow { id: glow }
-        Label { x: 16; height: parent.height; verticalAlignment: Text.AlignVCenter; visible: field.text === ""; text: "Paste the calendar's address"; color: Theme.dimmed }
+        Label { x: 16; height: parent.height; verticalAlignment: Text.AlignVCenter; visible: field.text === ""; text: "Calendar URL"; color: Theme.dimmed }
         PasswordInput {
             id: field
             anchors { fill: parent; leftMargin: 16; rightMargin: 44 }
@@ -89,7 +89,7 @@ Item {
             Spring { id: helpGlow; target: at.containsMouse || at.pressed ? 1 : 0 }
             PressSpring { id: helpPush; held: at.pressed; heldScale: Theme.menuPressScale }
         }
-        Label { id: words; x: Theme.settingsInset; anchors.verticalCenter: parent.verticalCenter; text: "Where to find the address"; color: Theme.dimmed }
+        Label { id: words; x: Theme.settingsInset; anchors.verticalCenter: parent.verticalCenter; text: "Find a calendar URL"; color: Theme.dimmed }
         Icon {
             id: chevron
             anchors { left: words.right; leftMargin: Theme.contextPadding; verticalCenter: parent.verticalCenter }
@@ -126,6 +126,6 @@ Item {
                 Label { id: step; x: 20; width: parent.width - x; text: parent.modelData; wrapMode: Text.WordWrap }
             }
         }
-        Label { width: parent.width; text: "sula only reads the calendar. The address is private: whoever has it can see it."; color: Theme.dimmed; wrapMode: Text.WordWrap }
+        Label { width: parent.width; text: "Anyone with the URL can view the calendar. Sula uses it for read-only access."; color: Theme.dimmed; wrapMode: Text.WordWrap }
     }
 }

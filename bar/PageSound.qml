@@ -30,14 +30,14 @@ Column {
         visible: AudioDevices.outputs.length > 0 || AudioDevices.inputs.length > 0
         SettingRows {
             Device {
-                text: "Output"
+                text: "Output device"
                 icon: Icons.speaker
                 kind: "output"
                 devices: AudioDevices.outputs
                 device: AudioDevices.currentOutput
             }
             Device {
-                text: "Input"
+                text: "Input device"
                 icon: Icons.microphone
                 kind: "input"
                 devices: AudioDevices.inputs
@@ -46,13 +46,13 @@ Column {
         }
     }
     SettingSection {
-        title: "Interface"
+        title: "Sound effects"
         visible: Cove.allowed
         SettingRows {
             SettingToggle {
                 view: page.view
                 text: "Interface sounds"
-                note: "When something is clicked or changed"
+                note: "Play sounds for buttons and controls."
                 icon: Icons.volumeUp
                 usable: Cove.allowed
                 on: Cove.interfaceSounds
@@ -65,7 +65,6 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Notification sound"
-                note: "When one arrives"
                 icon: Icons.bell
                 usable: Cove.allowed
                 on: Cove.notificationSounds
@@ -74,7 +73,7 @@ Column {
             SettingLevel {
                 property real dragged: -1   // saved only when let go
                 view: page.view
-                text: "Their volume"
+                text: "Sound effects volume"
                 icon: Icons.volumeDown
                 usable: Cove.allowed
                 level_: dragged >= 0 ? dragged : Cove.volume

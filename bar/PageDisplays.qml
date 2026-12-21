@@ -65,17 +65,17 @@ Column {
     }
 
     ScreenMap { id: map; visible: Displays.outputs.length > 0 }
-    CardNote { text: Displays.error ? "Could not read the connected screens." : "" }
-    CardNote { text: Displays.layoutError ? "Could not apply the display layout. Check the connected screens." : "" }
+    CardNote { text: Displays.error ? "Could not detect connected displays." : "" }
+    CardNote { text: Displays.layoutError ? "Could not apply the display arrangement." : "" }
     SettingSection {
         title: "Arrangement"
-        visible: page.offers("Use this screen") || page.offers("Mirror the laptop")
+        visible: page.offers("Enable display") || page.offers("Mirror built-in display")
         SettingRows {
             SettingToggle {
                 view: page.view
                 visible: page.offers(text)
-                text: "Mirror the laptop"
-                note: "The same picture on both"
+                text: "Mirror built-in display"
+                note: "Show the same desktop as the built-in display."
                 icon: Icons.devices
                 usable: page.live
                 on: !!page.output?.mirrorOf
@@ -83,9 +83,8 @@ Column {
             }
             SettingToggle {
                 view: page.view
-                text: "Use this screen"
+                text: "Enable display"
                 visible: page.offers(text)
-                note: "Off, it stays dark"
                 icon: Icons.power
                 usable: !!page.output && !Displays.busy && !Displays.layoutBusy && (!page.output.enabled || page.spare)
                 on: !!page.output?.enabled
@@ -94,7 +93,7 @@ Column {
         }
     }
     SettingSection {
-        title: "This screen"
+        title: "Selected display"
         visible: page.lit || page.offers("Resolution") || page.offers("Refresh rate") || page.offers("Scale")
         SettingRows {
             SettingLevel {
@@ -190,7 +189,7 @@ Column {
             SettingLevel {   // the fuller, the warmer: 6000 K down to 2500 K
                 property real dragged: -1
                 view: page.view
-                text: "Warmth"
+                text: "Colour temperature"
                 icon: Icons.temperature
                 usable: NightLight.available
                 level_: dragged >= 0 ? dragged : (6000 - NightLight.temperature) / 3500
@@ -201,6 +200,6 @@ Column {
                 }
             }
         }
-        CardNote { text: NightLight.error === "external" ? "Another program already colours the screen." : "" }
+        CardNote { text: NightLight.error === "external" ? "Another app is already adjusting the display colour." : "" }
     }
 }

@@ -18,7 +18,7 @@ Column {
     Component.onDestruction: if (release) release()
 
     SettingSection {
-        title: "Where they come out"
+        title: "Popup position"
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice
@@ -28,24 +28,24 @@ Column {
             Component { id: atLeft; ScreenSketch { at: 0 } }
             Component { id: atCentre; ScreenSketch { at: 0.5 } }
             Component { id: atRight; ScreenSketch { at: 1 } }
-            SettingFound { view: page.view; name: "Where they come out" }
+            SettingFound { view: page.view; name: "Popup position" }
         }
     }
     SettingSection {
-        title: "Showing"
+        title: "Popups"
         SettingRows {
             SettingChoice {
                 view: page.view
-                text: "On"
+                text: "Popup display"
                 visible: Quickshell.screens.length > 1
                 icon: Icons.computer
-                options: ["The screen in use"].concat(page.screens.map(s => s.label))
-                value: page.screens.find(s => s.name === Notices.popupScreen)?.label ?? "The screen in use"
+                options: ["Active display"].concat(page.screens.map(s => s.label))
+                value: page.screens.find(s => s.name === Notices.popupScreen)?.label ?? "Active display"
                 onPicked: label => Notices.setPopupScreen(page.screens.find(s => s.label === label)?.name ?? "")
             }
             SettingChoice {
                 view: page.view
-                text: "Stay for"
+                text: "Popup duration"
                 icon: Icons.coffee
                 options: ["3 s", "5 s", "10 s"]
                 value: Notices.popupDuration + " s"
@@ -53,8 +53,8 @@ Column {
             }
             SettingToggle {
                 view: page.view
-                text: "Hide the text"
-                note: "Only the app's name shows"
+                text: "Hide notification content"
+                note: "Show only the app name in popups."
                 icon: Icons.eyeOff
                 on: Notices.popupHideText
                 onToggled: value => Notices.setPopupHideText(value)
@@ -62,12 +62,12 @@ Column {
         }
     }
     SettingSection {
-        title: "Quiet"
+        title: "Interruptions"
         SettingRows {
             SettingToggle {
                 view: page.view
                 text: "Do not disturb"
-                note: "Only critical ones show"
+                note: "Only critical notifications appear as popups."
                 icon: Icons.bellOff
                 on: Notices.quiet
                 onToggled: value => Notices.setQuiet(value)
@@ -75,8 +75,8 @@ Column {
             SettingToggle {
                 view: page.view
                 visible: Notices.sharingAvailable   // hidden where it cannot be told
-                text: "While sharing the screen"
-                note: "Keeps them to the bell"
+                text: "Do not disturb while sharing"
+                note: "Allow only critical popups during screen sharing."
                 icon: Icons.computer
                 on: Notices.quietWhileSharing
                 onToggled: value => Notices.setQuietWhileSharing(value)
@@ -84,7 +84,7 @@ Column {
             SettingLine {
                 id: byApp
                 view: page.view
-                text: "By app"
+                text: "App notifications"
                 icon: Icons.apps
                 unfolds: true
                 readonly property bool out: view.unfolded === key
@@ -96,7 +96,7 @@ Column {
                     width: byApp.width - x
                     content: Column {
                         CardNote {
-                            text: Notices.notificationApps.length === 0 ? "The apps that send one are listed here." : ""
+                            text: Notices.notificationApps.length === 0 ? "Apps appear here after sending a notification." : ""
                             topPadding: 8
                         }
                         CardList {
@@ -123,8 +123,8 @@ Column {
         SettingRows {
             SettingToggle {
                 view: page.view
-                text: "Update notices"
-                note: "Says when there is a new Sula"
+                text: "Update notifications"
+                note: "Notify when a Sula update is available."
                 icon: Icons.bolt
                 on: Updates.enabled
                 onToggled: value => Updates.setEnabled(value)

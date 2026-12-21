@@ -13,9 +13,9 @@ Column {
                 view: page.view
                 text: "Software update"
                 icon: Icons.bolt
-                note: Updates.error === "local" ? "Requires Git, branch main and remote origin."
-                    : Updates.installError !== "" ? "Check your local changes before updating."
-                    : Updates.state === "stale" ? "The latest check failed. Showing the previous result."
+                note: Updates.error === "local" ? "Updates require a Git checkout on the main branch with an origin remote."
+                    : Updates.installError !== "" ? "Could not install the update. Check the local checkout."
+                    : Updates.state === "stale" ? "Could not check for updates. Showing the last known status."
                     : Updates.state === "available" && Updates.version !== "" ? "Sula " + Updates.version + " is available" : ""
                 value: {
                     if (Updates.installing) return "Updating…";
@@ -24,8 +24,8 @@ Column {
                     case "current": return "Up to date";
                     case "checking": return "Checking…";
                     case "disabled": return "Check for updates";
-                    case "unavailable": return "Could not check";
-                    case "stale": return Updates.count > 0 ? "Update previously found" : "Previously up to date";
+                    case "unavailable": return "Check failed";
+                    case "stale": return Updates.count > 0 ? "Update found earlier" : "Previously up to date";
                     default: return "Check for updates";
                     }
                 }

@@ -61,10 +61,10 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
     function display(key, o) {
         if (!o || Displays.error) return false;
         switch (key) {
-        case "Use this screen":
+        case "Enable display":
             return Displays.outputs.length > 1 && (!o.enabled || Displays.outputs.some(other =>
                 other.id !== o.id && other.enabled && !other.mirrorOf));
-        case "Mirror the laptop":
+        case "Mirror built-in display":
             return o.enabled && !o.internal && Displays.outputs.some(other => other.internal && other.enabled);
         case "Brightness": {
             const external = DisplayBrightness.external(o.id);
@@ -80,35 +80,35 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
 
     function available(key) {
         switch (key) {
-        case "Start with the session": case "Add an app": return startup;
+        case "Startup apps": case "Add an app": return startup;
         case "Screenshots folder": return screenshots;
-        case "Keep clipboard history": case "Clear clipboard history": case "Clear it now": return history;
-        case "Folder": return folder;
-        case "Colours in the apps": return colors;
-        case "Pointer": return Accessibility.pointerAvailable;
+        case "Keep clipboard history": case "Clear clipboard history": case "Clear history": return history;
+        case "Wallpaper folder": return folder;
+        case "Wallpaper colours in apps": return colors;
+        case "Pointer size": return Accessibility.pointerAvailable;
         case "Blur": return Options.transparencyChosen > 0;
-        case "Windows make room": return Options.dockAlwaysOpen;
+        case "Reserve screen space": return Options.dockAlwaysOpen;
         case "Font": return FontOptions.available && FontOptions.families.length > 0;
         case "Sula": return !!About.sulaRevision;
         case "Hyprland": return !!About.hyprlandVersion;
         case "Quickshell": return !!About.quickshellVersion;
         case "Kernel": return !!About.kernelRelease;
         case "Graphics": return !!About.graphics?.length;
-        case "On": case "One per screen": return Quickshell.screens.length > 1;
-        case "While sharing the screen": return Notices.sharingAvailable;
-        case "Input": return AudioDevices.inputs.length > 0;
-        case "Output": return AudioDevices.outputs.length > 0;
-        case "Interface sounds": case "Notification sound": case "Their volume": return Cove.allowed;
+        case "Popup display": case "Wallpaper per display": return Quickshell.screens.length > 1;
+        case "Do not disturb while sharing": return Notices.sharingAvailable;
+        case "Input device": return AudioDevices.inputs.length > 0;
+        case "Output device": return AudioDevices.outputs.length > 0;
+        case "Interface sounds": case "Notification sound": case "Sound effects volume": return Cove.allowed;
         case "Power profile": return PowerOptions.profiles.length > 1;
-        case "Charge up to": return ChargeLimit.percent > 0;
-        case "Lock after": case "Screen off after": case "Sleep after": return idle;
-        case "Layouts": case "Add a layout": return layouts;
-        case "Shortcuts": return Shortcuts.identifiable;
-        case "Scroll with the content": return MouseOptions.available;
+        case "Battery charge limit": return ChargeLimit.percent > 0;
+        case "Lock screen after": case "Turn off display after": case "Sleep after": return idle;
+        case "Keyboard layouts": case "Add a layout": return layouts;
+        case "Keyboard shortcuts": return Shortcuts.identifiable;
+        case "Mouse natural scrolling": return MouseOptions.available;
         case "Natural scrolling": return TouchpadOptions.available("naturalScroll");
         case "Tap to click": return TouchpadOptions.available("tapToClick");
-        case "Off while typing": return TouchpadOptions.available("disableWhileTyping");
-        case "Night light": case "Warmth": return NightLight.available;
+        case "Disable while typing": return TouchpadOptions.available("disableWhileTyping");
+        case "Night light": case "Colour temperature": return NightLight.available;
         default: return true;
         }
     }

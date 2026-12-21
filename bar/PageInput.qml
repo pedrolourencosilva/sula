@@ -23,14 +23,14 @@ Column {
         SettingRows {
             SettingGroup {
                 view: page.view
-                text: "Layouts"
+                text: "Keyboard layouts"
                 icon: Icons.keyboard
                 visible: page.view.support.layouts
                 content: CardLayouts { view: page.view }
             }
             SettingGroup {
                 view: page.view
-                text: "Shortcuts"
+                text: "Keyboard shortcuts"
                 visible: Shortcuts.identifiable
                 icon: Icons.search
                 content: CardShortcuts { view: page.view }
@@ -53,8 +53,9 @@ Column {
         SettingRows {
             SettingToggle {
                 view: page.view
-                text: "Scroll with the content"
-                note: "Like a touchpad"
+                text: "Natural scrolling"
+                key: "Mouse natural scrolling"
+                note: "Move content in the direction the scroll wheel turns."
                 icon: Icons.play
                 usable: MouseOptions.available
                 on: MouseOptions.naturalScroll === true
@@ -66,9 +67,9 @@ Column {
         title: "Touchpad"
         visible: page.view.support.touchpad   // no touchpad, no section
         SettingRows {
-            Touch { field: "naturalScroll"; text: "Natural scrolling"; note: "The content follows the fingers"; icon: Icons.play }
-            Touch { field: "tapToClick"; text: "Tap to click"; note: "A tap is a click"; icon: Icons.check }
-            Touch { field: "disableWhileTyping"; text: "Off while typing"; note: "No stray touches"; icon: Icons.keyboard }
+            Touch { field: "naturalScroll"; text: "Natural scrolling"; note: "Move content in the direction your fingers move."; icon: Icons.play }
+            Touch { field: "tapToClick"; text: "Tap to click"; icon: Icons.check }
+            Touch { field: "disableWhileTyping"; text: "Disable while typing"; note: "Ignore touchpad input while typing."; icon: Icons.keyboard }
         }
     }
 }

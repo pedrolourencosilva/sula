@@ -53,6 +53,6 @@ Column {
     CardNote {
         text: Shortcuts.error !== "" ? "The shortcuts could not be read."
             : Shortcuts.applyError !== "" ? "That did not work."
-            : "Click the keys, then press the new ones. The cross gives back the first ones."
+            : "Select a shortcut and press the new key combination. Select × to restore the default."
     }
 }

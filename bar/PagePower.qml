@@ -55,21 +55,21 @@ Column {
     }
     CardNote {
         visible: !page.view.support.power
-        text: PowerOptions.ready ? "No supported power controls on this system." : "Checking power controls…"
+        text: PowerOptions.ready ? "Power settings are unavailable on this system." : "Checking available power settings…"
     }
     SettingSection {
-        title: "When idle"
+        title: "Idle timers"
         visible: page.view.support.idle
         note: "Changes take effect the next time hypridle starts."
         SettingRows {
             Idle {
-                text: "Lock after"; icon: Icons.lock; field: "lock"
+                text: "Lock screen after"; icon: Icons.lock; field: "lock"
                 seconds: [60, 300, 600, 0]
                 after: IdleOptions.dim
                 before: IdleOptions.screenOff || IdleOptions.sleep
             }
             Idle {
-                text: "Screen off after"; icon: Icons.computer; field: "screenOff"
+                text: "Turn off display after"; icon: Icons.computer; field: "screenOff"
                 seconds: [300, 450, 600, 1800, 0]
                 after: IdleOptions.lock || IdleOptions.dim
                 before: IdleOptions.sleep
@@ -87,7 +87,7 @@ Column {
         SettingRows {
             SettingChoice {
                 view: page.view
-                text: "Charge up to"
+                text: "Battery charge limit"
                 icon: Icons.batteryLimit
                 options: ["60 %", "80 %", "100 %"]
                 usable: ChargeLimit.percent > 0
