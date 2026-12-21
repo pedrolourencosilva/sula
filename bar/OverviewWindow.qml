@@ -262,7 +262,7 @@ Scope {
                         radius: Theme.tileRadius
                         blur: Theme.shadowReach
                         offset: Qt.vector2d(0, Theme.shadowDrop)
-                        color: Qt.rgba(Theme.inverse.r, Theme.inverse.g, Theme.inverse.b, Theme.shadowStrength)
+                        color: Qt.rgba(Theme.dark.r, Theme.dark.g, Theme.dark.b, Theme.shadowStrength)
                         opacity: preview.strength
                     }
                     Item {

@@ -142,6 +142,7 @@ PopupWindow {
                 readonly property Item behind: menu.plate
                 readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5 })[Options.liquidOptic] ?? 0
                 readonly property real cap: Theme.liquidCap
+                readonly property real lift: Options.lightLift
                 fragmentShader: Qt.resolvedUrl("../common/thick.frag.qsb")
             }
         }
@@ -158,7 +159,7 @@ PopupWindow {
             visible: !menu.liquid || menu.waited && !(capture.item?.hasContent ?? false)
             anchors.fill: parent
             radius: Theme.contextRadius
-            color: menu.liquid ? Theme.darkPopup : BarTone.popup
+            color: Options.light ? Theme.paperPopup : menu.liquid ? Theme.darkPopup : BarTone.popup
             border { width: 1; color: Theme.outline }
         }
 

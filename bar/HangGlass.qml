@@ -37,6 +37,7 @@ ShaderEffect {
     readonly property real around: Theme.liquidAround
     readonly property real blend: Theme.liquidBlend
     readonly property real cap: Theme.liquidCap
+    readonly property real lift: Options.lightLift
     readonly property real seen: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
     readonly property real shown: Math.max(0, Math.min(1, arrive.value))
     Spring { id: arrive; target: glass.windows && glance.item?.ready ? 1 : 0 }

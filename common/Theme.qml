@@ -40,6 +40,8 @@ Singleton {
     // Without transparency (Options.tone; BarTone gives them out): the bar and its menus, then what opens over them.
     readonly property color dark: "#0c1012"
     readonly property color darkPopup: "#1c2226"
+    readonly property color paper: "#f4f6f7"        // Light without the glass (Reduce transparency), round 8's colour
+    readonly property color paperPopup: "#ffffff"   // a step above it, as darkPopup above dark
     readonly property real tintLightness: 0.17        // the wallpaper's hue, this dark (Pedro, 2026-12-21: 0.11 read as Dark),
     readonly property real tintPopupLightness: 0.25   // a step above tintLightness, as darkPopup above dark (Pedro, 2026-12-21)
     readonly property real tintSaturation: 0.6        // and at most this strong: it covers large areas
@@ -48,8 +50,8 @@ Singleton {
     readonly property real sharpAlpha: 0.94           // the least dense any glass gets without blur: the text behind must not read
     // Increase contrast (Pedro, 2026-12-18): the same white, stronger.
     readonly property bool strong: Accessibility.increaseContrast
-    // Trial light glass (Options.liquidOptic "light", Pedro 2026-12-21): dark text on it, the ink of round 8's light mode
-    readonly property bool lightGlass: Options.liquid && Options.liquidOptic === "light"
+    // Light (the Material, or the trial Options.liquidOptic "light"; Pedro 2026-12-21): dark text, the ink of round 8's light mode
+    readonly property bool lightGlass: Options.light || Options.liquid && Options.liquidOptic === "light"
     function ink(a, light) { return lightGlass ? Qt.rgba(12/255, 16/255, 18/255, light) : Qt.rgba(1, 1, 1, a) }
     readonly property color hairline: ink(strong ? 0.18 : 0.07, strong ? 0.18 : 0.07)
     readonly property color outline: ink(strong ? 0.30 : 0.12, strong ? 0.30 : 0.12)
@@ -57,7 +59,7 @@ Singleton {
     readonly property color text: ink(strong ? 1 : 0.92, strong ? 1 : 0.9)
     readonly property color dimmed: ink(strong ? 0.85 : Options.liquid ? 0.75 : 0.60, strong ? 0.85 : 0.74)   // stronger on the liquid glass, which is lighter
     readonly property color disabled: ink(strong ? 0.55 : 0.35, strong ? 0.55 : 0.36)
-    readonly property color inverse: "#0c1012"   // text on something white
+    readonly property color inverse: lightGlass ? "#ffffff" : "#0c1012"   // text on something the colour of the text
     readonly property color highlight: ink(strong ? 0.22 : 0.14, strong ? 0.18 : 0.1)
     readonly property color alert: "#ff6961"
 
@@ -142,7 +144,7 @@ Singleton {
     readonly property int settingsFound: 1600        // how long what was searched for stays lit, in ms
     readonly property int settingsTile: 116    // the main menu: the height of a block
     readonly property int settingsTileGap: 12  // between blocks; their corners are menuRadius
-    readonly property color settingsTileColor: Qt.rgba(1, 1, 1, strong ? 0.14 : 0.09)   // with no outline: the tone alone draws them
+    readonly property color settingsTileColor: Qt.rgba(1, 1, 1, lightGlass ? (strong ? 0.75 : 0.55) : strong ? 0.14 : 0.09)   // with no outline: the tone alone draws them; whiter on the light glass
     readonly property int settingsRadius: 12   // of the pictures to choose: smaller than a block, so less round
     readonly property int settingsGap: 34      // between sections: the space alone tells them apart
     readonly property int settingsSwatch: 56   // the height of a colour to choose

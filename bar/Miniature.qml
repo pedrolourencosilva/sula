@@ -177,7 +177,7 @@ Item {
         Line {   // the switcher's name, with a dark edge like the real text
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1.6 * mini.unit }
             width: 12 * mini.unit
-            border { width: Math.max(1, Math.round(height / 4)); color: Theme.menuGlass }
+            border { width: Math.max(1, Math.round(height / 4)); color: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass }
         }
     }
     Item {   // the dock, with its own first apps

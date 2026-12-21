@@ -200,7 +200,7 @@ Scope {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         style: Switcher.glass ? Text.Normal : Text.Outline
-                        styleColor: Theme.menuGlass
+                        styleColor: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass   // an edge of the other tone
                         elide: Text.ElideRight
                         font.weight: Theme.strongWeight
                         text: Switcher.current ? Switcher.nameOf(Switcher.current) : ""
@@ -210,7 +210,7 @@ Scope {
                         visible: text.length > 0
                         horizontalAlignment: Text.AlignHCenter
                         style: Switcher.glass ? Text.Normal : Text.Outline
-                        styleColor: Theme.menuGlass
+                        styleColor: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass   // an edge of the other tone
                         elide: Text.ElideMiddle
                         text: Switcher.current?.title ?? ""
                     }

@@ -88,6 +88,7 @@ Item {
             readonly property color tint: plate.painted > 0 ? Qt.alpha(plate.tint, paintedAlpha + (1 - paintedAlpha) * behindOn) : plate.tint
             readonly property real clearOptic: plate.bends ? 1 : 0
             readonly property real painted: plate.painted
+            readonly property real lift: Options.lightLift
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))
             readonly property Item behind: under.item?.picture ?? wallImage
             readonly property vector4d behindMap: Qt.vector4d(-plate.underPart.x / plate.underPart.width, -plate.underPart.y / plate.underPart.height,

@@ -34,10 +34,11 @@ Singleton {
     // without it, as a menu. `flows`: the menus of the bar show the windows behind them.
     readonly property bool flows: Options.liquid && through > 0
     readonly property color liquid: Options.liquid ? Qt.rgba(base.now.r, base.now.g, base.now.b, 1 - through) : menu
-    Tint { id: base; to: tone.tinted ? tone.tint(Theme.tintLightness) : Theme.dark }
-    Tint { id: raised; to: tone.tinted ? tone.tint(Theme.tintPopupLightness) : Theme.darkPopup }
-    Tint { id: light; to: tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }
-    Tint { id: shade; to: tone.tinted ? base.to : Theme.panel }
+    // Light: one paper white, and pure white over it
+    Tint { id: base; to: Options.light ? Theme.paper : tone.tinted ? tone.tint(Theme.tintLightness) : Theme.dark }
+    Tint { id: raised; to: Options.light ? Theme.paperPopup : tone.tinted ? tone.tint(Theme.tintPopupLightness) : Theme.darkPopup }
+    Tint { id: light; to: Options.light ? Theme.paperPopup : tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }
+    Tint { id: shade; to: Options.light ? Theme.paper : tone.tinted ? base.to : Theme.panel }
 
     component Tint: Item {   // slides to a new colour
         property color to
@@ -54,8 +55,9 @@ Singleton {
         const ink = Theme.dimmed;
         for (let a = Theme.background.a; a < 1; a += 0.01) {
             const under = [glass.r, glass.g, glass.b].map((c, i) => c * a + behind[i] * (1 - a));
-            const over = under.map(c => ink.a + c * (1 - ink.a));   // the ink is white
-            const ratio = (luminance(...over) + 0.05) / (luminance(...under) + 0.05);
+            const over = under.map((c, i) => [ink.r, ink.g, ink.b][i] * ink.a + c * (1 - ink.a));   // white, or dark in Light
+            const a_ = luminance(...over) + 0.05, b_ = luminance(...under) + 0.05;
+            const ratio = Math.max(a_, b_) / Math.min(a_, b_);
             if (ratio >= 4.5) return a;
         }
         return 1;

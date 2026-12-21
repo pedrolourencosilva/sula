@@ -19,13 +19,15 @@ Column {
             options: [
                 { value: "dark", name: "Dark", art: dark },
                 { value: "wallpaper", name: "Wallpaper", art: tinted },
-                { value: "liquid", name: "Liquid", art: liquid }
+                { value: "liquid", name: "Liquid", art: liquid },
+                { value: "light", name: "Light", art: paper }
             ]
-            value: Options.liquidChosen ? "liquid" : Options.tone
+            value: Options.lightChosen ? "light" : Options.liquidChosen ? "liquid" : Options.tone
             onChosen: value => Options.setMaterial(value)
-            Component { id: dark; MaterialSample { solid: Theme.dark } }
-            Component { id: tinted; MaterialSample { solid: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.darkPopup } }
+            Component { id: dark; MaterialSample { solid: Theme.dark; least: Theme.darkLeast } }
+            Component { id: tinted; MaterialSample { solid: WallpaperTint.known ? BarTone.tint(Theme.tintPopupLightness) : Theme.darkPopup; least: Theme.background.a } }
             Component { id: liquid; MaterialSample { glass: true } }
+            Component { id: paper; MaterialSample { light: true; solid: Theme.paper; least: 0.55 } }   // about the light glass over this
             SettingFound { view: page.view; name: "Material" }
         }
     }

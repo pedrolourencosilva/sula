@@ -29,8 +29,8 @@ Column {
                 id: caption
                 anchors.centerIn: parent
                 spacing: 8
-                Icon { anchors.verticalCenter: parent.verticalCenter; size: Theme.smallIconSize; path: Icons.tune; color: Theme.dark }
-                Label { anchors.verticalCenter: parent.verticalCenter; text: "Edit bar"; font.weight: Theme.strongWeight; color: Theme.dark }
+                Icon { anchors.verticalCenter: parent.verticalCenter; size: Theme.smallIconSize; path: Icons.tune; color: Theme.inverse }
+                Label { anchors.verticalCenter: parent.verticalCenter; text: "Edit bar"; font.weight: Theme.strongWeight; color: Theme.inverse }
             }
         }
         SettingFound { view: page.view; name: "Edit bar" }

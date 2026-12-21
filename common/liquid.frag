@@ -30,6 +30,7 @@ layout(std140, binding = 0) uniform buf {
     float painted;    // trial, the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
                       // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's light Regular (dockOptic "light")
     vec4 hue;         // trial black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
+    float lift;       // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
 };
 layout(binding = 1) uniform sampler2D paper;
 layout(binding = 2) uniform sampler2D behind;
@@ -83,7 +84,7 @@ void main() {
                 around += seen(place + size * (0.5 + 0.45 * vec2(i, j)), 5.0);
             }
         near /= 9.0; around /= 9.0;
-        float l = dot(near, Y), wide = dot(around, Y), L = 1.0 - 0.47 * (1.0 - wide) + 0.4 * (l - wide);
+        float l = dot(near, Y), wide = dot(around, Y), L = max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
         vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15;
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));

@@ -27,10 +27,17 @@ Singleton {
     readonly property real transparency: solid ? 0 : transparencyChosen
     readonly property bool blur: !solid && blurChosen
     readonly property string settings: choice("settings")
-    // Trial optics of the liquid glass, with no switch in the settings: options.json only (glass.md)
-    readonly property string liquidOptic: choice("liquidOptic")
-    readonly property string levelOptic: choice("levelOptic")
-    readonly property string dockOptic: choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher (glass.md); "light": Apple's light Regular
+    // Light (Pedro, 2026-12-21): the fourth Material, the liquid glass in Apple's light Regular with dark text. Kept with
+    // Reduce transparency, as a solid light colour.
+    readonly property bool lightChosen: liquidChosen && choice("light")
+    readonly property bool light: lightChosen
+    // Trial optics of the liquid glass, with no switch in the settings: options.json only (glass.md). Light sets all three.
+    readonly property string liquidOptic: light ? "light" : choice("liquidOptic")
+    readonly property string levelOptic: light ? "light" : choice("levelOptic")
+    readonly property string dockOptic: light ? "light" : choice("dockOptic")
+    // How much of the dark behind the light glass keeps: Apple 0.47; Pedro chose 0.75, less white (2026-12-21).
+    // options.json can still try others ("lightLift")
+    readonly property real lightLift: typeof file.document.lightLift === "number" ? Math.max(0.3, Math.min(0.9, file.document.lightLift)) : 0.75   // "clear": the Clear of the material on the dock and the switcher (glass.md); "light": Apple's light Regular
     // Keep the existing interface-sound binding while callers migrate to Cove.
     readonly property bool sounds: choice("interfaceSounds")
     readonly property bool notificationSounds: choice("notificationSounds")
@@ -46,7 +53,7 @@ Singleton {
         ? file.document.calendarFirstWeekday : undefined
 
     readonly property var defaults: ({
-        dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false,
+        dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false, light: false,
         transparency: 1, solidTransparency: 0, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
@@ -121,6 +128,7 @@ Singleton {
         case "windowTransparency":
         case "windowBlur":
         case "liquid":
+        case "light":
         case "clipboardRecording":
         case "updateNotices":
         case "noticeHideText":
@@ -182,8 +190,9 @@ Singleton {
 
     function setMaterial(value) {
         // Liquid still uses the last solid tone when it is not fully transparent.
-        if (value === "liquid") return set("liquid", true);
-        return valid("tone", value) && commit({ tone: value, liquid: false });
+        if (value === "liquid") return commit({ liquid: true, light: false });
+        if (value === "light") return commit({ liquid: true, light: true });   // the liquid glass, light
+        return valid("tone", value) && commit({ tone: value, liquid: false, light: false });
     }
 
     function set(name, value) {

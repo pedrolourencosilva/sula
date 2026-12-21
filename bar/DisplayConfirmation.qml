@@ -57,7 +57,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 text: action.text
                 font.weight: Theme.strongWeight
-                color: action.primary ? Theme.dark : Theme.text
+                color: action.primary ? Theme.inverse : Theme.text
             }
         }
         MouseArea { id: hit; anchors.fill: parent; onClicked: { Cove.tap(); action.chosen(); } }

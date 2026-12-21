@@ -137,7 +137,7 @@ Item {
 
     function mix(a, b, t) {
         const k = Math.max(0, Math.min(1, t));
-        return Qt.rgba(1, 1, 1, a.a + (b.a - a.a) * k);
+        return Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, a.a + (b.a - a.a) * k);
     }
 
     function sung(words) {

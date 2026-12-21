@@ -16,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 tint;     // of the colour, as BarTone.popup
     float optic;   // trial (Options.liquidOptic): 3 Apple's dark Regular (R4), 4 the same with a softer rim, 5 the light Regular; else this glass
     float cap;     // Theme.liquidCap: the most light left behind the white text
+    float lift;    // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
 };
 layout(binding = 1) uniform sampler2D behind;
 float sdf(vec2 p, float r) {
@@ -47,7 +48,7 @@ void main() {
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++) around += texture(behind, (origin + size * (0.5 + 0.4 * vec2(i, j))) / whole).rgb;
         around /= 9.0;
-        float l = dot(b, Y), wide = dot(around, Y), L = 1.0 - 0.47 * (1.0 - wide) + 0.4 * (l - wide);
+        float l = dot(b, Y), wide = dot(around, Y), L = max(1.0 - lift * (1.0 - wide), 0.53) + 0.4 * (l - wide);
         vec3 c = L + (b - l) * 0.55 + (around - wide) * 0.15;
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));

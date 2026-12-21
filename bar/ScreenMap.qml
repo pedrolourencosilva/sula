@@ -151,7 +151,7 @@ Item {
             height: sh.value - 2
             z: held ? 1 : 0
             radius: Theme.menuRadius
-            color: Qt.tint(Theme.dark, Qt.alpha(Theme.text, held ? 0.16 : area.containsMouse ? 0.11 : 0.07))
+            color: Qt.tint(Theme.lightGlass ? Theme.paperPopup : Theme.dark, Qt.alpha(Theme.text, held ? 0.16 : area.containsMouse ? 0.11 : 0.07))
             opacity: box?.aside ? Theme.disabled.a : 1
             scale: 1 + 0.04 * lift.value
             Spring { id: lift; target: monitor.held ? 1 : 0 }

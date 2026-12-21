@@ -69,7 +69,7 @@ Item {
             radius: Theme.menuRadius
             color: field.text === "" ? Theme.settingsTileColor : Theme.text
             scale: press.factor
-            Label { anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: field.text === "" ? Theme.disabled : Theme.dark }
+            Label { anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: field.text === "" ? Theme.disabled : Theme.inverse }
         }
         PressSpring { id: press; held: over.pressed; contentSize: add.width }
         MouseArea { id: over; anchors.fill: parent; onClicked: form.submit() }
