@@ -265,11 +265,12 @@ Item {
         }
         Spring { id: whiteRow; target: Updates.state === "available" ? 1 : 0 }
         readonly property real updateInk: Math.max(0, Math.min(1, whiteRow.value))
+        readonly property real highlightHeight: settings.rowHeight - 2 * Theme.contextPadding
         Rectangle {
-            x: pad
+            x: links.x
             y: slide.value + Theme.contextPadding
-            width: sidebar.width - 2 * pad
-            height: settings.rowHeight - 2 * Theme.contextPadding
+            width: links.width
+            height: sidebar.highlightHeight
             radius: Theme.tileRadius
             color: Theme.settingsTileColor
         }
@@ -289,20 +290,25 @@ Item {
                     width: links.width
                     height: settings.rowHeight + (modelData.groupStart ? pad : 0)
 
-                    Rectangle {
+                    Item {
                         anchors.bottom: parent.bottom
                         width: parent.width
                         height: settings.rowHeight
-                        radius: Theme.settingsRadius
-                        color: Qt.alpha(Theme.text, Math.max(0, Math.min(1, hover.value)) * Theme.hairline.a)
-                        Spring { id: hover; target: hit.containsMouse && !entry.selected ? 1 : 0 }
                         PressSpring { id: press; held: hit.pressed; heldScale: Theme.menuPressScale }
                         transform: Scale { origin.y: settings.rowHeight / 2; yScale: press.factor }
                         Rectangle {
+                            id: hoverBox
                             anchors.centerIn: parent
                             width: parent.width
-                            height: parent.height - 2 * Theme.contextPadding
+                            height: sidebar.highlightHeight
                             radius: Theme.tileRadius
+                            color: Qt.alpha(Theme.settingsTileColor, Theme.settingsTileColor.a * Theme.dimmed.a)
+                            opacity: Math.max(0, Math.min(1, hover.value))
+                            Spring { id: hover; target: hit.containsMouse && !entry.selected ? 1 : 0 }
+                        }
+                        Rectangle {
+                            anchors.fill: hoverBox
+                            radius: hoverBox.radius
                             visible: entry.isAbout && sidebar.updateInk > 0
                             color: Qt.alpha(Theme.text, sidebar.updateInk * Theme.text.a)
                         }
