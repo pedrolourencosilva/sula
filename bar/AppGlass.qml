@@ -23,8 +23,9 @@ Item {
                                   && wallImage.status === Image.Ready
     // Over windows, what is under it with no sula in it (Underneath), taken when the windows change: the strip it may
     // cover, fixed while it grows so nothing is taken again then
-    // The solid materials' own Clear (same option, Pedro 2026-12-21): what is behind painted into the plate, which stays
-    // as opaque as the material. Dark: its shapes in the dark's tones (Ink); Wallpaper: its colours, very soft (Aurora).
+    // The solid materials' own Clear (same option, Pedro 2026-12-21): Apple's dark glass with no bend and no lit rim,
+    // painted from what is behind: the wallpaper, and the windows too since Pedro asked (2026-12-21). Dark: under grey;
+    // Wallpaper: under the wallpaper's colour.
     readonly property bool solidClear: !plate.liquid && Options.dockOptic === "clear" && screen !== null && place.x >= 0
                                        && wallImage.status === Image.Ready
     readonly property int painted: !solidClear ? 0 : BarTone.tinted ? 2 : 1
@@ -46,7 +47,7 @@ Item {
         source: Options.dockOptic === "clear" && plate.screen !== null && WallpaperFile.path !== ""
             ? "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/") : ""
         sourceSize.width: plate.screen?.width ?? 1280   // sharp: what is behind the clear glass is not blurred
-        mipmap: true   // Ink and Aurora read it softened
+        mipmap: true   // the solid materials' Clear reads it blurred
         asynchronous: true
         retainWhileLoading: true
     }
@@ -63,16 +64,26 @@ Item {
             readonly property size size: Qt.size(plate.width, plate.height)
             readonly property real radius: Math.min(plate.radius, plate.height / 2)
             readonly property real bezel: Math.max(1, Math.min(Theme.liquidBezel, plate.height * 0.42))
-            readonly property real rim: plate.liquid ? Theme.liquidRim : Theme.liquidBarRim
-            readonly property real dim: Theme.liquidDim
+            readonly property bool tinted: plate.liquid && plate.screen !== null && Options.dockTint >= 0   // the trial tint has no white (Pedro)
+            readonly property real rim: tinted ? 0 : plate.liquid ? Theme.liquidRim : Theme.liquidBarRim
+            readonly property real dim: plate.liquid && plate.screen !== null && Options.dockTint >= 0 ? Options.dockTint : Theme.liquidDim   // trial tint
             readonly property real shadow: plate.shadow
-            readonly property real glow: plate.liquid ? Theme.liquidGlow : 0
-            readonly property real white: plate.liquid ? Theme.liquidWhite : 0
+            readonly property real glow: plate.liquid && !tinted ? Theme.liquidGlow : 0
+            readonly property real white: plate.liquid && !tinted ? Theme.liquidWhite : 0
             readonly property real names: plate.names
             readonly property real ground: Theme.liquidNames
             readonly property real bend: Math.max(0, Math.min(1, plate.bend))
             readonly property real density: Screen.devicePixelRatio
-            readonly property color tint: plate.tint
+            // The glass is the picture it paints; in Wallpaper, with transparency, a little of Hyprland's blurred wallpaper (xray) under it
+            // shows (Pedro: "um bocado mais transparência"). Never under 0.45, the blur rule's ignore_alpha.
+            // Trial black glass (Options.dockTint, how dark): its colour whole, as `tint` comes premultiplied.
+            // Dark: black; Wallpaper: in the wallpaper's hue, light enough to show (Pedro)
+            readonly property color hue: !(plate.liquid && plate.screen !== null && Options.dockTint >= 0) ? "transparent"
+                : BarTone.tinted ? BarTone.tint(0.4) : Theme.dark
+            // Over windows it is whole: Hyprland's blur under it shows only the wallpaper (xray), a ghost over a window.
+            // Dark is whole everywhere: with that blur under it, it took the wallpaper's colour (Pedro, 2026-12-21).
+            readonly property real paintedAlpha: plate.painted === 1 ? 1 : Math.max(1 - 0.4 * BarTone.through, BarTone.least)
+            readonly property color tint: plate.painted > 0 ? Qt.alpha(plate.tint, paintedAlpha + (1 - paintedAlpha) * behindOn) : plate.tint
             readonly property real clearOptic: plate.bends ? 1 : 0
             readonly property real painted: plate.painted
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))

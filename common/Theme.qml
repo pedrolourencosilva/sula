@@ -9,6 +9,7 @@ Singleton {
     readonly property real grow: Math.max(1, textScale)
     readonly property int barHeight: Math.round(32 * grow)
     readonly property color background: Qt.rgba(12/255, 16/255, 18/255, 0.38)
+    readonly property real darkLeast: 0.72   // the least the Dark material covers, as Apple's dark glass (Pedro, 2026-12-21)
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker

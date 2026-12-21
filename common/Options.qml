@@ -13,6 +13,8 @@ Singleton {
     readonly property string dock: solid ? "none" : dockChosen
     readonly property bool dockOpenOnFreeScreen: file.document.dockOpenOnFreeScreen !== false
     readonly property bool dockAlwaysOpen: file.document.dockAlwaysOpen === true
+    // Trial, options.json only: the Liquid dock and switcher as black glass with no white, this dark (Theme.liquidDim if unset)
+    readonly property real dockTint: typeof file.document.dockTint === "number" ? Math.max(0, Math.min(1, file.document.dockTint)) : -1
     readonly property bool dockMakeRoom: file.document.dockMakeRoom === true   // with it always open, windows end above it
     readonly property string switcherChosen: choice("switcher")
     readonly property string switcher: solid ? "none" : switcherChosen

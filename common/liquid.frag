@@ -27,8 +27,9 @@ layout(std140, binding = 0) uniform buf {
     vec4 wall;        // the wallpaper as the screen crops it: uv = wall.xy + screen point * wall.zw
     float behindOn;   // 0 the wallpaper, 1 the windows' picture, blurred (bar/Underneath.qml); between, on a spring
     vec4 behindMap;   // uv = behindMap.xy + screen point * behindMap.zw
-    float painted;    // trial, the solid materials' Clear (same option): 1 Ink, the shapes behind in the dark's tones;
-                      // 2 Aurora, the colours behind, very soft. Opaque as the material: nothing shows through
+    float painted;    // trial, the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
+                      // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper)
+    vec4 hue;         // trial black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
 };
 layout(binding = 1) uniform sampler2D paper;
 layout(binding = 2) uniform sampler2D behind;
@@ -72,19 +73,23 @@ void main() {
     float film = bend * dim;
     if (names > 0.0) film += (1.0 - film) * bend * ground * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
     film = mix(film, 1.0, tint.a);
-    vec3 colour = tint.rgb;
+    vec3 colour = hue.a > 0.5 ? hue.rgb : tint.rgb;
     if (painted > 0.5) {
+        // Apple's dark glass, flat (macOS Now Playing, measured on a light sunset: 0.5/255 mean error): the wallpaper behind
+        // blurred (mip 4 over 9 taps, about 40 pt), its colour 2.25 times as strong, under 72.5 % of a grey at 32/255.
+        // Wallpaper: the same, under the wallpaper's colour instead of the grey.
         vec2 here = place + at;
-        if (painted < 1.5) {   // Ink: the light of what is behind, from the dark to a step above it
-            float y = pow(clamp(dot(seen(here, 1.0), vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0), 0.6);   // dark wallpapers still show
-            colour = mix(tint.rgb * 0.8, tint.rgb + 0.19, y);
-        } else {               // Aurora: the colours behind, averaged far around, dark and at most this strong
-            vec3 sum = vec3(0.0);
-            for (int i = -1; i <= 1; i++)
-                for (int j = -1; j <= 1; j++) sum += seen(here + vec2(i, j) * 28.0, 5.0);
-            vec3 c = hsl(sum / 9.0);
-            colour = rgb(vec3(c.x, min(0.6, c.y * 1.4), 0.06 + 0.18 * sqrt(c.z)));
+        vec3 sum = vec3(0.0);
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) sum += seen(here + vec2(i, j) * 14.0, 4.0);
+        vec3 b = sum / 9.0;
+        float light = dot(b, vec3(0.2126, 0.7152, 0.0722));
+        vec3 cover = vec3(32.0 / 255.0);
+        if (painted > 1.5) {
+            vec3 own = hsl(tint.rgb);
+            cover = rgb(vec3(own.x, max(own.y, 0.3), 32.0 / 255.0));   // the same grey's light, in the wallpaper's hue
         }
+        colour = mix(clamp(vec3(light) + 2.25 * (b - vec3(light)), 0.0, 1.0), cover, 0.725);
     }
     vec4 plate = vec4(colour, 1.0) * film;
 

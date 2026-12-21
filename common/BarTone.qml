@@ -60,8 +60,10 @@ Singleton {
     property var cells: []   // the top of the wallpaper, along the bar
     property var all: []     // and all of it
     readonly property real least: blurred ? 0 : Theme.sharpAlpha
-    Spring { id: bar; target: Math.max(Theme.background.a, tone.least, ...tone.cells.map(c => tone.needed(base.to, c))) }
-    Spring { id: page; target: Math.max(Theme.background.a, tone.least, ...tone.all.map(c => tone.needed(base.to, c))) }
+    // Dark stays dark at the most transparency, as Apple's dark glass: not the wallpaper's colour (Pedro, 2026-12-21)
+    readonly property real floor: Options.tone === "dark" && !Options.liquid ? Theme.darkLeast : Theme.background.a
+    Spring { id: bar; target: Math.max(tone.floor, tone.least, ...tone.cells.map(c => tone.needed(base.to, c))) }
+    Spring { id: page; target: Math.max(tone.floor, tone.least, ...tone.all.map(c => tone.needed(base.to, c))) }
 
     Process {
         id: sample
