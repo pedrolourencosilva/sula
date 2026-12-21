@@ -26,7 +26,10 @@ Singleton {
 
     // The colours: the base, what opens over it when solid and with glass, and the dark of the tooltips.
     readonly property bool tinted: Options.tone === "wallpaper" && WallpaperTint.known
-    function tint(lightness) { return Qt.hsla(WallpaperTint.hue, Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation), lightness, 1); }
+    function tint(lightness) {
+        const found = Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation);
+        return Qt.hsla(WallpaperTint.hue, WallpaperTint.saturation < Theme.tintGrey ? found : Math.max(Theme.tintLeastSaturation, found), lightness, 1);
+    }
     // The dock and the switcher: the colour of the bar, so that they go with it. With the liquid glass, clear;
     // without it, as a menu. `flows`: the menus of the bar show the windows behind them.
     readonly property bool flows: Options.liquid && through > 0

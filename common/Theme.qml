@@ -40,9 +40,11 @@ Singleton {
     // Without transparency (Options.tone; BarTone gives them out): the bar and its menus, then what opens over them.
     readonly property color dark: "#0c1012"
     readonly property color darkPopup: "#1c2226"
-    readonly property real tintLightness: 0.11        // the wallpaper's hue, this dark,
+    readonly property real tintLightness: 0.17        // the wallpaper's hue, this dark (Pedro, 2026-12-21: 0.11 read as Dark),
     readonly property real tintPopupLightness: 0.19
-    readonly property real tintSaturation: 0.4        // and at most this strong: it covers large areas
+    readonly property real tintSaturation: 0.6        // and at most this strong: it covers large areas
+    readonly property real tintLeastSaturation: 0.35  // and at least this, so it never reads as Dark,
+    readonly property real tintGrey: 0.05             // unless the wallpaper is grey: then it stays grey
     readonly property real sharpAlpha: 0.94           // the least dense any glass gets without blur: the text behind must not read
     // Increase contrast (Pedro, 2026-12-18): the same white, stronger.
     readonly property bool strong: Accessibility.increaseContrast
