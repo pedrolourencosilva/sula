@@ -52,7 +52,14 @@ Scope {
             Region { id: emptyMask }
 
             // Over a window the glass blurs, as the dock's
-            BackgroundEffect.blurRegion: !Blur.off && Switcher.glass && reveal.value > 0.15
+            // Only once grown: Hyprland redoes the blur on every frame the glass moves, which held the
+            // opening at half the rate (measured 2026-12-21). It stays on while closing, until 0.15.
+            property bool blurring: false
+            readonly property bool grown: Switcher.open && reveal.value > 0.98
+            onGrownChanged: if (grown) blurring = true
+            readonly property bool faded: reveal.value <= 0.15
+            onFadedChanged: if (faded) blurring = false
+            BackgroundEffect.blurRegion: !Blur.off && Switcher.glass && blurring
                 && (!Options.liquid || Dock.over(screen, Qt.rect((width - glassWidth) / 2, (height - glassHeight) / 2, glassWidth, glassHeight))) ? under : null
             Region {
                 id: under
