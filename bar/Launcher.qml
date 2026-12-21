@@ -32,7 +32,8 @@ Scope {
     readonly property real joinRight: joinLeft + Theme.launcherWidth
     readonly property real joinCorner: loader.item?.corner ?? 0
 
-    Spring { id: reveal; target: launcher.open ? 1 : 0 }
+    // Moves only once the window has shown its first frame, as the menus do.
+    Spring { id: reveal; target: launcher.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     // From the launcher (0) to the clipboard history (1).
     readonly property real swapped: swap.value
@@ -58,6 +59,12 @@ Scope {
 
         PanelWindow {
             id: panel
+            property bool ready: false
+            Connections {
+                target: area.Window.window
+                enabled: !panel.ready
+                function onFrameSwapped() { panel.ready = true; }
+            }
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
             readonly property int gap: 8   // around the rows
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
@@ -89,7 +96,8 @@ Scope {
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
-            WlrLayershell.keyboardFocus: launcher.open && launcher.floating ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            // Only after the first frame, as the menus (see MenuHost).
+            WlrLayershell.keyboardFocus: launcher.open && launcher.floating && ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region { item: area }
 
             HyprlandFocusGrab {
@@ -103,7 +111,9 @@ Scope {
                 Component.onCompleted: if (active) settle.restart()
                 // A new grab, which starts again with only the writer, gives the keyboard back.
                 property bool retaking: false
-                active: launcher.open && !retaking
+                // Floating, only near the end of the reveal: taken while the glass moves, Hyprland
+                // drew at half the rate (measured 2026-12-21).
+                active: launcher.open && !retaking && (reveal.value > 0.9 || !launcher.floating)
                 onCleared: if (launcher.open && !retaking) Launch.close()
             }
             Timer { id: settle; interval: 100; onTriggered: grab.settled = true }
