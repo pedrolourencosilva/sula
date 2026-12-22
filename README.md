@@ -63,6 +63,16 @@ hl.layer_rule({ match = { namespace = "^(sula-overview)$" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "^(sula-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = false, no_anim = true })
 ```
 
+## Widgets
+
+Clocks, the calendar, the music and the system can sit on the desktop, behind the windows. There are none at first: right click
+the desktop, or open Settings, Bar & Dock, and choose Edit desktop. Drag one from the piles at the bottom. Let it go against
+another to join them in one plate; pull it out to separate them, or drag the plate by the bar on its upper edge. A right click on a
+widget changes its version and size, or removes it.
+
+Each monitor has its own, kept in `~/.config/sula/widgets.json`; those of an unplugged one wait for it. The right click on the empty
+desktop needs sula to draw the wallpaper, and a Hyprland bind on the same button takes its place.
+
 ## Settings
 
 A click on sula's mark, at the left of the bar, opens the settings. They can also have a key:
@@ -71,7 +81,7 @@ A click on sula's mark, at the left of the bar, opens the settings. They can als
 hl.bind("SUPER + I", hl.dsp.global("sula:settings"), { description = "Settings" })
 ```
 
-The choices are kept in `~/.config/sula/` (`options.json`, `media.json`, `wallpaper.json`), which can be edited by hand.
+The choices are kept in `~/.config/sula/` (`options.json`, `media.json`, `wallpaper.json`, `widgets.json`), which can be edited by hand.
 
 ## Workspace overview
 
