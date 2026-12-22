@@ -154,15 +154,19 @@ Item {
         onPressed: e => {
             if (e.button !== Qt.LeftButton) return;
             tooltipDelay.stop();
-            tooltipLoader.active = false;
-            item.leftPressed();
+            if (tooltipLoader.active) { tooltipLoader.empty = true; cleared.start(); }
+            else item.leftPressed();
         }
-        onReleased: e => { if (e.button === Qt.LeftButton && !containsMouse) Menus.abandon(); }
-        onCanceled: Menus.abandon()
+        onReleased: e => { if (e.button === Qt.LeftButton && !containsMouse) letGo(); }
+        onCanceled: letGo()
+        function letGo() { cleared.stop(); tooltipLoader.active = false; Menus.abandon(); }
         onClicked: e => {
             tooltipDelay.stop();
-            tooltipLoader.active = false;
-            if (e.button === Qt.LeftButton) item.leftClicked();
+            if (!cleared.running) tooltipLoader.active = false;
+            if (e.button === Qt.LeftButton) {
+                if (cleared.running) cleared.clicked = true;   // it opens as soon as the label is gone
+                else item.leftClicked();
+            }
             else if (e.button === Qt.RightButton) item.rightClicked();
             else item.middleClicked();
         }
@@ -180,10 +184,20 @@ Item {
         }
     }
 
-    Timer { id: tooltipDelay; interval: 500; onTriggered: tooltipLoader.active = true }
+    // The menu's glass takes a picture of the screen as it is made: the label has to be off it first. Hyprland
+    // fades a closed popup out for longer than a click may wait, so it is emptied, and closed once that is drawn.
+    Timer {
+        id: cleared
+        property bool clicked: false
+        interval: 40
+        onRunningChanged: if (running) clicked = false
+        onTriggered: { tooltipLoader.active = false; item.leftPressed(); if (clicked) item.leftClicked(); }
+    }
+    Timer { id: tooltipDelay; interval: 500; onTriggered: { tooltipLoader.empty = false; tooltipLoader.active = true; } }
 
     LazyLoader {
         id: tooltipLoader
+        property bool empty: false
         PopupWindow {
             visible: true
             color: "transparent"
@@ -196,6 +210,7 @@ Item {
             ClickGuard {}
             PopupGlass {
                 id: box
+                visible: !tooltipLoader.empty
                 y: 6
                 width: tooltipText.implicitWidth + 20
                 height: tooltipText.implicitHeight + 12
