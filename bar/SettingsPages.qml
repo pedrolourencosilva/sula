@@ -445,7 +445,7 @@ Item {
                 width: parent.width
                 active: settings.displayed?.id === "appearance"
                 visible: active
-                sourceComponent: SettingsPreview { density: flick.density }
+                sourceComponent: SettingsPreview {}
             }
             Loader {
                 id: content

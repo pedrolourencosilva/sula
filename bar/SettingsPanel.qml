@@ -131,7 +131,6 @@ Scope {
                 detached: panel.detached
                 high: true
                 keepsPicture: true
-                visible: Options.liquid || b > 0
                 diffuseBevel: true
                 anchors.fill: parent
                 screen: panel.screen
@@ -164,7 +163,10 @@ Scope {
                 // One edge reveals the page and the glass together.
                 SettingsPages {
                     id: pages
+                    // One picture while it moves: the glass is large, and drawing the page again on top of it lost
+                    // frames in the first third of the way (2026-12-22). Its last touches show as it arrives.
                     layer.enabled: true
+                    layer.live: reveal.value === 0 || reveal.value > 0.98
                     width: parent.width
                     height: host.menuHeight
                     onClosed: host.close()

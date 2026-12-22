@@ -19,7 +19,7 @@ Item {
         anchors { fill: parent; margins: 6 }
         radius: Theme.menuRadius - 6
         color: Theme.dark
-        WallpaperPicture { anchors.centerIn: parent; width: parent.width * 3; height: parent.height * 3; sourceSize.width: 900 }
+        WallpaperPicture { anchors.centerIn: parent; width: parent.width * 3; height: parent.height * 3 }
         Item {
             id: plateArea
             anchors { fill: parent; leftMargin: 26; rightMargin: 26; topMargin: 16; bottomMargin: 16 }
@@ -30,7 +30,7 @@ Item {
                 color: "transparent"
                 WallpaperPicture {
                     x: -plateArea.x - frame.width; y: -plateArea.y - frame.height
-                    width: frame.width * 3; height: frame.height * 3; sourceSize.width: 900
+                    width: frame.width * 3; height: frame.height * 3
                     layer.enabled: true
                     layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 32 }
                 }

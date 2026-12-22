@@ -4,7 +4,6 @@ import qs.common
 // The current wallpaper and settings surface, with a small drawing of the layout.
 PictureFade {
     id: preview
-    required property real density
     height: Theme.settingsMaterial
     radius: Theme.settingsRadius
     strength: 0
@@ -12,7 +11,6 @@ PictureFade {
     Rectangle { anchors.fill: parent; color: BarTone.color }
     WallpaperPicture {
         anchors.fill: parent
-        sourceSize.width: Math.ceil(preview.width * preview.density)
     }
     Rectangle {
         anchors.centerIn: parent
