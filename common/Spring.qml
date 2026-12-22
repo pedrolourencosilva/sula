@@ -17,10 +17,13 @@ FrameAnimation {
     onTriggered: {
         const steps = 4;   // small steps keep it stable when a frame is late
         const dt = Math.min(frameTime, 0.032) / steps;
+        let speed = velocity, at = value;   // written once below: each write runs all that follows it
         for (let i = 0; i < steps; i++) {
-            velocity += (spring.stiffness * (target - value) - spring.damping * velocity) * dt;
-            value += velocity * dt;
+            speed += (spring.stiffness * (target - at) - spring.damping * speed) * dt;
+            at += speed * dt;
         }
+        velocity = speed;
+        value = at;
         // Close enough to stop: 0.2 % of the move, never more than half a pixel.
         // From the move, not the target, so a far target does not end the move early.
         const tiny = Math.min(0.002 * Math.max(1, span), 0.5);
