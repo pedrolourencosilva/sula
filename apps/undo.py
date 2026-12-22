@@ -79,15 +79,18 @@ class Undo:
         self.kept.pop(name, None)
         write(self.path, json.dumps(self.kept, indent=2) + "\n")
 
-    # One line at the top of a file of the person's, so that what they wrote below it wins
+    # One line in a file of the person's: at the top, where what they wrote below it wins, or last
 
-    def line(self, path, line):
+    def line(self, path, line, last=False):
         text = path.read_text() if path.exists() else None
         if text is not None and line in text.splitlines():
             return
         if str(path) not in self.kept:
             self._keep(str(path), text is not None)
-        write(path, line + "\n" + (text or ""))
+        text = text or ""
+        if last and text and not text.endswith("\n"):
+            text += "\n"
+        write(path, text + line + "\n" if last else line + "\n" + text)
 
     def unline(self, path, line):
         existed = self.kept.get(str(path))

@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps"))
 import gtk
 import qt
+import zathura
 from palette import DARK, LIGHT, contrast, tinted
 from undo import option, with_option
 
@@ -220,6 +221,25 @@ def test_fusion_without_kvantum():
         assert not (h.config / "qt6ct").exists() and (h.config / "kdeglobals").exists()
 
 
+def test_zathura():
+    for rc in (None, "set font x\n", "set default-bg \"#123456\"\ninclude mine\n"):
+        with tempfile.TemporaryDirectory() as folder:
+            h = Home(folder)
+            made = h.config / "zathura"
+            made.mkdir()
+            (made / "mine").write_text('set default-bg "rgba(1, 2, 3, 0.6)"\nset recolor true\nset index-bg "#000000"\ninclude mine\n')
+            if rc is not None:
+                (made / "zathurarc").write_text(rc)
+            before = h.files()
+            for theme in ("dark", "light", "light"):
+                h.sync(zathura=True, theme=theme)
+                assert (made / "zathurarc").read_text() == (rc or "") + zathura.LINE + "\n"
+                ours = (made / zathura.FILE).read_text()
+                assert "recolor" not in ours and ("0.6)" in ours) == ("mine" in (rc or "")) and ours.count("rgba") <= 1
+            h.sync(zathura=False)
+            assert h.files() == before
+
+
 def test_one_switch_leaves_the_other():
     with tempfile.TemporaryDirectory() as folder:
         h = qt_home(folder)
@@ -243,6 +263,8 @@ def test_reads_well():
         for ground in (p.content, p.bars, p.raised):
             assert contrast(p.text, ground) >= 4.5 and contrast(p.dimmed, ground) >= 4.5, p
         assert contrast(p.text, p.selected) >= 4.5 and contrast(p.dimmed, p.selected) >= 3 and contrast(p.on_accent, p.accent) >= 4.5, p
+        frame = zathura.colors(p)
+        assert all(contrast(frame[name], frame[name[:-2] + "fg"]) >= 4.5 for name in frame if name.endswith("bg")), p
         text = gtk.scheme(p)
         for ink in re.findall(r'<style name="(?:def:[^"]+|line-numbers|current-line-number)"[^>]* foreground="(#\w{6})"', text):
             assert contrast(ink, p.content) >= 4.5 and contrast(ink, gtk.current_line(p)) >= 4.5, (p, ink)
