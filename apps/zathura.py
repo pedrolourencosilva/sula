@@ -3,6 +3,7 @@
 sula's line goes at the end of zathurarc, as the last value wins there. How see-through each background
 is stays the person's: it is read from their own files and kept in sula's colours."""
 import re
+import shutil
 import subprocess
 
 from palette import INKS, readable, rgb
@@ -11,6 +12,10 @@ from undo import write
 NAME = "zathura"
 FILE = "sula-apps"
 LINE = f"include {FILE}"
+
+
+def available():
+    return shutil.which("zathura") is not None
 
 
 def colors(p):

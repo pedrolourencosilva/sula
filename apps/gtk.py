@@ -88,6 +88,10 @@ def parent(folders, light):
     return next((folder / "themes" / name for folder in folders if (folder / "themes" / name / "gtk-3.0/gtk.css").is_file()), None)
 
 
+def available():
+    return shutil.which("gsettings") is not None
+
+
 def is_ours(theme):
     return theme.startswith("sula-")
 

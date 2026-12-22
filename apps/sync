@@ -2,7 +2,7 @@
 """Gives the chosen programs sula's colours, and gives back what they had when they are switched off.
 
 Runs once and ends. ~/.config/sula/app-themes.json says which: {"gtk": true, "qt": true, "zathura": true, "theme": "dark"}. Without
-"theme" they follow sula's material."""
+"theme" they follow sula's material. With --list, says which of them this machine has."""
 import fcntl
 import json
 import os
@@ -30,16 +30,20 @@ def read(path):
 
 
 def main():
+    if sys.argv[1:] == ["--list"]:
+        print(*(key for key, integration in INTEGRATIONS.items() if integration.available()), sep="\n")
+        return 0
     config, data = folder("XDG_CONFIG_HOME", ".config"), folder("XDG_DATA_HOME", ".local/share")
+    choices = Path.home() / ".config/sula"   # where the shell keeps its own, whatever XDG_CONFIG_HOME says
     state = folder("XDG_STATE_HOME", ".local/state") / "sula"
     state.mkdir(parents=True, exist_ok=True)
     with (state / "apps.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        apps = read(config / "sula/app-themes.json")
+        apps = read(choices / "app-themes.json")
         undo, errors = Undo(state), []
         on = [i for key, i in INTEGRATIONS.items() if apps.get(key) is True]
         if on:
-            name = material(read(config / "sula/options.json"), apps.get("theme"))
+            name = material(read(choices / "options.json"), apps.get("theme"))
             now = palette(name, state)
             dark = DARK if now.light else now
         for integration in INTEGRATIONS.values():

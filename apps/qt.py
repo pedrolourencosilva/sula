@@ -5,7 +5,8 @@ Qt programs get the colours through qt5ct and qt6ct, when the session uses them.
 colour scheme by themselves outside Plasma, and follow the one named in kdeglobals; one set in a
 program's own file wins, as the person's choice. All of them read it when they open.
 
-In each file only sula's keys change: fonts, icons and the rest stay."""
+In each file only sula's keys change: fonts and the rest stay. The icons are the person's too, in the light or
+the dark version of the same theme, or they would not show on the other ground."""
 from pathlib import Path
 import re
 import shutil
@@ -24,6 +25,12 @@ def plugin(version, name):
     return any(next(Path("/").glob(f"{folder}/{name}"[1:]), None) for folder in PLUGINS[version])
 
 
+def available():
+    """Something that will show it: a way for Qt programs to take the colours, or the KDE ones."""
+    return any(plugin(version, f"platformthemes/libqt{version}ct.so") for version in PLUGINS) or any(
+        next(Path("/").glob(f"{folder}/libKF6ColorScheme.so*"), None) for folder in ("usr/lib", "usr/lib64", "usr/lib/*"))
+
+
 def kvantum_base(folders, light):
     name = "KvLibadwaita" + ("" if light else "Dark")
     for folder in folders:
@@ -31,6 +38,16 @@ def kvantum_base(folders, light):
         if all(file.is_file() for file in found):
             return found
     return None
+
+
+def icons(theme, light, folders):
+    """The light or dark version of an icon theme, where it has both, or None to leave it."""
+    name = re.fullmatch(r"(.+)-(dark|light)", theme, re.I)
+    if not name or (name[2].lower() == "light") == light:
+        return theme if name else None
+    ends = ("Light", "light") if light else ("Dark", "dark")
+    others = [f"{name[1]}-{end}" for end in ends] + [name[1]]   # breeze-dark is the dark version of breeze
+    return next((other for other in others if any((folder / "icons" / other / "index.theme").is_file() for folder in folders)), None)
 
 
 def faded(p):
@@ -156,6 +173,10 @@ def apply(p, dark, undo, config, data):
         for key, value in (("color_scheme_path", str(colors)), ("custom_palette", "true"),
                            ("style", "kvantum" if kvantum[version] else "Fusion")):
             undo.option(config / name / f"{name}.conf", "Appearance", key, value)
+        theirs = undo.given(config / name / f"{name}.conf", "Appearance", "icon_theme")
+        fitting = theirs and icons(theirs, p.light, data_folders(data))
+        if fitting:
+            undo.option(config / name / f"{name}.conf", "Appearance", "icon_theme", fitting)
 
 
 def restore(undo, config, data):
@@ -163,7 +184,7 @@ def restore(undo, config, data):
     undo.unoption(config / "Kvantum/kvantum.kvconfig", "General", "theme")
     for version in PLUGINS:
         name = f"qt{version}ct"
-        for key in ("style", "custom_palette", "color_scheme_path"):
+        for key in ("icon_theme", "style", "custom_palette", "color_scheme_path"):
             undo.unoption(config / name / f"{name}.conf", "Appearance", key)
         (config / name / "colors" / f"{OURS}.conf").unlink(missing_ok=True)
     (data / f"color-schemes/{OURS}.colors").unlink(missing_ok=True)

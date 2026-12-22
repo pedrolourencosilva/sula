@@ -206,6 +206,26 @@ def test_qt_keeps_what_the_person_changes_meanwhile():
         assert conf.read_text() == "[Appearance]\nstyle=Windows\n"
 
 
+def test_qt_icons():
+    with tempfile.TemporaryDirectory() as folder:
+        h = qt_home(folder)
+        for name in ("Mine-Dark", "Mine-Light", "breeze", "breeze-dark"):
+            made = h.path / "system/icons" / name / "index.theme"
+            made.parent.mkdir(parents=True)
+            made.write_text("")
+        conf = h.config / "qt6ct/qt6ct.conf"
+        conf.parent.mkdir()
+        for theme, light, dark in (("Mine-Dark", "Mine-Light", "Mine-Dark"), ("breeze-dark", "breeze", "breeze-dark"),
+                                   ("Other-Dark", "Other-Dark", "Other-Dark"), ("Plain", "Plain", "Plain")):
+            given = f"[Appearance]\nicon_theme={theme}\n"
+            conf.write_text(given)
+            for look, expected in (("light", light), ("dark", dark)):
+                h.sync(qt=True, theme=look)
+                assert option(conf.read_text(), "Appearance", "icon_theme")[0][1] == expected, (theme, look, expected)
+            h.sync(qt=False)
+            assert conf.read_text() == given
+
+
 def test_fusion_without_kvantum():
     for given in (dict(kvantum=()), dict(base=False), dict(kvantum=(6,))):
         with tempfile.TemporaryDirectory() as folder:

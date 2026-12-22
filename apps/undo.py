@@ -119,6 +119,12 @@ class Undo:
             self._keep(name, kept | {"ours": value})
         write(path, with_option(text, section, key, value))
 
+    def given(self, path, section, key):
+        """The person's own value, also while sula's is in its place."""
+        found = option(path.read_text() if path.exists() else "", section, key)[0]
+        kept = self.kept.get(f"{path} [{section}] {key}")
+        return kept["before"] if kept and found and found[1] == kept["ours"] else found and found[1]
+
     def unoption(self, path, section, key):
         name = f"{path} [{section}] {key}"
         kept = self.kept.get(name)
