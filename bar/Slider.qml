@@ -7,6 +7,7 @@ Item {
     property real value: 0
     property bool active: true   // false = drawn faded
     readonly property bool interacting: mouse.containsMouse || mouse.pressed
+    readonly property bool held: mouse.pressed
     signal moved(real value)     // while dragging
     signal settled(real value)   // when let go
 

@@ -27,10 +27,12 @@ RowLayout {
         }
         onSettled: dragging = false
     }
-    Label {
-        text: Math.round(backlight.value * 100)
+    Counted {
+        count: Math.round(backlight.value * 100)
+        text: count
+        held: slider.held
         color: Theme.dimmed
-        horizontalAlignment: Text.AlignRight
+        toRight: true
         Layout.preferredWidth: 26
     }
 }

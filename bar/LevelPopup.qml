@@ -177,10 +177,11 @@ Scope {
             value: shown.value
             active: !level.faded
         }
-        Label {
-            text: Math.round(level.value * 100)
+        Counted {
+            count: Math.round(level.value * 100)
+            text: count
             color: Theme.dimmed
-            horizontalAlignment: Text.AlignRight
+            toRight: true
             Layout.preferredWidth: 26
         }
     }

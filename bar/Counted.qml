@@ -9,6 +9,8 @@ Item {
     property int count: -1   // -1 for none
     property color color: Theme.text
     property int fontWeight: Theme.normalWeight
+    property bool toRight: false   // against its right side
+    property bool held: false    // under the finger: it follows it at once
     readonly property alias font: whole.font
 
     readonly property bool turning: turn.running && at >= 0
@@ -17,16 +19,20 @@ Item {
     implicitHeight: whole.implicitHeight
 
     property int last: -1
-    onCountChanged: {
-        // A big jump is another device or the first value, not a turn of the wheel
-        if (last < 0 || count < 0 || Math.abs(count - last) > 10) turn.snap();
-        last = count;
-    }
     Component.onCompleted: last = count
-    Spring { id: turn; target: Math.max(0, counted.count) }
+    Spring {
+        id: turn
+        target: Math.max(0, counted.count)
+        onTargetChanged: {   // after the target, or it would snap to the former one
+            // A big jump is another device or the first value, not a turn of the wheel
+            if (counted.held || counted.last < 0 || Math.abs(target - counted.last) > 10) snap();
+            counted.last = counted.count;
+        }
+    }
 
     Label {
         id: whole
+        x: counted.toRight ? counted.width - width : 0
         visible: !counted.turning
         height: parent.height
         text: counted.text
@@ -36,6 +42,7 @@ Item {
     TextMetrics { id: figure; font: whole.font; text: "0" }
     Row {
         id: parts
+        x: counted.toRight ? counted.width - width : 0
         visible: counted.turning
         height: parent.height
         Label {

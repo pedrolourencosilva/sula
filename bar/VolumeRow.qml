@@ -50,6 +50,7 @@ RowLayout {
         }
     }
     Slider {
+        id: slider
         Layout.fillWidth: true
         value: row.audio?.volume ?? 0
         active: !row.muted
@@ -59,10 +60,12 @@ RowLayout {
             if (changed && (!row.output || (!row.muted && value > 0))) Cove.level();
         }
     }
-    Label {
-        text: Math.round((row.audio?.volume ?? 0) * 100)
+    Counted {
+        count: Math.round((row.audio?.volume ?? 0) * 100)
+        text: count
+        held: slider.held
         color: Theme.dimmed
-        horizontalAlignment: Text.AlignRight
+        toRight: true
         Layout.preferredWidth: 26
     }
 }

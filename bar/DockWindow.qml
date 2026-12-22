@@ -336,6 +336,8 @@ PanelWindow {
             Spring { id: fade; target: tip.wanted ? 1 : 0 }
             Spring { id: slide; target: tip.goal }
             opacity: Math.max(0, Math.min(1, fade.value))
+            transformOrigin: Item.Bottom
+            scale: 0.7 + 0.3 * fade.value   // out of the icon, as the bar's tooltips
             x: whole(panel.middle + panel.moved(slide.value) - width / 2)
             y: whole(parent.height - height - 4 - 4 * fade.value - panel.zoom * Theme.dockIcon * 0.6)
             width: Math.ceil(label.implicitWidth) + 24
