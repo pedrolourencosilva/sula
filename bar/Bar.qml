@@ -31,14 +31,14 @@ PanelWindow {
     FreeUploads { inside: strip; running: true }
 
     MenuHost { id: menuHost; window: bar }
-    EditShade { id: edit; screen: bar.modelData; row: modules }
+    EditShade { id: edit; screen: bar.modelData; row: modules; held: settings.aside }
     Connections {
         target: Arrange
         function onHeldChanged() { if (Arrange.held !== "") menuHost.close(); }
         function onScreenChanged() { if (Arrange.screen === bar.modelData.name) menuHost.close(); }
     }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
-    SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0.02 }
+    SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0 }
     LevelPopup { id: levelPopup; screen: bar.modelData }
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
     // The password prompt, drawn by a process of its own (polkit.qml), in the middle.

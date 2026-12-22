@@ -70,19 +70,23 @@ Scope {
     // The folder chooser is a window, which would open under the menu: it goes up for it, and comes
     // down again on the same page.
     property bool away: false
-    // The same while the bar is edited: up into the bar, and down again at Done. Only once the dark has gone:
-    // the glass takes a picture of the screen as it is made, and Liquid came back dark (Pedro, 2026-12-22).
-    property bool dark: false   // the dark of the editing is still on this screen
-    property bool aside: false
-    readonly property bool clear: !Arrange.editing && !dark
-    onClearChanged: {
-        if (!clear || !aside) return;
-        aside = false;
-        if (!Launch.open && !(Menus.host !== host && Menus.host?.open)) show();   // nothing else was opened meanwhile
-    }
+    // The same while the bar is edited: up into the bar, and down again at Done. Kept meanwhile, with the picture
+    // its glass has from before the dark: made again, it waited for the dark to go and came with a stutter
+    // (Pedro, 2026-12-22).
+    property bool aside: false   // until it is back: the dark waits for it (EditShade)
+    property bool dark: false    // some of the dark is still on this screen
+    readonly property bool back: open && reveal.value > 0.99
+    onBackChanged: if (back) aside = false
+    onOpenChanged: if (!open && !Arrange.editing) aside = false
     Connections {
         target: Arrange
-        function onScreenChanged() { if (Arrange.editing && host.open) { host.aside = true; host.close(); } }
+        function onScreenChanged() {
+            if (Arrange.editing && host.open) { host.aside = true; host.close(); }
+            else if (!Arrange.editing && host.aside) {
+                if (!Launch.open && !(Menus.host !== host && Menus.host?.open)) host.show();   // nothing else was opened meanwhile
+                else host.aside = false;
+            }
+        }
     }
     Connections {
         target: FolderChooser
@@ -96,7 +100,7 @@ Scope {
 
     LazyLoader {
         id: catcher
-        active: host.open || host.coming || reveal.value > 0
+        active: host.open || host.coming || host.aside || reveal.value > 0
         MenuCatcher { host: panelHost }
     }
 
@@ -124,6 +128,7 @@ Scope {
             exclusionMode: ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
             WlrLayershell.namespace: "sula-menu"   // to share its blur rule
+            WlrLayershell.layer: host.aside || host.dark ? WlrLayer.Overlay : WlrLayer.Top   // over the dark of the editing
             // The keyboard only after the first frame: taken as the layer maps, Hyprland drew at half
             // the rate for the first quarter second of the reveal (measured 2026-12-21).
             WlrLayershell.keyboardFocus: host.open && ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
