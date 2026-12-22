@@ -70,13 +70,19 @@ Scope {
     // The folder chooser is a window, which would open under the menu: it goes up for it, and comes
     // down again on the same page.
     property bool away: false
-    // The same while the bar is edited: up into the bar, and down again at Done.
+    // The same while the bar is edited: up into the bar, and down again at Done. Only once the dark has gone:
+    // the glass takes a picture of the screen as it is made, and Liquid came back dark (Pedro, 2026-12-22).
+    property bool dark: false   // the dark of the editing is still on this screen
+    property bool aside: false
+    readonly property bool clear: !Arrange.editing && !dark
+    onClearChanged: {
+        if (!clear || !aside) return;
+        aside = false;
+        if (!Launch.open && !(Menus.host !== host && Menus.host?.open)) show();   // nothing else was opened meanwhile
+    }
     Connections {
         target: Arrange
-        function onScreenChanged() {
-            if (Arrange.editing && host.open) { host.away = true; host.close(); }
-            else if (!Arrange.editing && host.away) { host.away = false; host.show(); }
-        }
+        function onScreenChanged() { if (Arrange.editing && host.open) { host.aside = true; host.close(); } }
     }
     Connections {
         target: FolderChooser

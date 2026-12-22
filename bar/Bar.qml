@@ -38,7 +38,7 @@ PanelWindow {
         function onScreenChanged() { if (Arrange.screen === bar.modelData.name) menuHost.close(); }
     }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
-    SettingsPanel { id: settings; window: bar; opener: modules.markItem }
+    SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0.02 }
     LevelPopup { id: levelPopup; screen: bar.modelData }
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
     // The password prompt, drawn by a process of its own (polkit.qml), in the middle.
