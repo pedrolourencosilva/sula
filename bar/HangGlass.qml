@@ -49,7 +49,11 @@ ShaderEffect {
     Spring { id: reveal; target: glass.loaded }
     readonly property real seen: detached ? Math.max(0, Math.min(1, reveal.value)) : loaded
     readonly property real shown: Math.max(0, Math.min(1, arrive.value))
-    Spring { id: arrive; target: glass.windows && glance.item?.ready ? 1 : 0 }
+    Spring {
+        id: arrive
+        target: glass.windows && glance.item?.ready ? 1 : 0
+        onTargetChanged: if ((glass.pieces[0]?.z ?? 1) <= 0) snap()   // before the glass has any height there is nothing to blend
+    }
     readonly property color tint: BarTone.liquid
     // What a detached piece shows until the wallpaper's picture comes (or for good, with no wallpaper): the selected optic's
     // own backdrop, so Dark, Wallpaper and Light keep their look from the first frame instead of passing through Liquid's

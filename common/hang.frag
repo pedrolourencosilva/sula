@@ -109,7 +109,9 @@ float needed(vec3 c) {   // how much of the bar's colour this needs over it, for
 // under the text. Numbers here until Pedro picks one: then they go to Theme.
 vec3 softBoth(vec2 p, float s) {   // the wallpaper by the bar from its mipmap; the screen from its picture blurred once
     if (clarityActive > 0.0) return both(p, faceMip - 0.8, s);
-    return mix(paper(p, 3.5), textureLod(softScreenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), 0.0).rgb, s);
+    if (s <= 0.0) return paper(p, 3.5);
+    vec3 screen = textureLod(softScreenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), 0.0).rgb;
+    return s >= 1.0 ? screen : mix(paper(p, 3.5), screen, s);
 }
 vec3 softer(vec2 p, float r, float s) {   // larger pieces scatter more: four reads around, r apart
     if (r < 0.5) return softBoth(p, s);

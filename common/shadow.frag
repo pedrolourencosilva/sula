@@ -40,6 +40,8 @@ float shade(vec2 p, float drop, float far) {
 
 void main() {
     vec2 p = qt_TexCoord0 * size - vec2(size.x / 2.0, topRoom);
+    float off = edge(p);
+    if (off <= -0.5) { fragColor = vec4(0.0); return; }   // under the glass, most of it: not seen
     // The window starts at the bar's edge, so the shadow cannot go on above it: it used to stop
     // there in a straight line. It gets shorter towards that edge instead, down to nothing, and
     // its outer edge bends round the corner of the glass.
@@ -47,6 +49,6 @@ void main() {
     float grown = 1.0 - (1.0 - down) * (1.0 - down);
     float wide = strength * shade(p, drop, mix(1.0, reach + drop, grown));
     float near = contact * shade(p, contactDrop, mix(1.0, contactReach + contactDrop, grown));
-    float outside = smoothstep(-0.5, 0.5, edge(p));
+    float outside = smoothstep(-0.5, 0.5, off);
     fragColor = vec4(0.0, 0.0, 0.0, level * (1.0 - (1.0 - wide) * (1.0 - near)) * outside * qt_Opacity);
 }
