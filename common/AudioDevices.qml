@@ -9,6 +9,10 @@ Scope {
     id: root
 
     readonly property bool ready: Pipewire.ready
+    // Whether PipeWire handles the sound here: not with PulseAudio, nor with no sound card (auto_null stands in for one).
+    // By the devices and not the default one, which may be missing for an instant as it changes.
+    readonly property bool present: Pipewire.nodes.values.some(node => node.name !== "auto_null"
+        && (node.type === PwNodeType.AudioSink || node.type === PwNodeType.AudioSource))
     readonly property var outputs: state.sinks.map(node => state.device(node, true))
         .filter(device => device.available || device.id === currentOutput?.id)
     readonly property var inputs: state.sources.map(node => state.device(node, false))

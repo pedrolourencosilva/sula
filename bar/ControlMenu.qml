@@ -101,6 +101,7 @@ Item {
             Layout.preferredHeight: Theme.menuRowHeight
         }
         VolumeRow {
+            visible: menu.sink !== null && AudioDevices.present
             transform: Translate { y: powerMode.offset }
             Layout.preferredHeight: Theme.menuRowHeight
             output: true

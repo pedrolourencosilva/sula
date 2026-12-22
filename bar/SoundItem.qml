@@ -13,6 +13,7 @@ Component { id: soundMenu; SoundMenu {} }
     readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
     readonly property int volume: Math.round((audio?.volume ?? 0) * 100)
 
+    visible: AudioDevices.present
     icon: Icons.volume(audio?.volume ?? 0, audio?.muted ?? true)
     text: ModuleOptions.showVolumeNumber ? volume + "%" : ""
     tooltip: "Volume " + volume + "%"
