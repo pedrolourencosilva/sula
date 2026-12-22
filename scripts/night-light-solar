@@ -163,6 +163,8 @@ def monitor(override):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--check":   # whether the sun can be followed here
+        sys.exit(location(None) is None)
     try:
         monitor(json.loads(sys.argv[1]))
     except (AttributeError, OSError):

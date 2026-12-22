@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Follow a fake sun through sunset, a choice by hand, a restart and another Material, in a disposable Quickshell."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+DAY, NIGHT = 1900000000, 1900040000   # the next change: sunset, then sunrise
+
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    (home / "common").mkdir()
+    (home / "scripts").mkdir()
+    (home / ".config/sula").mkdir(parents=True)
+    for name in ("Automatic", "Sun", "ChoicesFile", "Options", "Accessibility"):
+        shutil.copy(ROOT / "common" / (name + ".qml"), home / "common")
+    # Says what the file `sun` says, again each time it changes
+    (home / "scripts/night-light-solar").write_text("""
+import json, time
+from pathlib import Path
+said = None
+while True:
+    now = Path(__file__).with_name("sun").read_text()
+    if now != said:
+        said = now
+        night, end = json.loads(now)
+        print(json.dumps({"night": night, "next": end, "error": ""}), flush=True)
+    time.sleep(0.02)
+""")
+    (home / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+import "common"
+ShellRoot {
+    readonly property var automatic: Automatic
+    Timer { interval: 700; running: true; onTriggered: { console.log("DONE", Sun.wanted); Qt.quit(); } }
+    Timer {
+        interval: 100
+        running: Quickshell.env("CHOOSE") !== ""
+        onTriggered: Quickshell.env("CHOOSE") === "on" ? Automatic.set(true) : Options.setMaterial(Quickshell.env("CHOOSE"))
+    }
+}
+""")
+    options = home / ".config/sula/options.json"
+
+    def run(night, end, choose=""):
+        (home / "scripts/sun").write_text(json.dumps([night, end]))
+        env = dict(os.environ, HOME=tmp, QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=tmp, CHOOSE=choose,
+                   XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / "cache"),
+                   XDG_STATE_HOME=str(home / "state"), DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
+        done = subprocess.run(["qs", "-p", str(home / "shell.qml")], env=env, text=True, capture_output=True, timeout=10)
+        log = done.stdout + done.stderr
+        assert "DONE" in log and "Error" not in log, log
+        data = json.loads(options.read_text())
+        look = "light" if data.get("light") and data.get("liquid") else "liquid" if data.get("liquid") else data["tone"]
+        return look, "DONE true" in log
+
+    options.write_text(json.dumps({"tone": "dark", "liquid": True, "light": True}))
+    assert run(True, NIGHT) == ("light", False)              # off: nothing changes, nothing runs
+    assert run(True, NIGHT, "on") == ("dark", True)          # turned on at night
+    assert run(False, DAY + 86400) == ("light", True)        # sunrise
+    assert run(False, DAY + 86400, "dark") == ("dark", True)     # by hand, during the day
+    assert run(False, DAY + 86400) == ("dark", True)         # holds across a restart
+    assert run(False, DAY + 86420) == ("dark", True)         # and the same sunset computed again
+    assert run(True, NIGHT + 86400) == ("dark", True)        # sunset
+    assert run(False, DAY + 172800) == ("light", True)       # and sunrise takes over again
+    assert run(False, DAY + 172800, "wallpaper") == ("wallpaper", False)   # rests, with nothing running
+    assert run(True, NIGHT + 172800) == ("wallpaper", False)
+    assert run(True, NIGHT + 172800, "light") == ("light", True)     # back by hand: the choice holds
+    assert run(True, None) == ("dark", True)                 # polar night
+    assert run(True, None) == ("dark", True)
+print("Automatic passed")

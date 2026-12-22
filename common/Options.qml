@@ -35,6 +35,8 @@ Singleton {
     readonly property real transparency: solid ? 0 : usesGlassClarity ? 1 : transparencyChosen
     readonly property bool blur: !solid && blurChosen
     readonly property string settings: choice("settings")
+    readonly property string material: lightChosen ? "light" : liquidChosen ? "liquid" : tone
+    readonly property bool automatic: choice("automatic")
     // Light (Pedro, 2026-12-21): the fourth Material, the liquid glass in Apple's light Regular with dark text. Kept with
     // Reduce transparency, as a solid light colour.
     readonly property bool lightChosen: liquidChosen && choice("light")
@@ -70,7 +72,7 @@ Singleton {
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         lidActions: ["sleep", "sleep"],
-        nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
+        automatic: false, automaticUntil: undefined, nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
         noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default",
         shortcuts: undefined, mouseNaturalScroll: undefined, touchpadNaturalScroll: undefined,
@@ -95,6 +97,7 @@ Singleton {
             return value !== null && typeof value === "object" && !Array.isArray(value)
                 && Number.isFinite(value.latitude) && Math.abs(value.latitude) <= 90
                 && Number.isFinite(value.longitude) && Math.abs(value.longitude) <= 180;
+        case "automaticUntil": return Number.isFinite(value) && value >= -1;
         case "nightLightTemperature": return Number.isInteger(value) && value >= 2500 && value <= 6000;
         case "terminalId": return typeof value === "string" && /^[^/\s\x00-\x1f\x7f]+\.desktop$/.test(value);
         case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
@@ -139,6 +142,7 @@ Singleton {
         case "windowTransparency":
         case "windowBlur":
         case "liquid":
+        case "automatic":
         case "light":
         case "clipboardRecording":
         case "updateNotices":
@@ -199,10 +203,12 @@ Singleton {
         return true;
     }
 
-    function setMaterial(value) {
-        if (value === "liquid") return commit({ liquid: true, light: false });
-        if (value === "light") return commit({ liquid: true, light: true });   // the liquid glass, light
-        return valid("tone", value) && commit({ tone: value, liquid: false, light: false });
+    // until: the sunset or sunrise it holds until, given by Automatic; -1, by hand, until the next one
+    function setMaterial(value, until = -1) {
+        const held = automatic ? { automaticUntil: until } : {};
+        if (value === "liquid") return commit(Object.assign(held, { liquid: true, light: false }));
+        if (value === "light") return commit(Object.assign(held, { liquid: true, light: true }));   // the liquid glass, light
+        return valid("tone", value) && commit(Object.assign(held, { tone: value, liquid: false, light: false }));
     }
 
     function set(name, value) {
