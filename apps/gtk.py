@@ -7,11 +7,10 @@ themselves: the file has both, and only a new wallpaper colour waits for them to
 sula's line goes at the top of gtk.css, so the person's own rules win. They can use @sula_content and
 @sula_bars, for instance to keep a window see-through: alpha(@sula_content, 0.6)."""
 import hashlib
-import os
-from pathlib import Path
 import shutil
 
-from palette import DARK, LIGHT, contrast, mix
+from palette import INKS, LIGHT, current_line, readable
+from undo import data_folders, write
 
 NAME = "GTK"
 LINE = '@import url("sula.css");'
@@ -44,23 +43,7 @@ def sheet(now, dark):
 
 
 # Code in GNOME Text Editor and others with GtkSourceView: its own colours are too faint on these.
-INKS = {   # red, green, yellow, blue, purple, teal
-    True: "#b32638 #287044 #855700 #145ca5 #813b9e #006967".split(),
-    False: "#f48787 #a4d5a2 #e7c787 #8dc4ff #d5a5fa #78d7cb".split(),
-}
 SCHEMES = ("sula-light", "sula-dark")
-
-
-def readable(ink, p):
-    """The ink, moved towards the text until it reads well on the current line, the hardest place."""
-    share = 0
-    while contrast(mix(ink, p.text, share), current_line(p)) < 4.5 and share < 1:
-        share += .05
-    return mix(ink, p.text, share)
-
-
-def current_line(p):
-    return mix(p.content, p.text, .05)
 
 
 def scheme(p):
@@ -116,13 +99,11 @@ def themes(data):
 
 def apply(p, dark, undo, config, data):
     css = sheet(p, dark)
-    from undo import write
     write(config / "gtk-4.0/sula.css", css)
     undo.line(config / "gtk-4.0/gtk.css", LINE)
     for look in (LIGHT, dark):
         write(data / f"gtksourceview-5/styles/sula-{'light' if look.light else 'dark'}.xml", scheme(look))
-    folders = [data, *(Path(d) for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d)]
-    base = parent(folders, p.light)
+    base = parent(data_folders(data), p.light)
     if base:
         made = [f'@import url("{(base / kind / "gtk.css").as_uri()}");\n' + colors(p) for kind in ("gtk-3.0", "gtk-4.0")]
         theme = data / "themes" / ("sula-" + hashlib.sha1("".join(made).encode()).hexdigest()[:8])

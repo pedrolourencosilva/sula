@@ -23,6 +23,49 @@ def write(path, text):
     return True
 
 
+def data_folders(data):
+    return [data, *(Path(d) for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d)]
+
+
+def option(text, section, key):
+    """Where a key of an ini file is, as (line, value), and where its section ends. The last one wins."""
+    found = end = None
+    inside = False
+    for number, line in enumerate(text.splitlines()):
+        line = line.strip()
+        if line.startswith("["):
+            inside = line == f"[{section}]"
+        if inside and line:
+            end = number + 1
+            name, equals, value = line.partition("=")
+            if equals and name.strip() == key:
+                found = number, value.strip()
+    return found, end
+
+
+def with_option(text, section, key, value):
+    """The text with one key changed, or taken out with None. Everything else stays as it was."""
+    found, end = option(text, section, key)
+    lines = text.splitlines(keepends=True)
+    if value is not None:
+        if found:
+            lines[found[0]] = f"{key}={value}\n"
+        elif end:
+            lines[end - 1] = lines[end - 1].rstrip("\n") + "\n"
+            lines.insert(end, f"{key}={value}\n")
+        else:
+            lines.append(("" if not text or text.endswith("\n") else "\n") + ("\n" if text else "") + f"[{section}]\n{key}={value}\n")
+    elif found:
+        at = found[0]
+        del lines[at]
+        # a section left empty goes too, with the blank line before it
+        if lines[at - 1].strip() == f"[{section}]" and (at == len(lines) or not lines[at].strip() or lines[at].startswith("[")):
+            del lines[at - 1]
+            if at > 1 and not lines[at - 2].strip():
+                del lines[at - 2]
+    return "".join(lines)
+
+
 class Undo:
     def __init__(self, state):
         self.path = state / "apps.json"
@@ -58,6 +101,35 @@ class Undo:
             else:
                 path.unlink()
         self._forget(str(path))
+
+    # One key of an ini file
+
+    def option(self, path, section, key, value):
+        text = path.read_text() if path.exists() else ""
+        found = option(text, section, key)[0]
+        found = found and found[1]
+        name = f"{path} [{section}] {key}"
+        kept = self.kept.get(name)
+        if kept is None or found != kept["ours"]:   # the person's: theirs from the start, or changed since
+            kept = {"before": found, "existed": path.exists()}
+        if kept.get("ours") != value:
+            self._keep(name, kept | {"ours": value})
+        write(path, with_option(text, section, key, value))
+
+    def unoption(self, path, section, key):
+        name = f"{path} [{section}] {key}"
+        kept = self.kept.get(name)
+        if kept is None:
+            return
+        text = path.read_text() if path.exists() else ""
+        found = option(text, section, key)[0]
+        if found and found[1] == kept["ours"]:
+            left = with_option(text, section, key, kept["before"])
+            if left or kept["existed"]:
+                write(path, left)
+            else:
+                path.unlink()
+        self._forget(name)
 
     # GNOME settings: ours(value) says whether a value is one that sula wrote
 

@@ -40,6 +40,25 @@ def contrast(one, other):
     return max(a, b) / min(a, b)
 
 
+# Colours with a meaning, for code and for messages
+INKS = {   # red, green, yellow, blue, purple, teal
+    True: "#b32638 #287044 #855700 #145ca5 #813b9e #006967".split(),
+    False: "#f48787 #a4d5a2 #e7c787 #8dc4ff #d5a5fa #78d7cb".split(),
+}
+
+
+def readable(ink, p):
+    """The ink, moved towards the text until it reads well on the current line, the hardest place."""
+    share = 0
+    while contrast(mix(ink, p.text, share), current_line(p)) < 4.5 and share < 1:
+        share += .05
+    return mix(ink, p.text, share)
+
+
+def current_line(p):
+    return mix(p.content, p.text, .05)
+
+
 def tinted(hue, saturation):
     """Dark, in the wallpaper's hue. The numbers follow tint() in BarTone.qml and the tint values in
     Theme.qml: the bars are sula's own colour and the content the same one, darker (Pedro, 2026-12-22)."""

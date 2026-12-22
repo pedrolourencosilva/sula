@@ -12,7 +12,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps"))
 import gtk
+import qt
 from palette import DARK, LIGHT, contrast, tinted
+from undo import option, with_option
 
 GSETTINGS = """#!/usr/bin/env python3
 import json, os, sys
@@ -24,6 +26,14 @@ if sys.argv[1] == "get": print(repr(kept[name]))
 else:
     kept[name] = sys.argv[4]
     json.dump(kept, open(path, "w"))
+"""
+# sync, looking for the Qt plugins in the test's own folder instead of the machine's
+SYNC = f"""import runpy, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, {str(ROOT / "apps")!r})
+import qt
+qt.PLUGINS = {{version: [sys.argv[1] + "/plugins" + str(version)] for version in (5, 6)}}
+runpy.run_path({str(ROOT / "apps/sync")!r}, run_name="__main__")
 """
 THEME, SCHEME, CODE = ("org.gnome.desktop.interface gtk-theme", "org.gnome.desktop.interface color-scheme",
                        "org.gnome.TextEditor style-scheme")
@@ -62,7 +72,7 @@ class Home:
     def sync(self, fails=False, **apps):
         (self.config / "sula/app-themes.json").write_text(json.dumps(apps))
         env = dict(HOME=str(self.path), PATH=f"{self.path}/bin:/usr/bin", XDG_DATA_DIRS=str(self.path / "system"), LANG="C.UTF-8")
-        done = subprocess.run([ROOT / "apps/sync"], env=env, capture_output=True, text=True, timeout=30)
+        done = subprocess.run([sys.executable, "-c", SYNC, self.path], env=env, capture_output=True, text=True, timeout=30)
         assert (done.returncode != 0) == fails, done.stderr
         return done.stderr
 
@@ -137,6 +147,87 @@ def test_a_bare_machine():
         assert h.files() == before
 
 
+def qt_home(folder, kvantum=(5, 6), base=True):
+    h = Home(folder)
+    for version in (5, 6):
+        for name in [f"platformthemes/libqt{version}ct.so"] + ["styles/libkvantum.so"] * (version in kvantum):
+            made = h.path / f"plugins{version}" / name
+            made.parent.mkdir(parents=True, exist_ok=True)
+            made.write_text("")
+    if base:
+        made = h.path / "system/Kvantum/KvLibadwaita"
+        made.mkdir(parents=True)
+        for name in ("KvLibadwaita", "KvLibadwaitaDark"):
+            (made / (name + ".svg")).write_text('<svg><g id="tab-normal" style="opacity:1"><rect style="fill:#fafafa"/></g></svg>')
+            (made / (name + ".kvconfig")).write_text("[GeneralColors]\nwindow.color=#f5f5f5\n[Hacks]\ntransparent_dolphin_view=true\n")
+    return h
+
+
+def test_qt_round_trip():
+    mine = {"kdeglobals": "[General]\nColorScheme=Mine\n\n[Icons]\nTheme=x\n", "Kvantum/kvantum.kvconfig": "[General]\ntheme=Mine\n",
+            "qt6ct/qt6ct.conf": "[Appearance]\nstyle=Breeze\nicon_theme=x\ncustom_palette=false\n\n[Fonts]\ngeneral=\"A,11\"\n"}
+    for files in ({}, mine, mine | {"kdeglobals": "[UiSettings]\nColorScheme=Mine\n"}):
+        with tempfile.TemporaryDirectory() as folder:
+            h = qt_home(folder)
+            for name, text in files.items():
+                (h.config / name).parent.mkdir(exist_ok=True)
+                (h.config / name).write_text(text)
+            before = h.files()
+            for theme in ("dark", "light", "light", "dark"):
+                h.sync(qt=True, theme=theme)
+                conf = (h.config / "qt6ct/qt6ct.conf").read_text()
+                assert option(conf, "Appearance", "style")[0][1] == "kvantum"
+                assert Path(option(conf, "Appearance", "color_scheme_path")[0][1]).is_file()
+                assert option((h.config / "kdeglobals").read_text(), "UiSettings", "ColorScheme")[0][1] == "sula-apps"
+                if files:
+                    assert "icon_theme=x" in conf and 'general="A,11"' in conf
+            assert 'id="tab-normal" style="opacity:0"' in (h.config / "Kvantum/sula-apps/sula-apps.svg").read_text()
+            h.sync(qt=False)
+            left = h.files()
+            assert left == before, {name for name in left.keys() | before.keys() if left.get(name) != before.get(name)}
+
+
+def test_qt_keeps_what_the_person_changes_meanwhile():
+    with tempfile.TemporaryDirectory() as folder:
+        h = qt_home(folder)
+        conf = h.config / "qt6ct/qt6ct.conf"
+        conf.parent.mkdir()
+        conf.write_text("[Appearance]\nstyle=Breeze\n")
+        h.sync(qt=True, theme="dark")
+        conf.write_text(with_option(conf.read_text(), "Appearance", "style", "Oxygen"))
+        h.sync(qt=False)
+        assert conf.read_text() == "[Appearance]\nstyle=Oxygen\n"
+        # changed while on, then a new theme: what comes back is the newer choice
+        h.sync(qt=True, theme="dark")
+        conf.write_text(with_option(conf.read_text(), "Appearance", "style", "Windows"))
+        h.sync(qt=True, theme="light")
+        h.sync(qt=False)
+        assert conf.read_text() == "[Appearance]\nstyle=Windows\n"
+
+
+def test_fusion_without_kvantum():
+    for given in (dict(kvantum=()), dict(base=False), dict(kvantum=(6,))):
+        with tempfile.TemporaryDirectory() as folder:
+            h = qt_home(folder, **given)
+            h.sync(qt=True, theme="light")
+            styles = {v: option((h.config / f"qt{v}ct/qt{v}ct.conf").read_text(), "Appearance", "style")[0][1] for v in (5, 6)}
+            expected = "kvantum" if given == dict(kvantum=(6,)) else "Fusion"
+            assert styles == {5: "Fusion", 6: expected}
+            assert (h.config / "Kvantum").exists() == (expected == "kvantum")
+    with tempfile.TemporaryDirectory() as folder:   # no Qt configuration tools at all
+        h = Home(folder)
+        h.sync(qt=True, theme="light")
+        assert not (h.config / "qt6ct").exists() and (h.config / "kdeglobals").exists()
+
+
+def test_one_switch_leaves_the_other():
+    with tempfile.TemporaryDirectory() as folder:
+        h = qt_home(folder)
+        h.sync(gtk=True, qt=True, theme="light")
+        h.sync(gtk=True, qt=False, theme="light")
+        assert h.settings[SCHEME] == "prefer-light" and h.css.exists() and not (h.config / "kdeglobals").exists()
+
+
 def test_follows_sula():
     with tempfile.TemporaryDirectory() as folder:
         h = Home(folder)
@@ -151,7 +242,7 @@ def test_reads_well():
     for p in looks:
         for ground in (p.content, p.bars, p.raised):
             assert contrast(p.text, ground) >= 4.5 and contrast(p.dimmed, ground) >= 4.5, p
-        assert contrast(p.text, p.selected) >= 4.5 and contrast(p.on_accent, p.accent) >= 4.5, p
+        assert contrast(p.text, p.selected) >= 4.5 and contrast(p.dimmed, p.selected) >= 3 and contrast(p.on_accent, p.accent) >= 4.5, p
         text = gtk.scheme(p)
         for ink in re.findall(r'<style name="(?:def:[^"]+|line-numbers|current-line-number)"[^>]* foreground="(#\w{6})"', text):
             assert contrast(ink, p.content) >= 4.5 and contrast(ink, gtk.current_line(p)) >= 4.5, (p, ink)
