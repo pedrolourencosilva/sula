@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Gives the chosen programs sula's colours, and gives back what they had when they are switched off.
+
+Runs once and ends. ~/.config/sula/app-themes.json says which: {"gtk": true, "theme": "dark"}. Without
+"theme" they follow sula's material."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gtk
+from palette import DARK, material, palette
+from undo import Undo
+
+INTEGRATIONS = {"gtk": gtk}
+INTERFACE = "org.gnome.desktop.interface"
+
+
+def folder(name, default):
+    return Path(os.environ.get(name) or Path.home() / default)
+
+
+def read(path):
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def main():
+    config, data = folder("XDG_CONFIG_HOME", ".config"), folder("XDG_DATA_HOME", ".local/share")
+    state = folder("XDG_STATE_HOME", ".local/state") / "sula"
+    state.mkdir(parents=True, exist_ok=True)
+    with (state / "apps.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        apps = read(config / "sula/app-themes.json")
+        undo, errors = Undo(state), []
+        on = [i for key, i in INTEGRATIONS.items() if apps.get(key) is True]
+        if on:
+            name = material(read(config / "sula/options.json"), apps.get("theme"))
+            now = palette(name, state)
+            dark = DARK if now.light else now
+        for integration in INTEGRATIONS.values():
+            try:
+                if integration in on:
+                    integration.apply(now, dark, undo, config, data)
+                else:
+                    integration.restore(undo, config, data)
+            except Exception as error:
+                errors.append(error)
+                print(f"{integration.NAME}: {error}", file=sys.stderr)
+        # Last, once every file is ready: open programs react to it. Also what browsers and Flatpaks follow
+        ours = ("prefer-light", "prefer-dark").__contains__
+        if on:
+            undo.setting(INTERFACE, "color-scheme", "prefer-light" if now.light else "prefer-dark", ours)
+        else:
+            undo.unset(INTERFACE, "color-scheme", ours)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

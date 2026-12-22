@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""The programs' colours (apps/), in a home of their own: applying, changing, taking back."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "apps"))
+import gtk
+from palette import DARK, LIGHT, contrast, tinted
+
+GSETTINGS = """#!/usr/bin/env python3
+import json, os, sys
+path = os.environ["HOME"] + "/settings.json"
+kept = json.load(open(path))
+name = " ".join(sys.argv[2:4])
+if name not in kept: sys.exit("No such schema")
+if sys.argv[1] == "get": print(repr(kept[name]))
+else:
+    kept[name] = sys.argv[4]
+    json.dump(kept, open(path, "w"))
+"""
+THEME, SCHEME, CODE = ("org.gnome.desktop.interface gtk-theme", "org.gnome.desktop.interface color-scheme",
+                       "org.gnome.TextEditor style-scheme")
+
+
+class Home:
+    def __init__(self, folder, css=None, **settings):
+        self.path = Path(folder)
+        self.config, self.data = self.path / ".config", self.path / ".local/share"
+        for made in (self.config / "sula", self.config / "gtk-4.0", self.path / "bin"):
+            made.mkdir(parents=True)
+        for name in ("adw-gtk3", "adw-gtk3-dark"):
+            made = self.path / "system/themes" / name / "gtk-3.0/gtk.css"
+            made.parent.mkdir(parents=True)
+            made.write_text("")
+        (self.path / "bin/gsettings").write_text(GSETTINGS)
+        (self.path / "bin/gsettings").chmod(0o755)
+        self.css = self.config / "gtk-4.0/gtk.css"
+        if css is not None:
+            self.css.write_text(css)
+        self.settings = {THEME: "Mine", SCHEME: "default", CODE: "kate"} | settings
+        self.settings = self.settings
+
+    @property
+    def settings(self):
+        return json.loads((self.path / "settings.json").read_text())
+
+    @settings.setter
+    def settings(self, value):
+        (self.path / "settings.json").write_text(json.dumps(value))
+
+    def files(self):
+        return {str(p.relative_to(self.path)): p.read_bytes() for p in self.path.rglob("*")
+                if p.is_file() and ".local/state" not in str(p) and p.name != "app-themes.json"}
+
+    def sync(self, fails=False, **apps):
+        (self.config / "sula/app-themes.json").write_text(json.dumps(apps))
+        env = dict(HOME=str(self.path), PATH=f"{self.path}/bin:/usr/bin", XDG_DATA_DIRS=str(self.path / "system"), LANG="C.UTF-8")
+        done = subprocess.run([ROOT / "apps/sync"], env=env, capture_output=True, text=True, timeout=30)
+        assert (done.returncode != 0) == fails, done.stderr
+        return done.stderr
+
+    def themes(self):
+        return [p.name for p in (self.data / "themes").glob("*")]
+
+
+
+def test_round_trip():
+    for css in (None, "", "window { color: red; }\n", "no newline at the end"):
+        with tempfile.TemporaryDirectory() as folder:
+            h = Home(folder, css)
+            before = h.files()
+            h.sync(gtk=False)
+            assert h.files() == before, "off from the start must change nothing"
+            for theme in ("dark", "light", "light", "dark"):
+                h.sync(gtk=True, theme=theme)
+                assert h.css.read_text() == gtk.LINE + "\n" + (css or "")
+                assert h.themes() == [h.settings[THEME]] and h.settings[THEME].startswith("sula-")
+                assert h.settings[SCHEME] == "prefer-" + theme and h.settings[CODE] == "sula-" + theme
+            h.sync(gtk=False)
+            assert h.files() == before, set(h.files()) ^ set(before)
+
+
+def test_what_the_person_changes_meanwhile_stays():
+    with tempfile.TemporaryDirectory() as folder:
+        h = Home(folder, "a {}\n")
+        h.sync(gtk=True, theme="dark")
+        h.css.write_text(h.css.read_text() + "b {}\n")
+        h.settings = h.settings | {THEME: "Other"}
+        h.sync(gtk=False)
+        assert h.css.read_text() == "a {}\nb {}\n"
+        assert h.settings == {THEME: "Other", SCHEME: "default", CODE: "kate"}
+
+
+def test_a_symlink_stays_one():
+    with tempfile.TemporaryDirectory() as folder:
+        h = Home(folder)
+        real = h.path / "dotfiles.css"
+        real.write_text("a {}\n")
+        h.css.symlink_to(real)
+        h.sync(gtk=True, theme="dark")
+        assert h.css.is_symlink() and real.read_text() == gtk.LINE + "\na {}\n"
+        h.sync(gtk=False)
+        assert h.css.is_symlink() and real.read_text() == "a {}\n"
+
+
+def test_themes_that_are_not_ours_stay():
+    with tempfile.TemporaryDirectory() as folder:
+        h = Home(folder)
+        other = h.data / "themes/sula-by-someone/gtk-3.0/gtk.css"
+        other.parent.mkdir(parents=True)
+        other.write_text("")
+        for on in (True, False):
+            h.sync(gtk=on, theme="light")
+            assert other.exists()
+
+
+def test_a_bare_machine():
+    with tempfile.TemporaryDirectory() as folder:
+        h = Home(folder)
+        for name in ("adw-gtk3", "adw-gtk3-dark"):
+            (h.path / "system/themes" / name / "gtk-3.0/gtk.css").unlink()
+        h.sync(gtk=True, theme="light")
+        assert h.settings[THEME] == "Mine" and h.themes() == [] and h.settings[SCHEME] == "prefer-light"
+        (h.path / "bin/gsettings").unlink()
+        h.sync(gtk=True, theme="dark")
+        h.sync(gtk=False)
+        # with no wallpaper to take a colour from, nothing is half done
+        before = h.files()
+        h.sync(fails=True, gtk=True, theme="wallpaper")
+        assert h.files() == before
+
+
+def test_follows_sula():
+    with tempfile.TemporaryDirectory() as folder:
+        h = Home(folder)
+        for options, expected in (({"tone": "dark"}, "dark"), ({"liquid": True, "light": True}, "light"), ({"liquid": True}, "dark")):
+            (h.config / "sula/options.json").write_text(json.dumps(options))
+            h.sync(gtk=True)
+            assert h.settings[SCHEME] == "prefer-" + expected, options
+
+
+def test_reads_well():
+    looks = [LIGHT, DARK] + [tinted(hue / 12, strength) for hue in range(12) for strength in (.02, .1, .3, .9)]
+    for p in looks:
+        for ground in (p.content, p.bars, p.raised):
+            assert contrast(p.text, ground) >= 4.5 and contrast(p.dimmed, ground) >= 4.5, p
+        assert contrast(p.text, p.selected) >= 4.5 and contrast(p.on_accent, p.accent) >= 4.5, p
+        text = gtk.scheme(p)
+        for ink in re.findall(r'<style name="(?:def:[^"]+|line-numbers|current-line-number)"[^>]* foreground="(#\w{6})"', text):
+            assert contrast(ink, p.content) >= 4.5 and contrast(ink, gtk.current_line(p)) >= 4.5, (p, ink)
+
+
+for name, test in list(globals().items()):
+    if name.startswith("test_"):
+        test()
+        print("ok", name)
