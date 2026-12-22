@@ -24,6 +24,18 @@ ShellRoot {
         DockWindow {}
     }
 
+    Variants {   // the widgets on the desktop, one window each: none without widgets
+        model: Quickshell.screens
+        Scope {
+            id: desktop
+            required property var modelData
+            Variants {
+                model: Widgets.on(desktop.modelData.name).map((widget, index) => index)
+                WidgetWindow { screen: desktop.modelData }
+            }
+        }
+    }
+
     readonly property var cove: Cove   // listen for Bluetooth audio connections even with the menus closed
     readonly property var bluetooth: BluetoothLink   // devices may ask to pair with the menus closed
     readonly property var clipboard: Clipboard   // from the start, to record what is copied

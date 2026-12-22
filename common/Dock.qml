@@ -167,14 +167,34 @@ Singleton {
     property var specials: ({})   // the special workspace showing on each screen
     function covered(screen, width, height) { return over(screen, Qt.rect((screen.width - width) / 2, screen.height - height, width, height)); }
     function over(screen, part) {   // whether there is a window in that part of the screen
+        return windowsOn(screen).some(w => w.y + w.height > part.y && w.y < part.y + part.height
+            && w.x < part.x + part.width && w.x + w.width > part.x);
+    }
+    function hidden(screen, part) {   // whether windows cover all of that part: what is left as each one is cut out of it
+        let left = [part];
+        for (const w of windowsOn(screen)) {
+            const rest = [];
+            for (const p of left) {
+                const x1 = Math.max(p.x, w.x), x2 = Math.min(p.x + p.width, w.x + w.width);
+                const y1 = Math.max(p.y, w.y), y2 = Math.min(p.y + p.height, w.y + w.height);
+                if (x1 >= x2 || y1 >= y2) { rest.push(p); continue; }
+                rest.push(Qt.rect(p.x, p.y, p.width, y1 - p.y), Qt.rect(p.x, y2, p.width, p.y + p.height - y2),
+                          Qt.rect(p.x, y1, x1 - p.x, y2 - y1), Qt.rect(x2, y1, p.x + p.width - x2, y2 - y1));
+            }
+            left = rest.filter(p => p.width > 0 && p.height > 0);
+        }
+        return left.length === 0;
+    }
+    function windowsOn(screen) {   // where the windows in sight are, from the corner of the screen
         const monitor = Hyprland.monitorFor(screen);
         const special = specials[screen.name] ?? monitor?.lastIpcObject?.specialWorkspace?.name ?? "";
-        return Hyprland.toplevels.values.some(window => {
+        return Hyprland.toplevels.values.filter(window => {
             const shows = window.workspace && (window.workspace === monitor?.activeWorkspace || (special && window.workspace.name === special));
-            const at = window.lastIpcObject?.at, size = window.lastIpcObject?.size;
-            if (!shows || !at || !size || window.lastIpcObject.hidden) return false;
-            return at[1] + size[1] > screen.y + part.y && at[1] < screen.y + part.y + part.height
-                && at[0] < screen.x + part.x + part.width && at[0] + size[0] > screen.x + part.x;
+            const about = window.lastIpcObject;
+            return shows && about?.at && about.size && !about.hidden;
+        }).map(window => {
+            const { at, size } = window.lastIpcObject;
+            return Qt.rect(at[0] - screen.x, at[1] - screen.y, size[0], size[1]);
         });
     }
     function look() { again.restart(); }

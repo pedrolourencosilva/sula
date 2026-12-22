@@ -23,6 +23,9 @@ Item {
     property real extent: r - l                  // stays as it opens: the width
     // How high it sits, by its shadow (Theme): high for settings, the launcher and the password prompt.
     property bool high: false
+    property bool low: false                   // as low as a right click menu: the widgets
+    property bool windows: BarTone.flows       // shows the windows behind
+    property string wallpaper: WallpaperFile.path   // of its screen, when that may have its own
 
     readonly property bool settled: !Options.liquid || (liquid.item?.settled ?? true)   // see GlassReady
 
@@ -39,9 +42,9 @@ Item {
         visible: root.b > 0
         // Goes with the last of the glass, while the corners shrink: whole, it would vanish in one frame.
         readonly property real going: Math.min(1, root.b / (2 * Theme.menuRadius))
-        property real strength: (root.high ? Theme.shadowStrength : Theme.menuShadowStrength) * going
-        property real reach: root.high ? Theme.shadowReach : Theme.menuShadowReach
-        property real drop: root.high ? Theme.shadowDrop : Theme.menuShadowDrop
+        property real strength: (root.high ? Theme.shadowStrength : root.low ? Theme.smallShadowStrength : Theme.menuShadowStrength) * going
+        property real reach: root.high ? Theme.shadowReach : root.low ? Theme.smallShadowReach : Theme.menuShadowReach
+        property real drop: root.high ? Theme.shadowDrop : root.low ? Theme.smallShadowDrop : Theme.menuShadowDrop
         property real contact: Theme.contactShadowStrength * going
         property real contactReach: Theme.contactShadowReach
         property real contactDrop: Theme.contactShadowDrop
@@ -67,7 +70,8 @@ Item {
         visible: Options.liquid
         sourceComponent: HangGlass {
             screen: root.screen
-            windows: BarTone.flows
+            windows: root.windows
+            wallpaper: GlassPaper.address(root.wallpaper)
             keeps: root.keepsPicture
             diffuseBevel: root.diffuseBevel ? 1 : 0
             opticName: root.optic

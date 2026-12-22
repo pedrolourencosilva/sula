@@ -197,6 +197,11 @@ Singleton {
     readonly property int settingsAction: 34      // of the button that stands out: Edit bar
     readonly property int settingsInset: 16       // what is inside a line or a block, from its sides
     readonly property int settingsLinePad: 10     // above and below what a line holds
+    // The widgets on the desktop (Pedro, 2026-12-22): plates on a grid, and the only text of other sizes
+    readonly property int widgetCell: 164         // a small one; wide and large take two cells and the gap
+    readonly property int widgetGap: 16           // between them, and inside; twice that to the edge of the screen
+    readonly property int widgetDigits: 46
+    readonly property int widgetExtraLargeDigits: 92
     // Right click menus
     readonly property int contextWidth: 224       // at least
     readonly property int contextRadius: 14

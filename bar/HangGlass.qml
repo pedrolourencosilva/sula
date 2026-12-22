@@ -38,6 +38,7 @@ ShaderEffect {
     readonly property real thick: Math.max(0, Math.min(1, (extent - 48) / (840 - 48)))   // 0 a control or the bar, 1 the settings panel
     readonly property real half_: extent / 2
     readonly property real softLod: 9   // pixels: the settings panel scatters about 12 px, a menu about 9
+    property string wallpaper: GlassPaper.source   // the picture of it
     property bool keeps: false       // holds the picture of the screen, for the windows to come back to
 
     readonly property var none: Qt.vector4d(0, 0, 0, -1)
@@ -91,7 +92,7 @@ ShaderEffect {
     readonly property Item screenshot: glance.item
     Image {
         id: paper
-        source: GlassPaper.source
+        source: glass.wallpaper
         sourceSize.width: GlassPaper.width
         asynchronous: true
         retainWhileLoading: true
