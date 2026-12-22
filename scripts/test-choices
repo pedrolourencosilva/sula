@@ -99,26 +99,27 @@ with tempfile.TemporaryDirectory() as directory:
     replace(json.dumps(dict(material, tone="dark")))
     run("""
     case 0:
-        check(Options.liquid && Options.tone === "dark" && Options.transparency === 0.8);
+        check(Options.liquidChosen && Options.tone === "dark" && Options.transparencyChosen === 0.8);
         check(!Options.setMaterial("invalid"));
         check(Options.setMaterial("wallpaper"));
-        check(!Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.2);
+        check(!Options.liquidChosen && Options.tone === "wallpaper" && Options.transparencyChosen === 0.2);
         break;
     case 1:
         check(!Options.error);
         break;
     """)
-    assert json.loads(options.read_text()) == dict(material, liquid=False)
+    assert json.loads(options.read_text()) == dict(material, liquid=False, light=False)
     run("""
     case 0:
-        check(!Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.2);
+        check(!Options.liquidChosen && Options.tone === "wallpaper" && Options.transparencyChosen === 0.2);
         check(Options.setMaterial("liquid"));
-        check(Options.liquid && Options.tone === "wallpaper" && Options.transparency === 0.8);
+        check(Options.liquidChosen && Options.tone === "wallpaper" && Options.transparencyChosen === 0.8);
         break;
     case 1:
         check(!Options.error);
         break;
     """)
+    material["light"] = False   # choosing a material writes both
     assert json.loads(options.read_text()) == material
     run("""
     case 0:
@@ -221,23 +222,23 @@ with tempfile.TemporaryDirectory() as directory:
         check(Options.blur && !Options.isSet("blur"));
         Options.set("transparency", 0.2);
         Options.set("liquid", true);
-        check(Options.transparency === 1);
+        check(Options.transparencyChosen === 1);
         Options.set("transparency", 0.8);
         break;
-    case 1: check(!Options.error && Options.transparency === 0.8); break;
+    case 1: check(!Options.error && Options.transparencyChosen === 0.8); break;
     """)
     saved = json.loads(options.read_text())
     assert saved["extra"] == [42] and saved["dock"] == "wallpaper" and saved["tone"] == "slate"
     assert saved["solidTransparency"] == 0.2 and saved["transparency"] == 0.8
     run("""
-    case 0: check(Options.transparency === 0.8); console.log("NEXT"); break;
+    case 0: check(Options.transparencyChosen === 0.8); console.log("NEXT"); break;
     case 1:
         if (!Options.error) return;
-        check(Options.error === "invalid" && Options.liquid && !Options.set("blur", false));
+        check(Options.error === "invalid" && Options.liquidChosen && !Options.set("blur", false));
         console.log("NEXT"); break;
     case 2:
         if (Options.error || Options.blur) return;
-        check(!Options.liquid && !Options.isSet("transparency"));
+        check(!Options.liquidChosen && !Options.isSet("transparency"));
         check(Options.unset("blur")); break;
     case 3: check(Options.blur && !Options.isSet("blur")); break;
     """, [lambda: replace("{"), lambda: replace('{"blur":false,"other":17}')])
