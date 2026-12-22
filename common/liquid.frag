@@ -1,7 +1,8 @@
 #version 440
 // The clear glass of the dock and the window switcher (bar/AppGlass.qml): what is behind it shows through, sharp and live.
 // Only a little of the bar's colour, the light on its round edge, and its shadow. It reads no picture.
-// After a change: /usr/lib/qt6/bin/qsb --qt6 -o common/liquid.frag.qsb common/liquid.frag
+// After a change, both: /usr/lib/qt6/bin/qsb --qt6 -o common/liquid.frag.qsb common/liquid.frag
+//                       /usr/lib/qt6/bin/qsb --qt6 -DTURN -o common/liquidturn.frag.qsb common/liquid.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
@@ -32,9 +33,23 @@ layout(std140, binding = 0) uniform buf {
     vec4 hue;         // trial black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
     vec4 stain;       // dark: what it goes to, black or the wallpaper's colour ("tinted")
     float lift;       // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
+    float turn;       // while the material changes: how far the new look is over the one before, which is these three
+    float paintedFrom;
+    float clearFrom;
+    vec4 stainFrom;
 };
 layout(binding = 1) uniform sampler2D paper;
 layout(binding = 2) uniform sampler2D behind;
+
+// The look being drawn. With TURN (liquidturn.frag.qsb, only while the material changes) both are, one over the other.
+#ifdef TURN
+float paintedNow, clearNow;
+vec4 stainNow;
+#else
+#define paintedNow painted
+#define clearNow clearOptic
+#define stainNow stain
+#endif
 
 vec3 seen(vec2 there, float lod) {   // what is behind a point of the screen: the wallpaper, the windows' picture, or on the way
     vec3 w = behindOn < 0.999 ? textureLod(paper, clamp(wall.xy + there * wall.zw, 0.0, 1.0), lod).rgb : vec3(0.0);
@@ -57,7 +72,7 @@ float sdf(vec2 p, float r) {
     vec2 q = abs(p) - size * 0.5 + r;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
 }
-void main() {
+void draw() {
     vec2 at = qt_TexCoord0 * (size + 2.0 * pad) - pad, p = at - size * 0.5;
     float d = sdf(p, radius);
     float cover = clamp(0.5 - d * density, 0.0, 1.0);
@@ -72,7 +87,7 @@ void main() {
     n /= max(length(n), 0.001);
     float u = 1.0 - clamp(-sdf(p, soft) / bezel, 0.0, 1.0);
 
-    if (painted > 2.5) {
+    if (paintedNow > 2.5) {
         // Apple's light Regular, as the menus (hang.frag): what is far around lifted towards white, 1 - 0.47 of what is
         // left; what is near kept at 0.4 of how it differs (Apple 0.15); its colour at 0.55, and 0.15 of the colour far around; a rim
         // of the glass made lighter, towards a warm white, brightest about a point in. Opaque: the glass is the picture.
@@ -85,10 +100,10 @@ void main() {
                 around += seen(place + size * (0.5 + 0.45 * vec2(i, j)), 5.0);
             }
         near /= 9.0; around /= 9.0;
-        bool night = painted > 3.5;   // the same made dark (hang.frag darkGlass), under the cap white names need
-        float l = dot(near, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much (Pedro, 2026-12-21) */, 0.36) + 0.4 * (l - wide), 0.0)
+        bool night = paintedNow > 3.5;   // the same made dark (hang.frag darkGlass), under the cap white names need
+        float l = dot(near, Y), wide = dot(around, Y), ls = dot(stainNow.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much (Pedro, 2026-12-21) */, 0.36) + 0.4 * (l - wide), 0.0)
                                                                  : max(1.0 - lift * (1.0 - wide), 0.78) + 0.4 * (l - wide);
-        vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15 + (night ? (stain.rgb - ls) * lift : vec3(0.0));
+        vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15 + (night ? (stainNow.rgb - ls) * lift : vec3(0.0));
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
         if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));
@@ -101,7 +116,7 @@ void main() {
     if (names > 0.0) film += (1.0 - film) * bend * ground * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
     film = mix(film, 1.0, tint.a);
     vec3 colour = hue.a > 0.5 ? hue.rgb : tint.rgb;
-    if (painted > 0.5) {
+    if (paintedNow > 0.5) {
         // Apple's dark glass, flat (macOS Now Playing, measured on a light sunset: 0.5/255 mean error): the wallpaper behind
         // blurred (mip 4 over 9 taps, about 40 pt), its colour 2.25 times as strong, under 72.5 % of a grey at 32/255.
         // Wallpaper: the same, under the wallpaper's colour instead of the grey.
@@ -112,7 +127,7 @@ void main() {
         vec3 b = sum / 9.0;
         float light = dot(b, vec3(0.2126, 0.7152, 0.0722));
         vec3 cover = vec3(32.0 / 255.0);
-        if (painted > 1.5) {
+        if (paintedNow > 1.5) {
             vec3 own = hsl(tint.rgb);
             cover = rgb(vec3(own.x, max(own.y, 0.3), 32.0 / 255.0));   // the same grey's light, in the wallpaper's hue
         }
@@ -133,7 +148,7 @@ void main() {
     float shine = rim * bend * clamp(lit, 0.0, 1.0) * 0.75;
     plate = vec4(shine) + plate * (1.0 - shine);
     plate.rgb *= 1.0 - 0.10 * bend * edge * max(-facing, 0.0);
-    if (clearOptic > 0.5) {
+    if (clearNow > 0.5) {
         // Under all that, in the edge, the wallpaper bent inwards: most at the rim, nothing where the edge ends, so it
         // meets the wallpaper Hyprland draws behind with no seam
         float w = 0.37 * half_, depth = -d;
@@ -147,4 +162,16 @@ void main() {
         }
     }
     fragColor = mix(under, plate, cover) * qt_Opacity;
+}
+void main() {
+#ifdef TURN
+    paintedNow = paintedFrom; clearNow = clearFrom; stainNow = stainFrom;
+    draw();
+    vec4 last = fragColor;
+    paintedNow = painted; clearNow = clearOptic; stainNow = stain;
+    draw();
+    fragColor = mix(last, fragColor, turn);
+#else
+    draw();
+#endif
 }

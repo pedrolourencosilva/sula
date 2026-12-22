@@ -19,21 +19,48 @@ Item {
     property var screen: null
     property point place: Qt.point(-1, -1)
     property bool free: false
-    readonly property bool clear: plate.liquid && Options.dockOptic === "clear" && screen !== null && place.x >= 0
-                                  && wallImage.status === Image.Ready
+    readonly property bool clear: look === "clear"
     // Over windows, what is under it with no sula in it (Underneath), taken when the windows change: the strip it may
     // cover, fixed while it grows so nothing is taken again then
     // The solid materials' own Clear (same option, Pedro 2026-12-21): Apple's dark glass with no bend and no lit rim,
     // painted from what is behind: the wallpaper, and the windows too since Pedro asked (2026-12-21). Dark: under grey;
     // Wallpaper: under the wallpaper's colour.
-    readonly property bool solidClear: !plate.liquid && Options.dockOptic === "clear" && screen !== null && place.x >= 0
-                                       && wallImage.status === Image.Ready
+    readonly property bool solidClear: look === "solid"
     // Trial (Options.dockOptic "light", Pedro 2026-12-21): Apple's light Regular, as the menus with liquidOptic "light"
     // Trial "dark" (Pedro 2026-12-21): the same model as light, dark, for white text
-    readonly property bool pale: ["light", "dark", "tinted"].includes(Options.dockOptic) && screen !== null && place.x >= 0 && wallImage.status === Image.Ready
-    readonly property int painted: pale ? (Options.dockOptic === "light" ? 3 : 4) : !solidClear ? 0 : BarTone.tinted ? 2 : 1
+    readonly property bool pale: look !== "" && !clear && !solidClear
+    readonly property int painted: paintOf(look)
+    // Another material comes in over the one before on the spring, as in the menus (HangGlass), and only then: the glass also
+    // gets its look when the wallpaper has been read, at each opening of the switcher, and that is not a change of material.
+    readonly property string look: !needs || !pictured ? "" : Options.dockOptic !== "clear" ? Options.dockOptic : plate.liquid ? "clear" : "solid"
+    property string lookFrom: ""
+    property string lookLast: ""
+    property string opticLast: ""   // the material `lookLast` is of
+    readonly property real turn: Math.max(0, Math.min(1, turning.value))
+    Spring { id: turning; target: 1 }
+    onLookChanged: {
+        const last = lookLast, changed = opticLast !== Options.dockOptic;
+        lookLast = look;
+        opticLast = Options.dockOptic;
+        if (!changed || !visible) return;
+        const back = turning.running && lookFrom === look;   // from where it was
+        turning.value = back ? 1 - turning.value : 0;
+        turning.velocity = back ? -turning.velocity : 0;
+        lookFrom = last;
+        turning.start();
+    }
+    Component.onCompleted: { lookLast = look; opticLast = Options.dockOptic; }
+    // The pictures stay until the look that needs them is gone
+    readonly property bool needs: ["clear", "light", "dark", "tinted"].includes(Options.dockOptic)
+    property bool reads: needs
+    function settle() { reads = needs || turn < 1; }
+    onNeedsChanged: Qt.callLater(settle)
+    onTurnChanged: if (turn === 1) Qt.callLater(settle)
+    readonly property bool pictured: reads && screen !== null && place.x >= 0 && wallImage.status === Image.Ready
+    function paintOf(look) { return ({ light: 3, dark: 4, tinted: 4 })[look] ?? (look !== "solid" ? 0 : BarTone.tinted ? 2 : 1); }
+    function stainOf(look) { return look === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1); }   // "tinted": the dark glass goes to the wallpaper's colour
     property rect underPart: Qt.rect(place.x - 48, place.y - 48, width + 96, height + 96)
-    readonly property bool overWindows: (clear || solidClear || pale) && !free && (under.item?.ready ?? false)
+    readonly property bool overWindows: pictured && !free && (under.item?.ready ?? false)
     readonly property bool bends: clear
     // From the wallpaper to the windows' picture and back on the spring, not in one frame (Pedro, 2026-12-21): until the
     // picture comes, and while a window leaves, the wallpaper. Both are read only while it moves.
@@ -41,7 +68,7 @@ Item {
     readonly property real overAmount: toWindows.value
     Loader {
         id: under
-        active: (plate.clear || plate.solidClear || plate.pale) && (!plate.free || toWindows.value > 0.001)
+        active: plate.pictured && (!plate.free || toWindows.value > 0.001)
         sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage }
     }
     Image {
@@ -49,7 +76,7 @@ Item {
         visible: false
         // Nothing is read with no plate to draw (the dock's default): each screen's dock held the wallpaper at its
         // width, and took the windows under it again at every change of window (2026-12-22). `under` waits for this one.
-        source: plate.opacity > 0 && ["clear", "light", "dark", "tinted"].includes(Options.dockOptic) && plate.screen !== null && WallpaperFile.path !== ""
+        source: plate.opacity > 0 && plate.reads && plate.screen !== null && WallpaperFile.path !== ""
             ? "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/") : ""
         sourceSize.width: plate.screen?.width ?? 1280   // sharp: what is behind the clear glass is not blurred
         mipmap: true   // the solid materials' Clear reads it blurred
@@ -88,11 +115,15 @@ Item {
             // Over windows it is whole: Hyprland's blur under it shows only the wallpaper (xray), a ghost over a window.
             // Dark is whole everywhere: with that blur under it, it took the wallpaper's colour (Pedro, 2026-12-21).
             readonly property real paintedAlpha: plate.painted === 1 ? 1 : Math.max(1 - 0.4 * BarTone.through, BarTone.least)
-            readonly property color tint: plate.painted > 0 ? Qt.alpha(plate.tint, paintedAlpha + (1 - paintedAlpha) * behindOn) : plate.tint
+            readonly property color tint: plate.painted === 1 || plate.painted === 2 ? Qt.alpha(plate.tint, paintedAlpha + (1 - paintedAlpha) * behindOn) : plate.tint
             readonly property real clearOptic: plate.bends ? 1 : 0
             readonly property real painted: plate.painted
             readonly property real lift: Options.lightLift
-            readonly property color stain: Options.dockOptic === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
+            readonly property color stain: plate.stainOf(plate.look)
+            readonly property real turn: plate.turn
+            readonly property real paintedFrom: plate.paintOf(plate.lookFrom)
+            readonly property real clearFrom: plate.lookFrom === "clear" ? 1 : 0
+            readonly property color stainFrom: plate.stainOf(plate.lookFrom)
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))
             readonly property Item behind: under.item?.picture ?? wallImage
             readonly property vector4d behindMap: Qt.vector4d(-plate.underPart.x / plate.underPart.width, -plate.underPart.y / plate.underPart.height,
@@ -106,7 +137,7 @@ Item {
                 const scale = Math.max(sw / w, sh / h), x = 1 / (w * scale), y = 1 / (h * scale);
                 return Qt.vector4d((1 - sw * x) / 2, (1 - sh * y) / 2, x, y);
             }
-            fragmentShader: Qt.resolvedUrl("../common/liquid.frag.qsb")
+            fragmentShader: Qt.resolvedUrl(turn < 1 ? "../common/liquidturn.frag.qsb" : "../common/liquid.frag.qsb")
         }
     }
 }
