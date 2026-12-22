@@ -151,6 +151,9 @@ Scope {
                     width: parent.width
                     height: panel.fieldHeight + panel.listHeight
                     opacity: Math.max(Launch.mode === "apps" ? 0 : start.unseen, Math.min(1, reveal.value * 1.6 - 0.6))
+                    // The history is drawn once and moves as a picture. Drawing its rows again at every frame of
+                    // the fade took 5 to 8 ms of the 8 there are, and it often fell to half the rate (2026-12-22).
+                    layer.enabled: Launch.mode !== "apps" && reveal.value < 1
 
                     Loader {
                         active: launcher.floating
