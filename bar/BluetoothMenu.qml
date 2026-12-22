@@ -30,13 +30,18 @@ Item {
     property real rowY: 10   // where the line of the device is, for its name to leave from there
     onCodedChanged: { contextMenu.open = false; findRow(); }
     function findRow() {
-        rowY = 10;
-        for (const row of [...rows.children, ...tops.children]) {
-            if (!row.device || row.device !== BluetoothLink.asker) continue;
-            const seen = row.mapToItem(column, 0, 0).y + column.y;
-            rowY = Math.max(10, Math.min(column.implicitHeight + 10 - Theme.menuRowHeight, seen));
-        }
+        const found = Math.max(placeOf(BluetoothLink.asker, rows), placeOf(BluetoothLink.asker, tops));
+        rowY = found < 0 ? 10 : found;
     }
+    // Where the line of a device is, in the menu; -1: it has none there.
+    function placeOf(device, list) {
+        const row = device ? [...list.children].find(r => r.device === device) : null;
+        if (!row) return -1;
+        return Math.max(10, Math.min(column.implicitHeight + 10 - Theme.menuRowHeight, row.mapToItem(column, 0, 0).y + column.y));
+    }
+    property var flown: null   // the device whose name is on its way up
+    Spring { id: flight; onRunningChanged: if (!running) menu.flown = null }
+    onTurnedChanged: if (!turned) arrange()
     Spring { id: turn; target: menu.coded ? 1 : 0 }
 
     implicitWidth: 280
@@ -45,7 +50,12 @@ Item {
     Component.onCompleted: arrange()
     Component.onDestruction: BluetoothLink.wanted = false
     onSeenChanged: arrange()
-    Connections { target: BluetoothLink; function onReadyChanged() { menu.arrange(); } }
+    Connections {
+        target: BluetoothLink
+        function onReadyChanged() { menu.arrange(); }
+        function onDeviceChanged() { menu.arrange(); }
+        function onPhaseChanged() { menu.arrange(); }
+    }
     onChoosingChanged: {
         if (choosing) others = [];
         arrange();
@@ -61,14 +71,30 @@ Item {
         return device.deviceName !== "" && !device.blocked && (BluetoothLink.ready || !/^(phone|computer|input-keyboard)/.test(device.icon));
     }
 
-    // Devices keep their place while they can be seen, so nothing moves under the pointer:
-    // one connected from the list only leaves it when the list closes.
+    // Still being paired or connected: BlueZ says connected long before it is done.
+    function busy(device) {
+        return BluetoothLink.device === device
+            || BluetoothLink.asker === device && (BluetoothLink.phase === "ask" || BluetoothLink.phase === "wait");
+    }
+    // Devices keep their place while they can be seen, but one that connects goes up to the connected
+    // ones at once (Pedro, 2026-12-22): its name flies there, and the other lines close up with the spring.
     function arrange() {
+        if (turned && !coded) return;   // the name is on its way back to its line: once it is there
         const all = Bluetooth.devices.values;
         const byName = (a, b) => (b.paired - a.paired) || a.name.localeCompare(b.name);
         const top = shown.filter(d => all.includes(d) && (d.paired || d.connected));
-        const fresh = all.filter(d => d.connected && !top.includes(d) && !(choosing && others.includes(d)));
+        const fresh = all.filter(d => d.connected && !top.includes(d) && !busy(d));
+        const flying = turned || !choosing ? null : fresh.find(d => others.includes(d)) ?? null;
+        const from = flying ? placeOf(flying, rows) : -1;
         shown = top.concat(fresh.sort(byName));
+        if (from >= 0) {
+            flight.stop();
+            flight.velocity = 0;
+            flight.value = from;
+            // Under the first line, and not connected.y: with none connected yet, the layout has not placed it.
+            flight.target = column.y + power.y + power.height + tops.y + shown.indexOf(flying) * Theme.menuRowHeight;
+            flown = flying;
+        }
 
         const rest = all.filter(d => !shown.includes(d) && (d.paired || (choosing ? canPair(d) : others.includes(d))));
         const kept = others.filter(d => rest.includes(d));
@@ -98,6 +124,7 @@ Item {
         transform: Translate { y: (10 - menu.rowY) * turn.value }   // with the line that rises
 
         MenuRow {
+            id: power
             icon: menu.on ? Icons.bluetooth : Icons.bluetoothOff
             text: "Bluetooth"
             tapSound: false
@@ -188,6 +215,17 @@ Item {
         }
     }
 
+    Label {   // the name of the one that just connected, going up
+        visible: menu.flown !== null
+        x: column.x + Theme.menuIndent
+        y: flight.value
+        width: parent.width - x - column.x
+        height: Theme.menuRowHeight
+        elide: Text.ElideRight
+        opacity: column.opacity
+        text: menu.flown?.name ?? ""
+    }
+
     BluetoothCode {
         id: page
         width: parent.width
@@ -224,7 +262,22 @@ Item {
         property string inUse: ""   // said of one connected that gives no battery
 
         // While it is the title of the code, the name is there and not here.
-        text: menu.turned && device === BluetoothLink.asker ? "" : device?.name ?? ""
+        text: menu.turned && device === BluetoothLink.asker || device && device === menu.flown ? "" : device?.name ?? ""
+
+        // A line that leaves or comes above moves this one with the spring.
+        property real lastY: 0
+        property bool placed: false
+        Component.onCompleted: Qt.callLater(() => { lastY = y; placed = true; })
+        onYChanged: {
+            if (placed) {
+                slide.value += lastY - y;
+                slide.span = Math.abs(slide.value);
+                slide.start();
+            }
+            lastY = y;
+        }
+        Spring { id: slide; target: 0 }
+        transform: Translate { y: slide.value }
         status: !device ? ""
             : device.pairing || BluetoothLink.device === device && !device.paired ? "Pairing…"
             : BluetoothLink.device === device || device.state === BluetoothDeviceState.Connecting ? "Connecting…"
