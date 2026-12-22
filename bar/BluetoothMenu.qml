@@ -231,6 +231,7 @@ Item {
             : device.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
             : BluetoothLink.failed === device ? BluetoothLink.problem
             : !device.connected ? ""
+            : /^phone/.test(device.icon) ? "Connected"   // its battery comes in steps of about 20 %: 100 for a phone that is not full
             : device.batteryAvailable ? Math.round(device.battery * 100) + "%" : inUse
         active: menu.clicked !== null && menu.clicked === device
         tapSound: !!device && !device.connected
