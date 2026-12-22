@@ -182,7 +182,7 @@ The bar shows a symbol while an app uses the microphone, the camera or shares th
 
 Print in sula (`sula:screenshot`) freezes the monitor under the pointer, so menus stay in the shot, and copies the region you drag. It needs grim and wl-clipboard. `scripts/screenshot` also copies a shot: `screen` for the focused screen, or `region` with slurp when sula is not running (needs slurp and jq; hyprpicker to freeze).
 
-Build the optional Wayland module to keep the pointer inside that monitor until you finish or cancel. It needs a C/C++ toolchain, CMake, pkg-config, Qt 6.10 or later (Gui private headers, Qml and WaylandClient), Wayland client headers, wayland-scanner and wayland-protocols. Build it again when Qt updates. `scripts/start` loads it only when the selector opens.
+Build the optional Wayland module to keep the pointer inside that monitor until you finish or cancel, and to make Edit desktop smoother over see-through windows. It needs a C/C++ toolchain, CMake, pkg-config, Qt 6.10 or later (Gui private headers, Qml and WaylandClient), Wayland client headers, wayland-scanner and wayland-protocols. Build it again when Qt updates. It is loaded only when one of them opens.
 
 ```sh
 cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release
