@@ -19,7 +19,7 @@ qt_standard_project_setup(REQUIRES 6.10)
 qt_add_qml_module(sula_pointer
     URI Sula.Pointer
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Sula/Pointer"
-    SOURCES pointerfence.h pointerfence.cpp "${header}" "${code}")
+    SOURCES pointerfence.h pointerfence.cpp coversall.h coversall.cpp "${header}" "${code}")
 target_include_directories(sula_pointer PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(sula_pointer PRIVATE
     Qt6::GuiPrivate Qt6::Qml Qt6::WaylandClient PkgConfig::Wayland)

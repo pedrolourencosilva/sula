@@ -11,13 +11,13 @@ PanelWindow {
     required property int modelData   // which one of its screen
     readonly property var widget: Widgets.on(screen.name)[modelData] ?? null
     readonly property rect place: widget ? Widgets.place(widget, screen) : Qt.rect(0, 0, 1, 1)
-    readonly property bool covered: Dock.hidden(screen, place)
+    readonly property bool covered: Arrange.over === screen.name || Dock.hidden(screen, place)   // or by the desktop being edited
     // The time it shows. Covered, it stays as it was. A window dragged away gives no event: so it looks, once a minute.
     property date now: new Date()
     function tell() { if (covered) Dock.look(); else now = time.date; }
     SystemClock { id: time; precision: SystemClock.Minutes; onDateChanged: panel.tell() }
     onCoveredChanged: tell()
-    readonly property int pad: Theme.smallShadowReach + Theme.smallShadowDrop   // room for the shadow
+    readonly property int pad: plate.pad   // room for the shadow
 
     anchors { top: true; left: true }
     margins { left: place.x - pad; top: place.y - pad }
@@ -29,23 +29,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "sula-widget"
     FreeUploads { inside: plate; running: true }
-
-    MenuGlass {
-        id: plate
-        anchors.fill: parent
-        screen: panel.screen
-        wallpaper: WallpaperFile.pathFor(panel.screen.name)
-        windows: false
-        low: true
-        detached: true
-        offset: panel.pad
-        across: panel.place.x - panel.pad
-        down: panel.place.y - panel.pad
-        l: panel.pad
-        r: panel.pad + panel.place.width
-        b: panel.place.height
-        c: Theme.menuRadius
-    }
 
     // A click opens the menu of the bar about the same, out of the widget
     readonly property Component menu: ({ clock: calendarMenu, calendar: calendarMenu, music: mediaMenu, system: systemMenu })[widget?.kind] ?? null
@@ -70,14 +53,14 @@ PanelWindow {
     }
     PressSpring { id: push; held: press.pressed && panel.opens; contentSize: panel.place.height }
 
-    Loader {
-        scale: push.factor
-        x: panel.pad
-        y: panel.pad
-        width: panel.place.width
-        height: panel.place.height
-        active: panel.widget !== null
-        sourceComponent: ({ clock, calendar, music, system })[panel.widget?.kind] ?? null
+    WidgetPlate {   // over the press, for its own buttons
+        id: plate
+        widget: panel.widget
+        screen: panel.screen
+        place: panel.place
+        now: panel.now
+        covered: panel.covered
+        press: push.factor
     }
     Rectangle {   // over all of it, as a cover hides the plate
         anchors.fill: press
@@ -87,8 +70,4 @@ PanelWindow {
         visible: opacity > 0
         Spring { id: lit; target: panel.opens && (press.containsMouse || menus.open) ? 1 : 0 }
     }
-    Component { id: clock; WidgetClock { version: panel.widget?.version ?? ""; wide: panel.widget?.size === "wide"; now: panel.now } }
-    Component { id: calendar; WidgetCalendar { version: panel.widget?.version ?? ""; now: panel.now; covered: panel.covered } }
-    Component { id: music; WidgetMusic { version: panel.widget?.version ?? ""; large: panel.widget?.size === "large"; covered: panel.covered } }
-    Component { id: system; WidgetSystem { version: panel.widget?.version ?? ""; value: panel.widget?.value ?? "cpu"; covered: panel.covered } }
 }

@@ -211,7 +211,8 @@ Singleton {
     readonly property int contextRowRadius: 8
     readonly property int contextAppIcon: 18      // in the header
     readonly property int contextGap: 9           // where a separator goes
-    // Edit bar
+    // Edit desktop
+    readonly property real editDesktop: 0.74      // the size of the desktop meanwhile, at most (Pedro, 2026-12-22)
     readonly property int moduleMenuWidth: 260    // a module's settings
     readonly property int editDoneWidth: 168
     readonly property int editDoneHeight: 44

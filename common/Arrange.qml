@@ -4,13 +4,14 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 
-// The bar being arranged ("Edit bar"): on which screen, and what is being dragged. Where the modules
+// The bar being arranged ("Edit desktop", with the widgets: EditDesktop): on which screen, and what is being dragged. Where the modules
 // are is kept by BarLayout; while one is carried, `order` shows where it would go.
 Singleton {
     id: arrange
 
     property string screen: ""        // the one being edited, "" when none is
     readonly property bool editing: screen !== ""
+    property string over: ""          // the screen whose real desktop is out of sight, under the one being edited
     property var order: null          // BarLayout as it would be with what is carried put down here
     readonly property var layout: order ?? BarLayout.layout
     property var tight: ({})          // by zone: its long texts are cut to make room
@@ -51,7 +52,7 @@ Singleton {
     property bool window: false
     property var genie: null   // SettingsGenie, while there is a settings window
 
-    function aim() { genie?.prepare(); }     // "Edit bar" pressed
+    function aim() { genie?.prepare(); }     // "Edit desktop" pressed
     function unaim() { genie?.drop(); }      // and let go elsewhere
     function ask(on) {
         if (genie && Settings.open) genie.leave(on);

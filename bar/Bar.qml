@@ -96,10 +96,11 @@ PanelWindow {
 
         // Floating, the bar is edited in the dark with the rest: lit, the wallpaper behind it looked like a strip.
         readonly property real shaded: Options.floatingBar ? edit.shown : 0
-        Rectangle {
+        Loader {
             anchors.fill: parent
-            visible: strip.shaded > 0
-            color: Qt.alpha("black", Theme.editShade * strip.shaded)
+            active: strip.shaded > 0
+            opacity: edit.veil
+            sourceComponent: EditBackdrop { screen: bar.modelData }
         }
 
         Rectangle { id: nudge; color: "transparent" }   // changes only to redraw

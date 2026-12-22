@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.common
 
-// While the bar is edited: the dark over the rest of the screen, the modules taken out just under the
+// While the desktop is edited: a smaller one over the rest of the screen (EditDesktop), the modules taken out just under the
 // bar, "Done", and what is being carried. Nothing exists otherwise.
 Scope {
     id: host
@@ -16,8 +16,12 @@ Scope {
     // The settings come back over the dark, which goes once they are there: with every frame of it the whole
     // screen is drawn again, and both at once lost half the frames (measured 2026-12-22).
     property bool held: false
-    Spring { id: shade; target: host.editing || host.held ? 1 : 0 }
+    Spring { id: shade; target: (host.editing || host.held) && (desk.item?.ready ?? false) ? 1 : 0 }
     readonly property real shown: Math.max(0, Math.min(1, shade.value))
+    readonly property bool hides: (desk.item?.veil ?? 0) >= 1
+    readonly property real veil: desk.item?.veil ?? 0
+    onHidesChanged: if (hides) Arrange.over = screen.name; else if (Arrange.over === screen.name) Arrange.over = "";
+    property int rows: 1               // of boxes
     Spring { id: tools; target: host.editing ? 1 : 0 }   // the boxes and "Done", which go at once
     readonly property real offered: Math.max(0, Math.min(1, tools.value))
 
@@ -55,8 +59,11 @@ Scope {
     }
 
     LazyLoader {
+        id: desk
         active: host.editing || shade.value > 0
         PanelWindow {
+            readonly property bool ready: desktop.ready
+            readonly property real veil: desktop.veil
             screen: host.screen
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Normal   // the bar stays lit
@@ -65,14 +72,16 @@ Scope {
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "sula-shade"
             WlrLayershell.keyboardFocus: host.editing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-            mask: Region { item: host.editing ? dark : null }
+            mask: Region { item: host.editing ? desktop : null }
             Shortcut { sequence: "Escape"; onActivated: Arrange.stop() }
             ClickGuard {}
-            Rectangle {
-                id: dark
+            EditDesktop {
+                id: desktop
                 anchors.fill: parent
-                color: Qt.alpha("black", Theme.editShade * host.shown)
-                MouseArea { anchors.fill: parent; onClicked: Arrange.stop() }
+                screen: host.screen
+                shown: host.shown
+                editing: host.editing
+                band: 2 * 14 + host.rows * 40 - 8
             }
         }
     }
@@ -114,6 +123,7 @@ Scope {
                     return lines;
                 }
                 property int rows: 1
+                onRowsChanged: host.rows = rows
                 readonly property var places: {   // by key: the corner of its box
                     const shown = [], places = {};
                     for (let i = 0; i < made; i++) if (boxes.itemAt(i)?.here) shown.push(boxes.itemAt(i));
@@ -206,8 +216,8 @@ Scope {
         active: host.editing || tools.value > 0
         PanelWindow {
             screen: host.screen
-            anchors.bottom: true
-            margins.bottom: 160 - Theme.editDoneHeight
+            anchors { bottom: true; right: true }   // the middle is for the widgets to add
+            margins { bottom: (Theme.widgetCell - implicitHeight) / 2; right: 2 * Theme.widgetGap - 10 }
             implicitWidth: Theme.editDoneWidth + 20
             implicitHeight: Theme.editDoneHeight + 20
             exclusionMode: ExclusionMode.Normal

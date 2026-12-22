@@ -39,14 +39,51 @@ Singleton {
 
     function span(cells) { return cells * Theme.widgetCell + (cells - 1) * Theme.widgetGap; }
 
+    function topOf(screen) { return (Menus.bars.some(bar => bar.screen?.name === screen.name) ? Theme.barHeight : 0) + 2 * Theme.widgetGap; }
+    function lastCell(widget, screen) {   // the farthest from its corner that it can have
+        const [columns, rows] = sizes[widget.size], edge = 2 * Theme.widgetGap;
+        const most = (room, cells) => Math.max(0, Math.floor((room + Theme.widgetGap) / (Theme.widgetCell + Theme.widgetGap)) - cells);
+        return { column: most(screen.width - 2 * edge, columns), row: most(screen.height - topOf(screen) - edge, rows) };
+    }
+
+    // The free cell nearest to a point, for its top left corner. Counted from the corner of the screen that
+    // is closest, or from another when nothing is free there. null: the screen is full.
+    function nearest(widget, at, others, screen) {
+        const taken = others.map(other => place(other, screen)), gap = Theme.widgetGap - 1;
+        const free = p => !taken.some(t => p.x < t.x + t.width + gap && t.x < p.x + p.width + gap
+                                        && p.y < t.y + t.height + gap && t.y < p.y + p.height + gap);
+        const size = place(widget, screen), last = lastCell(widget, screen);
+        const own = (at.y + size.height / 2 < screen.height / 2 ? "top-" : "bottom-") + (at.x + size.width / 2 < screen.width / 2 ? "left" : "right");
+        for (const corners of [[own], ["top-left", "top-right", "bottom-left", "bottom-right"]]) {
+            let best = null, least = Infinity;
+            for (const corner of corners)
+                for (let column = 0; column <= last.column; column++)
+                    for (let row = 0; row <= last.row; row++) {
+                        const p = place(Object.assign({}, widget, { corner, column, row }), screen);
+                        const far = Math.hypot(p.x - at.x, p.y - at.y);
+                        if (far < least && free(p)) { least = far; best = { corner, column, row }; }
+                    }
+            if (best) return best;
+        }
+        return null;
+    }
+
+    // The widgets of a screen, all of them. What is not known there stays in the file.
+    function put(connector, widgets) {
+        const id = Displays.outputs.find(output => output.enabled && output.connector === connector)?.id;
+        if (id === undefined) return false;
+        const strange = (Array.isArray(screens[id]) ? screens[id] : []).filter(widget => !valid(widget));
+        return file.save({ screens: Object.assign({}, screens, { [id]: [...widgets, ...strange] }) });
+    }
+
     // Where one goes on its screen, under the bar. Always whole: a small screen brings it in.
     function place(widget, screen) {
         const [columns, rows] = sizes[widget.size], step = Theme.widgetCell + Theme.widgetGap, edge = 2 * Theme.widgetGap;
-        const top = (Menus.bars.some(bar => bar.screen?.name === screen.name) ? Theme.barHeight : 0) + edge;
+        const top = topOf(screen);
         const width = span(columns), height = span(rows);
-        const most = (room, cells) => Math.max(0, Math.floor((room + Theme.widgetGap) / step) - cells);
-        const x = edge + step * Math.min(widget.column, most(screen.width - 2 * edge, columns));
-        const y = step * Math.min(widget.row, most(screen.height - top - edge, rows));
+        const last = lastCell(widget, screen);
+        const x = edge + step * Math.min(widget.column, last.column);
+        const y = step * Math.min(widget.row, last.row);
         return Qt.rect(widget.corner.endsWith("left") ? x : screen.width - x - width,
                        widget.corner.startsWith("top") ? top + y : screen.height - edge - y - height, width, height);
     }
