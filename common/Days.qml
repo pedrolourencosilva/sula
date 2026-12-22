@@ -18,9 +18,10 @@ Singleton {
         return events.some(e => !e.repeats && e.start < add(day, 1) && (e.end > day || e.start >= day));
     }
     function upcoming(now) { return Agenda.between(now, add(now, 60)).filter(e => e.start > now); }
-    function when(event, now) {   // the day only when it is another
+    function when(event, now) {   // the day only when it is another, and its month too
         return (same(event.start, now) ? "" : short(event.start.getDay())
-                + (event.start - now > 6 * 86400000 ? " " + event.start.getDate() : "") + "  ")
+                + (event.start - now > 6 * 86400000 ? " " + event.start.getDate()
+                    + (event.start.getMonth() !== now.getMonth() ? " " + Qt.locale().monthName(event.start.getMonth(), Locale.ShortFormat).slice(0, 3) : "") : "") + "  ")
             + (event.allDay ? "" : Qt.formatTime(event.start, "HH:mm"));
     }
 }
