@@ -31,7 +31,7 @@ PanelWindow {
     FreeUploads { inside: strip; running: true }
 
     MenuHost { id: menuHost; window: bar }
-    EditShade { screen: bar.modelData; row: modules }
+    EditShade { id: edit; screen: bar.modelData; row: modules }
     Connections {
         target: Arrange
         function onHeldChanged() { if (Arrange.held !== "") menuHost.close(); }
@@ -81,6 +81,14 @@ PanelWindow {
                 // only its top shows here
                 pieces: bar.joins.slice(0, 3).map(g => Qt.vector4d(g.joinLeft, g.joinRight, Math.max(1, 2 * g.joinCorner), g.joinCorner))
             }
+        }
+
+        // Floating, the bar is edited in the dark with the rest: lit, the wallpaper behind it looked like a strip.
+        readonly property real shaded: Options.floatingBar ? edit.shown : 0
+        Rectangle {
+            anchors.fill: parent
+            visible: strip.shaded > 0
+            color: Qt.alpha("black", Theme.editShade * strip.shaded)
         }
 
         Rectangle { id: nudge; color: "transparent" }   // changes only to redraw
@@ -149,6 +157,7 @@ PanelWindow {
 
         BarModules {   // every piece of the bar, placed by BarLayout
             id: modules
+            shaded: strip.shaded
             anchors.fill: parent
             screenName: bar.modelData.name
             monitor: bar.monitor

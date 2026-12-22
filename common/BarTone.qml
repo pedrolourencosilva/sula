@@ -64,7 +64,7 @@ Singleton {
         return lightContrast >= darkContrast ? light : dark;
     }
     // Under a module lifted or hovered while the bar is edited: the other tone of its ink, which may not be that of the material.
-    readonly property color editPlate: Qt.alpha(barInk.hslLightness < 0.5 ? Theme.paperPopup : Theme.darkPopup, Theme.editPlate.a)
+    function editPlate(ink) { return Qt.alpha(ink.hslLightness < 0.5 ? Theme.paperPopup : Theme.darkPopup, Theme.editPlate.a); }
     // The least glass over `behind` (r, g, b, 0 to 1) that keeps Theme.dimmed readable.
     function needed(glass, behind) {
         const ink = Theme.dimmedAtRest;

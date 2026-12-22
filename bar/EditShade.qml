@@ -165,11 +165,11 @@ Scope {
                 width: Theme.editDoneWidth
                 height: Theme.editDoneHeight
                 radius: height / 2
-                color: Theme.text
+                color: Qt.alpha(Theme.paperPopup, Theme.text.a)   // light with every material: what is behind is dark
                 opacity: (over.containsMouse ? 0.88 : 1) * host.shown
                 scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
                 PressSpring { id: press; held: over.pressed }
-                Label { anchors.centerIn: parent; text: "Done"; color: Theme.inverse; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight }
+                Label { anchors.centerIn: parent; text: "Done"; color: Theme.dark; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight }
                 MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: Arrange.stop() }
             }
         }
@@ -228,7 +228,7 @@ Scope {
                 scale: 1 + 0.06 * up.value
                 // From the plate of a piece of the bar to the faded, dashed box of what is off.
                 readonly property real gone: Math.max(0, Math.min(1, morph.value))
-                color: Qt.alpha(BarTone.editPlate, BarTone.editPlate.a * plated * (1 - gone) + Theme.editOutAlpha * gone)
+                color: Qt.alpha(host.row.plate, host.row.plate.a * plated * (1 - gone) + Theme.editOutAlpha * gone)
                 RectangularShadow {
                     z: -1
                     anchors.fill: parent

@@ -21,7 +21,7 @@ Item {
 
     // What is carried shows this. Taken on every lift, also from the box of what is off, where the
     // module has only just been loaded.
-    function picture() { if (carried && size > 0) grab(); }
+    function picture() { if (editable && carried && size > 0) grab(); }   // not on the bars of the other screens, whose ink may be another
     function grab(done) {
         holder.grabToImage(result => {
             Arrange.shots = Object.assign({}, Arrange.shots, { [key]: result });
@@ -44,7 +44,7 @@ Item {
         width: parent.width - module.lead
         height: parent.height - 8
         radius: 7
-        color: BarTone.editPlate
+        color: module.row.plate
         border { width: 1; color: Theme.outline }
         opacity: Math.max(0, Math.min(1, lift.value))
         visible: opacity > 0.01
@@ -57,7 +57,7 @@ Item {
         height: parent.height
         Loader {
             id: loader
-            readonly property color barInk: BarTone.barInk
+            readonly property color barInk: module.row.ink
             active: module.zone !== "removed" || module.carried
             sourceComponent: module.piece
         }

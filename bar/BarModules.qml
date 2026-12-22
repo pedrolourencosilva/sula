@@ -12,6 +12,9 @@ Item {
     required property var settingsMenu
     required property var field        // the launcher: what is under it fades out of its way
 
+    property real shaded: 0   // how much of the dark of the editing is behind the pieces: their ink goes white with it
+    readonly property color ink: shaded > 0 ? BarTone.mix(BarTone.barInk, Theme.paperPopup, shaded) : BarTone.barInk
+    readonly property color plate: BarTone.editPlate(ink)
     property Item markItem: null       // the settings menu hangs from it
     property var sizes: ({})           // the width of each, with the space before it
     property var full: ({})            // the same with nothing cut
