@@ -164,9 +164,11 @@ cat > "$fixture/bin/ddcutil" <<'STUB'
 #!/usr/bin/env bash
 set -eu
 cd "$SULA_BRIGHTNESS_FIXTURE"
+if [[ "$1" == --help ]]; then echo "${FIXTURE_HELP-  --ignore-bus=bus number}"; exit; fi
 [[ "$1" == --noconfig && "$2" == --edid && ${#3} == 256 && "$5" == 10 ]]
 id=${3:24:2}
 echo "$id $4 $6" >> calls
+printf '%s\n' "$*" | grep -oE -- '--ignore-bus=[0-9]+' | tr '\n' ' ' > ignored || true
 case "$id" in
     02) echo "Permission denied" >&2; exit 1 ;;
     03) exec sleep 2 ;;
@@ -187,6 +189,9 @@ for n in range(1, 7):
     path = Path(f"drm/card0-DP-{n}")
     path.mkdir()
     (path / "status").write_text("connected")
+    (path / "dpms").write_text("On")
+    (path / "device/device").mkdir(parents=True)
+    (path / "device/device/driver").symlink_to(Path("drivers/amdgpu").absolute())
     data = bytearray(128)
     data[:8] = bytes.fromhex("00ffffffffffff00")
     data[12] = min(n, 5)
@@ -278,6 +283,24 @@ grep -F 'External brightness fixtures passed' log
 [[ $(grep -c getvcp calls) == 4 ]]
 [[ $(grep setvcp calls) == $'01 setvcp 150\n01 setvcp 40\n01 setvcp 100' ]]
 # A different display took the same connector and bus between probe and write.
+# Asleep, neither a read nor a write reaches it. Where the driver's word is not trusted, it is asked.
+echo Off > drm/card0-DP-1/dpms
+scripts/display-brightness DP-1 '' '' '' | grep -q asleep
+scripts/display-brightness DP-1 '' '' 80 | grep -q asleep
+[[ $(wc -l < calls) == 7 ]]
+ln -sfn "$fixture/drivers/other" drm/card0-DP-1/device/device/driver
+scripts/display-brightness DP-1 '' '' '' | grep -q '"raw": 50'
+[[ $(wc -l < calls) == 8 ]]
+# Only its own bus is touched; an older ddcutil does not get an option it does not know.
+[[ ! -s ignored ]]
+mkdir drm/card0-DP-1/i2c-11 drm/card0-DP-2/i2c-12 drm/card0-DP-3/i2c-13
+scripts/display-brightness DP-1 '' '' '' | grep -q '"raw": 50'
+[[ $(cat ignored) == "--ignore-bus=12 --ignore-bus=13 " ]]
+FIXTURE_HELP= scripts/display-brightness DP-1 '' '' '' | grep -q '"raw": 50'
+[[ ! -s ignored ]]
+sed -i '$d' calls; sed -i '$d' calls
+echo On > drm/card0-DP-1/dpms
+sed -i '$d' calls
 old=$(od -An -v -tx1 drm/card0-DP-1/edid | tr -d ' \n')
 cp drm/card0-DP-2/edid drm/card0-DP-1/edid
 echo disconnected > drm/card0-DP-2/status

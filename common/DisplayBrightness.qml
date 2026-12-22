@@ -18,7 +18,7 @@ Singleton {
     // badly when they are waking up.
     function acquire() {
         ddc.users++;
-        Qt.callLater(runDdc);
+        wakeRows();
         let held = true;
         return function() {
             if (!held) return;
@@ -55,6 +55,12 @@ Singleton {
         function onOutputsChanged() { root.syncDisplays(); }
     }
 
+    // A screen that was asleep is asked again when the page opens or the screens change, never on a timer.
+    function wakeRows(): void {
+        for (const row of ddc.rows) row.asleep = false;
+        Qt.callLater(runDdc);
+    }
+
     function syncDisplays(): void {
         if (!ddc.ready) return;
         ddc.rows = Displays.outputs.filter(o => !o.internal && o.enabled && o.connector).map(o => {
@@ -62,12 +68,12 @@ Singleton {
             return previous ?? { id: o.id, connector: o.connector, serial: o.serial ?? "",
                 token: ++ddc.serial, probe: true, maximum: 0, raw: 0, error: "" };
         });
-        Qt.callLater(runDdc);
+        wakeRows();
     }
 
     function runDdc(): void {
         if (!ddc.ready || ddc.active || helper.running) return;
-        const row = ddc.rows.find(r => r.wanted !== undefined) ?? (ddc.users ? ddc.rows.find(r => r.probe) : undefined);
+        const row = ddc.rows.find(r => r.wanted !== undefined) ?? (ddc.users ? ddc.rows.find(r => r.probe && !r.asleep) : undefined);
         if (!row) return;
         row.writing = row.wanted;
         delete row.wanted;
@@ -88,8 +94,12 @@ Singleton {
                 if (!code && !status) {
                     try { reply = JSON.parse(result.text); } catch (_) {}
                 }
-                row.error = code === 124 ? "timeout" : (reply?.error ?? (reply?.raw === undefined ? "unavailable" : ""));
-                if (!row.error) {
+                const asleep = reply?.error === "asleep";
+                row.asleep = asleep;
+                row.error = asleep ? "" : code === 124 ? "timeout" : (reply?.error ?? (reply?.raw === undefined ? "unavailable" : ""));
+                if (asleep) {
+                    // Nothing was said to it: what is known stays, and a first question waits.
+                } else if (!row.error) {
                     row.raw = reply.raw;
                     if (row.probe) {
                         row.edid = reply.edid;
@@ -99,7 +109,7 @@ Singleton {
                     row.maximum = 0;
                     delete row.wanted;
                 }
-                row.probe = false;
+                row.probe = asleep && row.probe;
                 delete row.writing;
                 ddc.rows = ddc.rows.slice();
             }

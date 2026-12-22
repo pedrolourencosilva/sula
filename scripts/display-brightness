@@ -10,6 +10,12 @@ import sys
 DRM = Path("/sys/class/drm")
 
 
+def asleep(port):
+    # Only these drivers are known to keep the file true; with any other, ask the monitor.
+    driver = (port / "device/device/driver").resolve().name
+    return driver in ("amdgpu", "i915", "xe", "nouveau", "radeon") and (port / "dpms").read_text().strip() != "On"
+
+
 def identity(connector, serial):
     # A bus number can point to another display by the time setvcp runs.
     # Require a unique base EDID and let ddcutil select by those same bytes.
@@ -17,6 +23,9 @@ def identity(connector, serial):
     for port in DRM.glob("card[0-9]*-*"):
         if (port / "status").read_text().strip() != "connected":
             continue
+        # A sleeping monitor may answer badly, and some take it as a reason to misbehave on waking.
+        if port.name.split("-", 1)[1] == connector and asleep(port):
+            raise ValueError("asleep")
         block = (port / "edid").read_bytes()[:128]
         if len(block) != 128 or sum(block) % 256 or not block.startswith(bytes.fromhex("00ffffffffffff00")):
             raise ValueError("invalid")
@@ -36,6 +45,24 @@ def identity(connector, serial):
     return block.hex()
 
 
+def buses(port):
+    found = {p.name for p in port.glob("i2c-[0-9]*")}
+    if (port / "ddc").exists():
+        found.add((port / "ddc").resolve().name)
+    return {name[4:] for name in found if re.fullmatch(r"i2c-\d+", name)}
+
+
+def others(connector):
+    # Looking for one monitor, ddcutil talks to all of them, asleep or not: keep it off the rest.
+    mine, rest = set(), set()
+    for port in DRM.glob("card[0-9]*-*"):
+        (mine if port.name.split("-", 1)[1] == connector else rest).update(buses(port))
+    args = [f"--ignore-bus={bus}" for bus in sorted(rest - mine, key=int)]
+    if args and b"--ignore-bus" not in subprocess.run(["ddcutil", "--help"], capture_output=True, timeout=2).stdout:
+        return []   # an older ddcutil
+    return args
+
+
 def run():
     connector, serial, expected, raw = sys.argv[1:]
     edid = identity(connector, serial)
@@ -45,7 +72,7 @@ def run():
         args = ["setvcp", "10", raw, "--verify"]
     else:
         args = ["getvcp", "10", "--terse"]
-    result = subprocess.run(["ddcutil", "--noconfig", "--edid", edid, *args],
+    result = subprocess.run(["ddcutil", "--noconfig", "--edid", edid, *args, *others(connector)],
                             capture_output=True, timeout=8)
     if result.returncode:
         raise ValueError("write" if raw else "read")
