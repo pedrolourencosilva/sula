@@ -4,7 +4,8 @@ import Quickshell
 import Quickshell.Bluetooth
 import qs.common
 
-// The switch, the devices connected, and a line that opens the list of the others.
+// The switch, the devices connected, and a line that opens the list of the others. While a device pairs
+// with a code, the menu gives way to it (BluetoothCode): its line rises to be the title, and goes back after.
 Item {
     id: menu
 
@@ -17,14 +18,34 @@ Item {
 
     property bool choosing: false   // the list is open
     property var clicked: null      // device whose right-click menu is open
-    readonly property var popup: contextMenu   // read by MenuHost
+    // Read by MenuHost.
+    readonly property var popup: contextMenu
+    readonly property bool wantsKeyboard: page.wantsKeyboard
+    function closing() { page.closing(); }
+    function reopened() { page.reopened(); }
+
+    property bool coded: false
+    Binding on coded { when: page.live; value: BluetoothLink.asking; restoreMode: Binding.RestoreNone }   // closing, it stays as it is
+    readonly property bool turned: turn.value > 0.001
+    property real rowY: 10   // where the line of the device is, for its name to leave from there
+    onCodedChanged: { contextMenu.open = false; findRow(); }
+    function findRow() {
+        rowY = 10;
+        for (const row of [...rows.children, ...tops.children]) {
+            if (!row.device || row.device !== BluetoothLink.asker) continue;
+            const seen = row.mapToItem(column, 0, 0).y + column.y;
+            rowY = Math.max(10, Math.min(column.implicitHeight + 10 - Theme.menuRowHeight, seen));
+        }
+    }
+    Spring { id: turn; target: menu.coded ? 1 : 0 }
 
     implicitWidth: 280
-    implicitHeight: column.implicitHeight + 20
+    implicitHeight: coded ? page.implicitHeight : column.implicitHeight + 20
 
     Component.onCompleted: arrange()
     Component.onDestruction: BluetoothLink.wanted = false
     onSeenChanged: arrange()
+    Connections { target: BluetoothLink; function onReadyChanged() { menu.arrange(); } }
     onChoosingChanged: {
         if (choosing) others = [];
         arrange();
@@ -35,9 +56,9 @@ Item {
         else { shown = []; arrange(); }
     }
 
-    // Phones, computers and keyboards pair with a code, and Quickshell cannot show one yet.
+    // Phones, computers and keyboards pair with a code: only with the pairing agent (see the README).
     function canPair(device) {
-        return device.deviceName !== "" && !device.blocked && !/^(phone|computer|input-keyboard)/.test(device.icon);
+        return device.deviceName !== "" && !device.blocked && (BluetoothLink.ready || !/^(phone|computer|input-keyboard)/.test(device.icon));
     }
 
     // Devices keep their place while they can be seen, so nothing moves under the pointer:
@@ -52,18 +73,6 @@ Item {
         const rest = all.filter(d => !shown.includes(d) && (d.paired || (choosing ? canPair(d) : others.includes(d))));
         const kept = others.filter(d => rest.includes(d));
         others = kept.concat(rest.filter(d => !kept.includes(d)).sort(byName));
-    }
-
-    function iconOf(device) {
-        const type = device?.icon ?? "";
-        return /^audio-head/.test(type) ? Icons.headphones
-            : /^audio/.test(type) ? Icons.speaker
-            : /^input-(mouse|tablet)/.test(type) ? Icons.mouse
-            : /^input-keyboard/.test(type) ? Icons.keyboard
-            : /^input-gaming/.test(type) ? Icons.gamepad
-            : /^phone/.test(type) ? Icons.phone
-            : /^computer/.test(type) ? Icons.computer
-            : Icons.bluetooth;
     }
 
     function offer(device, row, x, y) {
@@ -83,6 +92,10 @@ Item {
         x: 16; y: 10
         width: parent.width - 32
         spacing: 0
+        visible: opacity > 0
+        enabled: !menu.coded
+        opacity: Math.max(0, Math.min(1, 1 - 2 * turn.value))
+        transform: Translate { y: (10 - menu.rowY) * turn.value }   // with the line that rises
 
         MenuRow {
             icon: menu.on ? Icons.bluetooth : Icons.bluetoothOff
@@ -103,13 +116,14 @@ Item {
             contentHeight: Theme.sectionGap - 2 + menu.shown.length * Theme.menuRowHeight
 
             ColumnLayout {
+                id: tops
                 x: 8; y: Theme.sectionGap - 2
                 width: parent.width - 16
                 spacing: 0
                 Repeater {
                     model: ScriptModel { values: menu.shown }
                     DeviceRow {
-                        icon: menu.iconOf(device)
+                        icon: BluetoothLink.iconOf(device)
                         color: device?.connected ? Theme.text : Theme.dimmed
                     }
                 }
@@ -161,9 +175,25 @@ Item {
                         text: "Looking for devices…"
                         color: Theme.disabled
                     }
+                    Label {
+                        visible: menu.adapter?.discoverable ?? false
+                        Layout.preferredHeight: Theme.menuRowHeight
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: "Visible as “" + (menu.adapter?.name ?? "") + "”"
+                        color: Theme.disabled
+                    }
                 }
             }
         }
+    }
+
+    BluetoothCode {
+        id: page
+        width: parent.width
+        turn: turn.value
+        startY: menu.rowY
+        startInk: BluetoothLink.asker?.paired ? Theme.text.a : Theme.dimmed.a   // as its line
     }
 
     ContextMenu {
@@ -193,12 +223,13 @@ Item {
         readonly property var device: modelData
         property string inUse: ""   // said of one connected that gives no battery
 
-        text: device?.name ?? ""
+        // While it is the title of the code, the name is there and not here.
+        text: menu.turned && device === BluetoothLink.asker ? "" : device?.name ?? ""
         status: !device ? ""
-            : device.pairing ? "Pairing…"
+            : device.pairing || BluetoothLink.device === device && !device.paired ? "Pairing…"
             : BluetoothLink.device === device || device.state === BluetoothDeviceState.Connecting ? "Connecting…"
             : device.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
-            : BluetoothLink.failed === device ? "Failed"
+            : BluetoothLink.failed === device ? BluetoothLink.problem
             : !device.connected ? ""
             : device.batteryAvailable ? Math.round(device.battery * 100) + "%" : inUse
         active: menu.clicked !== null && menu.clicked === device

@@ -14,6 +14,9 @@ Scope {
     property Item openItem: null       // item whose menu is open (null = closed)
     property Component content: null   // what the menu shows
     readonly property bool open: openItem !== null
+    // It came by itself (a device that asks to pair): it takes neither the keyboard nor the clicks elsewhere,
+    // and shows over a full screen window.
+    property bool passive: false
 
     // Where the glass meets the bar, so that the bar's bottom line can bend into its outline.
     readonly property bool joined: reveal.value > 0
@@ -51,12 +54,21 @@ Scope {
         Cove.tap();
         if (openItem === item) { close(); return; }
         if (open && content !== component) { appear.value = 0; appear.velocity = 0; appear.start(); }   // another menu: its content fades in
+        passive = false;
         content = component;
         openItem = item;
         Menus.abandon();   // after openItem, which keeps it
         Menus.opened(host);
     }
     function close() { openItem = null; }
+    function arrive(item, component) {
+        if (open) return;
+        coming = null;
+        passive = true;
+        content = component;
+        openItem = item;
+        Menus.opened(host);
+    }
 
     // For the shortcuts: opens or closes the menu of `item` when it is called `name` and this
     // bar is on the focused screen, as if it was clicked.
@@ -118,13 +130,16 @@ Scope {
 
             visible: true
             color: "transparent"
-            readonly property bool detached: Options.detachedMenus
+            property bool overFullscreen: false   // the bar is not there: it comes out of the edge
+            Component.onCompleted: overFullscreen = host.passive && Notices.fullscreenOn(screen)
+            readonly property bool detached: Options.detachedMenus && !overFullscreen
             implicitHeight: Theme.menuMaxHeight + Theme.shadowReach + Theme.shadowDrop + glass.offset
             screen: host.window.screen
             // As wide as the bar, so that sliding does not move the window, only the drawing.
             anchors { top: true; left: true; right: true }
-            exclusionMode: ExclusionMode.Normal   // starts where the bar ends
+            exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
+            WlrLayershell.layer: overFullscreen ? WlrLayer.Overlay : WlrLayer.Top
             WlrLayershell.namespace: "sula-menu"
             mask: Region { item: area }
 
@@ -132,7 +147,12 @@ Scope {
             // the first frame: taken as the layer maps, Hyprland drew at half the rate for the
             // first quarter second of the reveal (measured 2026-12-21).
             readonly property bool typing: body.item?.wantsKeyboard ?? false
-            WlrLayershell.keyboardFocus: host.open && ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            // One that came by itself takes it only after a click in it, to write, and then keeps it: with no
+            // catcher under it, the window under the pointer would take it back.
+            property bool wanted: false
+            WlrLayershell.keyboardFocus: !host.open || !ready ? WlrKeyboardFocus.None
+                : !host.passive ? WlrKeyboardFocus.OnDemand
+                : wanted && typing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             // While typing, the field has Escape for itself (the Wi-Fi password goes back).
             Shortcut { sequence: "Escape"; enabled: !panel.typing; onActivated: host.close() }
 
@@ -141,7 +161,11 @@ Scope {
             // The right click menu of what is shown goes with it: it is a window of its own.
             Connections {
                 target: host
-                function onOpenChanged() { if (!host.open && body.item?.popup) body.item.popup.open = false; }
+                function onOpenChanged() {
+                    if (host.open) { if (body.item?.reopened) body.item.reopened(); return; }
+                    if (body.item?.popup) body.item.popup.open = false;
+                    if (body.item?.closing) body.item.closing();
+                }
             }
             Binding { target: body.item?.popup ?? null; property: "fade"; value: body.opacity }
 
@@ -152,6 +176,7 @@ Scope {
                 detached: panel.detached
                 anchors.fill: parent
                 screen: panel.screen
+                down: panel.overFullscreen ? 0 : Theme.barHeight
                 l: panel.left + panel.curve
                 r: l + panel.glassWidth
                 b: panel.menuHeight
@@ -170,6 +195,10 @@ Scope {
                     id: body
                     sourceComponent: host.content
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
+                }
+                Item {   // above it, or a field that takes the press hides it
+                    anchors.fill: parent
+                    PointHandler { onActiveChanged: if (active && panel.typing) panel.wanted = true }
                 }
             }
         }

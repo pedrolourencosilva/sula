@@ -16,6 +16,7 @@ Item {
     readonly property color ink: shaded > 0 ? BarTone.mix(BarTone.barInk, Theme.paperPopup, shaded) : BarTone.barInk
     readonly property color plate: BarTone.editPlate(ink)
     property Item markItem: null       // the settings menu hangs from it
+    property Item bluetoothItem: null  // and what a device that asks to pair shows
     property var sizes: ({})           // the width of each, with the space before it
     property var full: ({})            // the same with nothing cut
     function measure(key, size) {
@@ -166,7 +167,7 @@ Item {
     Component { id: inUse; InUseItem { menus: modules.menus } }
     Component { id: stats; SystemStats { menus: modules.menus } }
     Component { id: network; NetworkItem { menus: modules.menus } }
-    Component { id: bluetooth; BluetoothItem { menus: modules.menus } }
+    Component { id: bluetooth; BluetoothItem { id: radio; menus: modules.menus; Component.onCompleted: modules.bluetoothItem = radio } }
     Component { id: sound; SoundItem { menus: modules.menus } }
     Component { id: battery; BatteryItem { menus: modules.menus } }
     Component { id: notices; NoticeItem { menus: modules.menus } }

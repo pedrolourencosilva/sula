@@ -25,6 +25,7 @@ ShellRoot {
     }
 
     readonly property var cove: Cove   // listen for Bluetooth audio connections even with the menus closed
+    readonly property var bluetooth: BluetoothLink   // devices may ask to pair with the menus closed
     readonly property var clipboard: Clipboard   // from the start, to record what is copied
     readonly property var settingsApply: SettingsApply   // keep runtime overrides active with settings closed
     readonly property var nightLight: NightLight   // restore explicit night light choices with settings closed

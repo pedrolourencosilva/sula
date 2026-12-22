@@ -18,7 +18,7 @@ PanelWindow {
     exclusiveZone: 0
     WlrLayershell.namespace: "sula-catcher"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    mask: Region { item: catcher.host.open ? cover : null }   // closing, it lets everything through
+    mask: Region { item: catcher.host.open && !(catcher.host.passive ?? false) ? cover : null }   // closing, or with a menu that came by itself, it lets everything through
 
     ClickGuard {}
     MouseArea {

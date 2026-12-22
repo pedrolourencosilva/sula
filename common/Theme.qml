@@ -89,6 +89,7 @@ Singleton {
     // Text and symbol sizes. App icons use launcherIcon, dockIcon and switcherIcon.
     readonly property int fontSize: Math.round(13 * textScale)
     readonly property int largeFontSize: Math.round(16 * textScale)   // lyrics, the calendar's arrows
+    readonly property int codeFontSize: Math.round(30 * textScale)   // only the codes to pair Bluetooth devices (Pedro, 2026-12-22)
     readonly property int smallIconSize: 15
     readonly property int iconSize: 17
     readonly property int largeIconSize: 24   // previous and next

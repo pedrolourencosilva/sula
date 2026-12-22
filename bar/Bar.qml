@@ -31,6 +31,17 @@ PanelWindow {
     FreeUploads { inside: strip; running: true }
 
     MenuHost { id: menuHost; window: bar }
+    Component { id: bluetoothCode; BluetoothCode {} }
+    function bringCode() {
+        const at = Menus.bars.find(b => b.monitor === Hyprland.focusedMonitor) ?? Menus.bars[0];
+        if (!BluetoothLink.due || at !== bar) return;
+        menuHost.arrive(modules.bluetoothItem?.visible ? modules.bluetoothItem : cover, bluetoothCode);   // not in the bar: from the middle
+    }
+    Connections {   // a device asks to pair and no menu shows it: it comes out of the Bluetooth icon
+        target: BluetoothLink
+        function onDueChanged() { if (BluetoothLink.due) Qt.callLater(bar.bringCode); }
+        function onAskingChanged() { if (!BluetoothLink.asking && menuHost.passive) menuHost.close(); }
+    }
     EditShade { id: edit; screen: bar.modelData; row: modules; held: settings.aside }
     Connections {
         target: Arrange
@@ -180,7 +191,7 @@ PanelWindow {
                     // A menu of another screen stays: only clicks on its own screen close it.
                     const host = Menus.host;
                     if (host !== menuHost && host !== settings) { if (!("openItem" in (Menus.host ?? {}))) Menus.host?.close(); return; }
-                    if (!host.open) return;
+                    if (!host.open || (host.passive ?? false)) return;
                     const p = host.openItem.mapFromItem(cover, pressed.x, pressed.y);
                     if (!host.openItem.contains(p)) host.close();
                 }
