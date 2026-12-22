@@ -12,6 +12,11 @@ PanelWindow {
     readonly property var widget: Widgets.on(screen.name)[modelData] ?? null
     readonly property rect place: widget ? Widgets.place(widget, screen) : Qt.rect(0, 0, 1, 1)
     readonly property bool covered: Dock.hidden(screen, place)
+    // The time it shows. Covered, it stays as it was. A window dragged away gives no event: so it looks, once a minute.
+    property date now: new Date()
+    function tell() { if (covered) Dock.look(); else now = time.date; }
+    SystemClock { id: time; precision: SystemClock.Minutes; onDateChanged: panel.tell() }
+    onCoveredChanged: tell()
     readonly property int pad: Theme.smallShadowReach + Theme.smallShadowDrop   // room for the shadow
 
     anchors { top: true; left: true }
@@ -47,9 +52,8 @@ PanelWindow {
         width: panel.place.width
         height: panel.place.height
         active: panel.widget !== null
-        sourceComponent: WidgetClock {
-            wide: panel.widget?.size === "wide"
-            covered: panel.covered
-        }
+        sourceComponent: panel.widget?.kind === "calendar" ? calendar : clock
     }
+    Component { id: clock; WidgetClock { version: panel.widget?.version ?? ""; wide: panel.widget?.size === "wide"; now: panel.now } }
+    Component { id: calendar; WidgetCalendar { version: panel.widget?.version ?? ""; now: panel.now; covered: panel.covered } }
 }

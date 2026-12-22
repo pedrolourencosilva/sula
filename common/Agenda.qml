@@ -13,6 +13,7 @@ Singleton {
     readonly property string error: state.readError || state.editError
     readonly property bool loading: state.pending.length > 0
     readonly property bool failed: state.feeds.some(feed => feed.failed)
+    readonly property string absence: loading ? "Loading…" : failed ? "Couldn't load events" : "Nothing coming up"   // with no event to show
     readonly property var subscriptions: state.feeds.map(feed => ({ id: feed.id, name: feed.name }))
 
     function between(from, to) {

@@ -10,7 +10,10 @@ import Quickshell
 // in the file and not drawn. Without the file there is none, and no window.
 Singleton {
     readonly property var sizes: ({ small: [1, 1], wide: [2, 1], large: [2, 2] })   // in cells
-    readonly property var kinds: ({ clock: { digital: ["small", "wide"] } })        // their versions, and the sizes of each
+    readonly property var kinds: ({                                     // their versions, and the sizes of each
+        clock: { digital: ["small", "wide"], stacked: ["small"], hands: ["small"] },
+        calendar: { next: ["small"], week: ["wide"], month: ["large"] }
+    })
 
     readonly property var screens: {
         const found = file.current.screens;

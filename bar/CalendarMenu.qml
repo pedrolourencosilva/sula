@@ -12,24 +12,18 @@ Item {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
     readonly property date now: clock.date
-    readonly property date today: startOf(now)
+    readonly property date today: Days.startOf(now)
 
     property date month: new Date(now.getFullYear(), now.getMonth(), 1)   // the one shown
     property date selected: today
     property bool dayOpen: false
 
-    readonly property int firstDay: Options.calendarFirstWeekday ?? (Qt.locale().firstDayOfWeek % 7)
-    readonly property date firstCell: addDays(month, -((month.getDay() - firstDay + 7) % 7))
-    readonly property var monthEvents: Agenda.between(firstCell, addDays(firstCell, 42))
-    readonly property var dayEvents: Agenda.between(selected, addDays(selected, 1))
-    readonly property var next: Agenda.between(now, addDays(now, 60)).find(e => e.start > now) ?? null
+    readonly property date firstCell: Days.weekOf(month)
+    readonly property var monthEvents: Agenda.between(firstCell, Days.add(firstCell, 42))
+    readonly property var dayEvents: Agenda.between(selected, Days.add(selected, 1))
+    readonly property var next: Days.upcoming(now)[0] ?? null
 
     Component.onCompleted: Agenda.refresh()
-
-    function startOf(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
-    function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
-    function sameDay(a, b) { return startOf(a).getTime() === startOf(b).getTime(); }
-    function shortDay(d) { return Qt.locale().dayName(d.getDay(), Locale.ShortFormat).slice(0, 3); }
 
     function show(year, monthIndex) {
         const wanted = new Date(year, monthIndex, 1);
@@ -44,7 +38,7 @@ Item {
     function pick(day) {
         const opening = !dayOpen;
         dayOpen = !(dayOpen && sameDay(day, selected));
-        selected = startOf(day);
+        selected = Days.startOf(day);
         show(day.getFullYear(), day.getMonth());
         if (opening && dayOpen) pill.jump();   // comes out of the clicked day, not from where it was
     }
@@ -64,7 +58,7 @@ Item {
             spacing: 0
 
             Label {
-                text: Qt.locale().standaloneMonthName(menu.month.getMonth()) + " " + menu.month.getFullYear()
+                text: Days.monthTitle(menu.month)
                 font.weight: Theme.strongWeight
                 Layout.fillWidth: true
                 MouseArea {   // back to today
@@ -78,7 +72,7 @@ Item {
 
         Row {
             Repeater {
-                model: Array.from({ length: 7 }, (_, i) => (menu.firstDay + i) % 7)
+                model: Array.from({ length: 7 }, (_, i) => (Days.first + i) % 7)
                 Label {
                     required property int modelData
                     width: 36
@@ -124,41 +118,19 @@ Item {
 
             Repeater {
                 model: 42
-                Item {
+                DayCell {
                     id: cell
                     required property int index
-                    readonly property date day: menu.addDays(menu.firstCell, index)
-                    readonly property bool isToday: menu.sameDay(day, menu.today)
-                    readonly property bool isSelected: menu.dayOpen && menu.sameDay(day, menu.selected)
-                    // Weekly classes would put a dot on every day, so only what does not repeat gets one.
-                    readonly property bool marked: menu.monthEvents.some(e =>
-                        !e.repeats && e.start < menu.addDays(day, 1) && (e.end > day || e.start >= day))
+                    readonly property bool isSelected: menu.dayOpen && Days.same(day, menu.selected)
+                    day: Days.add(menu.firstCell, index)
+                    today: Days.same(day, menu.today)
+                    faint: day.getMonth() !== menu.month.getMonth()
+                    marked: Days.marked(menu.monthEvents, day)
+                    glow: hover.value
+                    Spring { id: hover; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
 
                     // No last row when it is all next month.
-                    visible: index < 7 || menu.addDays(menu.firstCell, index - index % 7).getMonth() === menu.month.getMonth()
-                    width: 36
-                    height: 32
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 28; height: 28; radius: 14
-                        color: cell.isToday ? Theme.text : Theme.highlight
-                        opacity: cell.isToday ? 1 : glow.value
-                        Spring { id: glow; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
-                    }
-                    Label {
-                        anchors.centerIn: parent
-                        text: cell.day.getDate()
-                        font.weight: cell.isToday ? Theme.strongWeight : Theme.normalWeight
-                        color: cell.isToday ? Theme.inverse
-                             : cell.day.getMonth() === menu.month.getMonth() ? Theme.text : Theme.disabled
-                    }
-                    Rectangle {
-                        visible: cell.marked
-                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
-                        width: 4; height: 4; radius: 2
-                        color: cell.isToday ? Theme.inverse : Theme.text
-                    }
+                    visible: index < 7 || Days.add(menu.firstCell, index - index % 7).getMonth() === menu.month.getMonth()
                     MouseArea {
                         id: cellMouse
                         anchors.fill: parent
@@ -197,17 +169,14 @@ Item {
             EventLine {
                 visible: menu.next !== null
                 anchors { left: parent.left; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                when: !menu.next ? ""
-                    : (menu.sameDay(menu.next.start, menu.now) ? "" : menu.shortDay(menu.next.start)
-                        + (menu.next.start - menu.now > 6 * 86400000 ? " " + menu.next.start.getDate() : "") + "  ")
-                      + (menu.next.allDay ? "" : Qt.formatTime(menu.next.start, "HH:mm"))
+                when: menu.next ? Days.when(menu.next, menu.now) : ""
                 title: menu.next?.title ?? ""
             }
             Label {
                 visible: menu.next === null
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.dimmed
-                text: Agenda.loading ? "Loading…" : Agenda.failed ? "Couldn't load events" : "Nothing coming up"
+                text: Agenda.absence
             }
             Label {
                 visible: menu.next !== null
@@ -262,24 +231,6 @@ Item {
                 }
                 Item { implicitHeight: 2 }
             }
-        }
-    }
-
-    component EventLine: RowLayout {
-        property string when: ""
-        property string title: ""
-        property bool past: false
-        spacing: 10
-        Label {
-            visible: text !== ""
-            text: parent.when
-            color: parent.past ? Theme.disabled : Theme.dimmed
-        }
-        Label {
-            text: parent.title
-            color: parent.past ? Theme.disabled : Theme.text
-            elide: Text.ElideRight
-            Layout.fillWidth: true
         }
     }
 

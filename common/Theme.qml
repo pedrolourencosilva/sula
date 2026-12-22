@@ -201,6 +201,7 @@ Singleton {
     readonly property int widgetCell: 164         // a small one; wide and large take two cells and the gap
     readonly property int widgetGap: 16           // between them, and inside; twice that to the edge of the screen
     readonly property int widgetDigits: 46
+    readonly property int widgetLargeDigits: 66
     readonly property int widgetExtraLargeDigits: 92
     // Right click menus
     readonly property int contextWidth: 224       // at least
