@@ -30,6 +30,7 @@ ShellRoot {
     readonly property var nightLight: NightLight   // restore explicit night light choices with settings closed
     readonly property var automatic: Automatic   // Light and Dark at sunrise and sunset, with settings closed
     readonly property var displayBrightness: DisplayBrightness   // discover DDC brightness before settings open
+    readonly property var glassPaper: GlassPaper   // read before the first menu opens
     readonly property var wallpapers: Wallpapers   // and to draw the wallpaper
 
     // The volume and brightness keys: Hyprland changes the level and calls these to show it.

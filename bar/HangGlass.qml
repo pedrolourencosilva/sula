@@ -70,8 +70,8 @@ ShaderEffect {
     readonly property Item screenshot: glance.item
     Image {
         id: paper
-        source: WallpaperFile.path === "" ? "" : "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/")
-        sourceSize.width: 1280
+        source: GlassPaper.source
+        sourceSize.width: GlassPaper.width
         asynchronous: true
         retainWhileLoading: true
         mipmap: true

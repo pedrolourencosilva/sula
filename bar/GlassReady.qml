@@ -12,7 +12,7 @@ Item {
     // The opacity of what the window holds before it fades in: too faint to see, but Qt draws it. At 0 it
     // drew the texts for the first time half way through the move, which stopped for 20 to 35 ms.
     readonly property real unseen: 0.0015
-    readonly property int frames: 3        // drawn after the pictures came, for them to go up
+    property int frames: 1                 // drawn after the pictures came, for them to go up; each is 8 ms of waiting
     readonly property real longest: 0.15   // seconds: a picture that is late or never comes does not hold the menu
 
     Connections {

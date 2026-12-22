@@ -124,7 +124,7 @@ Scope {
 
             Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) host.close() }
             ClickGuard {}
-            GlassReady { id: start; plate: glass }
+            GlassReady { id: start; plate: glass; frames: 2 }   // large: with one, it lost a frame more
 
             MenuGlass {
                 id: glass
