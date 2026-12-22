@@ -184,14 +184,16 @@ Singleton {
     function nearest(cells, at, taken, screen) {
         const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
         const own = (at.y + height / 2 < screen.height / 2 ? "top-" : "bottom-") + (at.x + width / 2 < screen.width / 2 ? "left" : "right");
+        const step = Theme.widgetCell + Theme.widgetGap, edge = 2 * Theme.widgetGap, first = topOf(screen);   // as in box(), read once: this runs while dragging
         for (const corners of [[own], ["top-left", "top-right", "bottom-left", "bottom-right"]]) {
             let best = null, least = Infinity;
             for (const corner of corners)
                 for (let column = 0; column <= last.column; column++)
                     for (let row = 0; row <= last.row; row++) {
-                        const p = box({ corner, column, row, columns, rows }, screen);
-                        const far = Math.hypot(p.x - at.x, p.y - at.y);
-                        if (far < least && free(p, taken)) { least = far; best = { corner, column, row }; }
+                        const x = corner.endsWith("left") ? edge + step * column : screen.width - edge - step * column - width;
+                        const y = corner.startsWith("top") ? first + step * row : screen.height - edge - step * row - height;
+                        const far = Math.hypot(x - at.x, y - at.y);
+                        if (far < least && free({ x, y, width, height }, taken)) { least = far; best = { corner, column, row }; }
                     }
             if (best) return best;
         }
@@ -207,10 +209,10 @@ Singleton {
     function joint(cells, at, plates, screen) {
         const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
         const near = Theme.widgetGap / 2, over = Theme.widgetCell * 0.4;
+        const boxes = plates.map(plate => box(plate, screen));
         let best = null, least = Infinity;
-        for (const plate of plates) {
-            const p = box(plate, screen), left = plate.corner.endsWith("left"), top = plate.corner.startsWith("top");
-            const taken = plates.filter(other => other !== plate).map(other => box(other, screen));
+        for (const [i, plate] of plates.entries()) {
+            const p = boxes[i], left = plate.corner.endsWith("left"), top = plate.corner.startsWith("top");
             const sides = [];   // how far apart, how far from level, and the cell
             const beside = (right) => ({ corner: plate.corner, row: plate.row, column: right === left ? plate.column + plate.columns : plate.column - columns });
             const along = (below) => ({ corner: plate.corner, column: plate.column, row: below === top ? plate.row + plate.rows : plate.row - rows });
@@ -219,7 +221,7 @@ Singleton {
             for (const [apart, off, cell] of sides) {
                 if (apart > near || apart < -over || Math.abs(off) > over) continue;
                 if (cell.column < 0 || cell.row < 0 || cell.column > last.column || cell.row > last.row) continue;
-                if (!free(box(Object.assign({ columns, rows }, cell), screen), taken)) continue;
+                if (!free(box(Object.assign({ columns, rows }, cell), screen), boxes.filter((_, j) => j !== i))) continue;
                 const far = Math.hypot(apart, off);
                 if (far < least) { least = far; best = Object.assign(cell, { plate }); }
             }

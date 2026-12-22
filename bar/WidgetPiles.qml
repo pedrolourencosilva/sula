@@ -11,6 +11,7 @@ Item {
     required property date now
     readonly property real k: Theme.editPile
     readonly property int face: Math.round(Theme.widgetCell * k)
+    property string pointed: ""     // the kind of the pile under the pointer
     readonly property int peek: 6   // of each plate behind
     // The middle, between two as wide as "Done"
     readonly property real free: width - 2 * (Theme.editDoneWidth + 3 * Theme.widgetGap)
@@ -79,7 +80,7 @@ Item {
                 y: -around
                 width: parent.width + 2 * around
                 height: parent.height + 2 * around
-                opacity: piles.shown * dim.value
+                opacity: piles.edit.ready ? piles.shown * dim.value : 1   // drawn once before it moves, with the desktop
                 layer.enabled: dim.value < 0.99
                 Item {
                     anchors { fill: parent; margins: parent.around }
@@ -123,6 +124,7 @@ Item {
                 anchors.fill: parent
                 mini: front
                 home: front
+                onContainsMouseChanged: if (containsMouse) piles.pointed = pile.modelData.kind; else if (piles.pointed === pile.modelData.kind) piles.pointed = ""
                 onClicked: { Cove.tap(); Arrange.pile = pile.open ? "" : pile.modelData.kind; }
             }
         }
@@ -138,7 +140,8 @@ Item {
             readonly property bool open: Arrange.pile === modelData.kind
             property bool busy: false   // one of them is held
             anchors.fill: parent
-            active: open || spread.value > 0 || busy
+            active: open || spread.value > 0 || busy || pointed   // made with the pointer there, so that a click only moves it
+            readonly property bool pointed: piles.pointed === modelData.kind
             Spring { id: spread; target: loader.open ? 1 : 0 }
             readonly property real reveal: Math.max(0, spread.value)
             sourceComponent: Item {

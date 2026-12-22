@@ -69,6 +69,7 @@ Scope {
             function show() { menu.show(host.at.x, host.at.y); }
 
             ClickGuard {}
+            EditPicture { screen: host.screen; visible: false }
             MouseArea { id: area; anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: host.close() }
             ContextMenu {
                 id: menu

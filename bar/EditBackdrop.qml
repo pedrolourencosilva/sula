@@ -10,7 +10,9 @@ Item {
     property real down: 0
     clip: true
 
-    Item {   // blurred small, once
+    // Blurred and darkened small, once, and kept as a picture: the effect alone put the blur together again at the size
+    // of the screen on every frame, more than half of what editing cost (measured 2026-12-22, 4K: 3.2 ms, 1.8 of it this).
+    Item {
         readonly property real times: backdrop.screen.width / width
         width: 320
         height: width * backdrop.screen.height / backdrop.screen.width
@@ -19,15 +21,20 @@ Item {
         transformOrigin: Item.TopLeft
         layer.enabled: true
         layer.smooth: true
-        layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 24; autoPaddingEnabled: false }
-        Image {
+        Item {
             anchors.fill: parent
-            source: GlassPaper.address(WallpaperFile.pathFor(backdrop.screen.name))
-            sourceSize.width: GlassPaper.width   // the one the glass has
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            mipmap: true
+            layer.enabled: true
+            layer.smooth: true
+            layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 24; autoPaddingEnabled: false }
+            Image {
+                anchors.fill: parent
+                source: GlassPaper.address(WallpaperFile.pathFor(backdrop.screen.name))
+                sourceSize.width: GlassPaper.width   // the one the glass has
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                mipmap: true
+            }
         }
+        Rectangle { anchors.fill: parent; color: Qt.alpha("black", Theme.editShade) }
     }
-    Rectangle { anchors.fill: parent; color: Qt.alpha("black", Theme.editShade) }
 }

@@ -15,20 +15,32 @@ Item {
     required property real shown      // 0 as it is, 1 edited
     required property real band       // what the boxes under the bar take
     required property bool editing
-    readonly property bool ready: paper.status !== Image.Loading || late
+    readonly property bool loaded: paper.status !== Image.Loading || late
+    // Drawn once out of sight before it moves: the first frame of all of it took 65 to 130 ms (measured 2026-12-22)
+    readonly property bool ready: drawn > 1
+    property int drawn: 0
+    Connections {
+        target: edit.ready ? null : edit.Window.window
+        function onFrameSwapped() { if (edit.loaded) edit.drawn++; edit.Window.window.update(); }
+    }
 
     property bool late: false         // the picture takes too long: it goes without
     Timer { running: true; interval: 500; onTriggered: edit.late = true }
 
     // First it covers the windows, then it goes: the real desktop shows through only while both are nearly the same.
-    readonly property real veil: Math.min(1, shown / 0.25)
-    readonly property real gone: Math.max(0, (shown - 0.1) / 0.9)
-    opacity: veil
+    // Short: with the windows and their blur in sight, Hyprland draws half the frames.
+    readonly property real veil: Math.min(1, shown / 0.12)
+    readonly property real gone: Math.max(0, (shown - 0.12) / 0.88)
+    opacity: Math.max(ready ? 0 : 0.0015, veil)   // as GlassReady.unseen: too faint to see, but drawn
 
     readonly property color mark: Options.light ? Theme.dark : Theme.paperPopup   // what is drawn over the plates
     readonly property int below: Theme.widgetCell   // kept free under it
     Spring { id: top; target: edit.band }
-    readonly property real fit: Math.min(Theme.editDesktop, (height - top.value - below) / screen.height)
+    readonly property real fit: {   // in whole pixels, as its picture (`sheet`)
+        const wide = screen.width * Screen.devicePixelRatio;
+        return Math.round(wide * Math.min(Theme.editDesktop, (height - top.value - below) / screen.height)) / wide;
+    }
+    function whole(at) { return Math.round(at * Screen.devicePixelRatio) / Screen.devicePixelRatio; }
     readonly property real size: 1 - (1 - fit) * gone
 
     Loader { id: covers; anchors.fill: parent; source: "EditCovers.qml"; onLoaded: item.active = Qt.binding(() => edit.veil >= 1) }   // not there without the native module
@@ -91,14 +103,13 @@ Item {
         const to = joint ?? Widgets.nearest(cells, at, others.map(plate => Widgets.box(plate, screen)), screen);
         if (!to) { landing = null; return; }
         const rect = Widgets.box(Object.assign({ columns: cells[0], rows: cells[1] }, to), screen);
-        let line = null;
+        let beside = null, union = null;
         if (joint) {
-            const p = Widgets.box(joint.plate, screen), gap = Theme.widgetGap, thick = gap / 4;
-            const across = p.y === rect.y && p.height === rect.height;   // side by side
-            line = across ? Qt.rect(Math.max(p.x, rect.x) - (gap + thick) / 2, p.y + gap, thick, p.height - 2 * gap)
-                          : Qt.rect(p.x + gap, Math.max(p.y, rect.y) - (gap + thick) / 2, p.width - 2 * gap, thick);
+            beside = Widgets.box(joint.plate, screen);
+            const x = Math.min(beside.x, rect.x), y = Math.min(beside.y, rect.y);
+            union = Qt.rect(x, y, Math.max(beside.x + beside.width, rect.x + rect.width) - x, Math.max(beside.y + beside.height, rect.y + rect.height) - y);
         }
-        landing = Object.assign({ rect, line }, to);
+        landing = Object.assign({ rect, beside, union }, to);
     }
     function land(held) {   // the keys held: one, or a whole plate
         const to = landing, next = Object.assign({}, widgets);
@@ -158,8 +169,9 @@ Item {
         height: edit.screen.height
         transformOrigin: Item.TopLeft
         scale: edit.size
-        x: width * (1 - edit.size) / 2
-        y: (top.value + (edit.height - top.value - edit.below - edit.fit * height) / 2) * edit.gone - Theme.barHeight * (1 - edit.gone)
+        x: edit.gone < 1 ? width * (1 - edit.size) / 2 : edit.whole(width * (1 - edit.size) / 2)
+        y: edit.gone < 1 ? middle * edit.gone - Theme.barHeight * (1 - edit.gone) : edit.whole(middle)
+        readonly property real middle: top.value + (edit.height - top.value - edit.below - edit.fit * height) / 2
 
         RectangularShadow {
             anchors.fill: parent
@@ -168,26 +180,257 @@ Item {
             offset.y: Theme.shadowDrop
             color: Qt.alpha("black", Theme.shadowStrength)
         }
-        ClippingRectangle {
-            id: view
+        // The wallpaper and the plates at rest are one picture, drawn again only when something in it changes: moving
+        // it, or something over it, each frame costs one picture instead of all the glass.
+        Item {
+            id: sheet
             anchors.fill: parent
-            radius: Theme.menuRadius / edit.size * edit.gone
-            color: Theme.darkPopup
-            Image {
-                id: paper
+            layer.enabled: true
+            layer.smooth: true
+            layer.textureSize: Qt.size(Math.round(width * edit.fit * Screen.devicePixelRatio), Math.round(height * edit.fit * Screen.devicePixelRatio))
+            ClippingRectangle {
+                id: view
                 anchors.fill: parent
-                source: GlassPaper.address(WallpaperFile.pathFor(edit.screen.name))
-                // As sharp as it ends: it is only larger while it comes and goes
-                sourceSize: Qt.size(Math.ceil(width * Theme.editDesktop * Screen.devicePixelRatio), Math.ceil(height * Theme.editDesktop * Screen.devicePixelRatio))
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
+                radius: Theme.menuRadius / edit.fit   // always: changing, it would draw the picture again
+                color: Theme.darkPopup
+                EditPicture { id: paper; screen: edit.screen }
+            }
+            MouseArea { anchors.fill: parent; onClicked: Arrange.pile = "" }   // only outside it leaves
+
+            Item {
+                id: ground
+                anchors.fill: parent
+                Repeater {   // the plates of those joined, under them
+                    model: ScriptModel { values: edit.slabs }
+                    Item {
+                        id: slab
+                        required property string modelData
+                        readonly property var known: edit.plates.find(plate => plate.group === modelData) ?? null
+                        property var plate: null   // the last known: apart, it draws back under who stays
+                        onKnownChanged: if (known) plate = known
+                        readonly property bool rides: edit.riding === modelData
+                        readonly property var stay: (plate?.keys ?? []).filter(key => edit.seats[key] && !edit.pieces[key]?.held)
+                        property rect goal
+                        readonly property rect wanted: {
+                            if (known) return Widgets.box(known, edit.screen);
+                            const all = stay.map(key => edit.seats[key].rect);
+                            if (!all.length) return goal;
+                            const x = Math.min(...all.map(p => p.x)), y = Math.min(...all.map(p => p.y));
+                            return Qt.rect(x, y, Math.max(...all.map(p => p.x + p.width)) - x, Math.max(...all.map(p => p.y + p.height)) - y);
+                        }
+                        onWantedChanged: goal = wanted
+                        Component.onCompleted: {
+                            plate = known;
+                            goal = wanted;
+                            const from = edit.seeds[modelData] ?? wanted;
+                            for (const [spring, at] of [[slabX, from.x], [slabY, from.y], [slabW, from.width], [slabH, from.height]]) { spring.snap(); spring.value = at; spring.start(); }
+                            lined.value = edit.seeds[modelData] ? 0 : 1;
+                            lined.start();
+                            delete edit.seeds[modelData];
+                        }
+                        Spring { id: slabX; target: slab.rides ? edit.rideAt.x : slab.goal.x; onTargetChanged: if (slab.rides) snap() }
+                        Spring { id: slabY; target: slab.rides ? edit.rideAt.y : slab.goal.y; onTargetChanged: if (slab.rides) snap() }
+                        Spring { id: slabW; target: slab.goal.width }
+                        Spring { id: slabH; target: slab.goal.height }
+                        Spring { id: lined; target: slab.known ? 1 : 0 }
+                        Spring { id: fading; target: slab.known ? slab.rides && edit.rideOut ? 0.4 : 0 : slab.stay.length ? 0 : 1 }
+                        readonly property bool done: known === null && ![slabX, slabY, slabW, slabH, fading].some(spring => spring.running)
+                        onDoneChanged: if (done) Qt.callLater(() => { if (slab?.done) edit.slabs = edit.slabs.filter(group => group !== slab.modelData); })
+
+                        parent: rides || lift.value > 0.01 ? air : ground
+                        Spring { id: lift; target: slab.rides ? 1 : 0 }
+                        z: -1
+                        x: slabX.value
+                        y: slabY.value
+                        width: slabW.value
+                        height: slabH.value
+                        opacity: Math.max(0, 1 - fading.value)
+                        WidgetGlass {
+                            x: -pad
+                            y: -pad
+                            screen: edit.screen
+                            place: Qt.rect(slab.x, slab.y, slab.width, slab.height)
+                            lines: slab.plate ? Widgets.lines(slab.plate) : []
+                            lined: Math.max(0, Math.min(1, lined.value))
+                            shift: slab.rides ? Qt.point(0, 0) : Qt.point(slab.goal.x - slab.x, slab.goal.y - slab.y)
+                        }
+                        Rectangle {   // the grip, over the middle of its upper edge
+                            id: grip
+                            parent: air
+                            z: 1
+                            width: 56
+                            height: 8
+                            radius: height / 2
+                            x: slab.x + (slab.width - width) / 2
+                            y: slab.y - height / 2
+                            scale: 1 / edit.size * (0.7 + 0.3 * shown.value)
+                            opacity: Math.max(0, Math.min(1, shown.value))
+                            visible: opacity > 0
+                            color: edit.mark
+                            Spring { id: shown; target: edit.editing && slab.known && (slab.rides || gripHand.containsMouse || edit.riding === "" && slab.known.keys.includes(edit.hovered)) ? 1 : 0 }
+                            MouseArea {
+                                id: gripHand
+                                property point grab
+                                anchors { fill: parent; margins: -10 }
+                                enabled: slab.known !== null
+                                hoverEnabled: true
+                                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                onPressed: e => {
+                                    const p = mapToItem(desktop, e.x, e.y);
+                                    Arrange.pile = "";
+                                    grab = Qt.point(p.x - slab.x, p.y - slab.y);
+                                    edit.rideAt = Qt.point(slab.x, slab.y);
+                                    edit.riding = slab.modelData;
+                                }
+                                onPositionChanged: e => {
+                                    if (!slab.rides) return;
+                                    const p = mapToItem(desktop, e.x, e.y);
+                                    edit.rideAt = Qt.point(p.x - grab.x, p.y - grab.y);
+                                    edit.rideOut = p.x < 0 || p.y < 0 || p.x > desktop.width || p.y > desktop.height;
+                                    if (edit.rideOut) edit.landing = null;
+                                    else edit.aim([slab.known.columns, slab.known.rows], edit.rideAt, slab.known.keys);
+                                }
+                                onReleased: drop()
+                                onCanceled: drop()
+                                function drop() {
+                                    if (!slab.rides) return;
+                                    const held = slab.known.keys, out = edit.rideOut;
+                                    if (out) edit.remove(held);
+                                    else if (edit.landing) edit.land(held);
+                                    edit.riding = "";
+                                    edit.rideOut = false;
+                                }
+                            }
+                        }
+                    }
+                }
+                Repeater {
+                    model: ScriptModel { values: edit.keys }
+                    Item {
+                        id: piece
+                        required property string modelData
+                        property var widget: null   // the last known: it still shows as it goes
+                        readonly property var known: edit.widgets[modelData] ?? null
+                        onKnownChanged: if (known) widget = known
+                        Component.onCompleted: {
+                            widget = known;
+                            cell = seat ? seat.rect : Widgets.place(widget, edit.screen);
+                            edit.pieces[modelData] = piece;
+                            goLeft.snap();
+                            goTop.snap();
+                            melt.snap();
+                        }
+                        Component.onDestruction: delete edit.pieces[modelData]
+
+                        readonly property bool isNew: edit.fresh === modelData
+                        property bool back: false         // new, and let go outside: into its pile
+                        readonly property var seat: edit.seats[modelData] ?? null
+                        property rect cell   // the last one: it goes from there
+                        onSeatChanged: if (seat) cell = seat.rect
+                        readonly property bool joined: seat !== null && seat.plate.members.length > 1
+                        readonly property bool rides: joined && edit.riding === seat.plate.group
+                        Spring { id: melt; target: piece.joined ? 1 : 0 }   // its own plate gives way to the common one
+                        readonly property rect home: !back ? cell
+                            : Qt.rect(edit.from.x + (edit.from.width - cell.width) / 2, edit.from.y + (edit.from.height - cell.height) / 2, cell.width, cell.height)
+                        property bool held: false
+                        property bool out: false          // held outside the desktop
+                        property point tip                // the pointer, held
+                        property point part: Qt.point(0.5, 0.5)   // and where on it, from 0 to 1
+                        // Its corner then. Coming from a pile it grows, from the pointer
+                        readonly property point at: Qt.point(tip.x - width * (0.5 + (part.x - 0.5) * grow.value), tip.y - height * (0.5 + (part.y - 0.5) * grow.value))
+                        Spring { id: grow; target: piece.back ? edit.from.height / piece.height : 1 }
+                        Spring { id: goLeft; target: piece.held ? piece.at.x : piece.rides ? edit.rideAt.x + piece.seat.inside.x : piece.home.x; onTargetChanged: if (piece.held || piece.rides) snap() }
+                        Spring { id: goTop; target: piece.held ? piece.at.y : piece.rides ? edit.rideAt.y + piece.seat.inside.y : piece.home.y; onTargetChanged: if (piece.held || piece.rides) snap() }
+                        Spring { id: up; target: piece.held || piece.rides ? 1 : 0 }
+                        Spring { id: leaving; target: piece.known === null || piece.back ? 1 : piece.out && !piece.isNew || piece.rides && edit.rideOut ? 0.4 : 0; onValueChanged: if (value > 0.99) { if (piece.back) Qt.callLater(edit.forget, piece.modelData); else if (piece.known === null) edit.keys = edit.keys.filter(key => key !== piece.modelData); } }
+
+                        function lift(on) {   // from a pile, as small as there
+                            grow.value = edit.from.height / height;
+                            part = on;
+                            tip = Qt.point(edit.from.x + on.x * edit.from.width, edit.from.y + on.y * edit.from.height);
+                            held = true;
+                            grow.start();
+                        }
+                        function carry(p) {
+                            tip = p;
+                            if (!held) { held = true; if (!isNew) edit.detach(modelData); }
+                            out = p.x < 0 || p.y < 0 || p.x > desktop.width || p.y > desktop.height;
+                            if (out) edit.landing = null;
+                            else edit.aim(Widgets.sizes[widget.size], at, [modelData]);
+                        }
+                        function drop() {
+                            if (!held) return;
+                            if (edit.landing) edit.land([modelData]);
+                            else if (isNew) back = true;
+                            else if (out) { edit.remove([modelData]); return; }   // it goes where it was let go
+                            else edit.save();   // no room: where it was, alone
+                            held = false;
+                        }
+
+                        x: goLeft.value
+                        y: goTop.value
+                        parent: held || back || rides || up.value > 0.01 ? air : ground
+                        width: home.width
+                        height: home.height
+                        scale: grow.value * (joined ? 1 : 1 + 0.03 * up.value) * (back ? 1 : 1 - 0.3 * leaving.value)
+                        opacity: Math.max(0, 1 - leaving.value)
+
+                        WidgetPlate {
+                            x: -pad
+                            y: -pad
+                            widget: piece.widget
+                            screen: edit.screen
+                            place: Qt.rect(piece.x, piece.y, piece.width, piece.height)
+                            now: time.date
+                            joined: piece.joined
+                            glazed: Math.max(0, Math.min(1, 1 - melt.value))
+                        }
+                        MouseArea {   // over its own buttons, which rest meanwhile
+                            id: hand
+                            property point grab
+                            anchors.fill: parent
+                            enabled: piece.known !== null && !piece.isNew
+                            hoverEnabled: true
+                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            onPressed: e => { grab = Qt.point(e.x, e.y); Arrange.pile = ""; }
+                            onPositionChanged: e => {
+                                if (!pressed) return;
+                                const p = mapToItem(desktop, e.x, e.y);
+                                if (!piece.held && Math.hypot(e.x - grab.x, e.y - grab.y) < 6) return;
+                                if (!piece.held) piece.part = Qt.point(grab.x / width, grab.y / height);
+                                piece.carry(p);
+                            }
+                            onReleased: piece.drop()
+                            onCanceled: piece.drop()
+                            onContainsMouseChanged: if (containsMouse) edit.hovered = piece.modelData; else if (edit.hovered === piece.modelData) edit.hovered = ""
+                        }
+                        Rectangle {   // the cross, on the corner, as large as if nothing was smaller
+                            id: cross
+                            width: 26
+                            height: 26
+                            radius: 13
+                            anchors { horizontalCenter: parent.right; verticalCenter: parent.top; horizontalCenterOffset: -6 - 18 * melt.value; verticalCenterOffset: 6 + 20 * melt.value }   // joined, clear of the grip
+                            scale: push.factor / edit.size * (0.7 + 0.3 * near.value)
+                            opacity: near.value
+                            visible: opacity > 0
+                            color: edit.mark
+                            Spring { id: near; target: edit.editing && !piece.held && edit.riding === "" && piece.known !== null && (hand.containsMouse || crossMouse.containsMouse) ? 1 : 0 }
+                            PressSpring { id: push; held: crossMouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
+                            Icon { anchors.centerIn: parent; size: Theme.smallIconSize; path: Icons.close; color: Options.light ? Theme.paperPopup : Theme.dark }
+                            MouseArea {
+                                id: crossMouse
+                                anchors { fill: parent; margins: -4 }
+                                hoverEnabled: true
+                                onClicked: { Cove.tap(); edit.remove([piece.modelData]); }
+                            }
+                        }
+                    }
+                }
             }
         }
-        MouseArea { anchors.fill: parent; onClicked: Arrange.pile = "" }   // only outside it leaves
-
         Rectangle {   // where what is held would go, alone
             id: outline
-            readonly property var to: edit.landing && !edit.landing.line ? edit.landing.rect : null
+            readonly property var to: edit.landing && !edit.landing.union ? edit.landing.rect : null
             property rect last
             onToChanged: if (to) {
                 last = to;
@@ -206,254 +449,30 @@ Item {
             opacity: seen.value
             visible: opacity > 0
         }
-        Rectangle {   // the edge where it would join
-            id: seam
-            readonly property var to: edit.landing?.line ?? null
+        Rectangle {   // what it would make, joined: grows out of the plate that is there, under what is held
+            id: union
+            readonly property var to: edit.landing?.union ?? null
             property rect last
-            onToChanged: if (to) last = to
-            Spring { id: lit; target: seam.to ? 1 : 0 }
-            parent: air
-            z: 2
-            x: last.x
-            y: last.y
-            width: last.width
-            height: last.height
-            radius: Math.min(width, height) / 2
-            color: edit.mark
-            scale: 0.7 + 0.3 * lit.value
+            onToChanged: if (to) {
+                const from = edit.landing.beside;
+                if (lit.value < 0.01) for (const [spring, at] of [[unionX, from.x], [unionY, from.y], [unionW, from.width], [unionH, from.height]]) { spring.snap(); spring.value = at; }
+                last = to;
+                for (const spring of [unionX, unionY, unionW, unionH]) spring.start();
+            }
+            Spring { id: unionX; target: union.last.x }
+            Spring { id: unionY; target: union.last.y }
+            Spring { id: unionW; target: union.last.width }
+            Spring { id: unionH; target: union.last.height }
+            Spring { id: lit; target: union.to ? 1 : 0 }
+            x: unionX.value
+            y: unionY.value
+            width: unionW.value
+            height: unionH.value
+            radius: Theme.menuRadius
+            color: "transparent"
+            border { width: 2 / edit.size; color: edit.mark }
             opacity: Math.max(0, Math.min(1, lit.value))
             visible: opacity > 0
-        }
-
-        Item {
-            id: ground
-            anchors.fill: parent
-            Repeater {   // the plates of those joined, under them
-                model: ScriptModel { values: edit.slabs }
-                Item {
-                    id: slab
-                    required property string modelData
-                    readonly property var known: edit.plates.find(plate => plate.group === modelData) ?? null
-                    property var plate: null   // the last known: apart, it draws back under who stays
-                    onKnownChanged: if (known) plate = known
-                    readonly property bool rides: edit.riding === modelData
-                    readonly property var stay: (plate?.keys ?? []).filter(key => edit.seats[key] && !edit.pieces[key]?.held)
-                    property rect goal
-                    readonly property rect wanted: {
-                        if (known) return Widgets.box(known, edit.screen);
-                        const all = stay.map(key => edit.seats[key].rect);
-                        if (!all.length) return goal;
-                        const x = Math.min(...all.map(p => p.x)), y = Math.min(...all.map(p => p.y));
-                        return Qt.rect(x, y, Math.max(...all.map(p => p.x + p.width)) - x, Math.max(...all.map(p => p.y + p.height)) - y);
-                    }
-                    onWantedChanged: goal = wanted
-                    Component.onCompleted: {
-                        plate = known;
-                        goal = wanted;
-                        const from = edit.seeds[modelData] ?? wanted;
-                        for (const [spring, at] of [[slabX, from.x], [slabY, from.y], [slabW, from.width], [slabH, from.height]]) { spring.snap(); spring.value = at; spring.start(); }
-                        lined.value = edit.seeds[modelData] ? 0 : 1;
-                        lined.start();
-                        delete edit.seeds[modelData];
-                    }
-                    Spring { id: slabX; target: slab.rides ? edit.rideAt.x : slab.goal.x; onTargetChanged: if (slab.rides) snap() }
-                    Spring { id: slabY; target: slab.rides ? edit.rideAt.y : slab.goal.y; onTargetChanged: if (slab.rides) snap() }
-                    Spring { id: slabW; target: slab.goal.width }
-                    Spring { id: slabH; target: slab.goal.height }
-                    Spring { id: lined; target: slab.known ? 1 : 0 }
-                    Spring { id: fading; target: slab.known ? slab.rides && edit.rideOut ? 0.4 : 0 : slab.stay.length ? 0 : 1 }
-                    readonly property bool done: known === null && ![slabX, slabY, slabW, slabH, fading].some(spring => spring.running)
-                    onDoneChanged: if (done) Qt.callLater(() => { if (slab?.done) edit.slabs = edit.slabs.filter(group => group !== slab.modelData); })
-
-                    parent: rides || lift.value > 0.01 ? air : ground
-                    Spring { id: lift; target: slab.rides ? 1 : 0 }
-                    z: -1
-                    x: slabX.value
-                    y: slabY.value
-                    width: slabW.value
-                    height: slabH.value
-                    opacity: Math.max(0, 1 - fading.value)
-                    WidgetGlass {
-                        x: -pad
-                        y: -pad
-                        screen: edit.screen
-                        place: Qt.rect(slab.x, slab.y, slab.width, slab.height)
-                        lines: slab.plate ? Widgets.lines(slab.plate) : []
-                        lined: Math.max(0, Math.min(1, lined.value))
-                        shift: slab.rides ? Qt.point(0, 0) : Qt.point(slab.goal.x - slab.x, slab.goal.y - slab.y)
-                    }
-                    Rectangle {   // the grip, over the middle of its upper edge
-                        id: grip
-                        parent: air
-                        z: 1
-                        width: 56
-                        height: 8
-                        radius: height / 2
-                        x: slab.x + (slab.width - width) / 2
-                        y: slab.y - height / 2
-                        scale: 1 / edit.size * (0.7 + 0.3 * shown.value)
-                        opacity: Math.max(0, Math.min(1, shown.value))
-                        visible: opacity > 0
-                        color: edit.mark
-                        Spring { id: shown; target: edit.editing && slab.known && (slab.rides || gripHand.containsMouse || edit.riding === "" && slab.known.keys.includes(edit.hovered)) ? 1 : 0 }
-                        MouseArea {
-                            id: gripHand
-                            property point grab
-                            anchors { fill: parent; margins: -10 }
-                            enabled: slab.known !== null
-                            hoverEnabled: true
-                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                            onPressed: e => {
-                                const p = mapToItem(desktop, e.x, e.y);
-                                Arrange.pile = "";
-                                grab = Qt.point(p.x - slab.x, p.y - slab.y);
-                                edit.rideAt = Qt.point(slab.x, slab.y);
-                                edit.riding = slab.modelData;
-                            }
-                            onPositionChanged: e => {
-                                if (!slab.rides) return;
-                                const p = mapToItem(desktop, e.x, e.y);
-                                edit.rideAt = Qt.point(p.x - grab.x, p.y - grab.y);
-                                edit.rideOut = p.x < 0 || p.y < 0 || p.x > desktop.width || p.y > desktop.height;
-                                if (edit.rideOut) edit.landing = null;
-                                else edit.aim([slab.known.columns, slab.known.rows], edit.rideAt, slab.known.keys);
-                            }
-                            onReleased: drop()
-                            onCanceled: drop()
-                            function drop() {
-                                if (!slab.rides) return;
-                                const held = slab.known.keys, out = edit.rideOut;
-                                if (out) edit.remove(held);
-                                else if (edit.landing) edit.land(held);
-                                edit.riding = "";
-                                edit.rideOut = false;
-                            }
-                        }
-                    }
-                }
-            }
-            Repeater {
-                model: ScriptModel { values: edit.keys }
-                Item {
-                    id: piece
-                    required property string modelData
-                    property var widget: null   // the last known: it still shows as it goes
-                    readonly property var known: edit.widgets[modelData] ?? null
-                    onKnownChanged: if (known) widget = known
-                    Component.onCompleted: {
-                        widget = known;
-                        cell = seat ? seat.rect : Widgets.place(widget, edit.screen);
-                        edit.pieces[modelData] = piece;
-                        goLeft.snap();
-                        goTop.snap();
-                        melt.snap();
-                    }
-                    Component.onDestruction: delete edit.pieces[modelData]
-
-                    readonly property bool isNew: edit.fresh === modelData
-                    property bool back: false         // new, and let go outside: into its pile
-                    readonly property var seat: edit.seats[modelData] ?? null
-                    property rect cell   // the last one: it goes from there
-                    onSeatChanged: if (seat) cell = seat.rect
-                    readonly property bool joined: seat !== null && seat.plate.members.length > 1
-                    readonly property bool rides: joined && edit.riding === seat.plate.group
-                    Spring { id: melt; target: piece.joined ? 1 : 0 }   // its own plate gives way to the common one
-                    readonly property rect home: !back ? cell
-                        : Qt.rect(edit.from.x + (edit.from.width - cell.width) / 2, edit.from.y + (edit.from.height - cell.height) / 2, cell.width, cell.height)
-                    property bool held: false
-                    property bool out: false          // held outside the desktop
-                    property point tip                // the pointer, held
-                    property point part: Qt.point(0.5, 0.5)   // and where on it, from 0 to 1
-                    // Its corner then. Coming from a pile it grows, from the pointer
-                    readonly property point at: Qt.point(tip.x - width * (0.5 + (part.x - 0.5) * grow.value), tip.y - height * (0.5 + (part.y - 0.5) * grow.value))
-                    Spring { id: grow; target: piece.back ? edit.from.height / piece.height : 1 }
-                    Spring { id: goLeft; target: piece.held ? piece.at.x : piece.rides ? edit.rideAt.x + piece.seat.inside.x : piece.home.x; onTargetChanged: if (piece.held || piece.rides) snap() }
-                    Spring { id: goTop; target: piece.held ? piece.at.y : piece.rides ? edit.rideAt.y + piece.seat.inside.y : piece.home.y; onTargetChanged: if (piece.held || piece.rides) snap() }
-                    Spring { id: up; target: piece.held || piece.rides ? 1 : 0 }
-                    Spring { id: leaving; target: piece.known === null || piece.back ? 1 : piece.out && !piece.isNew || piece.rides && edit.rideOut ? 0.4 : 0; onValueChanged: if (value > 0.99) { if (piece.back) Qt.callLater(edit.forget, piece.modelData); else if (piece.known === null) edit.keys = edit.keys.filter(key => key !== piece.modelData); } }
-
-                    function lift(on) {   // from a pile, as small as there
-                        grow.value = edit.from.height / height;
-                        part = on;
-                        tip = Qt.point(edit.from.x + on.x * edit.from.width, edit.from.y + on.y * edit.from.height);
-                        held = true;
-                        grow.start();
-                    }
-                    function carry(p) {
-                        tip = p;
-                        if (!held) { held = true; if (!isNew) edit.detach(modelData); }
-                        out = p.x < 0 || p.y < 0 || p.x > desktop.width || p.y > desktop.height;
-                        if (out) edit.landing = null;
-                        else edit.aim(Widgets.sizes[widget.size], at, [modelData]);
-                    }
-                    function drop() {
-                        if (!held) return;
-                        if (edit.landing) edit.land([modelData]);
-                        else if (isNew) back = true;
-                        else if (out) { edit.remove([modelData]); return; }   // it goes where it was let go
-                        else edit.save();   // no room: where it was, alone
-                        held = false;
-                    }
-
-                    x: goLeft.value
-                    y: goTop.value
-                    parent: held || back || rides || up.value > 0.01 ? air : ground
-                    width: home.width
-                    height: home.height
-                    scale: grow.value * (joined ? 1 : 1 + 0.03 * up.value) * (back ? 1 : 1 - 0.3 * leaving.value)
-                    opacity: Math.max(0, 1 - leaving.value)
-
-                    WidgetPlate {
-                        x: -pad
-                        y: -pad
-                        widget: piece.widget
-                        screen: edit.screen
-                        place: Qt.rect(piece.x, piece.y, piece.width, piece.height)
-                        now: time.date
-                        joined: piece.joined
-                        glazed: Math.max(0, Math.min(1, 1 - melt.value))
-                    }
-                    MouseArea {   // over its own buttons, which rest meanwhile
-                        id: hand
-                        property point grab
-                        anchors.fill: parent
-                        enabled: piece.known !== null && !piece.isNew
-                        hoverEnabled: true
-                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                        onPressed: e => { grab = Qt.point(e.x, e.y); Arrange.pile = ""; }
-                        onPositionChanged: e => {
-                            if (!pressed) return;
-                            const p = mapToItem(desktop, e.x, e.y);
-                            if (!piece.held && Math.hypot(e.x - grab.x, e.y - grab.y) < 6) return;
-                            if (!piece.held) piece.part = Qt.point(grab.x / width, grab.y / height);
-                            piece.carry(p);
-                        }
-                        onReleased: piece.drop()
-                        onCanceled: piece.drop()
-                        onContainsMouseChanged: if (containsMouse) edit.hovered = piece.modelData; else if (edit.hovered === piece.modelData) edit.hovered = ""
-                    }
-                    Rectangle {   // the cross, on the corner, as large as if nothing was smaller
-                        id: cross
-                        width: 26
-                        height: 26
-                        radius: 13
-                        anchors { horizontalCenter: parent.right; verticalCenter: parent.top; horizontalCenterOffset: -6 - 18 * melt.value; verticalCenterOffset: 6 + 20 * melt.value }   // joined, clear of the grip
-                        scale: push.factor / edit.size * (0.7 + 0.3 * near.value)
-                        opacity: near.value
-                        visible: opacity > 0
-                        color: edit.mark
-                        Spring { id: near; target: edit.editing && !piece.held && edit.riding === "" && piece.known !== null && (hand.containsMouse || crossMouse.containsMouse) ? 1 : 0 }
-                        PressSpring { id: push; held: crossMouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
-                        Icon { anchors.centerIn: parent; size: Theme.smallIconSize; path: Icons.close; color: Options.light ? Theme.paperPopup : Theme.dark }
-                        MouseArea {
-                            id: crossMouse
-                            anchors { fill: parent; margins: -4 }
-                            hoverEnabled: true
-                            onClicked: { Cove.tap(); edit.remove([piece.modelData]); }
-                        }
-                    }
-                }
-            }
         }
     }
 

@@ -8,6 +8,8 @@ import Quickshell
 // Another one gives sula's window (the settings) the glass of the bar: only the wallpaper shows
 // through it, never the windows behind, and no opacity for every window is added to it.
 // With the liquid glass, the dock and the switcher ask for blur themselves, only over a window (BackgroundEffect).
+// The widgets move by themselves: Hyprland's own move, under the desktop being edited, had it blur the wallpaper again on every
+// frame, for half a second after each drop (measured 2026-12-22: 40 to 110 ms of GPU in every 140).
 // No `order` in a rule for the menus: it also stacks them, under the catcher, which then takes their clicks.
 Singleton {
     readonly property bool off: !Options.blur || Options.transparency <= 0
@@ -20,6 +22,7 @@ Singleton {
             sula_dock_own = sula_dock_own or hl.layer_rule({ name = "sula-dock-own", match = { namespace = "^sula-dock-plate$" }, no_anim = true, blur_popups = true, ignore_alpha = 0.05 })
             sula_dock_flat = sula_dock_flat or hl.layer_rule({ name = "sula-dock-flat", match = { namespace = "^sula-dock-plate$" }, blur = true, ignore_alpha = 0.45, xray = true })
             sula_dock_flat:set_enabled(${plates && !off})
+            sula_widget = sula_widget or hl.layer_rule({ name = "sula-widget", match = { namespace = "^sula-widget$" }, no_anim = true })
             sula_switcher = sula_switcher or hl.layer_rule({ name = "sula-switcher", match = { namespace = "^sula-switcher$" }, no_anim = true })
             sula_switcher_flat = sula_switcher_flat or hl.layer_rule({ name = "sula-switcher-flat", match = { namespace = "^sula-switcher$" }, blur = true, ignore_alpha = 0.45, xray = true })
             sula_switcher_flat:set_enabled(${!liquid && !off})
