@@ -37,7 +37,7 @@ Item {
 
     function pick(day) {
         const opening = !dayOpen;
-        dayOpen = !(dayOpen && sameDay(day, selected));
+        dayOpen = !(dayOpen && Days.same(day, selected));
         selected = Days.startOf(day);
         show(day.getFullYear(), day.getMonth());
         if (opening && dayOpen) pill.jump();   // comes out of the clicked day, not from where it was
