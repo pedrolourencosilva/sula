@@ -2,12 +2,13 @@ import QtQuick
 import Quickshell
 import qs.common
 
-// The widgets of a screen, one window each. Each keeps its window while it lasts, also when it is changed or
+// The plates of a screen (a widget, or some joined), one window each. Each keeps its window while it lasts, also when it is changed or
 // another goes; one taken away keeps it until it is out of sight.
 Scope {
     id: scope
     required property var modelData
-    readonly property var list: Widgets.on(modelData.name)
+    readonly property var list: Widgets.plates(Widgets.on(modelData.name))
+        .map(plate => Object.assign(plate, { members: plate.members.map(m => Object.assign({}, m, { index: 0 })) }))   // the same wherever it is in the file
     property var found: ({})   // by key
     property var keys: []
     property int made: 0
@@ -17,9 +18,9 @@ Scope {
     function follow() {
         const next = {}, left = [...list], old = keys.filter(key => found[key]);
         const take = (key, fits) => { const at = left.findIndex(fits); if (at >= 0) next[key] = left.splice(at, 1)[0]; };
-        old.forEach(key => take(key, widget => Widgets.same(widget, found[key])));
-        old.filter(key => !next[key]).forEach(key => take(key, widget => widget.kind === found[key].kind));
-        const added = left.map(widget => { const key = String(made++); next[key] = widget; return key; });
+        old.forEach(key => take(key, plate => Widgets.same(plate, found[key])));
+        old.filter(key => !next[key]).forEach(key => take(key, plate => plate.members[0].widget.kind === found[key].members[0].widget.kind));
+        const added = left.map(plate => { const key = String(made++); next[key] = plate; return key; });
         found = next;
         if (added.length) keys = [...keys, ...added];
     }

@@ -9,6 +9,7 @@ Item {
     required property string version
     required property bool large
     required property bool covered
+    property bool joined: false   // with others in a plate: the cover keeps a margin
 
     // Covered, it stays as it was
     property var track: ({ title: "", artist: "", art: "", playing: false, previous: false, toggle: false, next: false })
@@ -29,7 +30,17 @@ Item {
     }
 
     Component { id: none; Item { Icon { anchors.centerIn: parent; path: Icons.music; size: Theme.extraLargeIconSize; color: Theme.disabled } } }
-    Component { id: cover; Cover { radius: Theme.menuRadius; color: "transparent" } }
+    Component {
+        id: cover
+        Item {
+            Spring { id: inset; target: music.joined ? 1 : 0 }
+            Cover {
+                anchors { fill: parent; margins: Theme.widgetGap * inset.value }
+                radius: Theme.menuRadius + (Theme.tileRadius - Theme.menuRadius) * inset.value
+                color: "transparent"
+            }
+        }
+    }
     Component {
         id: wide
         Item {

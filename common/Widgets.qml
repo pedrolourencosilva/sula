@@ -6,6 +6,7 @@ import Quickshell
 // an unplugged one wait for it):
 //   { "screens": { "<id>": [ { "kind": "clock", "version": "digital", "size": "small",
 //                              "corner": "top-left", "column": 0, "row": 0 } ] } }
+// Those with the same "group" are joined: one plate, when they fill a rectangle and have the same corner.
 // The cell is counted from the corner, so that another resolution keeps it. What is not known is left
 // in the file and not drawn. Without the file there is none, and no window.
 Singleton {
@@ -39,21 +40,99 @@ Singleton {
         return Object.assign({ kind, version: one.version, size: one.size }, one.value ? { value: one.value } : {});
     }
     function isLook(widget, one) { return widget.version === one.version && widget.size === one.size && (one.value ?? "") === (widget.version === "one" ? widget.value : ""); }
-    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-
-    // Another version of one, where it is or in the nearest free cell. null: there is no room.
-    function turned(widget, one, screen) {
-        const next = Object.assign({}, widget, look(widget.kind, one));
-        if (!one.value) delete next.value;
-        const others = on(screen.name).filter(other => !same(other, widget)), at = place(next, screen);
-        const to = nearest(next, Qt.point(at.x, at.y), others, screen);
-        return to ? Object.assign(next, to) : null;
+    function same(a, b) { return plain(a) === plain(b); }
+    function plain(value) {   // Qt changes the order of the names as it hands an object over
+        return JSON.stringify(value, (name, of) => of && typeof of === "object" && !Array.isArray(of)
+            ? Object.keys(of).sort().reduce((all, key) => { all[key] = of[key]; return all; }, {}) : of);
     }
-    function change(connector, widget, next) {   // next null: away
-        const list = on(connector), at = list.findIndex(other => same(other, widget));
-        if (at < 0) return;
-        list.splice(at, 1, ...(next ? [next] : []));
-        put(connector, list);
+
+    // Another version of one, where it is or in the nearest free cell: the list with it. Joined, another size
+    // leaves its plate. null: there is no room.
+    function turned(list, index, one, screen) {
+        const old = list[index], next = Object.assign({}, old, look(old.kind, one));
+        if (!one.value) delete next.value;
+        if (next.size === old.size) return list.map((widget, i) => i === index ? next : widget);
+        const loose = loosen(list, index);
+        if (old.group !== undefined) delete next.group;
+        const taken = plates(loose.filter((widget, i) => i !== index)).map(plate => box(plate, screen)), at = place(next, screen);
+        const to = nearest(sizes[next.size], Qt.point(at.x, at.y), taken, screen);
+        return to ? loose.map((widget, i) => i === index ? Object.assign(next, to) : widget) : null;
+    }
+
+    // --- plates: a widget, or some joined ---
+    // { group, corner, column, row, columns, rows, members: [{ index, widget, x, y, width, height }] }, the
+    // members in cells from the top left of the plate.
+    function plates(list) {
+        const found = [], groups = {};
+        const single = index => found.push(whole([list[index]], [index]));
+        list.forEach((widget, index) => { if (widget.group) groups[widget.group] = [...(groups[widget.group] ?? []), index]; else single(index); });
+        for (const group in groups) {
+            const plate = groups[group].length > 1 ? whole(groups[group].map(index => list[index]), groups[group]) : null;
+            if (plate) found.push(Object.assign(plate, { group }));
+            else groups[group].forEach(single);
+        }
+        return found;
+    }
+    function whole(widgets, indexes) {   // the plate they make, or null: not a rectangle
+        const corner = widgets[0].corner;
+        if (widgets.some(widget => widget.corner !== corner)) return null;
+        const spots = widgets.map(widget => ({ c: widget.column, r: widget.row, w: sizes[widget.size][0], h: sizes[widget.size][1] }));
+        const column = Math.min(...spots.map(s => s.c)), row = Math.min(...spots.map(s => s.r));
+        const columns = Math.max(...spots.map(s => s.c + s.w)) - column, rows = Math.max(...spots.map(s => s.r + s.h)) - row;
+        if (spots.reduce((sum, s) => sum + s.w * s.h, 0) !== columns * rows) return null;
+        if (spots.some((a, i) => spots.some((b, j) => i < j && a.c < b.c + b.w && b.c < a.c + a.w && a.r < b.r + b.h && b.r < a.r + a.h))) return null;
+        return { group: "", corner, column, row, columns, rows, members: spots.map((s, i) => ({ index: indexes[i], widget: widgets[i],
+            x: corner.endsWith("left") ? s.c - column : column + columns - s.c - s.w,
+            y: corner.startsWith("top") ? s.r - row : row + rows - s.r - s.h, width: s.w, height: s.h })) };
+    }
+    // The members of a plate, on its new place: only what changes in each.
+    function seat(plate, spot) {
+        return plate.members.map(m => ({ corner: spot.corner,
+            column: spot.column + (spot.corner.endsWith("left") ? m.x : plate.columns - m.x - m.width),
+            row: spot.row + (spot.corner.startsWith("top") ? m.y : plate.rows - m.y - m.height) }));
+    }
+    function newGroup(list) {
+        let n = 1;
+        while (list.some(widget => widget?.group === "g" + n)) n++;
+        return "g" + n;
+    }
+    // The list with one of them out of its plate. The rest stays joined in the largest rectangles it makes.
+    function loosen(list, index) {
+        const group = list[index].group, next = [...list];
+        if (group === undefined) return next;
+        const bare = widget => { const copy = Object.assign({}, widget); delete copy.group; return copy; };
+        let left = next.map((widget, i) => i).filter(i => next[i].group === group && i !== index), first = true;
+        next[index] = bare(next[index]);
+        while (left.length) {
+            const all = left.map(i => next[i]), edges = (from, to) => [...new Set(all.map(from))].reduce((pairs, a) => [...pairs, ...[...new Set(all.map(to))].map(b => [a, b])], []);
+            let best = [left[0]], most = 0;
+            for (const [c0, c1] of edges(w => w.column, w => w.column + sizes[w.size][0]))
+                for (const [r0, r1] of edges(w => w.row, w => w.row + sizes[w.size][1])) {
+                    const inside = left.filter(i => next[i].column >= c0 && next[i].column + sizes[next[i].size][0] <= c1
+                                                 && next[i].row >= r0 && next[i].row + sizes[next[i].size][1] <= r1);
+                    if (inside.length > 1 && (c1 - c0) * (r1 - r0) > most && whole(inside.map(i => next[i]), inside)) { best = inside; most = (c1 - c0) * (r1 - r0); }
+                }
+            left = left.filter(i => !best.includes(i));
+            const id = first ? group : newGroup(next);
+            best.forEach(i => next[i] = best.length > 1 ? Object.assign({}, next[i], { group: id }) : bare(next[i]));
+            if (best.length > 1) first = false;
+        }
+        return next;
+    }
+    function inside(member) {   // where it is in its plate, in pixels
+        const step = Theme.widgetCell + Theme.widgetGap;
+        return Qt.rect(member.x * step, member.y * step, span(member.width), span(member.height));
+    }
+    function lines(plate) {   // between its members
+        const found = [], gap = Theme.widgetGap;
+        for (const a of plate.members)
+            for (const b of plate.members) {
+                const p = inside(a), q = inside(b);
+                const top = Math.max(p.y, q.y), low = Math.min(p.y + p.height, q.y + q.height), left = Math.max(p.x, q.x), right = Math.min(p.x + p.width, q.x + q.width);
+                if (a.x + a.width === b.x && low > top) found.push(Qt.rect(p.x + p.width + gap / 2, top + gap, 1, low - top - 2 * gap));
+                if (a.y + a.height === b.y && right > left) found.push(Qt.rect(left + gap, p.y + p.height + gap / 2, right - left - 2 * gap, 1));
+            }
+        return found;
     }
 
     readonly property var screens: {
@@ -66,6 +145,7 @@ Singleton {
             && (kinds[widget.kind]?.[widget.version] ?? []).includes(widget.size)
             && (widget.kind !== "system" || widget.version !== "one" || values.includes(widget.value))
             && /^(top|bottom)-(left|right)$/.test(widget.corner)
+            && (widget.group === undefined || typeof widget.group === "string" && widget.group !== "")
             && [widget.column, widget.row].every(cell => Number.isInteger(cell) && cell >= 0);
     }
 
@@ -78,32 +158,58 @@ Singleton {
     function span(cells) { return cells * Theme.widgetCell + (cells - 1) * Theme.widgetGap; }
 
     function topOf(screen) { return (Menus.bars.some(bar => bar.screen?.name === screen.name) ? Theme.barHeight : 0) + 2 * Theme.widgetGap; }
-    function lastCell(widget, screen) {   // the farthest from its corner that it can have
-        const [columns, rows] = sizes[widget.size], edge = 2 * Theme.widgetGap;
-        const most = (room, cells) => Math.max(0, Math.floor((room + Theme.widgetGap) / (Theme.widgetCell + Theme.widgetGap)) - cells);
-        return { column: most(screen.width - 2 * edge, columns), row: most(screen.height - topOf(screen) - edge, rows) };
+    function lastCell(cells, screen) {   // the farthest from its corner that so many can be
+        const edge = 2 * Theme.widgetGap;
+        const most = (room, count) => Math.max(0, Math.floor((room + Theme.widgetGap) / (Theme.widgetCell + Theme.widgetGap)) - count);
+        return { column: most(screen.width - 2 * edge, cells[0]), row: most(screen.height - topOf(screen) - edge, cells[1]) };
     }
 
-    // The free cell nearest to a point, for its top left corner. Counted from the corner of the screen that
-    // is closest, or from another when nothing is free there. null: the screen is full.
-    function nearest(widget, at, others, screen) {
-        const taken = others.map(other => place(other, screen)), gap = Theme.widgetGap - 1;
-        const free = p => !taken.some(t => p.x < t.x + t.width + gap && t.x < p.x + p.width + gap
-                                        && p.y < t.y + t.height + gap && t.y < p.y + p.height + gap);
-        const size = place(widget, screen), last = lastCell(widget, screen);
-        const own = (at.y + size.height / 2 < screen.height / 2 ? "top-" : "bottom-") + (at.x + size.width / 2 < screen.width / 2 ? "left" : "right");
+    // The free place nearest to a point, for the top left corner of so many cells. Counted from the corner of the
+    // screen that is closest, or from another when nothing is free there. null: the screen is full.
+    function nearest(cells, at, taken, screen) {
+        const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
+        const own = (at.y + height / 2 < screen.height / 2 ? "top-" : "bottom-") + (at.x + width / 2 < screen.width / 2 ? "left" : "right");
         for (const corners of [[own], ["top-left", "top-right", "bottom-left", "bottom-right"]]) {
             let best = null, least = Infinity;
             for (const corner of corners)
                 for (let column = 0; column <= last.column; column++)
                     for (let row = 0; row <= last.row; row++) {
-                        const p = place(Object.assign({}, widget, { corner, column, row }), screen);
+                        const p = box({ corner, column, row, columns, rows }, screen);
                         const far = Math.hypot(p.x - at.x, p.y - at.y);
-                        if (far < least && free(p)) { least = far; best = { corner, column, row }; }
+                        if (far < least && free(p, taken)) { least = far; best = { corner, column, row }; }
                     }
             if (best) return best;
         }
         return null;
+    }
+    function free(p, taken) {
+        const gap = Theme.widgetGap - 1;
+        return !taken.some(t => p.x < t.x + t.width + gap && t.x < p.x + p.width + gap && p.y < t.y + t.height + gap && t.y < p.y + p.height + gap);
+    }
+
+    // Where so many cells, held at a point, would join a plate: against one of its sides, as long as it. Closer
+    // than two plates are to each other, or a little over it; farther, they only stand side by side.
+    function joint(cells, at, plates, screen) {
+        const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
+        const near = Theme.widgetGap / 2, over = Theme.widgetCell * 0.4;
+        let best = null, least = Infinity;
+        for (const plate of plates) {
+            const p = box(plate, screen), left = plate.corner.endsWith("left"), top = plate.corner.startsWith("top");
+            const taken = plates.filter(other => other !== plate).map(other => box(other, screen));
+            const sides = [];   // how far apart, how far from level, and the cell
+            const beside = (right) => ({ corner: plate.corner, row: plate.row, column: right === left ? plate.column + plate.columns : plate.column - columns });
+            const along = (below) => ({ corner: plate.corner, column: plate.column, row: below === top ? plate.row + plate.rows : plate.row - rows });
+            if (rows === plate.rows) sides.push([at.x - p.x - p.width, at.y - p.y, beside(true)], [p.x - at.x - width, at.y - p.y, beside(false)]);
+            if (columns === plate.columns) sides.push([at.y - p.y - p.height, at.x - p.x, along(true)], [p.y - at.y - height, at.x - p.x, along(false)]);
+            for (const [apart, off, cell] of sides) {
+                if (apart > near || apart < -over || Math.abs(off) > over) continue;
+                if (cell.column < 0 || cell.row < 0 || cell.column > last.column || cell.row > last.row) continue;
+                if (!free(box(Object.assign({ columns, rows }, cell), screen), taken)) continue;
+                const far = Math.hypot(apart, off);
+                if (far < least) { least = far; best = Object.assign(cell, { plate }); }
+            }
+        }
+        return best;
     }
 
     // The widgets of a screen, all of them. What is not known there stays in the file.
@@ -114,16 +220,17 @@ Singleton {
         return file.save({ screens: Object.assign({}, screens, { [id]: [...widgets, ...strange] }) });
     }
 
-    // Where one goes on its screen, under the bar. Always whole: a small screen brings it in.
-    function place(widget, screen) {
-        const [columns, rows] = sizes[widget.size], step = Theme.widgetCell + Theme.widgetGap, edge = 2 * Theme.widgetGap;
-        const top = topOf(screen);
-        const width = span(columns), height = span(rows);
-        const last = lastCell(widget, screen);
-        const x = edge + step * Math.min(widget.column, last.column);
-        const y = step * Math.min(widget.row, last.row);
-        return Qt.rect(widget.corner.endsWith("left") ? x : screen.width - x - width,
-                       widget.corner.startsWith("top") ? top + y : screen.height - edge - y - height, width, height);
+    // Where a plate goes on its screen, under the bar. Always whole: a small screen brings it in.
+    function box(plate, screen) {
+        const step = Theme.widgetCell + Theme.widgetGap, edge = 2 * Theme.widgetGap;
+        const width = span(plate.columns), height = span(plate.rows), last = lastCell([plate.columns, plate.rows], screen);
+        const x = edge + step * Math.min(plate.column, last.column), y = step * Math.min(plate.row, last.row);
+        return Qt.rect(plate.corner.endsWith("left") ? x : screen.width - x - width,
+                       plate.corner.startsWith("top") ? topOf(screen) + y : screen.height - edge - y - height, width, height);
+    }
+    function place(widget, screen) {   // of one alone
+        const [columns, rows] = sizes[widget.size];
+        return box({ corner: widget.corner, column: widget.column, row: widget.row, columns, rows }, screen);
     }
 
     ChoicesFile {

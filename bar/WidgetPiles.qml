@@ -35,7 +35,6 @@ Item {
             screen: piles.edit.screen
             place: Qt.rect(mini.place.x, mini.place.y, mini.width / piles.k, mini.height / piles.k)
             now: piles.now
-            covered: false
         }
     }
     component Hand: MouseArea {   // takes a version to the desktop

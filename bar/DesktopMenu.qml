@@ -14,26 +14,30 @@ Scope {
     property bool open: false
     readonly property var about: widget ? Widgets.catalog.find(kind => kind.kind === widget.kind) : null
     property bool showing: false   // until it has faded
-    property var turns: ({})   // by name: the widget it would become
+    property var turns: ({})   // by name: the widgets of the screen with it changed
+    property var without: []   // and without it
 
     function ask(screen, at, widget) {
         if (Arrange.editing) return;
         const kind = widget ? Widgets.catalog.find(kind => kind.kind === widget.kind) : null, found = {};
+        const list = Widgets.on(screen.name), index = list.findIndex(other => Widgets.same(other, widget));
+        if (widget && index < 0) return;
         for (const one of kind?.versions ?? []) {
-            const next = Widgets.isLook(widget, one) ? null : Widgets.turned(widget, one, screen);
+            const next = Widgets.isLook(widget, one) ? null : Widgets.turned(list, index, one, screen);
             if (next) found[one.name] = next;
         }
         host.screen = screen;
         host.at = at;
         host.widget = widget;
+        without = widget ? Widgets.loosen(list, index).filter((other, i) => i !== index) : [];
         turns = found;
         open = true;
         Menus.opened(host);
     }
     function close() { open = false; }
     function choose(command) {
-        if (turns[command]) Widgets.change(screen.name, widget, turns[command]);
-        else if (command === "Remove") Widgets.change(screen.name, widget, null);
+        if (turns[command]) Widgets.put(screen.name, turns[command]);
+        else if (command === "Remove") Widgets.put(screen.name, without);
         else if (command === "Change wallpaper") Wallpapers.toggle();
         else Arrange.ask(screen.name);
     }
