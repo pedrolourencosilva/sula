@@ -47,7 +47,9 @@ Item {
     Image {
         id: wallImage
         visible: false
-        source: ["clear", "light", "dark", "tinted"].includes(Options.dockOptic) && plate.screen !== null && WallpaperFile.path !== ""
+        // Nothing is read with no plate to draw (the dock's default): each screen's dock held the wallpaper at its
+        // width, and took the windows under it again at every change of window (2026-12-22). `under` waits for this one.
+        source: plate.opacity > 0 && ["clear", "light", "dark", "tinted"].includes(Options.dockOptic) && plate.screen !== null && WallpaperFile.path !== ""
             ? "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/") : ""
         sourceSize.width: plate.screen?.width ?? 1280   // sharp: what is behind the clear glass is not blurred
         mipmap: true   // the solid materials' Clear reads it blurred
