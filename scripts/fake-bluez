@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""A pretend bluetoothd, to test pairing with no device and without touching the real ones.
+
+It refuses to run on the real system bus: start a bus of its own and point DBUS_SYSTEM_BUS_ADDRESS to it.
+Each device pairs in its own way (see WAYS). The other side starts with:
+  busctl --address=$DBUS_SYSTEM_BUS_ADDRESS call org.bluez /test org.sula.Test Incoming s Phone
+"""
+import os
+import sys
+
+import dbus
+import dbus.mainloop.glib
+import dbus.service
+from gi.repository import GLib
+
+address = os.environ.get("DBUS_SYSTEM_BUS_ADDRESS", "")
+if not address or "/run/dbus/" in address:
+    sys.exit("fake-bluez: DBUS_SYSTEM_BUS_ADDRESS must name a bus of its own")
+
+PROPS, AGENT = "org.freedesktop.DBus.Properties", "org.bluez.Agent1"
+SPEED = float(os.environ.get("FAKE_BLUEZ_SPEED", "1"))   # of the waits
+# name: (icon, how it pairs)
+WAYS = {
+    "Phone": ("phone", "confirm"), "Phone that says no": ("phone", "confirm-refused"),
+    "Phone that is slow": ("phone", "confirm-late"), "Tablet": ("phone", "authorize"),
+    "Keyboard": ("input-keyboard", "passkey"), "Old keyboard": ("input-keyboard", "pin-shown"),
+    "Headphones": ("audio-headphones", "none"), "GPS": ("", "pin"), "Remote": ("", "passkey-asked"),
+}
+agents = []   # [sender, path, capability], the default one first
+
+
+class Failure(dbus.DBusException):
+    def __init__(self, name, text):
+        super().__init__(text)
+        self._dbus_error_name = "org.bluez.Error." + name
+
+
+class Thing(dbus.service.Object):
+    """An object with properties, the way BlueZ tells about them."""
+    def __init__(self, bus, path, iface, props):
+        super().__init__(bus, path)
+        self.path, self.iface, self.props = path, iface, props
+
+    @dbus.service.method(PROPS, "ss", "v")
+    def Get(self, iface, name):
+        return self.props[name]
+
+    @dbus.service.method(PROPS, "s", "a{sv}")
+    def GetAll(self, iface):
+        return dbus.Dictionary(self.props if iface == self.iface else {}, signature="sv")
+
+    @dbus.service.method(PROPS, "ssv")
+    def Set(self, iface, name, value):
+        print("set", self.path, name, value, flush=True)
+        self.change(**{name: value})
+
+    @dbus.service.signal(PROPS, "sa{sv}as")
+    def PropertiesChanged(self, iface, changed, gone):
+        pass
+
+    def change(self, **props):
+        self.props.update(props)
+        self.PropertiesChanged(self.iface, dbus.Dictionary(props, signature="sv"), [])
+
+
+class Adapter(Thing):
+    @dbus.service.method("org.bluez.Adapter1")
+    def StartDiscovery(self):
+        self.change(Discovering=dbus.Boolean(True))
+
+    @dbus.service.method("org.bluez.Adapter1")
+    def StopDiscovery(self):
+        self.change(Discovering=dbus.Boolean(False))
+
+    @dbus.service.method("org.bluez.Adapter1", "o")
+    def RemoveDevice(self, path):
+        print("removed", path, flush=True)
+
+
+class Device(Thing):
+    pairing = None   # (ok, bad) of the call to Pair, or two that do nothing when the device started
+
+    def end(self, failure=None):
+        if not self.pairing:
+            return
+        ok, bad = self.pairing
+        self.pairing = None
+        if failure:
+            print("failed", self.props["Name"], failure, flush=True)
+            self.change(Connected=dbus.Boolean(False))
+            bad(failure)
+        else:
+            print("paired", self.props["Name"], flush=True)
+            self.change(Paired=dbus.Boolean(True), Bonded=dbus.Boolean(True), Connected=dbus.Boolean(True))
+            ok()
+
+    def after(self, seconds, then):
+        def run():
+            if self.pairing:
+                then()
+            return False
+        GLib.timeout_add(int(seconds * 1000 / SPEED), run)
+
+    def ask(self, method, *args, then=None):
+        sender, path, _ = agents[0]
+        agent = dbus.Interface(bus.get_object(sender, path, introspect=False), AGENT)
+
+        def answered(*value):
+            print("answer", method, *value, flush=True)
+            if self.pairing and then:
+                then()
+
+        def refused(error):
+            print("refused", method, error.get_dbus_name(), flush=True)
+            if method.startswith(("Request", "Authorize")):
+                self.end(Failure("AuthenticationRejected", "Authentication Rejected"))
+        getattr(agent, method)(*args, reply_handler=answered, error_handler=refused, timeout=100)
+
+    def cancel_agent(self):
+        sender, path, _ = agents[0]
+        dbus.Interface(bus.get_object(sender, path, introspect=False), AGENT).Cancel(ignore_reply=True)
+
+    def start(self, ok, bad):
+        if not agents:
+            bad(Failure("AuthenticationFailed", "No agent"))
+            return
+        self.pairing = (ok, bad)
+        self.change(Connected=dbus.Boolean(True))
+        way, me = WAYS[self.props["Name"]][1], dbus.ObjectPath(self.path)
+        good = lambda: self.after(1.5, self.end)
+        if way == "none":
+            good()
+        elif way == "confirm":
+            self.ask("RequestConfirmation", me, dbus.UInt32(82915), then=good)
+        elif way == "confirm-refused":
+            self.ask("RequestConfirmation", me, dbus.UInt32(482915),
+                     then=lambda: self.after(1.5, lambda: self.end(Failure("AuthenticationFailed", "Authentication Failed"))))
+        elif way == "confirm-late":
+            def late():
+                self.cancel_agent()
+                self.end(Failure("AuthenticationTimeout", "Authentication Timeout"))
+            self.ask("RequestConfirmation", me, dbus.UInt32(482915))
+            self.after(8, late)
+        elif way == "authorize":
+            self.ask("RequestAuthorization", me, then=good)
+        elif way == "pin":
+            self.ask("RequestPinCode", me, then=good)
+        elif way == "passkey-asked":
+            self.ask("RequestPasskey", me, then=good)
+        elif way == "pin-shown":
+            self.ask("DisplayPinCode", me, "482915", then=lambda: self.after(5, self.end))
+        elif way == "passkey":
+            for i in range(7):
+                self.after(0.05 + i * 0.6, lambda i=i: self.ask("DisplayPasskey", me, dbus.UInt32(482915), dbus.UInt16(i)))
+            self.after(5, self.end)
+
+    @dbus.service.method("org.bluez.Device1", async_callbacks=("ok", "bad"))
+    def Pair(self, ok, bad):
+        self.start(ok, bad)
+
+    @dbus.service.method("org.bluez.Device1")
+    def CancelPairing(self):
+        print("cancelled", self.props["Name"], flush=True)
+        if not self.pairing:
+            raise Failure("DoesNotExist", "Does Not Exist")
+        self.cancel_agent()
+        self.end(Failure("AuthenticationCanceled", "Authentication Canceled"))
+
+    @dbus.service.method("org.bluez.Device1")
+    def Connect(self):
+        print("connected", self.props["Name"], flush=True)
+        self.change(Connected=dbus.Boolean(True))
+
+    @dbus.service.method("org.bluez.Device1")
+    def Disconnect(self):
+        self.change(Connected=dbus.Boolean(False))
+
+
+class Manager(dbus.service.Object):
+    @dbus.service.method("org.bluez.AgentManager1", "os", sender_keyword="sender")
+    def RegisterAgent(self, path, capability, sender=None):
+        print("agent", capability, flush=True)
+        agents.append([sender, path, capability])
+
+    @dbus.service.method("org.bluez.AgentManager1", "o", sender_keyword="sender")
+    def RequestDefaultAgent(self, path, sender=None):
+        agents.sort(key=lambda agent: agent[0] != sender)
+        print("default", flush=True)
+
+
+class Root(dbus.service.Object):
+    @dbus.service.method("org.freedesktop.DBus.ObjectManager", "", "a{oa{sa{sv}}}")
+    def GetManagedObjects(self):
+        return dbus.Dictionary({dbus.ObjectPath(t.path): {t.iface: dbus.Dictionary(t.props, signature="sv")} for t in things}, signature="oa{sa{sv}}")
+
+
+class Test(dbus.service.Object):
+    @dbus.service.method("org.sula.Test", "s")
+    def Incoming(self, name):
+        device = next(t for t in things if t.props.get("Name") == name)
+        device.start(lambda *a: None, lambda *a: None)
+
+    @dbus.service.method("org.sula.Test", "s")
+    def GiveUp(self, name):   # the other side stops
+        device = next(t for t in things if t.props.get("Name") == name)
+        device.cancel_agent()
+        device.end(Failure("AuthenticationCanceled", "Authentication Canceled"))
+
+    @dbus.service.method("org.sula.Test", "s", async_callbacks=("ok", "bad"))
+    def Service(self, name, ok, bad):   # it wants to use one of its services
+        device = next(t for t in things if t.props.get("Name") == name)
+        sender, path, _ = agents[0]
+        dbus.Interface(bus.get_object(sender, path, introspect=False), AGENT).AuthorizeService(
+            dbus.ObjectPath(device.path), "0000110b-0000-1000-8000-00805f9b34fb", reply_handler=ok, error_handler=bad)
+
+
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+bus = dbus.bus.BusConnection(address)
+yes, no = dbus.Boolean(True), dbus.Boolean(False)
+adapter = "/org/bluez/hci0"
+things = [Adapter(bus, adapter, "org.bluez.Adapter1", {
+    "Address": "00:00:5E:00:53:00", "Name": "my-computer", "Alias": "my-computer", "Powered": yes, "PowerState": "on", "Discoverable": no,
+    "DiscoverableTimeout": dbus.UInt32(180), "Pairable": yes, "PairableTimeout": dbus.UInt32(0), "Discovering": no})]
+for at, (name, (icon, way)) in enumerate(WAYS.items(), 1):
+    mac = f"00:00:5E:00:53:{at:02X}"
+    things.append(Device(bus, f"{adapter}/dev_{mac.replace(':', '_')}", "org.bluez.Device1", {
+        "Address": mac, "Name": name, "Alias": name, "Icon": icon, "Paired": no, "Bonded": no, "Trusted": no, "Blocked": no,
+        "Connected": no, "WakeAllowed": no, "Adapter": dbus.ObjectPath(adapter)}))
+manager, root, test = Manager(bus, "/org/bluez"), Root(bus, "/"), Test(bus, "/test")
+claim = dbus.service.BusName("org.bluez", bus)
+print("fake bluez ready", flush=True)
+GLib.MainLoop().run()

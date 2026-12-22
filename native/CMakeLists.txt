@@ -23,3 +23,10 @@ qt_add_qml_module(sula_pointer
 target_include_directories(sula_pointer PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(sula_pointer PRIVATE
     Qt6::GuiPrivate Qt6::Qml Qt6::WaylandClient PkgConfig::Wayland)
+
+# The Bluetooth pairing agent (see the README). It needs only libsystemd, not Qt.
+pkg_check_modules(Systemd IMPORTED_TARGET libsystemd)
+if(Systemd_FOUND)
+    add_executable(sula-bluetooth sula-bluetooth.c)
+    target_link_libraries(sula-bluetooth PRIVATE PkgConfig::Systemd)
+endif()

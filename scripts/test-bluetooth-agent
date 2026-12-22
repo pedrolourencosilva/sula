@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Tests the pairing agent (native/sula-bluetooth.c) against scripts/fake-bluez, on a bus of its own.
+Usage: scripts/test-bluetooth-agent [program]   (default: native/build/sula-bluetooth)"""
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+program = sys.argv[1] if len(sys.argv) > 1 else str(here.parent / "native/build/sula-bluetooth")
+room = Path(tempfile.mkdtemp(prefix="sula-bluetooth-"))
+config = room / "bus.conf"
+config.write_text(f"""<busconfig><type>custom</type><listen>unix:path={room}/bus</listen><auth>EXTERNAL</auth>
+<policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/><allow user="*"/></policy></busconfig>""")
+env = dict(os.environ, DBUS_SYSTEM_BUS_ADDRESS=f"unix:path={room}/bus", SULA_BLUETOOTH_SOCKET=str(room / "ui"), FAKE_BLUEZ_SPEED="10")
+running, failures = [], 0
+
+
+def start(*command, log):
+    process = subprocess.Popen(command, env=env, stdout=open(room / log, "a"), stderr=subprocess.STDOUT)
+    running.append(process)
+    return process
+
+
+def wait(log, text, seconds=5):
+    end = time.time() + seconds
+    while time.time() < end:
+        if text in (room / log).read_text():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def busctl(*args):
+    return subprocess.run(["busctl", f"--address={env['DBUS_SYSTEM_BUS_ADDRESS']}", "--timeout=10", "call", "org.bluez", *args],
+                          capture_output=True, text=True)
+
+
+def incoming(name): return busctl("/test", "org.sula.Test", "Incoming", "s", name)
+
+
+def check(what, good):
+    global failures
+    failures += not good
+    print("ok  " if good else "FAIL", what)
+
+
+class Sula:
+    """One question, answered by hand."""
+    def __init__(self):
+        self.at = listener.accept()[0]
+        self.at.settimeout(5)
+        self.file = self.at.makefile("r")
+
+    def line(self): return self.file.readline().strip()
+    def say(self, text): self.at.sendall(text.encode() + b"\n")
+    def close(self): self.file.close(); self.at.close()
+
+
+def fresh(text):   # only what is said from now on
+    mark = len((room / "bluez").read_text())
+
+    def seen(seconds=5):
+        end = time.time() + seconds
+        while time.time() < end:
+            if text in (room / "bluez").read_text()[mark:]:
+                return True
+            time.sleep(0.02)
+        return False
+    return seen
+
+
+try:
+    start("dbus-daemon", f"--config-file={config}", "--nofork", log="bus.log")
+    while not (room / "bus").exists():
+        time.sleep(0.02)
+    agent = start(program, log="agent")   # before BlueZ: it must wait for it
+    time.sleep(0.2)
+    bluez = start(str(here / "fake-bluez"), log="bluez")
+    check("registers when BlueZ comes", wait("bluez", "default"))
+    if failures:
+        sys.exit(1)
+
+    seen = fresh("refused RequestConfirmation")
+    incoming("Phone")
+    check("refuses with sula closed", seen())
+    seen = fresh("paired Headphones")
+    busctl("/org/bluez/hci0/dev_00_00_5E_00_53_07", "org.bluez.Device1", "Pair")
+    check("pairs what needs no code, with sula closed", seen())
+
+    listener = socket.socket(socket.AF_UNIX)
+    listener.bind(str(room / "ui"))
+    listener.listen()
+    listener.settimeout(5)
+
+    seen = fresh("refused RequestConfirmation")
+    incoming("Phone")
+    sula = Sula()
+    check("shows the code with its zeros", sula.line().endswith("53_01 082915"))
+    sula.say("no")
+    check("no refuses", seen())
+    seen = fresh("refused RequestConfirmation")
+    incoming("Phone")
+    sula = Sula(); sula.line(); sula.close()
+    check("closing refuses", seen())
+    seen = fresh("refused RequestConfirmation")
+    incoming("Phone")
+    sula = Sula(); sula.line(); sula.say("text yes")
+    check("an odd answer refuses", seen())
+    seen = fresh("refused RequestConfirmation")
+    incoming("Phone")
+    sula = Sula(); sula.line(); sula.at.sendall(b"y" * 500)
+    check("a line with no end refuses", seen())
+    seen = fresh("paired Phone")
+    incoming("Phone")
+    sula = Sula(); sula.line(); sula.say("yes")
+    check("yes pairs", seen())
+    check("and ends the conversation", sula.line() == "")
+
+    seen = fresh("answer RequestPinCode 0042")
+    incoming("GPS")
+    sula = Sula()
+    check("asks for a PIN", sula.line().startswith("pin "))
+    sula.say("text 0042")
+    check("and gives it", seen())
+    seen = fresh("answer RequestPasskey 42")
+    incoming("Remote")
+    sula = Sula(); sula.line(); sula.say("text 000042")
+    check("a passkey goes as a number", seen())
+    seen = fresh("refused RequestPasskey")
+    incoming("Remote")
+    sula = Sula(); sula.line(); sula.say("text 12ab")
+    check("letters are no passkey", seen())
+
+    incoming("Keyboard")
+    sula = Sula()
+    keys = [sula.line().split()[-1] for _ in range(7)]
+    check("a keyboard's keys are counted", keys == list("0123456"))
+    sula.close()
+    incoming("Old keyboard")
+    sula = Sula()
+    check("an old keyboard does not tell", sula.line().endswith("482915 -1"))
+    sula.close()
+    incoming("Keyboard")
+    sula = Sula(); sula.line(); sula.close()
+    listener.settimeout(0.8)
+    try:
+        listener.accept(); back = True
+    except TimeoutError:
+        back = False
+    listener.settimeout(5)
+    check("given up, it does not come back", not back)
+
+    incoming("Phone that is slow")
+    sula = Sula(); sula.line()
+    check("Cancel ends the question", sula.line() == "")
+
+    incoming("Tablet")
+    sula = Sula()
+    check("asks before pairing with no code", sula.line().startswith("authorize "))
+    seen = fresh("refused RequestConfirmation")
+    incoming("Phone that says no")
+    check("one question at a time", seen())
+    sula.say("no")
+
+    check("a paired device uses its services", busctl("/test", "org.sula.Test", "Service", "s", "Phone").returncode == 0)
+    check("a stranger does not", busctl("/test", "org.sula.Test", "Service", "s", "Phone that says no").returncode != 0)
+
+    incoming("Tablet")
+    sula = Sula(); sula.line()
+    bluez.kill()
+    check("BlueZ gone ends the question", sula.line() == "")
+    (room / "bluez").write_text("")
+    start(str(here / "fake-bluez"), log="bluez")
+    check("registers again when it is back", wait("bluez", "default"))
+    check("still running", agent.poll() is None)
+finally:
+    if failures or sys.exc_info()[0]:
+        for log in ("bus.log", "agent", "bluez"):
+            print(f"--- {log}\n{(room / log).read_text()[-1500:]}") if (room / log).exists() else None
+    for process in reversed(running):
+        process.kill()
+        process.wait()
+    for file in room.iterdir():
+        file.unlink()
+    room.rmdir()
+sys.exit(failures > 0)
