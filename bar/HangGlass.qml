@@ -18,6 +18,23 @@ ShaderEffect {
     property string opticName: Options.liquidOptic
     property real extent: 0          // how large the piece is: its width, or the height of a control
     readonly property real optic: ({ regular: 1, clear: 2, regular4: 3, regular4soft: 4, light: 5, dark: 6, tinted: 7 })[opticName] ?? 0
+    // Another material comes in over the one before on the spring, as the text changes its colour with it (Pedro, 2026-12-22).
+    // Both are drawn only meanwhile. Back to the one before half way: from where it was.
+    property real opticFrom: 0
+    property real opticLast: -1
+    readonly property real turn: Math.max(0, Math.min(1, turning.value))
+    Spring { id: turning; target: 1 }
+    onOpticChanged: {
+        const last = opticLast;
+        opticLast = optic;
+        if (last < 0 || last === optic) return;   // the first one
+        const back = turning.running && opticFrom === optic;
+        turning.value = back ? 1 - turning.value : 0;
+        turning.velocity = back ? -turning.velocity : 0;
+        opticFrom = last;
+        turning.start();
+    }
+    Component.onCompleted: opticLast = optic
     readonly property real thick: Math.max(0, Math.min(1, (extent - 48) / (840 - 48)))   // 0 a control or the bar, 1 the settings panel
     readonly property real half_: extent / 2
     readonly property real softLod: 9   // pixels: the settings panel scatters about 12 px, a menu about 9
@@ -35,7 +52,7 @@ ShaderEffect {
     readonly property real frost: Theme.liquidBarFrost
     readonly property real faceMip: Theme.liquidFrostedMip + BarTone.clarity * (Theme.liquidClearMip - Theme.liquidFrostedMip)
     readonly property real faceSpread: Theme.liquidFrostedSpread + BarTone.clarity * (Theme.liquidClearSpread - Theme.liquidFrostedSpread)
-    readonly property real clarityActive: Options.usesGlassClarity && optic < 4.5 ? 1 : 0
+    readonly property real clarityActive: Options.usesGlassClarity && optic < 4.5 || turn < 1 && opticFrom < 4.5 ? 1 : 0   // the shader leaves out the optics without it
     readonly property real fringe: Theme.liquidBarFringe
     readonly property real rim: Theme.liquidBarRim
     readonly property real mirror: Theme.liquidBarMirror
@@ -105,7 +122,7 @@ ShaderEffect {
     readonly property Item softScreenshot: softGlance.item
     Loader {
         id: softGlance
-        active: glass.optic > 0 && !glass.clarityActive && (glance.item?.ready ?? false)
+        active: glass.optic > 0 && (!glass.clarityActive || glass.turn < 1) && (glance.item?.ready ?? false)
         sourceComponent: Softened {
             picture: glance.item
             across: glance.item.textureSize.width
@@ -113,5 +130,5 @@ ShaderEffect {
             span: glass.screen.width
         }
     }
-    fragmentShader: Qt.resolvedUrl("../common/hang.frag.qsb")
+    fragmentShader: Qt.resolvedUrl(turn < 1 ? "../common/hangturn.frag.qsb" : "../common/hang.frag.qsb")
 }

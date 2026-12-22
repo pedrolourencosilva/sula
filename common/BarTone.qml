@@ -65,7 +65,7 @@ Singleton {
     }
     // The least glass over `behind` (r, g, b, 0 to 1) that keeps Theme.dimmed readable.
     function needed(glass, behind) {
-        const ink = Theme.dimmed;
+        const ink = Theme.dimmedAtRest;
         for (let a = Theme.background.a; a < 1; a += 0.01) {
             const under = [glass.r, glass.g, glass.b].map((c, i) => c * a + behind[i] * (1 - a));
             const over = under.map((c, i) => [ink.r, ink.g, ink.b][i] * ink.a + c * (1 - ink.a));   // white, or dark in Light

@@ -4,7 +4,8 @@
 // wallpaper, as the bar does, and further down, little by little, the windows behind: there is no seam. Both come from
 // small pictures, which it blurs and, in the round edge, bends: Hyprland's blur is off under it, as it costs more.
 // The tone follows the light behind, point by point: nothing over the dark, and over the light what the text needs.
-// After a change: /usr/lib/qt6/bin/qsb --qt6 -o common/hang.frag.qsb common/hang.frag
+// After a change, both: /usr/lib/qt6/bin/qsb --qt6 -o common/hang.frag.qsb common/hang.frag
+//                       /usr/lib/qt6/bin/qsb --qt6 -DTURN -o common/hangturn.frag.qsb common/hang.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
@@ -27,6 +28,8 @@ layout(std140, binding = 0) uniform buf {
     float shown;      // 0 to 1: and that of the screen
     float cap;        // the most light left behind the text
     float diffuseBevel;  // the wider, softer refraction of the settings panel
+    float opticFrom;  // while the material changes: the optic before, and how far the new one is over it
+    float turn;
     float optic;      // 0 the glass above; trial (Options.liquidOptic): 1 regular, 2 clear, 3/4 dark Regular (R4), 5 light Regular
     float thick;      // regular: 0 for a control or the bar, 1 for the settings panel
     float half_;      // clear: half the height of the piece
@@ -48,6 +51,14 @@ layout(binding = 2) uniform sampler2D screenshot;
 layout(binding = 3) uniform sampler2D softScreenshot;   // the screen blurred once, read whole (bar/Softened.qml)
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+// The optic being drawn. With TURN (hangturn.frag.qsb, only while the material changes) `opticFrom` is drawn too: in one
+// shader for both, the settings lost twice the frames as they opened, with nothing to blend (2026-12-22).
+#ifdef TURN
+float now;
+#else
+#define now optic
+#endif
+bool clarity() { return clarityActive > 0.0 && now < 4.5; }
 
 float one(vec2 p, vec4 g, float least) {   // the bar and a piece; inside, corners under `least` are rounder: no crease
     float r = min(max(g.w, least), 0.5 * (g.y - g.x));
@@ -83,8 +94,8 @@ vec3 both(vec2 p, float level, float s) {
     return mix(paper(p, level), desk(p, level), s);
 }
 vec3 blurred(vec2 p, float s) {   // what is behind, far out of focus: a coarse mipmap, with its squares smoothed away
-    float o = clarityActive > 0.0 ? faceSpread : 13.0;
-    float level = clarityActive > 0.0 ? faceMip : 4.3;
+    float o = clarity() ? faceSpread : 13.0;
+    float level = clarity() ? faceMip : 4.3;
     return 0.25 * (both(p + vec2(-o, -o * 0.4), level, s) + both(p + vec2(o * 0.4, -o), level, s)
                  + both(p + vec2(o, o * 0.4), level, s) + both(p + vec2(-o * 0.4, o), level, s));
 }
@@ -108,7 +119,7 @@ float needed(vec3 c) {   // how much of the bar's colour this needs over it, for
 // inwards, most at the rim, as the split at 2:34; the regular face is blurred once, its colour kept as the light is held
 // under the text. Numbers here until Pedro picks one: then they go to Theme.
 vec3 softBoth(vec2 p, float s) {   // the wallpaper by the bar from its mipmap; the screen from its picture blurred once
-    if (clarityActive > 0.0) return both(p, faceMip - 0.8, s);
+    if (clarity()) return both(p, faceMip - 0.8, s);
     if (s <= 0.0) return paper(p, 3.5);
     vec3 screen = textureLod(softScreenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), 0.0).rgb;
     return s >= 1.0 ? screen : mix(paper(p, 3.5), screen, s);
@@ -154,7 +165,7 @@ vec3 darkGlass(vec3 near, vec3 around) {
 }
 void trialOptic(vec2 p, float d, float cover) {
     float s = shown * (separate > 0.0 ? 1.0 : smoothstep(0.0, blend, p.y));
-    bool clear = optic > 1.5 && optic < 2.5, pale = optic > 4.5, night = optic > 5.5;
+    bool clear = now > 1.5 && now < 2.5, pale = now > 4.5, night = now > 5.5;
     float k = clear ? 0.0 : thick * (separate > 0.0 ? 1.0 : smoothstep(0.0, 24.0, p.y));   // the bar's own thickness where a menu joins it
     float w = clear ? 0.37 * half_ : 12.0 + 10.0 * k;
     float inside = sdf(p, w);
@@ -197,10 +208,10 @@ void trialOptic(vec2 p, float d, float cover) {
     // The tone: what the text needs, from the blurred face so a clear piece is not dimmed letter by letter
     float light = dot(face, LUMA), knee = 0.6 * cap_, dark = dot(tint.rgb, LUMA);
     float kept = light < knee ? light : knee + (cap_ - knee) * (1.0 - exp((knee - light) / (cap_ - knee)));
-    bool r4 = optic > 2.5;   // Apple's dark Regular, 14:00 of the session: what is behind darkens by 1 - 0.55 of its light
+    bool r4 = now > 2.5;   // Apple's dark Regular, 14:00 of the session: what is behind darkens by 1 - 0.55 of its light
     if (r4) kept = min(kept, light * (1.0 - 0.55 * light));
     float veil = mix(clamp((light - kept) / max(light - 0.6 * dark, 0.02), 0.0, 1.0), 1.0, tint.a);
-    if (clarityActive > 0.0 && !clear && depth < w)
+    if (clarity() && !clear && depth < w)
         veil = max(veil, needed(c));   // bright details in a less diffuse bevel still need the text's contrast
     vec3 plate = vivid(mix(c, tint.rgb, veil), c, clear ? 0.0 : veil);
     // A thin light on the rim, about a point wide, brighter where it faces the light (both ways)
@@ -210,7 +221,7 @@ void trialOptic(vec2 p, float d, float cover) {
         // Apple's rim is what is behind, made much lighter (yellow gives a light yellow, black a faint grey), about
         // 1.5 px wide and brightest where it faces the light. optic 4: the same at half strength.
         vec3 lit = clamp(c * 1.5 + 0.09, 0.0, 1.0);
-        float a = (optic > 3.5 ? 0.45 : 0.9) * exp(-max(-d, 0.0) / 1.2) * (0.55 + 0.45 * facing * facing);
+        float a = (now > 3.5 ? 0.45 : 0.9) * exp(-max(-d, 0.0) / 1.2) * (0.55 + 0.45 * facing * facing);
         plate = mix(plate, lit, a);
     } else {
         float shine = rim * 0.85 * exp(-max(-d, 0.0)) * (0.3 + 0.7 * facing * facing);
@@ -219,11 +230,25 @@ void trialOptic(vec2 p, float d, float cover) {
     fragColor = vec4(plate, 1.0) * (cover * qt_Opacity);
 }
 void main() {
+#ifdef TURN
+    now = optic;
+#endif
     vec2 p = qt_TexCoord0 * size + origin;
     float d = sdf(p, 0.0);
     float cover = clamp(0.5 - d * density, 0.0, 1.0);
     if (cover <= 0.0) { fragColor = vec4(0.0); return; }
-    if (optic > 0.5 && (seen > 0.0 || separate > 0.0)) { trialOptic(p, d, cover); return; }
+    if (now > 0.5 && (seen > 0.0 || separate > 0.0)) {
+        trialOptic(p, d, cover);
+#ifdef TURN
+        if (turn < 1.0 && opticFrom > 0.5) {
+            vec4 next = fragColor;
+            now = opticFrom;
+            trialOptic(p, d, cover);
+            fragColor = mix(fragColor, next, turn);
+        }
+#endif
+        return;
+    }
     float s = shown * (separate > 0.0 ? 1.0 : smoothstep(0.0, blend, p.y));
     vec3 soft = blurred(p, s);
     float light = dot(soft, LUMA), veil = needed(soft);
@@ -251,7 +276,7 @@ void main() {
         float a = atan(t >= 1.0 ? 0.0 : u * u * u / (h * h * h) * thick / bezel), b = asin(sin(a) / 1.5);
         float most = bezel * 2.5;
         float shift = most * (1.0 - exp(-tan(a - b) * (h * thick + thick) / most));
-        c = bent(p, n * shift, s, mix(4.3, 3.3, u) + (clarityActive > 0.0 ? faceMip - 4.3 : 0.0), 5);   // as soft as the middle where they meet
+        c = bent(p, n * shift, s, mix(4.3, 3.3, u) + (clarity() ? faceMip - 4.3 : 0.0), 5);   // as soft as the middle where they meet
         clear = 0.85 * smoothstep(0.0, 1.0, u) * seen;
     }
     float glare = smoothstep(0.3, 0.8, light);   // over the light the edge stays with the middle
