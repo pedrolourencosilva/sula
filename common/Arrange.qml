@@ -1,6 +1,8 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Services.UPower
 
 // The bar being arranged ("Edit bar"): on which screen, and what is being dragged. Where the modules
 // are is kept by BarLayout; while one is carried, `order` shows where it would go.
@@ -31,6 +33,16 @@ Singleton {
         notices: "Notifications", control: "Control centre"
     })
     readonly property var keys: Object.keys(names)
+    // What this computer cannot show is not offered among the modules taken out either.
+    function usable(key) {
+        switch (key) {
+        case "inUse": return InUse.available;
+        case "sound": return AudioDevices.present;
+        case "bluetooth": return Bluetooth.defaultAdapter !== null;
+        case "battery": return UPower.displayDevice?.isPresent ?? false;
+        }
+        return true;
+    }
 
     function zoneOf(key, of) { const at = of ?? layout; return BarLayout.zones.find(zone => at[zone].includes(key)); }
 

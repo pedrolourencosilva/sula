@@ -14,6 +14,8 @@ Singleton {
 
     // [{ kind: "microphone" | "camera" | "screen", key, name, icon, entry, since }], one per app and kind
     property var uses: []
+    // With no PipeWire and no camera watched there is nothing to tell: it is not offered in the bar.
+    readonly property bool available: Pipewire.ready || opened.running
     function of(kind) { return uses.filter(use => use.kind === kind); }
 
     // --- PipeWire ---

@@ -59,13 +59,13 @@ Scope {
                 y: 14 - 20 * (1 - host.shown)
                 spacing: 8
                 opacity: host.shown
-                Off { visible: Arrange.layout.removed.length === 0; width: 96 }   // where to drop one
+                Off { visible: !Arrange.layout.removed.some(Arrange.usable); width: 96 }   // where to drop one
                 Repeater {
                     model: Arrange.keys
                     Off {
                         id: chip
                         required property string modelData
-                        readonly property bool out: Arrange.layout.removed.includes(modelData)
+                        readonly property bool out: Arrange.layout.removed.includes(modelData) && Arrange.usable(modelData)
                         visible: out || chipMouse.pressed   // pressed, it keeps the pointer
                         opacity: out && Arrange.ghost !== modelData ? 1 : 0
                         width: name.implicitWidth + 28

@@ -16,7 +16,7 @@ Row {
         readonly property var apps: InUse.of(kind)
         slides: true
         // While the bar is edited the microphone stands for all, to have something to drag.
-        shown: apps.length > 0 || (Arrange.editing && kind === "microphone" && InUse.uses.length === 0)
+        shown: apps.length > 0 || (Arrange.editing && InUse.available && kind === "microphone" && InUse.uses.length === 0)
         color: apps.length > 0 || !Arrange.editing ? ink : dimmedInk
         tooltip: title + ": " + apps.map(app => app.name).join(", ")
         active: row.menus.openItem === use
