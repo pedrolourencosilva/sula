@@ -56,7 +56,7 @@ Item {
         else { shown = []; arrange(); }
     }
 
-    // Phones, computers and keyboards pair with a code: only with the pairing agent (see the README).
+    // Phones, computers and keyboards pair with a code: only with the pairing agent (docs/bluetooth.md).
     function canPair(device) {
         return device.deviceName !== "" && !device.blocked && (BluetoothLink.ready || !/^(phone|computer|input-keyboard)/.test(device.icon));
     }
