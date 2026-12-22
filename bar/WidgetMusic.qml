@@ -37,7 +37,7 @@ Item {
             Item {
                 anchors { left: art.right; right: parent.right; top: art.top; bottom: art.bottom; leftMargin: Theme.widgetGap; rightMargin: Theme.widgetGap }
                 Names { y: (controls.y - height) / 2; width: parent.width; lines: 2 }
-                Controls { id: controls; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.widgetGap / 2 } }
+                Controls { id: controls; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.widgetGap / 4 } }
             }
         }
     }
@@ -56,7 +56,7 @@ Item {
                 width: parent.width - 2 * x
                 height: names.height
                 Names { id: names; width: parent.width - controls.width - Theme.widgetGap }
-                Controls { id: controls; anchors { right: parent.right; verticalCenter: parent.verticalCenter } }
+                Controls { id: controls; anchors { right: parent.right; rightMargin: -6; verticalCenter: parent.verticalCenter } }
             }
         }
     }
@@ -80,16 +80,16 @@ Item {
             elide: Text.ElideRight
         }
     }
-    component Control: Icon {
-        anchors.verticalCenter: parent.verticalCenter
-        size: Theme.largeIconSize
-        color: enabled ? Theme.text : Theme.disabled
-    }
     component Controls: Row {
-        spacing: 1.5 * Theme.widgetGap
-        Control { path: Icons.previous; enabled: music.track.previous }
-        Control { path: music.track.playing ? Icons.pause : Icons.play; size: Theme.extraLargeIconSize; enabled: music.track.toggle }
-        Control { path: Icons.next; enabled: music.track.next }
+        spacing: 12   // as in the menu
+        IconButton { path: Icons.previous; enabled: music.track.previous; onClicked: music.player?.previous() }
+        IconButton {
+            path: music.track.playing ? Icons.pause : Icons.play
+            size: Theme.extraLargeIconSize
+            enabled: music.track.toggle
+            onClicked: music.player?.togglePlaying()
+        }
+        IconButton { path: Icons.next; enabled: music.track.next; onClicked: music.player?.next() }
     }
 
     component Picture: Image {

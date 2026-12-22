@@ -25,7 +25,7 @@ PanelWindow {
     implicitHeight: place.height + 2 * pad
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    mask: Region {}   // nothing to click yet
+    mask: Region { item: press }
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "sula-widget"
     FreeUploads { inside: plate; running: true }
@@ -46,13 +46,46 @@ PanelWindow {
         b: panel.place.height
         c: Theme.menuRadius
     }
+
+    // A click opens the menu of the bar about the same, out of the widget
+    readonly property Component menu: ({ clock: calendarMenu, calendar: calendarMenu, music: mediaMenu, system: systemMenu })[widget?.kind] ?? null
+    readonly property bool opens: menu !== null && (widget?.kind !== "music" || (Players.current?.trackTitle ?? "") !== "")
+    onOpensChanged: if (!opens) menus.close()
+    Component { id: calendarMenu; CalendarMenu {} }
+    Component { id: mediaMenu; MediaMenu { player: Players.current } }
+    Component { id: systemMenu; SystemMenu {} }
+    MenuHost { id: menus; window: panel; place: panel.place }
+    ClickGuard {}
+    MouseArea {
+        id: press
+        x: panel.pad
+        y: panel.pad
+        width: panel.place.width
+        height: panel.place.height
+        hoverEnabled: true
+        onPressed: if (panel.opens) menus.prepare(press, panel.menu)
+        onReleased: if (!containsMouse) Menus.abandon()
+        onCanceled: Menus.abandon()
+        onClicked: if (panel.opens) menus.toggle(press, panel.menu)
+    }
+    PressSpring { id: push; held: press.pressed && panel.opens; contentSize: panel.place.height }
+
     Loader {
+        scale: push.factor
         x: panel.pad
         y: panel.pad
         width: panel.place.width
         height: panel.place.height
         active: panel.widget !== null
         sourceComponent: ({ clock, calendar, music, system })[panel.widget?.kind] ?? null
+    }
+    Rectangle {   // over all of it, as a cover hides the plate
+        anchors.fill: press
+        radius: Theme.menuRadius
+        color: Theme.highlight
+        opacity: lit.value
+        visible: opacity > 0
+        Spring { id: lit; target: panel.opens && (press.containsMouse || menus.open) ? 1 : 0 }
     }
     Component { id: clock; WidgetClock { version: panel.widget?.version ?? ""; wide: panel.widget?.size === "wide"; now: panel.now } }
     Component { id: calendar; WidgetCalendar { version: panel.widget?.version ?? ""; now: panel.now; covered: panel.covered } }

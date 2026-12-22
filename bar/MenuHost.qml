@@ -4,12 +4,13 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 
-// The menus of the bar: glass that flows down from it, under the item clicked.
+// The menus of the bar: glass that flows down from it, under the item clicked. Or of a widget, out of it.
 // Nothing exists while closed.
 Scope {
     id: host
     readonly property var menus: host   // inside the catcher, `host` is its own
-    required property var window   // the bar
+    required property var window   // the bar, or a widget
+    property var place: null       // of the widget, on its screen: the menu comes out of it, down or up
 
     property Item openItem: null       // item whose menu is open (null = closed)
     property Component content: null   // what the menu shows
@@ -36,6 +37,7 @@ Scope {
         value: {
             const opener = host.openItem ?? host.coming;
             if (!opener) return 0;
+            if (host.place) return host.place.x + host.place.width / 2;
             // Read the layout positions so the anchor follows a resize or shift of the opener.
             let x = opener.width / 2;
             for (let item = opener; item; item = item.parent) x += item.x;
@@ -118,7 +120,7 @@ Scope {
                 // Even numbers land on whole pixels at 1.5 scale.
                 target: {
                     const full = panel.menuWidth + 2 * panel.curve;
-                    return 2 * Math.round(Math.max(0, Math.min(host.window.width - full, host.center - full / 2)) / 2);
+                    return 2 * Math.round(Math.max(0, Math.min(host.window.screen.width - full, host.center - full / 2)) / 2);
                 }
                 onTargetChanged: if (panel.placing) snap()
             }
@@ -132,12 +134,31 @@ Scope {
             color: "transparent"
             property bool overFullscreen: false   // the bar is not there: it comes out of the edge
             Component.onCompleted: overFullscreen = host.passive && Notices.fullscreenOn(screen)
-            readonly property bool detached: Options.detachedMenus && !overFullscreen
-            implicitHeight: Theme.menuMaxHeight + Theme.shadowReach + Theme.shadowDrop + glass.offset
+            readonly property bool detached: host.place !== null || Options.detachedMenus && !overFullscreen
+            readonly property int around: Theme.shadowReach + Theme.shadowDrop
+            implicitHeight: Math.min(screen.height, Theme.menuMaxHeight + around + glass.offset)
+
+            // Out of a widget: under it, or over it when there is no room. One that grows past the screen moves in.
+            property bool above: false
+            function choose() {
+                const p = host.place, needs = (body.item?.implicitHeight ?? 0) + glass.offset + Theme.widgetGap;
+                above = p !== null && screen.height - p.y - p.height < needs && p.y > screen.height - p.y - p.height;
+            }
+            onReadyChanged: choose()
+            readonly property real from: !host.place ? overFullscreen ? 0 : Theme.barHeight   // where the window is
+                : Math.round(above ? Math.max(0, host.place.y + around - height) : Math.min(host.place.y + host.place.height, screen.height - height))
+            readonly property real hang: {   // and the glass in it, without its offset
+                if (!host.place) return 0;
+                const whole = heightSpring.value, p = host.place;
+                const top = above ? Math.max(Theme.widgetGap, p.y - glass.offset - whole)
+                    : Math.min(p.y + p.height + glass.offset, screen.height - Theme.widgetGap - whole);
+                return (above ? top + whole - menuHeight : top) - glass.offset - from;
+            }
+            margins.top: host.place ? from : 0
             screen: host.window.screen
             // As wide as the bar, so that sliding does not move the window, only the drawing.
             anchors { top: true; left: true; right: true }
-            exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal   // starts where the bar ends
+            exclusionMode: overFullscreen || host.place ? ExclusionMode.Ignore : ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
             WlrLayershell.layer: overFullscreen ? WlrLayer.Overlay : WlrLayer.Top
             WlrLayershell.namespace: "sula-menu"
@@ -168,15 +189,19 @@ Scope {
                 }
             }
             Binding { target: body.item?.popup ?? null; property: "fade"; value: body.opacity }
+            Binding { target: body.item?.popup ?? null; property: "origin"; value: Qt.point(0, panel.from); when: host.place !== null }
 
             ClickGuard {}
             GlassReady { id: start; plate: glass }
             MenuGlass {
                 id: glass
                 detached: panel.detached
-                anchors.fill: parent
+                y: panel.hang
+                width: parent.width
+                height: parent.height - y
+                offset: host.place ? Theme.contextPadding : detached ? Options.menuOffset : 0
                 screen: panel.screen
-                down: panel.overFullscreen ? 0 : Theme.barHeight
+                down: panel.from + y
                 l: panel.left + panel.curve
                 r: l + panel.glassWidth
                 b: panel.menuHeight
@@ -185,7 +210,7 @@ Scope {
 
             Item {
                 id: area
-                y: glass.offset
+                y: glass.y + glass.offset
                 x: panel.left + panel.curve
                 width: panel.glassWidth
                 height: panel.menuHeight
@@ -193,6 +218,7 @@ Scope {
 
                 Loader {
                     id: body
+                    y: panel.above ? panel.menuHeight - heightSpring.value : 0   // uncovered from below
                     sourceComponent: host.content
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
                 }

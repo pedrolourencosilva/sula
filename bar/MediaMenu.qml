@@ -210,37 +210,4 @@ Item {
             }
         }
     }
-
-    component IconButton: Item {
-        id: button
-        property string path: ""
-        property int size: Theme.largeIconSize
-        property color color: Theme.text
-        signal clicked()
-
-        implicitWidth: 36
-        implicitHeight: 36
-
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: Theme.highlight
-            opacity: hover.value
-            Spring { id: hover; target: buttonMouse.containsMouse ? 1 : 0 }
-        }
-        PressSpring { id: push; held: buttonMouse.pressed; contentSize: button.size; symbol: button.path }
-        Icon {
-            anchors.centerIn: parent
-            scale: push.factor
-            path: button.path
-            size: button.size
-            color: button.enabled ? button.color : Theme.disabled
-        }
-        MouseArea {
-            id: buttonMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: { Cove.tap(); button.clicked(); }
-        }
-    }
 }
