@@ -1,6 +1,6 @@
 # Bluetooth pairing
 
-Pairing Bluetooth devices is answered by a small program in `native/`, asleep until BlueZ calls it. It hands the codes of phones and keyboards to sula, and leaves what needs no code (headphones, speakers, mice) to pair by itself. It needs a C compiler, pkg-config and libsystemd:
+Pairing Bluetooth devices is answered by a small program in `native/`, asleep until BlueZ calls it. It hands the codes of phones and keyboards to sula, and leaves what needs no code (headphones, speakers, mice) to pair by itself. It needs a C compiler, pkg-config and libsystemd.
 
 From the folder of sula:
 
