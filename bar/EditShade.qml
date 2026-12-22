@@ -228,7 +228,7 @@ Scope {
                 scale: 1 + 0.06 * up.value
                 // From the plate of a piece of the bar to the faded, dashed box of what is off.
                 readonly property real gone: Math.max(0, Math.min(1, morph.value))
-                color: Qt.alpha(Theme.lightGlass ? Theme.paperPopup : Theme.darkPopup, Theme.editPlate.a * plated * (1 - gone) + Theme.editOutAlpha * gone)
+                color: Qt.alpha(BarTone.editPlate, BarTone.editPlate.a * plated * (1 - gone) + Theme.editOutAlpha * gone)
                 RectangularShadow {
                     z: -1
                     anchors.fill: parent

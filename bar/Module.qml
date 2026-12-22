@@ -44,7 +44,7 @@ Item {
         width: parent.width - module.lead
         height: parent.height - 8
         radius: 7
-        color: Theme.editPlate
+        color: BarTone.editPlate
         border { width: 1; color: Theme.outline }
         opacity: Math.max(0, Math.min(1, lift.value))
         visible: opacity > 0.01
