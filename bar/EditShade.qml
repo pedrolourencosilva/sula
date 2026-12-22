@@ -12,6 +12,7 @@ Scope {
     required property var screen
     required property var row          // the bar's BarModules
     readonly property bool editing: Arrange.screen === screen.name
+    property real room: screen.width   // the width there is for the boxes
     Spring { id: shade; target: host.editing ? 1 : 0 }
     readonly property real shown: Math.max(0, Math.min(1, shade.value))
 
@@ -54,45 +55,87 @@ Scope {
                 color: Qt.alpha("black", Theme.editShade * host.shown)
                 MouseArea { anchors.fill: parent; onClicked: Arrange.stop() }
             }
-            Row {   // what is out of the bar, each on its own
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 14 - 20 * (1 - host.shown)
-                spacing: 8
+            Item {   // what is out of the bar, each on its own, in as many centred lines as it takes
+                id: tray
+                readonly property real edge: 14
+                readonly property int gap: 8
+                readonly property real room: host.room - 2 * edge
+                width: parent.width
+                y: edge - 20 * (1 - host.shown)
                 opacity: host.shown
-                Off { visible: !Arrange.layout.removed.some(Arrange.usable); width: 96 }   // where to drop one
+                property int made: 0   // the boxes that exist, for `places` to look again
+                function split(shown, room) {
+                    const lines = [];
+                    for (const box of shown) {
+                        let line = lines[lines.length - 1];
+                        if (!line || line.width + gap + box.width > room) lines.push(line = { width: -gap, boxes: [] });
+                        line.boxes.push(box);
+                        line.width += gap + box.width;
+                    }
+                    return lines;
+                }
+                readonly property var places: {   // by key: the corner of its box
+                    const shown = [], places = {};
+                    for (let i = 0; i < made; i++) if (boxes.itemAt(i)?.here) shown.push(boxes.itemAt(i));
+                    let lines = split(shown, room);
+                    // More than one: as even as they go, not a full one and what is left
+                    const count = lines.length, all = lines.reduce((sum, line) => sum + line.width, 0);
+                    if (count > 1)
+                        for (let width = all / count; width < room; width += gap) {
+                            const even = split(shown, width);
+                            if (even.length === count) { lines = even; break; }
+                        }
+                    lines.forEach((line, row) => {
+                        let x = Math.round((width - line.width) / 2);
+                        for (const box of line.boxes) {
+                            places[box.modelData] = Qt.point(x, row * (box.height + gap));
+                            x += box.width + gap;
+                        }
+                    });
+                    return places;
+                }
+                Off {   // where to drop one
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: !Arrange.layout.removed.some(Arrange.usable)
+                    width: 96
+                }
                 Repeater {
+                    id: boxes
                     model: Arrange.keys
+                    onItemAdded: tray.made++
+                    onItemRemoved: tray.made--
                     Off {
                         id: chip
                         required property string modelData
                         readonly property bool out: Arrange.layout.removed.includes(modelData) && Arrange.usable(modelData)
-                        visible: out || chipMouse.pressed   // pressed, it keeps the pointer
+                        readonly property bool here: out || chipMouse.pressed   // pressed, it keeps the pointer
+                        visible: here
                         opacity: out && Arrange.ghost !== modelData ? 1 : 0
                         width: name.implicitWidth + 28
                         lit: chipMouse.containsMouse
-                        function tell() {   // where it is (without the slide), for what lands on it
-                            const at = Qt.point(parent.x + x + width / 2, parent.y + y + height / 2);
-                            Arrange.slots = Object.assign({}, Arrange.slots, { [modelData]: Qt.point(at.x, at.y + Theme.barHeight) });
+                        // The boxes move at once; one already there slides instead.
+                        readonly property var place: tray.places[modelData] ?? null
+                        property var before: null
+                        onPlaceChanged: {
+                            if (!place) { before = null; return; }
+                            if (before && before.x === place.x && before.y === place.y) return;
+                            if (before && opacity > 0) {
+                                slideX.go(before.x - place.x);
+                                slideY.go(before.y - place.y);
+                            } else { slideX.snap(); slideY.snap(); }
+                            before = place;
+                            x = place.x;
+                            y = place.y;
+                            // Where it is (without the slide), for what lands on it
+                            Arrange.slots = Object.assign({}, Arrange.slots, { [modelData]:
+                                Qt.point(x + width / 2, tray.edge + y + height / 2 + Theme.barHeight) });
                         }
-                        // The row moves its boxes at once; one already there slides instead.
-                        readonly property real across: (parent?.x ?? 0) + x
-                        property real before: 0
-                        property bool settled: false
-                        Component.onCompleted: { before = across; Qt.callLater(() => chip.settled = true); }
-                        onAcrossChanged: {
-                            if (settled && opacity > 0) {
-                                slide.value += before - across;
-                                slide.span = Math.abs(slide.value);
-                                slide.start();
-                            } else slide.snap();
-                            before = across;
+                        component Slide: Spring {
+                            function go(by) { if (by === 0) return; value += by; span = Math.abs(value); start(); }
                         }
-                        Spring { id: slide }
-                        transform: Translate { x: slide.value }
-                        onXChanged: if (visible) Qt.callLater(tell)
-                        readonly property real rowAt: parent?.x ?? 0   // the row is centred: it moves as boxes come and go
-                        onRowAtChanged: if (visible) Qt.callLater(tell)
-                        onVisibleChanged: if (visible) Qt.callLater(tell)
+                        Slide { id: slideX }
+                        Slide { id: slideY }
+                        transform: Translate { x: slideX.value; y: slideY.value }
                         Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: chipMouse.containsMouse ? Theme.text : Theme.dimmed }
                         MouseArea {
                             id: chipMouse
