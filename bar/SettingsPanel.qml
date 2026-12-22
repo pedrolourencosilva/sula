@@ -105,6 +105,7 @@ Scope {
             readonly property real margin: Math.min(host.joinLeft, Theme.shadowReach + Theme.shadowDrop)
             readonly property real bottom: Math.max(0, reveal.value * host.menuHeight)
             readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
+            readonly property bool moving: reveal.value > 0 && reveal.value <= 0.98
 
             visible: true
             color: "transparent"
@@ -166,7 +167,7 @@ Scope {
                     // One picture while it moves: the glass is large, and drawing the page again on top of it lost
                     // frames in the first third of the way (2026-12-22). Its last touches show as it arrives.
                     layer.enabled: true
-                    layer.live: reveal.value === 0 || reveal.value > 0.98
+                    layer.live: !panel.moving   // not `reveal` here: the page has a function of that name
                     width: parent.width
                     height: host.menuHeight
                     onClosed: host.close()
