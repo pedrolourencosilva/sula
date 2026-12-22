@@ -39,23 +39,87 @@ Column {
 
     SettingSection {
         title: "Material"
-        PictureChoice {
+        Column {
+            id: material
+            readonly property bool automatic: page.view.support.available("Automatic")
+            readonly property bool apps: page.view.support.available("App appearance")
             width: parent.width
-            pictureHeight: Theme.settingsMaterial
-            options: [
-                { value: "dark", name: "Dark", art: dark },
-                { value: "wallpaper", name: "Wallpaper", art: tinted },
-                { value: "liquid", name: "Liquid", art: liquid },
-                { value: "light", name: "Light", art: paper }
-            ]
-            value: Options.lightChosen ? "light" : Options.liquidChosen ? "liquid" : Options.tone
-            onChosen: value => Options.setMaterial(value)
-            // Dark and Wallpaper are glass: what is behind goes this far (Options.lightLift) towards black or the wallpaper's colour
-            Component { id: dark; MaterialSample { solid: Qt.rgba(0, 0, 0, 1); least: Options.lightLift } }
-            Component { id: tinted; MaterialSample { solid: WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1); least: Options.lightLift } }
-            Component { id: liquid; MaterialSample { glass: true } }
-            Component { id: paper; MaterialSample { light: true; solid: Theme.paper; least: 0.55 } }   // about the light glass over this
-            SettingFound { view: page.view; name: "Material" }
+            PictureChoice {
+                width: parent.width
+                pictureHeight: Theme.settingsMaterial
+                options: [
+                    { value: "dark", name: "Dark", art: dark },
+                    { value: "wallpaper", name: "Wallpaper", art: tinted },
+                    { value: "liquid", name: "Liquid", art: liquid },
+                    { value: "light", name: "Light", art: paper }
+                ]
+                value: Options.material
+                onChosen: value => Options.setMaterial(value)
+                // Dark and Wallpaper are glass: what is behind goes this far (Options.lightLift) towards black or the wallpaper's colour
+                Component { id: dark; MaterialSample { solid: Qt.rgba(0, 0, 0, 1); least: Options.lightLift } }
+                Component { id: tinted; MaterialSample { solid: WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1); least: Options.lightLift } }
+                Component { id: liquid; MaterialSample { glass: true } }
+                Component { id: paper; MaterialSample { light: true; solid: Theme.paper; least: 0.55 } }   // about the light glass over this
+                SettingFound { view: page.view; name: "Material" }
+            }
+            SettingAppear {
+                ready: page.view.support.sun
+                shown: material.automatic || material.apps
+                Item { width: 1; height: Theme.settingsMargin }
+                SettingRows {
+                    SettingAppear {   // only with Light or Dark; with no apps under it, all of what is below goes with it
+                        ready: page.view.support.sun
+                        shown: material.automatic || !material.apps
+                        SettingToggle {
+                            view: page.view
+                            text: "Automatic"
+                            note: "Use Light during the day and Dark at night."
+                            icon: Icons.brightness
+                            on: Automatic.on
+                            onToggled: value => Automatic.set(value)
+                        }
+                    }
+                    SettingGroup {
+                        id: apps
+                        view: page.view
+                        visible: page.view.support.available("App appearance")
+                        text: "App appearance"
+                        icon: Icons.apps
+                        // Liquid has no look of its own in the apps yet: not offered (Pedro, 2026-12-22)
+                        readonly property var themes: [
+                            { value: "", name: "Follow Sula" }, { value: "dark", name: "Dark" },
+                            { value: "wallpaper", name: "Wallpaper" }, { value: "light", name: "Light" }]
+                        readonly property var theme: themes.find(t => t.value === Wallpapers.themes.current.theme) ?? themes[0]
+                        content: SettingRows {
+                            SettingChoice {
+                                view: page.view
+                                text: "Theme"
+                                key: "App theme"
+                                icon: Icons.palette
+                                options: apps.themes
+                                value: apps.theme.name
+                                current: apps.theme.value
+                                searchable: false
+                                onPicked: value => Wallpapers.themes.save({ theme: value || undefined })
+                            }
+                            Repeater {
+                                model: page.view.support.themeApps
+                                delegate: SettingToggle {
+                                    required property string modelData
+                                    view: page.view
+                                    text: page.view.support.themeName(modelData)
+                                    key: "app-theme-" + modelData
+                                    note: page.view.support.themeNote(modelData)
+                                    icon: Icons.apps
+                                    on: Wallpapers.themes.current[modelData] === true
+                                    onToggled: value => Wallpapers.themes.save({ [modelData]: value })
+                                }
+                            }
+                            CardNote { text: "Turn off to restore the previous theme." }
+                        }
+                    }
+                }
+            }
         }
     }
     SettingSection {

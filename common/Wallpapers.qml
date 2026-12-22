@@ -13,6 +13,48 @@ Singleton {
     readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/sula/wallpapers"
     readonly property bool open: Launch.open && Launch.mode === "wallpapers"
 
+    // The themes of other programs: sula's own (apps/sync), then the person's provider, if there is one
+    readonly property alias themes: appThemes
+    ChoicesFile {
+        id: appThemes
+        path: Quickshell.env("HOME") + "/.config/sula/app-themes.json"
+    }
+    readonly property string themeRequest: {
+        if (!Options.ready || Options.saving || Options.error || !appThemes.ready || appThemes.saving || appThemes.error)
+            return "";
+        const apps = appThemes.document;
+        if (!Object.keys(apps).length) return "";
+        return JSON.stringify([apps, Options.materialOptic,
+            (apps.theme ?? Options.materialOptic) === "dark" ? "" : WallpaperFile.path]);
+    }
+    onThemeRequestChanged: if (themeRequest) syncThemes.restart()
+    Timer {
+        id: syncThemes
+        interval: 250
+        onTriggered: {
+            if (!wallpapers.themeRequest) return;
+            if (provider.running) provider.again = true;
+            else provider.running = true;
+        }
+    }
+    Process {
+        id: provider
+        property bool again: false
+        command: ["sh", "-c", `
+            python3 "$0"; failed=$?
+            own="$HOME/.config/sula/app-theme"
+            if [ -x "$own" ]; then "$own" || failed=$?; fi
+            exit $failed
+        `, Quickshell.shellPath("apps/sync")]
+        onExited: code => {
+            if (code !== 0) console.warn("Application theme sync failed", code);
+            if (again) {
+                again = false;
+                syncThemes.restart();
+            }
+        }
+    }
+
     property string query: ""
     readonly property string effectiveFolder: WallpaperFile.effectiveFolder
     readonly property string folder: effectiveFolder.startsWith(WallpaperFile.home + "/")

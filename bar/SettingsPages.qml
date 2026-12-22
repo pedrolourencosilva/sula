@@ -85,6 +85,12 @@ Item {
         add("appearance", "Wallpaper", "Wallpaper folder", Icons.folder, "wallpapers pictures", "Wallpaper folder", "Wallpaper options");
         add("appearance", "Wallpaper", "Fade between wallpapers", Icons.play, "transition animation background", "Fade between wallpapers", "Wallpaper options");
         add("appearance", "Wallpaper", "Wallpaper per display", Icons.computer, "monitor different", "Wallpaper per display", "Wallpaper options");
+        for (const app of capabilities.themeApps)
+            add("appearance", "App appearance", capabilities.themeName(app), Icons.apps,
+                "material theme " + (app === "kitty" ? "terminal" : app === "code" ? "editor" : ""), "app-theme-" + app, "App appearance");
+        add("appearance", "", "Automatic", Icons.brightness, "light dark mode day night sunset sunrise schedule theme");
+        add("appearance", "", "App appearance", Icons.apps, "applications material theme colours");
+        add("appearance", "App appearance", "Theme", Icons.palette, "apps applications light dark wallpaper follow", "App theme", "App appearance");
         add("appearance", "Wallpaper", "Wallpaper colours in apps", Icons.palette, "colors matugen theme follow", "Wallpaper colours in apps", "Wallpaper options");
         add("notifications", "", "Popup position", Icons.bell, "position left right centre popup");
         add("notifications", "Popups", "Popup display", Icons.computer, "screen monitor popup");
@@ -274,7 +280,7 @@ Item {
             width: links.width
             height: sidebar.highlightHeight
             radius: Theme.tileRadius
-            color: Theme.settingsTileColor
+            color: Theme.settingsSelection(Theme.settingsTileColor)
         }
         Column {
             id: links

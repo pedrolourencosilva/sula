@@ -6,12 +6,14 @@ import qs.common
 Item {
     id: appear
     property bool shown: false
+    property bool ready: true   // while it is not known if the lines can be there; what is then found is just there
     default property alias lines: inside.data
 
     width: parent?.width ?? 0
     height: inside.height * Math.max(0, spread.value)
     visible: height > 0.5
-    clip: true
+    clip: spread.value < 1   // still, the hover boxes reach past the lines
+    onReadyChanged: if (ready) Qt.callLater(spread.snap)
     Spring { id: spread; target: appear.shown ? 1 : 0 }
     Column {
         id: inside

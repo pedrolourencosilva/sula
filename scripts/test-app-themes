@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""The switches of App appearance reach other programs, with and without a provider of the person's, in a
+disposable Quickshell. What each program gets is in test-apps."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    for folder in ("bar", "common", "scripts", "apps"):
+        shutil.copytree(ROOT / folder, home / folder)
+    own = home / ".config/sula"
+    own.mkdir(parents=True)
+    (home / "bin").mkdir()
+    for name in ("sh", "python3", "timeout", "sed", "env", "zathura"):   # nothing of GNOME; no matugen
+        (home / "bin" / name).symlink_to("/usr/bin/true" if name == "zathura" else shutil.which(name))
+    (home / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+import qs.bar
+import qs.common
+ShellRoot {
+    SettingsSupport { id: support; searching: false }
+    readonly property string request: Wallpapers.themeRequest
+    Timer { interval: 600; running: true; onTriggered: Wallpapers.themes.save(JSON.parse(Quickshell.env("SAVE"))) }
+    Timer {
+        interval: 1900; running: true
+        onTriggered: { console.log("APPS", JSON.stringify(support.themeApps.map(key => support.themeName(key)))); Qt.quit(); }
+    }
+}
+""")
+
+    def run(**saved):
+        env = dict(HOME=tmp, PATH=str(home / "bin"), LANG="C.UTF-8", QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=tmp,
+                   SAVE=json.dumps(saved), DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
+        done = subprocess.run([shutil.which("qs"), "-p", str(home / "shell.qml")], env=env, text=True, capture_output=True, timeout=10)
+        log = done.stdout + done.stderr
+        assert "APPS" in log, log
+        frame = home / ".config/zathura/sula-apps"
+        return json.loads(log.split("APPS ")[1].splitlines()[0].replace("\x1b[0m", "")), frame.read_text() if frame.exists() else "", log
+
+    (own / "options.json").write_text(json.dumps({"tone": "dark"}))
+    apps, frame, _ = run(zathura=True)
+    assert "Zathura" in apps and "GTK apps" not in apps and "#232426" in frame, (apps, frame)
+    assert "#d6d8da" in run(theme="light")[1]
+    assert run(zathura=False)[1] == "" and not (home / ".config/zathura/zathurarc").exists()
+
+    # a provider of the person's comes after sula's, and one failing does not stop the other
+    (own / "app-theme").write_text('#!/bin/sh\nset -- "$HOME"/.config/zathura/sula-*\n[ -e "$1" ] && echo x >> "$HOME/ran"\nexit 3\n')
+    (own / "app-theme").chmod(0o755)
+    apps, frame, log = run(zathura=True, Mine=True, theme="dark")
+    assert (home / "ran").exists() and "#232426" in frame and "sync failed 3" in log, log
+    assert run(Mine=False)[0][-1] == "Mine"   # listed after sula's own, once it is in the file
+    (home / "ran").unlink()
+    (own / "options.json").write_text(json.dumps({"tone": "wallpaper"}))   # with no wallpaper to read a colour from
+    log = run(theme=None, zathura=True)[2]
+    assert (home / "ran").exists(), log
+print("App themes passed")
