@@ -143,7 +143,7 @@ PanelWindow {
             sourceComponent: LauncherField {
                 swapped: launcher.swapped
                 turned: launcher.turned
-                ink: BarTone.barInkAt(strip.width / 2, strip.width)
+                ink: BarTone.barInk
             }
         }
 
