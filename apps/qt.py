@@ -151,6 +151,9 @@ def kvantum_theme(p, drawing, config):
             "disabled.text.color": faded(p), "link.color": p.accent, "link.visited.color": p.dimmed,
             "transparent_dolphin_view": "false"}.items():   # its files on the content, its sidebar on the bars
         config = re.sub(rf"^{re.escape(key)}=.*$", f"{key}={value}", config, flags=re.M)
+    # The corners of menus, as the windows' (Pedro, 2026-12-22)
+    config = re.sub(r"^\[Menu\]\n(?:(?!\[).*\n)*", lambda menu: re.sub(
+        r"^(frame\.(?:top|bottom|left|right))=.*$", r"\1=14", menu[0], flags=re.M), config, flags=re.M)
     return drawing, config
 
 

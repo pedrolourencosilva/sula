@@ -160,7 +160,7 @@ def qt_home(folder, kvantum=(5, 6), base=True):
         made.mkdir(parents=True)
         for name in ("KvLibadwaita", "KvLibadwaitaDark"):
             (made / (name + ".svg")).write_text('<svg><g id="tab-normal" style="opacity:1"><rect style="fill:#fafafa"/></g></svg>')
-            (made / (name + ".kvconfig")).write_text("[GeneralColors]\nwindow.color=#f5f5f5\n[Hacks]\ntransparent_dolphin_view=true\n")
+            (made / (name + ".kvconfig")).write_text("[GeneralColors]\nwindow.color=#f5f5f5\n[Hacks]\ntransparent_dolphin_view=true\n[Menu]\nframe.top=8\n[MenuItem]\nframe.top=4\n")
     return h
 
 
@@ -183,6 +183,7 @@ def test_qt_round_trip():
                 if files:
                     assert "icon_theme=x" in conf and 'general="A,11"' in conf
             assert 'id="tab-normal" style="opacity:0"' in (h.config / "Kvantum/sula-apps/sula-apps.svg").read_text()
+            assert "[Menu]\nframe.top=14\n[MenuItem]\nframe.top=4\n" in (h.config / "Kvantum/sula-apps/sula-apps.kvconfig").read_text()
             h.sync(qt=False)
             left = h.files()
             assert left == before, {name for name in left.keys() | before.keys() if left.get(name) != before.get(name)}
