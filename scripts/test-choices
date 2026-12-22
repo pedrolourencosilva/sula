@@ -561,7 +561,7 @@ cat "$HOME/families"
     run("""
     case 0: {
         const all = BarLayout.zones.reduce((a, z) => a.concat(BarLayout.layout[z]), []);
-        check(all.length === 13 && new Set(all).size === 13 && !all.includes("unknown"));
+        check(all.length === 14 && new Set(all).size === 14 && !all.includes("unknown"));
         check(BarLayout.left[0] === "mark" && BarLayout.removed.join() === "clock");
         check(BarLayout.reset());
         break;

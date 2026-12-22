@@ -27,7 +27,7 @@ Singleton {
 
     readonly property var names: ({
         mark: "sula", workspaces: "Workspaces", appName: "Active app", tray: "Tray", media: "Music", clock: "Clock",
-        stats: "System stats", network: "Network", bluetooth: "Bluetooth", sound: "Sound", battery: "Battery",
+        inUse: "Privacy", stats: "System stats", network: "Network", bluetooth: "Bluetooth", sound: "Sound", battery: "Battery",
         notices: "Notifications", control: "Control centre"
     })
     readonly property var keys: Object.keys(names)

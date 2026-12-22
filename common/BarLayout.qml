@@ -7,7 +7,7 @@ Singleton {
     readonly property var defaults: ({
         left: ["mark", "workspaces", "appName", "tray", "media"],
         centre: ["clock"],
-        right: ["stats", "network", "bluetooth", "sound", "battery", "notices", "control"],
+        right: ["inUse", "stats", "network", "bluetooth", "sound", "battery", "notices", "control"],
         removed: []
     })
     readonly property var zones: Object.keys(defaults)
@@ -44,6 +44,7 @@ Singleton {
             for (const name of defaults[zone]) {
                 if (!missing.includes(name)) continue;
                 if (name === "mark") result.left.unshift(name);
+                else if (name === "inUse") result[zone].unshift(name);   // at the inner end: it comes and goes without moving the others
                 else result[zone].push(name);
             }
         }

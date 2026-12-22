@@ -29,7 +29,8 @@ Item {
     // While the bar is edited, what its options change comes and goes: the width slides and a text of
     // another length fades into the new one. Otherwise everything is in place at once.
     property bool settled: false
-    readonly property bool morphs: settled && Arrange.editing
+    property bool slides: false   // always comes and goes sliding, not only while the bar is edited
+    readonly property bool morphs: settled && (Arrange.editing || slides)
     readonly property real full: Math.ceil(content.implicitWidth) + 16
     property string seen: ""     // the text on screen
     property string former: ""   // the one fading out

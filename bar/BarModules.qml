@@ -109,7 +109,7 @@ Item {
 
     readonly property var pieces: ({
         mark: mark, workspaces: workspaces, appName: appName, tray: tray, media: media, clock: clock,
-        stats: stats, network: network, bluetooth: bluetooth, sound: sound, battery: battery,
+        inUse: inUse, stats: stats, network: network, bluetooth: bluetooth, sound: sound, battery: battery,
         notices: notices, control: control
     })
     Repeater {
@@ -160,6 +160,7 @@ Item {
     Component { id: tray; Tray { menus: modules.menus } }
     Component { id: media; Media { menus: modules.menus; tight: !!Arrange.tight[Arrange.zoneOf("media")] } }
     Component { id: clock; Clock { menus: modules.menus } }
+    Component { id: inUse; InUseItem { menus: modules.menus } }
     Component { id: stats; SystemStats { menus: modules.menus } }
     Component { id: network; NetworkItem { menus: modules.menus } }
     Component { id: bluetooth; BluetoothItem { menus: modules.menus } }

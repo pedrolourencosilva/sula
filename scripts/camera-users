@@ -1,0 +1,9 @@
+#!/bin/sh
+# The programs that have a camera open, one per line: the Flatpak's id (or nothing), a tab, the path of the program.
+# PipeWire is left out: who uses the camera through it is a link there, which common/InUse.qml sees.
+# Only the user's own processes can be read; the links of /proc are read, never the camera itself.
+find /proc/[0-9]*/fd -maxdepth 1 -lname '/dev/video[0-9]*' 2>/dev/null | cut -d/ -f3 | sort -u | while read -r pid; do
+    program=$(readlink "/proc/$pid/exe") || continue
+    case "${program##*/}" in pipewire|wireplumber|pipewire-media-session) continue ;; esac
+    printf '%s\t%s\n' "$(sed -n 's/^name=//p' "/proc/$pid/root/.flatpak-info" 2>/dev/null | head -n 1)" "$program"
+done | sort -u
