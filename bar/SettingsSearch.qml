@@ -122,6 +122,9 @@ Item {
         visible: opacity > 0
         enabled: search.searching
         clip: true
+        layer.enabled: edges.active
+        layer.effect: edges.effect
+        ScrollEdges { id: edges; viewport: list }
         contentHeight: search.visibleResults.length * Theme.launcherRow
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
@@ -129,10 +132,11 @@ Item {
         Connections {
             target: search
             function onSelectedChanged() {
-                const top = search.selected * Theme.launcherRow;
-                if (top < list.contentY) list.contentY = top;
-                else if (top + Theme.launcherRow > list.contentY + list.height)
-                    list.contentY = top + Theme.launcherRow - list.height;
+                const top = search.selected * Theme.launcherRow - edges.depth;
+                const end = top + Theme.launcherRow + 2 * edges.depth;
+                if (top < list.contentY) list.contentY = Math.max(0, top);
+                else if (end > list.contentY + list.height)
+                    list.contentY = Math.max(0, Math.min(list.contentHeight, end) - list.height);
             }
         }
 

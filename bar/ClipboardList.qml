@@ -74,8 +74,9 @@ Item {
     function reveal() {
         if (byMouse) return;
         mouse.following = false;
-        const start = Clipboard.selected * Theme.launcherRow;
-        const end = start + Theme.launcherRow + (unfoldedFold?.wanted ?? 0);
+        const top = Clipboard.selected * Theme.launcherRow;
+        const start = top - edges.depth;
+        const end = top + Theme.launcherRow + (unfoldedFold?.wanted ?? 0) + edges.depth;
         const now = scroll.running ? scroll.target : view.contentY;
         const to = Math.max(0, Math.min(fullHeight - viewHeight, start < now ? start : end > now + viewHeight ? end - viewHeight : now));
         if (to === view.contentY && !scroll.running) return;
@@ -98,6 +99,9 @@ Item {
         contentHeight: Math.max(list.fullHeight, 0)
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+        layer.enabled: edges.active
+        layer.effect: edges.effect
+        ScrollEdges { id: edges; viewport: view }
         onMovementStarted: scroll.stop()
         onContentYChanged: if (mouse.following && !scroll.running) Qt.callLater(mouse.followScroll)
 
@@ -387,12 +391,16 @@ Item {
         Component {
             id: wholeText
             Flickable {
+                id: reader
                 width: row.width - title.x - 8
                 height: Math.min(contentHeight, Theme.clipboardUnfolded - 8)
                 contentHeight: whole.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentHeight > height
                 clip: true
+                layer.enabled: ends.active
+                layer.effect: ends.effect
+                ScrollEdges { id: ends; viewport: reader }
                 Label {
                     id: whole
                     width: parent.width

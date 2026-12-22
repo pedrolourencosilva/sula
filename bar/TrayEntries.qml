@@ -66,12 +66,16 @@ ColumnLayout {
                 contentHeight: entries.nested ? fullHeight : Math.min(fullHeight, Theme.menuListHeight)
 
                 Flickable {
+                    id: view
                     width: parent.width
                     height: submenu.contentHeight
                     contentHeight: submenu.fullHeight
                     interactive: contentHeight > height
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
+                    layer.enabled: edges.active
+                    layer.effect: edges.effect
+                    ScrollEdges { id: edges; viewport: view }
 
                     Loader {   // by file name: a type cannot contain itself
                         id: loader

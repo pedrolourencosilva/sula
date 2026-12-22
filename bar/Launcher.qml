@@ -175,6 +175,9 @@ Scope {
                             width: parent.width - 2 * panel.gap
                             height: panel.viewHeight
                             clip: true
+                            layer.enabled: edges.active
+                            layer.effect: edges.effect
+                            ScrollEdges { id: edges; parent: viewport.parent; viewport: rows }
 
                             Rectangle {   // outside the ListView so its delegate culling cannot hide the highlight
                                 visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
@@ -223,6 +226,8 @@ Scope {
                                 start += Theme.launcherRow + Launch.action * Theme.menuRowHeight;
                                 end = start + Theme.menuRowHeight;
                             }
+                            start -= edges.depth;
+                            end += edges.depth;
                             const now = scroll.running ? scroll.target : rows.contentY;
                             const to = Math.max(0, Math.min(panel.fullHeight - panel.viewHeight, start < now ? start : end > now + panel.viewHeight ? end - panel.viewHeight : now));
                             if (to === rows.contentY && !scroll.running) return;

@@ -12,10 +12,14 @@ Item {
     implicitHeight: Math.min(Theme.menuMaxHeight, entries.implicitHeight + 20)
 
     Flickable {
+        id: view
         anchors.fill: parent
         contentHeight: entries.implicitHeight + 20
         interactive: contentHeight > Theme.menuMaxHeight
         boundsBehavior: Flickable.StopAtBounds
+        layer.enabled: edges.active
+        layer.effect: edges.effect
+        ScrollEdges { id: edges; viewport: view }
 
         TrayEntries {
             id: entries

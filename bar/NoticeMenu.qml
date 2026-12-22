@@ -42,6 +42,7 @@ Item {
             color: Theme.dimmed
         }
         Flickable {
+            id: view
             visible: Notices.all.length > 0
             Layout.topMargin: Theme.sectionGap - 2
             Layout.leftMargin: -8    // room for highlights
@@ -52,6 +53,9 @@ Item {
             interactive: contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
             clip: interactive
+            layer.enabled: edges.active
+            layer.effect: edges.effect
+            ScrollEdges { id: edges; viewport: view }
             NoticeList {
                 id: list
                 x: 8

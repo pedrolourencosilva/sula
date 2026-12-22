@@ -135,11 +135,15 @@ Item {
                 color: Theme.dimmed
             }
             Flickable {
+                id: view
                 width: parent.width
                 height: wifiList.contentHeight
                 contentHeight: rows.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
+                layer.enabled: edges.active
+                layer.effect: edges.effect
+                ScrollEdges { id: edges; viewport: view }
 
                 ColumnLayout {
                     id: rows

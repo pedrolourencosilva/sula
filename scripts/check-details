@@ -8,4 +8,8 @@ grep -nE '"#[0-9a-fA-F]{3,8}"|Qt\.rgba\(|Qt\.(darker|lighter)' "${files[@]}" | g
 grep -nE 'font\.weight: *[0-9]|font\.bold' "${files[@]}" | grep -vE 'weight: *(500|600)\b' | sed 's/$/   <- weight other than 500, 600/'
 grep -nE 'renderType: *(Text\.)?(Native|Qt)Rendering' "${files[@]}" | sed 's/$/   <- use CurveRendering/'
 grep -nE '(pixelSize|pointSize|\bsize): *[1-9]' "${files[@]}" | grep -v 'common/Theme.qml' | sed 's/$/   <- size outside the Theme scale/'
+for f in "${files[@]}"; do   # as many ScrollEdges as things that scroll
+    lists=$(grep -cE '^\s*(\w+: )?(Flickable|ListView|GridView) \{' "$f"); soft=$(grep -cE '^\s*ScrollEdges \{' "$f")
+    [ "$lists" -gt "$soft" ] && echo "$f: $lists scroll, $soft with ScrollEdges   <- a list cut hard"
+done
 exit 0

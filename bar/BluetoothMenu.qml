@@ -179,11 +179,15 @@ Item {
             contentHeight: Math.min(rows.implicitHeight, Theme.menuListHeight)
 
             Flickable {
+                id: view
                 width: parent.width
                 height: list.contentHeight
                 contentHeight: rows.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
+                layer.enabled: edges.active
+                layer.effect: edges.effect
+                ScrollEdges { id: edges; viewport: view }
 
                 ColumnLayout {
                     id: rows

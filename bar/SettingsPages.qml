@@ -244,6 +244,9 @@ Item {
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+        layer.enabled: ends.active
+        layer.effect: ends.effect
+        ScrollEdges { id: ends; viewport: sidebar }
 
         Label {
             id: longest
@@ -254,9 +257,9 @@ Item {
         function keepSelectedVisible() {
             const row = routes.itemAt(settings.pages.indexOf(settings.current));
             if (!row) return;
-            if (row.y < contentY) contentY = row.y;
-            else if (row.y + row.height > contentY + height)
-                contentY = Math.max(0, Math.min(contentHeight - height, row.y + row.height - height));
+            if (row.y - ends.depth < contentY) contentY = Math.max(0, row.y - ends.depth);
+            else if (row.y + row.height + ends.depth > contentY + height)
+                contentY = Math.max(0, Math.min(contentHeight - height, row.y + row.height + ends.depth - height));
         }
         Component.onCompleted: Qt.callLater(keepSelectedVisible)
         onHeightChanged: Qt.callLater(keepSelectedVisible)
