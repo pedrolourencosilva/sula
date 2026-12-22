@@ -105,7 +105,7 @@ Scope {
             readonly property real margin: Math.min(host.joinLeft, Theme.shadowReach + Theme.shadowDrop)
             readonly property real bottom: Math.max(0, reveal.value * host.menuHeight)
             readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
-            readonly property bool moving: reveal.value > 0 && reveal.value <= 0.98
+            readonly property bool moving: ready && reveal.value <= 0.98   // from just before: fewer frames lost
 
             visible: true
             color: "transparent"
