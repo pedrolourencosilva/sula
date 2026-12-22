@@ -10,5 +10,5 @@ SettingLine {
         Cove.toggle(!on);
         toggled(!on);
     }
-    Switch { on: toggle.on }
+    Switch { on: toggle.on; activeColor: Theme.settingsAccent() }
 }

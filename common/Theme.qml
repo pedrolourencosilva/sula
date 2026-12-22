@@ -65,6 +65,16 @@ Singleton {
     readonly property color disabled: ink(strong ? 0.55 : 0.35, strong ? 0.55 : 0.36)
     readonly property color inverse: lightGlass ? "#ffffff" : "#0c1012"   // text on something the colour of the text
     readonly property color highlight: ink(strong ? 0.22 : 0.14, strong ? 0.18 : 0.1)
+    // Only the Wallpaper material borrows the image hue for Settings controls.
+    function settingsTinted() {
+        return Options.materialOptic === "tinted" && !strong && WallpaperTint.known && WallpaperTint.saturation >= tintGrey;
+    }
+    function settingsAccent() {
+        return settingsTinted() ? Qt.hsla(WallpaperTint.hue, 0.39, 0.81, 1) : text;
+    }
+    function settingsSelection(neutral) {
+        return settingsTinted() ? Qt.alpha(settingsAccent(), 0.17) : neutral;
+    }
     readonly property color alert: "#ff6961"
 
     // The system's font, through fontconfig (Pedro, 2026-12-15): sula ships none of its own.

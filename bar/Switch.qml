@@ -5,6 +5,7 @@ import qs.common
 Rectangle {
     id: track
     property bool on: false
+    property color activeColor: Theme.text
     readonly property real progress: Math.max(0, Math.min(1, slide.value))
 
     implicitWidth: 30
@@ -16,7 +17,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
-        color: Theme.text
+        color: track.activeColor
         opacity: track.progress
     }
     Rectangle {

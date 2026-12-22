@@ -77,7 +77,7 @@ Item {
             anchors { left: lens.right; right: parent.right; leftMargin: 8; rightMargin: 12; verticalCenter: parent.verticalCenter }
             clip: true
             color: Theme.text
-            selectionColor: Theme.highlight
+            selectionColor: Theme.settingsSelection(Theme.highlight)
             selectedTextColor: Theme.text
             renderType: TextInput.CurveRendering
             font.family: Theme.fontFamily
@@ -148,7 +148,7 @@ Item {
             width: list.width
             height: Theme.launcherRow
             radius: Theme.settingsRadius
-            color: Theme.highlight
+            color: Theme.settingsSelection(Theme.highlight)
             Spring { id: place; target: search.selected * Theme.launcherRow }
         }
         Repeater {
