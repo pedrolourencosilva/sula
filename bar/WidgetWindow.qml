@@ -52,8 +52,10 @@ PanelWindow {
         width: panel.place.width
         height: panel.place.height
         active: panel.widget !== null
-        sourceComponent: panel.widget?.kind === "calendar" ? calendar : clock
+        sourceComponent: ({ clock, calendar, music, system })[panel.widget?.kind] ?? null
     }
     Component { id: clock; WidgetClock { version: panel.widget?.version ?? ""; wide: panel.widget?.size === "wide"; now: panel.now } }
     Component { id: calendar; WidgetCalendar { version: panel.widget?.version ?? ""; now: panel.now; covered: panel.covered } }
+    Component { id: music; WidgetMusic { version: panel.widget?.version ?? ""; large: panel.widget?.size === "large"; covered: panel.covered } }
+    Component { id: system; WidgetSystem { version: panel.widget?.version ?? ""; value: panel.widget?.value ?? "cpu"; covered: panel.covered } }
 }

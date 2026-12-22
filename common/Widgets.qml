@@ -12,8 +12,11 @@ Singleton {
     readonly property var sizes: ({ small: [1, 1], wide: [2, 1], large: [2, 2] })   // in cells
     readonly property var kinds: ({                                     // their versions, and the sizes of each
         clock: { digital: ["small", "wide"], stacked: ["small"], hands: ["small"] },
-        calendar: { next: ["small"], week: ["wide"], month: ["large"] }
+        calendar: { next: ["small"], week: ["wide"], month: ["large"] },
+        music: { cover: ["small"], track: ["wide", "large"] },
+        system: { one: ["small"], four: ["small"], list: ["wide"] }   // "one" also says which: "value"
     })
+    readonly property var values: ["cpu", "gpu", "temperature", "memory"]
 
     readonly property var screens: {
         const found = file.current.screens;
@@ -23,6 +26,7 @@ Singleton {
     function valid(widget) {
         return widget !== null && typeof widget === "object"
             && (kinds[widget.kind]?.[widget.version] ?? []).includes(widget.size)
+            && (widget.kind !== "system" || widget.version !== "one" || values.includes(widget.value))
             && /^(top|bottom)-(left|right)$/.test(widget.corner)
             && [widget.column, widget.row].every(cell => Number.isInteger(cell) && cell >= 0);
     }

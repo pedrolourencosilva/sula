@@ -200,6 +200,7 @@ Singleton {
     // The widgets on the desktop (Pedro, 2026-12-22): plates on a grid, and the only text of other sizes
     readonly property int widgetCell: 164         // a small one; wide and large take two cells and the gap
     readonly property int widgetGap: 16           // between them, and inside; twice that to the edge of the screen
+    readonly property int widgetSmallDigits: 26
     readonly property int widgetDigits: 46
     readonly property int widgetLargeDigits: 66
     readonly property int widgetExtraLargeDigits: 92
