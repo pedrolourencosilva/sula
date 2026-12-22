@@ -203,6 +203,8 @@ Scope {
     property var service: DisplayBrightness
     property var boundFirst: service.external("1")
     property int waitTicks: 0
+    property var release: null
+    property int idleTicks: 0
     function output(n) {
         return { id: String(n), connector: "DP-" + n, serial: String(n), enabled: true, internal: false };
     }
@@ -218,6 +220,13 @@ Scope {
             const first = boundFirst;
             switch (step) {
             case 0:
+                if (!release) {
+                    // Connected, with nothing showing the brightness: no screen may be asked.
+                    if (++idleTicks < 25) return;
+                    check(!first.available && first.busy, "not asked while unused");
+                    release = service.acquire();
+                    return;
+                }
                 if (!first?.available) return;
                 check(first.maximum === 200 && first.level === 0.25, "probe");
                 check(service.set("1", 0.4) && service.set("1", 0.75), "coalesce");
@@ -246,6 +255,15 @@ Scope {
             case 4:
                 if (first.busy) return;
                 check(first.level === 0.5, "latest write");
+                release();
+                release();
+                // Back after a sleep, with the page closed: it waits.
+                Displays.outputs = [2, 3, 5].map(output);
+                Displays.outputs = [1, 2, 3, 5].map(output);
+                break;
+            case 5:
+                if (++idleTicks < 50) return;
+                check(service.external("1").busy && !service.external("1").available, "not asked after reconnecting");
                 console.log("External brightness fixtures passed");
                 Qt.quit();
                 break;

@@ -58,7 +58,10 @@ Column {
     readonly property var shade: output ? DisplayBrightness.external(output.id) : null
     // Only where it can be changed: a monitor that refuses a change loses the line.
     readonly property bool lit: offers("Brightness")
+    property var release: null
+    Component.onDestruction: release?.()
     Component.onCompleted: {
+        release = DisplayBrightness.acquire();
         Displays.refresh();
         DisplayBrightness.refresh();
         NightLight.refresh();

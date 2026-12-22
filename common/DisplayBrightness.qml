@@ -13,6 +13,20 @@ Singleton {
     readonly property bool busy: reader.running || writer.running || state.refreshPending
     readonly property bool watching: events.running
 
+    // An external screen is asked for its brightness only while something shows it, and once per
+    // connection: asking wakes a slow DDC exchange over the video cable, which some monitors answer
+    // badly when they are waking up.
+    function acquire() {
+        ddc.users++;
+        Qt.callLater(runDdc);
+        let held = true;
+        return function() {
+            if (!held) return;
+            held = false;
+            ddc.users--;
+        };
+    }
+
     // Keep the panel's scalar API independent of the much slower DDC queue.
     function external(id: string): var {
         const row = ddc.rows.find(r => r.id === id);
@@ -32,6 +46,7 @@ Singleton {
         property var rows: []
         property int serial: 0
         property int active: 0
+        property int users: 0
         onReadyChanged: root.syncDisplays()
     }
 
@@ -52,7 +67,7 @@ Singleton {
 
     function runDdc(): void {
         if (!ddc.ready || ddc.active || helper.running) return;
-        const row = ddc.rows.find(r => r.wanted !== undefined) ?? ddc.rows.find(r => r.probe);
+        const row = ddc.rows.find(r => r.wanted !== undefined) ?? (ddc.users ? ddc.rows.find(r => r.probe) : undefined);
         if (!row) return;
         row.writing = row.wanted;
         delete row.wanted;
