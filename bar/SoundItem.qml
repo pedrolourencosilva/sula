@@ -16,6 +16,7 @@ Component { id: soundMenu; SoundMenu {} }
     visible: AudioDevices.present
     icon: Icons.volume(audio?.volume ?? 0, audio?.muted ?? true)
     text: ModuleOptions.showVolumeNumber ? volume + "%" : ""
+    count: volume
     tooltip: "Volume " + volume + "%"
     active: item.menus.openItem === item
     onLeftPressed: item.menus.prepare(item, soundMenu)

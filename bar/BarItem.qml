@@ -12,6 +12,7 @@ Item {
     property Component lead: null   // or something else, before the text
     property string text: ""
     property string tooltip: ""
+    property int count: -1   // the number in both that turns as it changes (Counted)
     readonly property color ink: parent?.barInk ?? Theme.text
     readonly property color dimmedInk: Qt.alpha(ink, Theme.dimmed.a)
     property color color: ink
@@ -112,7 +113,12 @@ Item {
         Item {   // the text; where it changes, the former end fades out of the place of the new one
             id: words
             visible: item.text !== "" || item.fading
-            width: item.text !== "" ? now.x + now.implicitWidth : 0.01   // a Row skips what has no width
+            readonly property string line: item.text   // inside a Loader, `item` is not this one
+            readonly property int count: item.count
+            readonly property color color: item.color
+            readonly property int weight: item.fontWeight
+            readonly property bool counts: item.count >= 0 && !item.fading && counter.item !== null
+            width: item.text !== "" ? counts ? counter.item.implicitWidth : now.x + now.implicitWidth : 0.01   // a Row skips what has no width
             height: parent.height
             readonly property int split: item.fading ? item.keep : 0
             TextMetrics { id: start; font: now.font; text: item.text.slice(0, words.split) }
@@ -123,8 +129,16 @@ Item {
                 color: item.color
                 font.weight: item.fontWeight
             }
+            Loader {
+                id: counter
+                active: item.count >= 0
+                visible: words.counts
+                height: parent.height
+                sourceComponent: Counted { text: words.line; count: words.count; color: words.color; fontWeight: words.weight }
+            }
             Label {
                 id: now
+                visible: !words.counts
                 x: words.split > 0 ? start.advanceWidth : 0
                 height: parent.height
                 text: item.text.slice(words.split)
@@ -162,7 +176,7 @@ Item {
         function letGo() { cleared.stop(); tooltipLoader.active = false; Menus.abandon(); }
         onClicked: e => {
             tooltipDelay.stop();
-            if (!cleared.running) tooltipLoader.active = false;
+            tooltipLoader.wanted = false;
             if (e.button === Qt.LeftButton) {
                 if (cleared.running) cleared.clicked = true;   // it opens as soon as the label is gone
                 else item.leftClicked();
@@ -179,8 +193,11 @@ Item {
             }
         }
         onContainsMouseChanged: {
-            if (containsMouse && item.tooltip !== "" && !item.active) tooltipDelay.restart();
-            else { tooltipDelay.stop(); tooltipLoader.active = false; }
+            if (containsMouse && item.tooltip !== "" && !item.active) {
+                if (tooltipLoader.active && !tooltipLoader.empty) tooltipLoader.wanted = true;   // still going: it turns back
+                else tooltipDelay.restart();
+            }
+            else { tooltipDelay.stop(); tooltipLoader.wanted = false; }
         }
     }
 
@@ -193,34 +210,54 @@ Item {
         onRunningChanged: if (running) clicked = false
         onTriggered: { tooltipLoader.active = false; item.leftPressed(); if (clicked) item.leftClicked(); }
     }
-    Timer { id: tooltipDelay; interval: 500; onTriggered: { tooltipLoader.empty = false; tooltipLoader.active = true; } }
+    Timer { id: tooltipDelay; interval: 500; onTriggered: { tooltipLoader.empty = false; tooltipLoader.wanted = true; tooltipLoader.active = true; } }
 
+    function putAway() { if (!tooltipLoader.wanted) tooltipLoader.active = false; }
     LazyLoader {
         id: tooltipLoader
         property bool empty: false
+        property bool wanted: false   // false: it goes back into the piece, and is closed there
         PopupWindow {
             visible: true
             color: "transparent"
             anchor.item: item
             anchor.edges: Edges.Bottom
             anchor.gravity: Edges.Bottom
-            implicitWidth: box.width
+            // As wide as it may get: the box changes inside it
+            implicitWidth: Math.ceil(Math.max(box.width, widest.advanceWidth + 20))
             implicitHeight: box.height + 6
+            TextMetrics { id: widest; font: tooltipText.font; text: item.count < 0 ? "" : item.tooltip.replace(String(item.count), "100") }
+            Spring {
+                id: out
+                property bool begun: false   // a spring is made where its target is: this one has to come out
+                target: begun && tooltipLoader.wanted && (box.ready || late.done) ? 1 : 0
+                onRunningChanged: if (!running) Qt.callLater(item.putAway)
+            }
+            Component.onCompleted: Qt.callLater(() => out.begun = true)
+            Timer { id: late; property bool done: false; interval: 120; running: true; onTriggered: done = true }   // no picture came
+            Connections {   // it was let go before it had begun to come out
+                target: tooltipLoader
+                function onWantedChanged() { if (!out.running && out.value === 0) Qt.callLater(item.putAway); }
+            }
 
             ClickGuard {}
             PopupGlass {
                 id: box
                 visible: !tooltipLoader.empty
+                x: (parent.width - width) / 2
                 y: 6
+                opacity: Math.max(0, Math.min(1, out.value))
+                transformOrigin: Item.Top
+                scale: 0.7 + 0.3 * out.value   // as the right click menus
                 width: tooltipText.implicitWidth + 20
                 height: tooltipText.implicitHeight + 12
                 radius: 9
                 tint: BarTone.panel
                 // The bar's window starts at the corner of its screen: where the item is in it is where it is on the screen
-                screen: QsWindow.window?.screen ?? null
+                screen: item.QsWindow.window?.screen ?? null
                 readonly property point at: item.mapToItem(null, item.width / 2, item.height)
                 place: Qt.point(at.x - width / 2, at.y + y)
-                Label { id: tooltipText; anchors.centerIn: parent; text: item.tooltip }
+                Counted { id: tooltipText; anchors.centerIn: parent; text: item.tooltip; count: item.count }
             }
         }
     }

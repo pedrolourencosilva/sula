@@ -15,6 +15,7 @@ Rectangle {
     property int blurMax: 16   // of the picture behind, with the trial optic: about 6 px, as Apple's small pieces
     readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5, dark: 6, tinted: 7 })[Options.liquidOptic] ?? 0
     readonly property bool apple: Options.liquid && optic > 0 && screen !== null && place.x >= 0
+    readonly property bool ready: !apple || (capture.item?.hasContent ?? false)   // the picture it draws with is here
     radius: 12
     color: Options.liquid ? "transparent" : tint
     border { width: Options.liquid ? 0 : 1; color: Theme.outline }
