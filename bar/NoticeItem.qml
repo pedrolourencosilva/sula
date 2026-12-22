@@ -9,5 +9,6 @@ BarItem {
     icon: Notices.quiet ? Icons.bellOff : Icons.bell
     color: Notices.all.length > 0 ? ink : dimmedInk
     active: item.menus.openItem === item
+    onLeftPressed: item.menus.prepare(item, noticeMenu)
     onLeftClicked: item.menus.toggle(item, noticeMenu)
 }

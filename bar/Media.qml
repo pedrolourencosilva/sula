@@ -30,6 +30,7 @@ BarItem {
     text: line
     tooltip: [title, player?.trackArtist ?? ""].filter(t => t !== "").join("\n")
     active: menus.openItem === media
+    onLeftPressed: menus.prepare(media, mediaMenu)
     onLeftClicked: menus.toggle(media, mediaMenu)
     onMiddleClicked: { if (player?.canTogglePlaying) Cove.tap(); player?.togglePlaying(); }
     Connections { target: Menus; function onAsked(name) { media.menus.answer(name, "media", media, mediaMenu) } }

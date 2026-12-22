@@ -21,11 +21,20 @@ Scope {
     readonly property int menuHeight: Math.min(Theme.settingsWindowHeight, window.screen.height - Theme.barHeight - Theme.shadowReach - Options.menuOffset)
 
     // Where the glass meets the bar.
-    readonly property bool joined: loader.item !== null
+    readonly property bool joined: reveal.value > 0
     readonly property real joinLeft: Math.round((window.width - menuWidth) / 2)
     readonly property real joinRight: joinLeft + menuWidth
     readonly property real joinCorner: loader.item?.corner ?? 0
 
+    // Made as the button goes down and unseen until it is let go, as in MenuHost.
+    property bool coming: false
+    function prepare() {
+        if (loader.item || Settings.windowed) return;
+        if (!Settings.open) Settings.select("appearance");
+        coming = true;
+        Menus.coming = host;
+    }
+    function abandon() { coming = false; }
     function toggle() {
         Cove.tap();
         if (open) { close(); return; }
@@ -35,6 +44,7 @@ Scope {
     }
     function show() {
         open = true;
+        Menus.abandon();   // after open, which keeps it
         Menus.opened(host);
     }
     Connections {   // the other shape was chosen, in the settings themselves: they change at once
@@ -80,7 +90,7 @@ Scope {
 
     LazyLoader {
         id: catcher
-        active: host.open || reveal.value > 0
+        active: host.open || host.coming || reveal.value > 0
         MenuCatcher { host: panelHost }
     }
 
@@ -91,12 +101,7 @@ Scope {
         PanelWindow {
             id: panel
             // Let Qt create the surface and its render layers before the edge starts moving.
-            property bool ready: false
-            Connections {
-                target: area.Window.window
-                enabled: !panel.ready
-                function onFrameSwapped() { panel.ready = true; }
-            }
+            readonly property bool ready: start.ready
             readonly property real margin: Math.min(host.joinLeft, Theme.shadowReach + Theme.shadowDrop)
             readonly property real bottom: Math.max(0, reveal.value * host.menuHeight)
             readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
@@ -119,6 +124,7 @@ Scope {
 
             Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) host.close() }
             ClickGuard {}
+            GlassReady { id: start; plate: glass }
 
             MenuGlass {
                 id: glass

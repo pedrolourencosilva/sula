@@ -17,6 +17,7 @@ Component { id: soundMenu; SoundMenu {} }
     text: ModuleOptions.showVolumeNumber ? volume + "%" : ""
     tooltip: "Volume " + volume + "%"
     active: item.menus.openItem === item
+    onLeftPressed: item.menus.prepare(item, soundMenu)
     onLeftClicked: item.menus.toggle(item, soundMenu)
     onMiddleClicked: {
         if (!audio) return;

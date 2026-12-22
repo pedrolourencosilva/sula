@@ -1,0 +1,31 @@
+import QtQuick
+import qs.common
+
+// Says when a window's glass can start to move. Its first frame must be on the screen and, with the
+// liquid glass, the pictures of what is behind on the GPU: coming during the move, they took two to
+// four frames from it (measured 2026-12-22).
+Item {
+    id: start
+    required property MenuGlass plate
+    property bool ready: false
+    property bool shown: false
+    readonly property int frames: 3        // drawn after the pictures came, for them to go up
+    readonly property real longest: 0.15   // seconds: a picture that is late or never comes does not hold the menu
+
+    Connections {
+        target: start.Window.window
+        enabled: !start.shown
+        function onFrameSwapped() {
+            start.shown = true;
+            if (!Options.liquid) start.ready = true;
+        }
+    }
+    FrameAnimation {
+        property int quiet: 0
+        running: start.shown && !start.ready
+        onTriggered: {
+            if (start.plate.settled) quiet++;
+            if (quiet >= start.frames || elapsedTime > start.longest) start.ready = true;
+        }
+    }
+}

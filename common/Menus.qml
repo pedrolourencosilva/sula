@@ -6,6 +6,13 @@ Singleton {
     property var bars: []     // their windows
     property var host: null   // the MenuHost last opened
 
+    // The one made as the button went down, to be ready when it is let go
+    property var coming: null
+    function abandon() {   // let go somewhere else
+        coming?.abandon();
+        coming = null;
+    }
+
     // A shortcut asks for a menu by name; the bar of the focused screen opens it.
     signal asked(string name)
 

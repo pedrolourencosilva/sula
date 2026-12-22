@@ -18,6 +18,7 @@ Item {
     property bool active: false   // its menu is open
     property int fontWeight: Theme.normalWeight
 
+    signal leftPressed()   // before the click: time to prepare what it opens
     signal leftClicked()
     signal rightClicked()
     signal middleClicked()
@@ -149,6 +150,14 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         property int accumulated: 0
 
+        onPressed: e => {
+            if (e.button !== Qt.LeftButton) return;
+            tooltipDelay.stop();
+            tooltipLoader.active = false;
+            item.leftPressed();
+        }
+        onReleased: e => { if (e.button === Qt.LeftButton && !containsMouse) Menus.abandon(); }
+        onCanceled: Menus.abandon()
         onClicked: e => {
             tooltipDelay.stop();
             tooltipLoader.active = false;

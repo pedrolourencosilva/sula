@@ -18,6 +18,7 @@ Component { id: bluetoothMenu; BluetoothMenu {} }
     tooltip: !adapter?.enabled ? "Bluetooth off"
         : connected.length > 0 ? connected.map(d => d.name).join("\n") : "Bluetooth"
     active: item.menus.openItem === item
+    onLeftPressed: item.menus.prepare(item, bluetoothMenu)
     onLeftClicked: item.menus.toggle(item, bluetoothMenu)
     onMiddleClicked: {
         Cove.toggle(!adapter.enabled);

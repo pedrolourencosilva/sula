@@ -64,6 +64,8 @@ ShaderEffect {
         return Qt.vector4d((1 - screen.width * x) / 2, (1 - screen.height * y) / 2 + base * y, x, y);
     }
     readonly property vector4d view: Qt.vector4d(0, base / screen.height, 1 / screen.width, 1 / screen.height)
+    // The pictures it draws with are here, or will not come
+    readonly property bool settled: paper.status !== Image.Loading && (!windows || (glance.item?.ready ?? false))
     readonly property Item source: paper
     readonly property Item screenshot: glance.item
     Image {

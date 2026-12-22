@@ -9,6 +9,7 @@ BarItem {
     Component { id: controlMenu; ControlMenu { onChosen: menus.close() } }
     icon: Icons.widgets
     active: item.menus.openItem === item
+    onLeftPressed: item.menus.prepare(item, controlMenu)
     onLeftClicked: item.menus.toggle(item, controlMenu)
     Connections {   // the shortcut
         target: Menus

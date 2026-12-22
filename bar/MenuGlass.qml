@@ -24,6 +24,8 @@ Item {
     // How high it sits, by its shadow (Theme): high for settings, the launcher and the password prompt.
     property bool high: false
 
+    readonly property bool settled: !Options.liquid || (liquid.item?.settled ?? true)   // see GlassReady
+
     visible: b > 0   // with no height, its outline would still be a line
 
     ShaderEffect {

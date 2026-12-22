@@ -139,6 +139,7 @@ Item {
             icon: Icons.sula
             tooltip: AppNames.settingsName
             active: modules.settingsMenu.open || Settings.open
+            onLeftPressed: modules.settingsMenu.prepare()
             onLeftClicked: modules.settingsMenu.toggle()
             Connections {
                 target: Menus

@@ -16,18 +16,22 @@ Scope {
     readonly property bool open: openItem !== null
 
     // Where the glass meets the bar, so that the bar's bottom line can bend into its outline.
-    readonly property bool joined: loader.item !== null
+    readonly property bool joined: reveal.value > 0
     readonly property real joinLeft: loader.item ? loader.item.left + Theme.menuRadius : 0
     readonly property real joinRight: joinLeft + (loader.item?.glassWidth ?? 0)
     readonly property real joinCorner: loader.item?.corner ?? 0
 
+    // The item whose menu is made and waits, unseen, for the button to be let go. Making it takes
+    // most of the time before it moves.
+    property Item coming: null
+
     property real center: 0
 
     Binding on center {
-        when: host.open
+        when: host.open || host.coming !== null
         restoreMode: Binding.RestoreNone
         value: {
-            const opener = host.openItem;
+            const opener = host.openItem ?? host.coming;
             if (!opener) return 0;
             // Read the layout positions so the anchor follows a resize or shift of the opener.
             let x = opener.width / 2;
@@ -36,12 +40,20 @@ Scope {
         }
     }
 
+    function prepare(item, component) {
+        if (loader.item) return;   // one is open, or still going away
+        content = component;
+        coming = item;
+        Menus.coming = host;
+    }
+    function abandon() { coming = null; }
     function toggle(item, component) {
         Cove.tap();
         if (openItem === item) { close(); return; }
         if (open && content !== component) { appear.value = 0; appear.velocity = 0; appear.start(); }   // another menu: its content fades in
         content = component;
         openItem = item;
+        Menus.abandon();   // after openItem, which keeps it
         Menus.opened(host);
     }
     function close() { openItem = null; }
@@ -58,14 +70,14 @@ Scope {
         function onVisibleChanged() { if (!host.openItem.visible) host.close(); }
     }
 
-    // Moves only once the window has shown its first frame, as the settings do: else the
-    // first part of the move passes while the window is made, and the glass starts part way down.
+    // Moves only once the window can follow (GlassReady), as the settings do: else the first part
+    // of the move passes while the window is made, and the glass starts part way down.
     Spring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
     Spring { id: appear; target: 1 }
 
     LazyLoader {
         id: catcher
-        active: host.open || reveal.value > 0   // down to nothing: a tall menu still shows at 0.005
+        active: host.open || host.coming !== null || reveal.value > 0   // down to nothing: a tall menu still shows at 0.005
         MenuCatcher { host: menus }
     }
 
@@ -77,12 +89,7 @@ Scope {
         // does. Otherwise the tone would jump where a window is behind the menu.
         PanelWindow {
             id: panel
-            property bool ready: false
-            Connections {
-                target: area.Window.window
-                enabled: !panel.ready
-                function onFrameSwapped() { panel.ready = true; }
-            }
+            readonly property bool ready: start.ready
 
             readonly property int curve: Theme.menuRadius
             readonly property int menuWidth: body.item?.implicitWidth ?? 0
@@ -139,6 +146,7 @@ Scope {
             Binding { target: body.item?.popup ?? null; property: "fade"; value: body.opacity }
 
             ClickGuard {}
+            GlassReady { id: start; plate: glass }
             MenuGlass {
                 id: glass
                 detached: panel.detached

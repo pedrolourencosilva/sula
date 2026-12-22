@@ -20,6 +20,7 @@ Component { id: networkMenu; NetworkMenu {} }
         : network ? network.name + "  " + Math.round(network.signalStrength * 100) + "%"
         : wifi ? "Wi-Fi" : "Offline"
     active: item.menus.openItem === item
+    onLeftPressed: item.menus.prepare(item, networkMenu)
     onLeftClicked: item.menus.toggle(item, networkMenu)
     Connections {   // the shortcut
         target: Menus

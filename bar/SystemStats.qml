@@ -18,6 +18,7 @@ Row {
         text: percent < 0 ? "" : percent + "%"
         color: dimmedInk
         active: stats.menus.openItem === load
+        onLeftPressed: stats.menus.prepare(load, systemMenu)
         onLeftClicked: stats.menus.toggle(load, systemMenu)
     }
 
@@ -28,6 +29,7 @@ Row {
         tooltip: Sensors.usedGib.toFixed(1) + " of " + Sensors.totalGib.toFixed(1) + " GiB"
         color: dimmedInk
         active: stats.menus.openItem === memory
+        onLeftPressed: stats.menus.prepare(memory, systemMenu)
         onLeftClicked: stats.menus.toggle(memory, systemMenu)
     }
     Load {
@@ -50,6 +52,7 @@ Row {
         text: Sensors.degrees + "°"
         color: Sensors.degrees >= 90 ? Theme.alert : dimmedInk
         active: stats.menus.openItem === temperature
+        onLeftPressed: stats.menus.prepare(temperature, systemMenu)
         onLeftClicked: stats.menus.toggle(temperature, systemMenu)
     }
 }

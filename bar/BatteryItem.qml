@@ -20,6 +20,7 @@ Component { id: batteryMenu; BatteryMenu {} }
     text: ModuleOptions.showBatteryPercentage ? charge + "%" : ""
     color: charge <= 15 && !charging ? Theme.alert : ink
     active: cell.menus.openItem === cell
+    onLeftPressed: cell.menus.prepare(cell, batteryMenu)
     onLeftClicked: cell.menus.toggle(cell, batteryMenu)
 
     // The drawing stays put while the number comes and goes.
