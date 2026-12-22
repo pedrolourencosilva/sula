@@ -25,7 +25,9 @@ Rectangle {
     }
     Loader {   // what is behind, as it was when this showed
         id: capture
-        active: box.apple && box.visible
+        // Only while its window is on the screen: a hidden one is `visible` too, and the dock's names held a picture per monitor
+        // from the start. Coming back from sleep, Quickshell 0.3.2 took it again with the monitor gone, and crashed (2026-12-22).
+        active: box.apple && box.visible && (box.QsWindow.window?.visible ?? false)
         sourceComponent: Item {
             readonly property bool hasContent: view.hasContent
             readonly property alias soft: soft
