@@ -85,6 +85,21 @@ Singleton {
             x: corner.endsWith("left") ? s.c - column : column + columns - s.c - s.w,
             y: corner.startsWith("top") ? s.r - row : row + rows - s.r - s.h, width: s.w, height: s.h })) };
     }
+    // Those of a screen as they show there. One that a smaller screen brings in over another goes to the nearest
+    // free place instead; the file keeps where it was, until something is changed.
+    function shown(screen) {
+        const list = on(screen.name), next = [...list], taken = [];
+        const fits = plate => { const last = lastCell([plate.columns, plate.rows], screen); return plate.column <= last.column && plate.row <= last.row; };
+        const all = plates(list);
+        for (const plate of [...all.filter(fits), ...all.filter(plate => !fits(plate))]) {
+            const last = lastCell([plate.columns, plate.rows], screen), at = box(plate, screen);
+            const to = free(at, taken) ? null : nearest([plate.columns, plate.rows], at, taken, screen);
+            const spot = to ?? { corner: plate.corner, column: Math.min(plate.column, last.column), row: Math.min(plate.row, last.row) };
+            taken.push(box(Object.assign({}, plate, spot), screen));
+            seat(plate, spot).forEach((cell, i) => next[plate.members[i].index] = Object.assign({}, plate.members[i].widget, cell));
+        }
+        return next;
+    }
     // The members of a plate, on its new place: only what changes in each.
     function seat(plate, spot) {
         return plate.members.map(m => ({ corner: spot.corner,

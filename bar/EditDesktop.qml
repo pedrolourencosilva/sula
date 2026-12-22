@@ -41,7 +41,7 @@ Item {
     property var keys: []
     Component.onCompleted: {
         const found = {};
-        Widgets.on(screen.name).forEach((widget, i) => found[i] = widget);
+        Widgets.shown(screen).forEach((widget, i) => found[i] = widget);
         widgets = found;
         keys = Object.keys(found);
     }

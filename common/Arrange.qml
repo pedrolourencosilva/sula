@@ -102,6 +102,14 @@ Singleton {
     }
     function remove(key) { BarLayout.remove(key); }
 
+    Connections {   // its monitor unplugged
+        target: Quickshell
+        function onScreensChanged() {
+            const here = name => Quickshell.screens.some(one => one.name === name);
+            if (arrange.editing && !here(arrange.screen)) arrange.stop();
+            if (arrange.over !== "" && !here(arrange.over)) arrange.over = "";
+        }
+    }
     Connections {
         target: Launch
         function onOpenChanged() { if (Launch.open) arrange.stop(); }

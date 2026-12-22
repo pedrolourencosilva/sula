@@ -107,7 +107,12 @@ Item {
                         Row {
                             spacing: Theme.widgetGap / 4
                             Symbol { name: cell.modelData; size: Theme.smallIconSize; color: Theme.dimmed; anchors.verticalCenter: parent.verticalCenter }
-                            Label { text: system.about[cell.modelData].brief; color: Theme.dimmed }
+                            Label {
+                                width: Math.min(implicitWidth, cell.width - Theme.smallIconSize - parent.spacing)   // larger text
+                                fontSizeMode: Text.HorizontalFit
+                                text: system.about[cell.modelData].brief
+                                color: Theme.dimmed
+                            }
                         }
                         Number { name: cell.modelData; width: parent.width; font.pixelSize: Theme.widgetSmallDigits }
                     }

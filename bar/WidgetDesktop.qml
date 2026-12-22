@@ -7,7 +7,7 @@ import qs.common
 Scope {
     id: scope
     required property var modelData
-    readonly property var list: Widgets.plates(Widgets.on(modelData.name))
+    readonly property var list: Widgets.plates(Widgets.shown(modelData))
         .map(plate => Object.assign(plate, { members: plate.members.map(m => Object.assign({}, m, { index: 0 })) }))   // the same wherever it is in the file
     property var found: ({})   // by key
     property var keys: []

@@ -20,7 +20,7 @@ Scope {
     function ask(screen, at, widget) {
         if (Arrange.editing) return;
         const kind = widget ? Widgets.catalog.find(kind => kind.kind === widget.kind) : null, found = {};
-        const list = Widgets.on(screen.name), index = list.findIndex(other => Widgets.same(other, widget));
+        const list = Widgets.shown(screen), index = list.findIndex(other => Widgets.same(other, widget));
         if (widget && index < 0) return;
         for (const one of kind?.versions ?? []) {
             const next = Widgets.isLook(widget, one) ? null : Widgets.turned(list, index, one, screen);
@@ -43,6 +43,7 @@ Scope {
     }
 
     Connections { target: Menus; function onDesktop(screen, at, widget) { host.ask(screen, at, widget); } }
+    Connections { target: Quickshell; function onScreensChanged() { if (host.open && !Quickshell.screens.includes(host.screen)) host.close(); } }   // unplugged
     IpcHandler {
         target: "desktop"
         function menu(screen: string, x: real, y: real): void {
