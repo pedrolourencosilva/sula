@@ -21,7 +21,7 @@ Scope {
     readonly property real joinRight: launcher.screen.width
     readonly property real joinCorner: 0
 
-    Spring { id: reveal; target: strip.open ? 1 : 0 }
+    Spring { id: reveal; target: strip.open && (loader.item?.ready ?? false) ? 1 : 0 }   // see GlassReady
 
     LazyLoader {
         id: loader
@@ -29,6 +29,7 @@ Scope {
 
         PanelWindow {
             id: panel
+            readonly property bool ready: start.ready
             readonly property real fieldHeight: strip.launcher.floating ? Theme.launcherField : 0
             readonly property real full: fieldHeight + Theme.stripPadding + Theme.stripImage * Theme.stripZoom * 9 / 16 + Theme.stripName
             readonly property real glassHeight: Math.max(0, full * reveal.value)
@@ -45,6 +46,7 @@ Scope {
             WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             mask: Region { item: area }
             ClickGuard {}
+            GlassReady { id: start; plate: glass }
             Component.onDestruction: Wallpapers.forget()
 
             // Where the strip is: the number of the image in the middle, as the chosen one plus `slide`,

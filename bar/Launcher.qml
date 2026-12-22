@@ -32,7 +32,7 @@ Scope {
     readonly property real joinRight: joinLeft + Theme.launcherWidth
     readonly property real joinCorner: loader.item?.corner ?? 0
 
-    // Moves only once the window has shown its first frame, as the menus do.
+    // Moves only once the window can follow, as the menus do (GlassReady).
     Spring { id: reveal; target: launcher.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     // From the launcher (0) to the clipboard history (1).
@@ -59,12 +59,11 @@ Scope {
 
         PanelWindow {
             id: panel
+            // The apps lose no frames as they open (measured 2026-12-22), so they wait for the first one only.
+            // Once ready it stays so, whatever it turns into.
             property bool ready: false
-            Connections {
-                target: area.Window.window
-                enabled: !panel.ready
-                function onFrameSwapped() { panel.ready = true; }
-            }
+            readonly property bool able: Launch.mode === "apps" ? start.shown : start.ready
+            onAbleChanged: if (able) ready = true
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
             readonly property int gap: 8   // around the rows
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
@@ -124,6 +123,7 @@ Scope {
             }
 
             ClickGuard {}
+            GlassReady { id: start; plate: glass }
             MenuGlass {
                 id: glass
                 detached: panel.detached
@@ -150,7 +150,7 @@ Scope {
                 Item {
                     width: parent.width
                     height: panel.fieldHeight + panel.listHeight
-                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
+                    opacity: Math.max(Launch.mode === "apps" ? 0 : start.unseen, Math.min(1, reveal.value * 1.6 - 0.6))
 
                     Loader {
                         active: launcher.floating

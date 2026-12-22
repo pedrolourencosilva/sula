@@ -9,6 +9,9 @@ Item {
     required property MenuGlass plate
     property bool ready: false
     property bool shown: false
+    // The opacity of what the window holds before it fades in: too faint to see, but Qt draws it. At 0 it
+    // drew the texts for the first time half way through the move, which stopped for 20 to 35 ms.
+    readonly property real unseen: 0.0015
     readonly property int frames: 3        // drawn after the pictures came, for them to go up
     readonly property real longest: 0.15   // seconds: a picture that is late or never comes does not hold the menu
 
