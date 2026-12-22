@@ -16,6 +16,9 @@ Singleton {
     // A shortcut asks for a menu by name; the bar of the focused screen opens it.
     signal asked(string name)
 
+    // A right click on the desktop, or on one of its widgets (else null). See DesktopMenu
+    signal desktop(var screen, var at, var widget)
+
     function opened(by) {
         if (host && host !== by) host.close();
         host = by;

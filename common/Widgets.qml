@@ -18,6 +18,44 @@ Singleton {
     })
     readonly property var values: ["cpu", "gpu", "temperature", "memory"]
 
+    // What is offered, in order: the first one is the face of its pile in "Edit desktop".
+    readonly property var catalog: [
+        { kind: "clock", name: "Clock", symbol: Icons.clock, versions: [
+            { name: "Digital", version: "digital", size: "small" }, { name: "Stacked", version: "stacked", size: "small" },
+            { name: "Hands", version: "hands", size: "small" }, { name: "Wide", version: "digital", size: "wide" }] },
+        { kind: "calendar", name: "Calendar", symbol: Icons.calendar, versions: [
+            { name: "Next event", version: "next", size: "small" }, { name: "Week", version: "week", size: "wide" },
+            { name: "Month", version: "month", size: "large" }] },
+        { kind: "music", name: "Music", symbol: Icons.music, versions: [
+            { name: "Cover", version: "cover", size: "small" }, { name: "Track", version: "track", size: "wide" },
+            { name: "Large", version: "track", size: "large" }] },
+        { kind: "system", name: "System", symbol: Icons.speed, versions: [
+            { name: "Overview", version: "four", size: "small" }, { name: "CPU", version: "one", size: "small", value: "cpu" },
+            { name: "GPU", version: "one", size: "small", value: "gpu" }, { name: "Temperature", version: "one", size: "small", value: "temperature" },
+            { name: "Memory", version: "one", size: "small", value: "memory" }, { name: "List", version: "list", size: "wide" }]
+            .filter(one => one.value === "gpu" ? Sensors.gpuAvailable : one.value === "temperature" ? Sensors.temperatureAvailable : true) }
+    ]
+    function look(kind, one) {   // what the file says of a version
+        return Object.assign({ kind, version: one.version, size: one.size }, one.value ? { value: one.value } : {});
+    }
+    function isLook(widget, one) { return widget.version === one.version && widget.size === one.size && (one.value ?? "") === (widget.version === "one" ? widget.value : ""); }
+    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+    // Another version of one, where it is or in the nearest free cell. null: there is no room.
+    function turned(widget, one, screen) {
+        const next = Object.assign({}, widget, look(widget.kind, one));
+        if (!one.value) delete next.value;
+        const others = on(screen.name).filter(other => !same(other, widget)), at = place(next, screen);
+        const to = nearest(next, Qt.point(at.x, at.y), others, screen);
+        return to ? Object.assign(next, to) : null;
+    }
+    function change(connector, widget, next) {   // next null: away
+        const list = on(connector), at = list.findIndex(other => same(other, widget));
+        if (at < 0) return;
+        list.splice(at, 1, ...(next ? [next] : []));
+        put(connector, list);
+    }
+
     readonly property var screens: {
         const found = file.current.screens;
         return found && typeof found === "object" && !Array.isArray(found) ? found : {};

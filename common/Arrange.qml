@@ -11,6 +11,7 @@ Singleton {
 
     property string screen: ""        // the one being edited, "" when none is
     readonly property bool editing: screen !== ""
+    property string pile: ""          // the kind of widget whose versions are spread out
     property string over: ""          // the screen whose real desktop is out of sight, under the one being edited
     property var order: null          // BarLayout as it would be with what is carried put down here
     readonly property var layout: order ?? BarLayout.layout
@@ -65,11 +66,13 @@ Singleton {
         if (window) Settings.open = false;
         screen = on;
     }
+    function back() { if (pile !== "") pile = ""; else stop(); }   // Escape, or a click on nothing
     function stop() {
         if (!editing) return;
         release();
         screen = "";
         ghost = "";
+        pile = "";
         if (window) Settings.open = true;
         window = false;
     }

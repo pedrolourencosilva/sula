@@ -73,7 +73,7 @@ Scope {
             WlrLayershell.namespace: "sula-shade"
             WlrLayershell.keyboardFocus: host.editing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             mask: Region { item: host.editing ? desktop : null }
-            Shortcut { sequence: "Escape"; onActivated: Arrange.stop() }
+            Shortcut { sequence: "Escape"; onActivated: Arrange.back() }
             ClickGuard {}
             EditDesktop {
                 id: desktop
@@ -99,9 +99,9 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-shade"
             WlrLayershell.keyboardFocus: host.editing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None   // a click on a box takes it
-            Shortcut { sequence: "Escape"; onActivated: Arrange.stop() }
+            Shortcut { sequence: "Escape"; onActivated: Arrange.back() }
             mask: Region { item: host.editing ? beside : null }
-            MouseArea { id: beside; anchors.fill: parent; onClicked: Arrange.stop() }
+            MouseArea { id: beside; anchors.fill: parent; onClicked: Arrange.back() }
             ClickGuard {}
             Item {   // what is out of the bar, each on its own, in as many centred lines as it takes
                 id: tray

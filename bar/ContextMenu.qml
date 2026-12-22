@@ -20,6 +20,7 @@ PopupWindow {
     property string appIcon: ""     // its own icon, or
     property string symbol: ""      // one of sula's
     property string note: ""        // at the right of the name
+    property var symbols: ({})      // of commands not known below
     property bool up: false   // opens upwards
     property bool centred: false   // over the pointer, not at its right
     property bool open: false
@@ -30,9 +31,10 @@ PopupWindow {
         const known = {
             "New window": Icons.addBox, "Pin": Icons.pin, "Unpin": Icons.pin, "Close": Icons.close, "Close all": Icons.close,
             "Dock settings": Icons.tune, "Quit": Icons.quit, "Force Quit": Icons.warning, "Disconnect": Icons.offline,
-            "Forget This Network": Icons.clear, "Forget This Device": Icons.clear, "Delete": Icons.clear
+            "Forget This Network": Icons.clear, "Forget This Device": Icons.clear, "Delete": Icons.clear,
+            "Edit desktop": Icons.tune, "Change wallpaper": Icons.image, "Remove": Icons.close
         };
-        return known[command] ?? (/private|incognito/i.test(command) ? Icons.eyeOff : /window/i.test(command) ? Icons.addBox : Icons.more);
+        return symbols[command] ?? known[command] ?? (/private|incognito/i.test(command) ? Icons.eyeOff : /window/i.test(command) ? Icons.addBox : Icons.more);
     }
 
     property point at

@@ -64,7 +64,13 @@ ShellRoot {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "sula-wallpaper"
             color: "black"
-            mask: Region {}
+            // Only sula knows what to offer. A process for each click, so nothing waits meanwhile
+            ClickGuard {}
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: e => Quickshell.execDetached(["qs", "ipc", "-c", "sula", "call", "desktop", "menu", win.screen.name, String(e.x), String(e.y)])
+            }
 
             readonly property size outputSize: Qt.size(Math.round(screen.width * screen.devicePixelRatio),
                                                         Math.round(screen.height * screen.devicePixelRatio))

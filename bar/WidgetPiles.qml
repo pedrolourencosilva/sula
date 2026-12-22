@@ -1,0 +1,209 @@
+import QtQuick
+import qs.common
+
+// The widgets to add, under the desktop being edited: a pile of small plates for each kind. A click spreads its
+// versions out over it, and one dragged from there, or off the pile, goes to the desktop.
+Item {
+    id: piles
+    required property var edit
+    required property real room    // the height it has, at the bottom
+    required property real shown   // 0 to 1, with the desktop
+    required property date now
+    readonly property real k: Theme.editPile
+    readonly property int face: Math.round(Theme.widgetCell * k)
+    readonly property int peek: 6   // of each plate behind
+    // The middle, between two as wide as "Done"
+    readonly property real free: width - 2 * (Theme.editDoneWidth + 3 * Theme.widgetGap)
+    readonly property int count: Widgets.catalog.length
+    readonly property real gap: Math.max(Theme.widgetGap, Math.min(3 * Theme.widgetGap, (free - count * face) / (count - 1)))
+    readonly property real line: height - room + Theme.widgetGap + 2 * peek
+
+    function light(like) { return Qt.alpha(Theme.paperPopup, like.a); }   // over the dark, with every material
+
+    component Mini: Item {   // a widget drawn small
+        id: mini
+        property var look
+        property rect place   // for its glass
+        width: Widgets.span(Widgets.sizes[look.size][0]) * piles.k
+        height: Widgets.span(Widgets.sizes[look.size][1]) * piles.k
+        WidgetPlate {
+            x: -pad * piles.k
+            y: -pad * piles.k
+            transformOrigin: Item.TopLeft
+            scale: piles.k
+            widget: mini.look
+            screen: piles.edit.screen
+            place: Qt.rect(mini.place.x, mini.place.y, mini.width / piles.k, mini.height / piles.k)
+            now: piles.now
+            covered: false
+        }
+    }
+    component Hand: MouseArea {   // takes a version to the desktop
+        id: hand
+        property Item mini
+        property Item home       // where it goes back to
+        property point grab
+        property bool taken: false
+        hoverEnabled: true
+        onPressed: e => grab = Qt.point(e.x, e.y)
+        onPositionChanged: e => {
+            if (!pressed) return;
+            if (!taken) {
+                if (Math.hypot(e.x - grab.x, e.y - grab.y) < 6 || piles.edit.fresh !== "") return;
+                piles.edit.begin(mini.look, mini, Qt.point(grab.x / width, grab.y / height));
+                taken = true;
+                Arrange.pile = "";
+            }
+            piles.edit.carry(mapToItem(piles, e.x, e.y));
+        }
+        function letGo() { if (taken) { piles.edit.drop(home); taken = false; } }
+        onReleased: letGo()
+        onCanceled: letGo()
+    }
+
+    Repeater {
+        model: Widgets.catalog
+        Item {
+            id: pile
+            required property var modelData
+            required property int index
+            readonly property bool open: Arrange.pile === modelData.kind
+            x: Math.round((piles.width - piles.count * piles.face - (piles.count - 1) * piles.gap) / 2 + index * (piles.face + piles.gap))
+            y: piles.line + 20 * (1 - piles.shown)
+            width: piles.face
+            height: piles.face
+            Spring { id: dim; target: Arrange.pile === "" || pile.open ? 1 : Theme.disabled.a }
+
+            Item {   // as one when it fades: no plate through another
+                readonly property int around: 2 * Theme.widgetGap   // for what is outside the plate
+                x: -around
+                y: -around
+                width: parent.width + 2 * around
+                height: parent.height + 2 * around
+                opacity: piles.shown * dim.value
+                layer.enabled: dim.value < 0.99
+                Item {
+                    anchors { fill: parent; margins: parent.around }
+                    Item {
+                        anchors.fill: parent
+                        scale: push.factor
+                        PressSpring { id: push; held: over.pressed && !over.taken; contentSize: piles.face }
+                        Repeater {   // the edges of the other versions
+                            model: 2
+                            Rectangle {
+                                required property int index
+                                readonly property int step: 2 - index   // the farthest first
+                                width: parent.width
+                                height: parent.height
+                                x: step * piles.peek
+                                y: -x
+                                scale: 1 - 0.04 * step
+                                radius: Theme.menuRadius * piles.k
+                                color: Qt.tint(Options.light ? Theme.paperPopup : Theme.darkPopup, Qt.alpha(Options.light ? Theme.dark : Theme.paperPopup, 0.1 * step))
+                                border { width: 1; color: Theme.outline }
+                            }
+                        }
+                        Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x, piles.line + Theme.barHeight, 0, 0) }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.menuRadius * piles.k
+                            color: Theme.highlight
+                            opacity: lit.value
+                            Spring { id: lit; target: over.containsMouse && !over.taken ? 1 : 0 }
+                        }
+                    }
+                    Label {
+                        anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
+                        text: pile.modelData.name
+                        color: piles.light(Theme.text)
+                    }
+                }
+            }
+            Hand {
+                id: over
+                anchors.fill: parent
+                mini: front
+                home: front
+                onClicked: { Cove.tap(); Arrange.pile = pile.open ? "" : pile.modelData.kind; }
+            }
+        }
+    }
+
+    Repeater {   // the versions, over every pile
+        id: fans
+        model: Widgets.catalog
+        Loader {
+            id: loader
+            required property var modelData
+            required property int index
+            readonly property bool open: Arrange.pile === modelData.kind
+            property bool busy: false   // one of them is held
+            anchors.fill: parent
+            active: open || spread.value > 0 || busy
+            Spring { id: spread; target: loader.open ? 1 : 0 }
+            readonly property real reveal: Math.max(0, spread.value)
+            sourceComponent: Item {
+                id: fan
+                readonly property var versions: loader.modelData.versions
+                readonly property point start: Qt.point((piles.width - piles.count * piles.face - (piles.count - 1) * piles.gap) / 2 + loader.index * (piles.face + piles.gap), piles.line)
+                readonly property int edge: Theme.widgetGap + 2
+                readonly property int between: 20
+                readonly property var widths: versions.map(one => Widgets.span(Widgets.sizes[one.size][0]) * piles.k)
+                readonly property real tall: Math.max(...versions.map(one => Widgets.span(Widgets.sizes[one.size][1]) * piles.k))
+                readonly property real wide: widths.reduce((sum, width) => sum + width, 0) + (widths.length - 1) * between + 2 * edge
+                readonly property real high: tall + 2 * edge + 20
+                readonly property real fit: Math.min(1, (piles.width - 2 * Theme.widgetGap) / wide)   // a narrow screen
+                readonly property rect box: Qt.rect((piles.width - wide) / 2, piles.line - 2 * piles.peek - Theme.widgetGap / 2 - high, wide, high)
+                transform: Scale { origin.x: piles.width / 2; origin.y: fan.box.y + fan.high; xScale: fan.fit; yScale: fan.fit }
+
+                Rectangle {   // comes out of the pile
+                    readonly property real s: loader.reveal
+                    x: fan.start.x + (fan.box.x - fan.start.x) * s
+                    y: fan.start.y + (fan.box.y - fan.start.y) * s
+                    width: piles.face + (fan.wide - piles.face) * s
+                    height: piles.face + (fan.high - piles.face) * s
+                    radius: Theme.menuRadius
+                    color: Theme.editPlate
+                    border { width: 1; color: piles.light(Theme.outline) }
+                    opacity: Math.min(1, 3 * s)
+                    MouseArea { anchors.fill: parent; enabled: loader.open }   // between them, nothing
+                }
+                Repeater {
+                    model: fan.versions
+                    Item {
+                        id: one
+                        required property var modelData
+                        required property int index
+                        // One after another, a little
+                        readonly property real late: 0.05 * index
+                        readonly property real s: Math.max(0, (loader.reveal - late) / (1 - late))
+                        readonly property real toX: fan.box.x + fan.edge + index * fan.between + fan.widths.slice(0, index).reduce((sum, width) => sum + width, 0)
+                        readonly property real toY: fan.box.y + fan.edge + fan.tall - height
+                        width: small.width
+                        height: small.height
+                        x: fan.start.x + (piles.face - width) / 2 + (toX - fan.start.x - (piles.face - width) / 2) * s
+                        y: fan.start.y + (piles.face - height) / 2 + (toY - fan.start.y - (piles.face - height) / 2) * s
+                        scale: piles.face / width + (1 - piles.face / width) * s
+                        opacity: hand.taken ? 0 : Math.min(1, 3 * s)
+                        Mini { id: small; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX, one.toY + Theme.barHeight, 0, 0) }
+                        Label {
+                            anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
+                            text: one.modelData.name
+                            color: piles.light(Theme.text)
+                            opacity: Math.max(0, 2 * one.s - 1)
+                        }
+                        Hand {
+                            id: hand
+                            anchors.fill: parent
+                            enabled: loader.open || taken
+                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            mini: small
+                            home: piles.children[loader.index]
+                            onTakenChanged: loader.busy = taken
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
