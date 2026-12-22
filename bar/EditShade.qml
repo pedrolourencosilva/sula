@@ -21,20 +21,34 @@ Scope {
     Spring { id: tools; target: host.editing ? 1 : 0 }   // the boxes and "Done", which go at once
     readonly property real offered: Math.max(0, Math.min(1, tools.value))
 
-    // The box of what is off: the menu's tone, much faded, and a dashed line.
+    // What is drawn over the dark is light with every material, Light too.
+    function light(like) { return Qt.alpha(Theme.paperPopup, like.a); }
+
+    // The box of what is off: a dark one, much faded, and a dashed line.
     component Off: Item {
         id: off
         property bool lit: false
         height: 32
+        // The dashes stretched a little, to go round a whole number of times: the last one lay over the first.
+        readonly property real fit: {
+            const around = Math.max(1, (2 * (width + height - 4) - (8 - 2 * Math.PI) * 9) / 1.2);
+            return around / 7 / Math.max(1, Math.round(around / 7));
+        }
+        Rectangle {   // on its own: under the dashes, its edge showed between them
+            anchors { fill: parent; margins: 1 }
+            radius: 9
+            color: Qt.alpha(Theme.darkPopup, Theme.editOutAlpha)
+        }
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                strokeColor: off.lit ? Theme.dimmed : Theme.disabled
+                strokeColor: host.light(off.lit ? Theme.dimmed : Theme.disabled)
                 strokeWidth: 1.2
                 strokeStyle: ShapePath.DashLine
-                dashPattern: [4, 3]
-                fillColor: Qt.alpha(BarTone.menu, Theme.editOutAlpha)
+                capStyle: ShapePath.FlatCap   // square ones left a dot where the line starts
+                dashPattern: [5 * off.fit, 2 * off.fit]
+                fillColor: "transparent"
                 PathRectangle { x: 1; y: 1; width: Math.max(0, off.width - 2); height: Math.max(0, off.height - 2); radius: 9 }
             }
         }
@@ -163,7 +177,7 @@ Scope {
                         Slide { id: slideX }
                         Slide { id: slideY }
                         transform: Translate { x: slideX.value; y: slideY.value }
-                        Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: chipMouse.containsMouse ? Theme.text : Theme.dimmed }
+                        Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: host.light(chipMouse.containsMouse ? Theme.text : Theme.dimmed) }
                         MouseArea {
                             id: chipMouse
                             anchors.fill: parent
@@ -210,7 +224,7 @@ Scope {
                 width: Theme.editDoneWidth
                 height: Theme.editDoneHeight
                 radius: height / 2
-                color: Qt.alpha(Theme.paperPopup, Theme.text.a)   // light with every material: what is behind is dark
+                color: host.light(Theme.text)
                 opacity: (over.containsMouse ? 0.88 : 1) * host.offered
                 scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
                 PressSpring { id: press; held: over.pressed }
@@ -273,7 +287,7 @@ Scope {
                 scale: 1 + 0.06 * up.value
                 // From the plate of a piece of the bar to the faded, dashed box of what is off.
                 readonly property real gone: Math.max(0, Math.min(1, morph.value))
-                color: Qt.alpha(host.row.plate, host.row.plate.a * plated * (1 - gone) + Theme.editOutAlpha * gone)
+                color: Qt.alpha(host.row.plate, host.row.plate.a * plated * (1 - gone))
                 RectangularShadow {
                     z: -1
                     anchors.fill: parent
@@ -303,6 +317,7 @@ Scope {
                     id: name
                     anchors.centerIn: parent
                     text: Arrange.names[ghost.key] ?? ""
+                    color: host.light(Theme.text)
                     opacity: ghost.shot ? ghost.gone : 1
                 }
             }
