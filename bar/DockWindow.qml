@@ -20,14 +20,13 @@ PanelWindow {
     readonly property real screenLength: upright ? screen.height : screen.width
     readonly property real windowLength: upright ? height : width
     readonly property real windowDepth: upright ? width : height
-    readonly property real inset: roomy ? 0 : Place.dockInset   // the bar, on the same side: its zone gives the room when this has one too
     readonly property real out: Place.dockOut * (reach + 24)     // going to another side
     function box(along, away, length, depth) { return Place.box(side, along, away, length, depth, width, height); }
     function on(point) { return (upright ? point.y : point.x) - middle; }   // along, from the middle
     // Where this window is on the screen. The zone of a bar at a side moves it, when it is not left out of them.
     readonly property point origin: {
         const drift = roomy && Place.upright !== upright ? (Place.isFar(Place.bar) ? -1 : 1) * Theme.barHeight / 2 : 0;
-        const at = Place.box(side, (screenLength - windowLength) / 2 + drift, roomy && Place.together ? Theme.barHeight : 0, windowLength, windowDepth, screen.width, screen.height);
+        const at = Place.box(side, (screenLength - windowLength) / 2 + drift, 0, windowLength, windowDepth, screen.width, screen.height);
         return Qt.point(at.x, at.y);
     }
 
@@ -37,7 +36,7 @@ PanelWindow {
     function offset(index) { return (index + 0.5) * Theme.dockSlot + (fixed > 0 && index >= fixed ? Theme.dockGap : 0); }
 
     readonly property int reach: Theme.dockFloat + Theme.dockHeight   // how high it gets
-    readonly property bool free: !Dock.over(screen, Place.box(side, (screenLength - length) / 2 - Theme.dockPadding, Place.dockInset, length + 2 * Theme.dockPadding, reach, screen.width, screen.height))
+    readonly property bool free: !Dock.over(screen, Place.box(side, (screenLength - length) / 2 - Theme.dockPadding, 0, length + 2 * Theme.dockPadding, reach, screen.width, screen.height))
     readonly property bool opensFree: free && Options.dockOpenOnFreeScreen
     readonly property bool wanted: opensFree || Options.dockAlwaysOpen || hover.hovered || menu.open || dragged !== ""
     property bool grown: false
@@ -57,11 +56,6 @@ PanelWindow {
     Timer { id: rest; interval: 250; onTriggered: panel.grown = false }
     Spring { id: grow; target: panel.grown ? 1 : 0 }
     Spring { id: extent; target: panel.length }
-    // For what comes out of a bar on the same side.
-    readonly property bool inSight: grown && keys.length > 0
-    readonly property string screenName: modelData.name   // kept: the screen may be gone first
-    onInSightChanged: Dock.setOut(screenName, inSight)
-    Component.onDestruction: Dock.setOut(screenName, false)
 
     // The icons grow near the pointer, and make room: the point under the pointer stays where it is.
     readonly property bool zooms: Theme.dockZoom > 1
@@ -78,7 +72,7 @@ PanelWindow {
         return x + zoom * Theme.dockReach / 2 * (far + Math.sin(Math.PI * far) / Math.PI);
     }
 
-    readonly property real raised: Theme.dockFloat * Math.max(0, spread) + inset - out
+    readonly property real raised: Theme.dockFloat * Math.max(0, spread) - out
     function mix(a, b) { return a + (b - a) * panel.spread; }
     readonly property real squeeze: mix(Theme.dockMarkSlot / Theme.dockSlot, 1)
     readonly property real middle: windowLength / 2
@@ -98,7 +92,7 @@ PanelWindow {
     Timer { id: resettled; interval: 500; onTriggered: Dock.look() }
     // In steps, so that it hardly ever changes size.
     readonly property real longest: Math.min(screenLength, Math.ceil((length + 200) / 256) * 256)
-    readonly property real deepest: reach + 24 + (Place.together && !roomy ? Theme.barHeight : 0)   // the icons grow out of it
+    readonly property real deepest: reach + 24   // the icons grow out of it
     implicitWidth: upright ? deepest : longest
     implicitHeight: upright ? longest : deepest
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
@@ -142,7 +136,7 @@ PanelWindow {
         screen: panel.screen
         place: Qt.point(panel.origin.x + x, panel.origin.y + y)
         free: panel.free
-        underPart: Place.box(panel.side, 0, 0, panel.screenLength, panel.reach + 48 + Place.dockInset, panel.screen.width, panel.screen.height)
+        underPart: Place.box(panel.side, 0, 0, panel.screenLength, panel.reach + 48, panel.screen.width, panel.screen.height)
     }
 
     AppShelf {
@@ -157,7 +151,7 @@ PanelWindow {
         readonly property real length: Math.max(160, panel.length * (panel.grown ? 1 : Theme.dockMarkSlot / Theme.dockSlot) + 2 * Theme.dockPadding
             + (panel.zooms && panel.grown ? (Theme.dockZoom - 1) * Theme.dockReach : 0))
         readonly property real depth: panel.grown ? panel.reach : Theme.dockEdge   // down to the edge of the screen, which is easy to hit
-        readonly property rect at: panel.box(panel.middle - length / 2, panel.inset, length, depth)
+        readonly property rect at: panel.box(panel.middle - length / 2, 0, length, depth)
         x: at.x; y: at.y; width: at.width; height: at.height
     }
 
@@ -205,10 +199,10 @@ PanelWindow {
             readonly property real room: Theme.dockSlot * panel.squeeze / 2
             readonly property real first: panel.moved(rest - room)
             readonly property real length: panel.moved(rest + room) - first   // up to the next one
-            readonly property rect at: panel.box(panel.middle + first, panel.inset, length, area.depth)
+            readonly property rect at: panel.box(panel.middle + first, 0, length, area.depth)
             x: at.x; y: at.y; width: at.width; height: at.height
             z: held ? 1 : 0
-            function box(away, length, depth) { return Place.box(panel.side, (app.length - length) / 2, away - panel.inset, length, depth, width, height); }
+            function box(away, length, depth) { return Place.box(panel.side, (app.length - length) / 2, away, length, depth, width, height); }
 
             Item {
                 id: picture
@@ -344,7 +338,7 @@ PanelWindow {
         anchor.item: panel.contentItem
         // On the inner side of the dock, as long as it
         readonly property real depth: panel.upright ? 280 : 64
-        readonly property rect at: panel.box(0, panel.reach + panel.inset, panel.windowLength, depth)
+        readonly property rect at: panel.box(0, panel.reach, panel.windowLength, depth)
         anchor.rect { x: names.at.x; y: names.at.y + (panel.side === "bottom" ? names.depth : 0); width: 1; height: 1 }
         anchor.edges: Edges.Top | Edges.Left
         anchor.gravity: (panel.side === "bottom" ? Edges.Top : Edges.Bottom) | Edges.Right
@@ -397,7 +391,7 @@ PanelWindow {
             commands = Dock.commands(app);
             const many = Dock.windows(app).length;
             note = many === 0 ? "" : many === 1 ? "1 window" : many + " windows";
-            const at = panel.box(along, panel.reach + panel.inset + 8, 0, 0);
+            const at = panel.box(along, panel.reach + 8, 0, 0);
             show(at.x, at.y);
         }
         onChosen: command => Dock.run(key, command)

@@ -21,7 +21,9 @@ Singleton {
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
     readonly property string barStyle: choice("barStyle")
     readonly property string barSide: choice("barSide")     // Place has where they are now
-    readonly property string dockSide: choice("dockSide")
+    // Never on the side of the bar (Pedro, 2026-12-23): from there it goes to the opposite one.
+    readonly property string dockSide: choice("dockSide") !== barSide ? choice("dockSide")
+        : ({ top: "bottom", bottom: "top", left: "right", right: "left" })[barSide]
     readonly property bool floatingBar: barStyle === "floating"
     readonly property bool detachedMenus: barStyle !== "connected"
     readonly property int menuOffset: detachedMenus ? Theme.contextPadding : 0
@@ -224,6 +226,11 @@ Singleton {
     // Closing it takes "Windows make room" with it: it is only there while the dock stays open
     function setDockAlwaysOpen(value) {
         return commit(value ? { dockAlwaysOpen: true } : { dockAlwaysOpen: false, dockMakeRoom: false });
+    }
+
+    // The two at once: choosing the side of the other makes them trade
+    function setSides(bar, dock) {
+        return valid("barSide", bar) && valid("dockSide", dock) && commit({ barSide: bar, dockSide: dock });
     }
 
     function unset(name) {

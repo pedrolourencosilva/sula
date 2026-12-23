@@ -13,26 +13,28 @@ Singleton {
     property string dock: "bottom"
     readonly property real barOut: Math.max(0, Math.min(1, barMove.value))     // 0 in its place, 1 out of the screen
     readonly property real dockOut: Math.max(0, Math.min(1, dockMove.value))
-    Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); dockIn.snap(); }
+    Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); }
     property bool held: false      // the settings, open as a menu, go back into the bar before it goes
     readonly property bool turning: Options.barSide !== bar || barOut > 0.02
     Spring {
         id: barMove
         target: Options.barSide !== place.bar && !place.held ? 1 : 0
-        onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turnBar)
+        onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turn)
     }
     Spring {
         id: dockMove
         target: Options.dockSide !== place.dock ? 1 : 0
-        onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turnDock)
+        onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turn)
     }
-    function turnBar() { if (barMove.target === 1) bar = Options.barSide; }
-    function turnDock() { if (dockMove.target === 1) dock = Options.dockSide; }
+    // When they trade sides, neither comes in where the other has not gone out yet.
+    function turn() {
+        const barGone = barMove.target === 1 && barMove.value > 0.98, dockGone = dockMove.target === 1 && dockMove.value > 0.98;
+        const barGoes = barGone && (dock !== Options.barSide || dockGone), dockGoes = dockGone && (bar !== Options.dockSide || barGone);
+        if (barGoes) bar = Options.barSide;
+        if (dockGoes) dock = Options.dockSide;
+    }
     readonly property bool upright: isUpright(bar)          // the bar stands at the left or the right
     readonly property bool dockUpright: isUpright(dock)
-    readonly property bool together: bar === dock           // the dock is inside of the bar then
-    readonly property real dockInset: dockIn.value          // the room it leaves to it
-    Spring { id: dockIn; target: place.together ? Theme.barHeight : 0; onTargetChanged: if (place.barOut + place.dockOut > 0.9) snap() }
 
     function isUpright(side) { return side === "left" || side === "right"; }
     function isFar(side) { return side === "bottom" || side === "right"; }   // the edge where x or y ends

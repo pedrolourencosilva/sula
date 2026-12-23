@@ -48,7 +48,7 @@ Column {
             width: parent.width
             shows: "bar"
             value: Options.barSide
-            onChosen: side => Options.set("barSide", side)
+            onChosen: side => Options.setSides(side, Options.dockSide === side ? Options.barSide : Options.dockSide)
             SettingFound { view: page.view; name: "Bar position" }
         }
     }
@@ -58,7 +58,7 @@ Column {
             width: parent.width
             shows: "dock"
             value: Options.dockSide
-            onChosen: side => Options.set("dockSide", side)
+            onChosen: side => Options.setSides(Options.barSide === side ? Options.dockSide : Options.barSide, side)
             SettingFound { view: page.view; name: "Dock position" }
         }
         AppBackground {

@@ -32,15 +32,6 @@ Singleton {
     readonly property var fixed: pinned.filter(key => entries[key] || running[key])   // not the uninstalled ones
     readonly property var keys: [...fixed, ...Object.keys(running).filter(key => !fixed.includes(key))]
 
-    // The screens where its icons are in sight, not only its line: { name: true }
-    property var out: ({})
-    function setOut(name, is) {
-        if ((out[name] ?? false) === is) return;
-        const next = Object.assign({}, out);
-        if (is) next[name] = true; else delete next[name];
-        out = next;
-    }
-
     function entryOf(appId) { return AppNames.entryOf(appId); }
     function entry(key) { return running[key]?.entry ?? entries[key] ?? null; }
     function windows(key) { return running[key]?.windows ?? []; }
