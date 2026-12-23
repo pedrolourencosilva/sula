@@ -45,7 +45,7 @@ Column {
         title: "Material"
         Column {
             id: material
-            readonly property bool automatic: page.view.support.available("Automatic Light and Dark")
+            readonly property bool automatic: page.view.support.available("Match wallpaper brightness")
             readonly property bool apps: page.view.support.available("App appearance")
             width: parent.width
             PictureChoice {
@@ -76,8 +76,8 @@ Column {
                         shown: material.automatic || !material.apps
                         SettingToggle {
                             view: page.view
-                            text: "Automatic Light and Dark"
-                            note: "Follows the wallpaper."
+                            text: "Match wallpaper brightness"
+                            note: "Switches between Light and Dark"
                             icon: Icons.brightness
                             on: Automatic.on
                             onToggled: value => Automatic.set(value)

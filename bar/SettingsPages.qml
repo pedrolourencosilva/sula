@@ -91,7 +91,7 @@ Item {
         for (const app of capabilities.themeApps)
             add("appearance", "App appearance", capabilities.themeName(app), Icons.apps,
                 "material theme " + (app === "kitty" ? "terminal" : app === "code" ? "editor" : ""), "app-theme-" + app, "App appearance");
-        add("appearance", "", "Automatic Light and Dark", Icons.brightness, "auto mode wallpaper theme");
+        add("appearance", "", "Match wallpaper brightness", Icons.brightness, "automatic light dark mode theme");
         add("appearance", "", "App appearance", Icons.apps, "applications material theme colours");
         add("appearance", "App appearance", "Theme", Icons.palette, "apps applications light dark wallpaper follow", "App theme", "App appearance");
         add("appearance", "Wallpaper", "Wallpaper colours in apps", Icons.palette, "colors matugen theme follow", "Wallpaper colours in apps", "Wallpaper options");
