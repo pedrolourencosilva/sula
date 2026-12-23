@@ -204,11 +204,12 @@ Singleton {
         return !taken.some(t => p.x < t.x + t.width + gap && t.x < p.x + p.width + gap && p.y < t.y + t.height + gap && t.y < p.y + p.height + gap);
     }
 
-    // Where so many cells, held at a point, would join a plate: against one of its sides, as long as it. Closer
-    // than two plates are to each other, or a little over it; farther, they only stand side by side.
+    // Where so many cells, held at a point, would join a plate: over one of its sides, as long as it, by a quarter of a
+    // cell or more. Against it, or a little over it, they only stand side by side: joining from the edge, 8 px off the
+    // place beside it made a plate nobody wanted (Pedro, 2026-12-23).
     function joint(cells, at, plates, screen) {
         const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
-        const near = Theme.widgetGap / 2, over = Theme.widgetCell * 0.4;
+        const into = Theme.widgetCell * 0.25, most = Theme.widgetCell * 0.75, level = Theme.widgetCell * 0.4;
         const boxes = plates.map(plate => box(plate, screen));
         let best = null, least = Infinity;
         for (const [i, plate] of plates.entries()) {
@@ -219,7 +220,7 @@ Singleton {
             if (rows === plate.rows) sides.push([at.x - p.x - p.width, at.y - p.y, beside(true)], [p.x - at.x - width, at.y - p.y, beside(false)]);
             if (columns === plate.columns) sides.push([at.y - p.y - p.height, at.x - p.x, along(true)], [p.y - at.y - height, at.x - p.x, along(false)]);
             for (const [apart, off, cell] of sides) {
-                if (apart > near || apart < -over || Math.abs(off) > over) continue;
+                if (apart > -into || apart < -most || Math.abs(off) > level) continue;
                 if (cell.column < 0 || cell.row < 0 || cell.column > last.column || cell.row > last.row) continue;
                 if (!free(box(Object.assign({ columns, rows }, cell), screen), boxes.filter((_, j) => j !== i))) continue;
                 const far = Math.hypot(apart, off);
