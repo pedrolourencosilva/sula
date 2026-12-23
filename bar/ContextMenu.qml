@@ -67,9 +67,10 @@ PopupWindow {
         move();   // it may have barely started: then nothing moves, and nothing else would call this
     }
     function move() {
-        if (!waiting || open || reveal.value > 0.08) return;
+        if (!waiting || open || clearing > 0 || reveal.value > 0.08) return;
+        clearing = 2;   // one may be on its way already
         reveal.snap();
-        Qt.callLater(turn);
+        box.Window.window.update();
     }
     function turn() {
         if (!open && waiting) {
@@ -80,13 +81,19 @@ PopupWindow {
         waiting = null;
         if (drawing > 0) box.Window.window.update();
     }
-    // Moved, it is drawn unseen first: the frames that takes are slow, and it would start with a jump
+    // Frames still to draw: empty, before it moves, or what was left of the menu would flash in the new place; then unseen
+    // there, as the first ones are slow, and it would start with a jump
+    property int clearing: 0
     property int drawing: 0
     Connections {
         target: box.Window.window
-        enabled: menu.drawing > 0
-        function onFrameSwapped() { if (--menu.drawing > 0) box.Window.window.update(); }
+        enabled: menu.clearing > 0 || menu.drawing > 0
+        function onFrameSwapped() {
+            if (menu.clearing > 0) { if (--menu.clearing === 0) menu.turn(); else box.Window.window.update(); }
+            else if (--menu.drawing > 0) box.Window.window.update();
+        }
     }
+    onVisibleChanged: if (!visible) clearing = 0
 
     property point cursor      // where it opens, on the screen
     property bool waited: false
