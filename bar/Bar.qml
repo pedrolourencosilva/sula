@@ -44,9 +44,13 @@ PanelWindow {
     }
     EditShade { id: edit; screen: bar.modelData; row: modules; held: settings.aside }
     Connections {
+        property bool edited: false
         target: Arrange
         function onHeldChanged() { if (Arrange.held !== "") menuHost.close(); }
-        function onScreenChanged() { if (Arrange.screen === bar.modelData.name) menuHost.close(); }
+        function onScreenChanged() {   // coming and going: Done is over the catcher of the menus
+            if (Arrange.screen === bar.modelData.name || edited) menuHost.close();
+            edited = Arrange.screen === bar.modelData.name;
+        }
     }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
     SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0 }

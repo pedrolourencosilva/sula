@@ -133,7 +133,11 @@ Scope {
             visible: true
             color: "transparent"
             property bool overFullscreen: false   // the bar is not there: it comes out of the edge
-            Component.onCompleted: overFullscreen = host.passive && Notices.fullscreenOn(screen)
+            property bool overEdit: false         // the boxes of "Edit desktop" are in the upper layer: it goes there, over them
+            Component.onCompleted: {
+                overFullscreen = host.passive && Notices.fullscreenOn(screen);
+                overEdit = Arrange.screen === screen.name;
+            }
             readonly property bool detached: host.place !== null || Options.detachedMenus && !overFullscreen
             readonly property int around: Theme.shadowReach + Theme.shadowDrop
             implicitHeight: Math.min(screen.height, Theme.menuMaxHeight + around + glass.offset)
@@ -160,7 +164,7 @@ Scope {
             anchors { top: true; left: true; right: true }
             exclusionMode: overFullscreen || host.place ? ExclusionMode.Ignore : ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
-            WlrLayershell.layer: overFullscreen ? WlrLayer.Overlay : WlrLayer.Top
+            WlrLayershell.layer: overFullscreen || overEdit ? WlrLayer.Overlay : WlrLayer.Top
             WlrLayershell.namespace: "sula-menu"
             mask: Region { item: area }
 
