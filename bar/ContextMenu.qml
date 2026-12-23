@@ -55,21 +55,37 @@ PopupWindow {
         open = true;
         coming = false;
     }
-    // What opens it again, for something else: at once, or when the one that is there has nearly gone. All that says what it
-    // is about is set in there, or the one that goes would change.
+    // What opens it again, for something else: at once, or when the one that is there has all but gone. All that says what it
+    // is about is set in there, or the one that goes would change. The window stays and only moves, with the picture it took
+    // when nothing of this was on the screen: another one would hold what is left of the menu (Hyprland fades it), and stutter.
     property var waiting: null
     function next(job) {
-        if (!shown) { job(); return; }
+        if (!visible) { job(); return; }
         waiting = job;
+        drawing = 0;
         open = false;
         move();   // it may have barely started: then nothing moves, and nothing else would call this
     }
     function move() {
-        if (!waiting || open || reveal.value > 0.25) return;
-        const job = waiting;
-        waiting = null;
+        if (!waiting || open || reveal.value > 0.08) return;
         reveal.snap();
-        Qt.callLater(job);   // once this window is gone: the next one is another, with its own picture of what is behind
+        Qt.callLater(turn);
+    }
+    function turn() {
+        if (!open && waiting) {
+            drawing = 2;
+            waiting();
+            if (!open) drawing = 0;   // what it was about is gone
+        }
+        waiting = null;
+        if (drawing > 0) box.Window.window.update();
+    }
+    // Moved, it is drawn unseen first: the frames that takes are slow, and it would start with a jump
+    property int drawing: 0
+    Connections {
+        target: box.Window.window
+        enabled: menu.drawing > 0
+        function onFrameSwapped() { if (--menu.drawing > 0) box.Window.window.update(); }
     }
 
     property point cursor      // where it opens, on the screen
@@ -79,7 +95,7 @@ PopupWindow {
     readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
     Timer { running: (menu.open || menu.coming) && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
 
-    Spring { id: reveal; target: menu.open && menu.ready ? 1 : 0; onValueChanged: menu.move() }
+    Spring { id: reveal; target: menu.open && menu.ready && menu.drawing === 0 ? 1 : 0; onValueChanged: menu.move() }
 
     readonly property bool there: open && reveal.value > 0.8 && !reveal.running   // still
     readonly property int pad: 34   // around the box, for its shadow
@@ -92,7 +108,7 @@ PopupWindow {
     readonly property point place: Qt.point(Math.max(pad, Math.min(cursor.x - lead, (screen?.width ?? 0) - boxWidth - pad)),
         Math.max(pad, Math.min(up ? cursor.y - boxHeight : cursor.y - rise, (screen?.height ?? 0) - boxHeight - pad)))
 
-    visible: open || coming || reveal.value > 0.005
+    visible: open || coming || waiting !== null || reveal.value > 0.005
     readonly property bool shown: open || reveal.value > 0.005
     color: "transparent"
     anchor.item: area
@@ -154,7 +170,7 @@ PopupWindow {
         x: menu.pad; y: menu.pad
         width: menu.boxWidth
         height: menu.boxHeight
-        opacity: Math.max(menu.coming ? 0.0015 : 0, Math.min(1, reveal.value)) * menu.fade   // as GlassReady.unseen
+        opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, reveal.value)) * menu.fade   // as GlassReady.unseen
         scale: 0.7 + 0.3 * reveal.value
         transformOrigin: menu.level ? (menu.back ? Item.Right : Item.Left) : menu.back ? Item.TopRight : menu.centred ? (menu.up ? Item.Bottom : Item.Top) : menu.up ? Item.BottomLeft : Item.TopLeft
 

@@ -221,9 +221,9 @@ Scope {
                             onPositionChanged: nest.lost = false
                             property bool closing: false
                             onPressed: closing = menu.open
-                            onClicked: {   // beside the image, not over it and the button
+                            onClicked: {   // against the button (Pedro, 2026-12-23)
                                 if (closing) menu.open = false;
-                                else menu.ask(Qt.point(card.x + card.width / 2, Shot.atTop ? card.y + card.height + menu.gap : card.y - menu.gap), true);
+                                else menu.ask(mapToItem(null, width / 2, Shot.atTop ? height + menu.gap : -menu.gap), true);
                             }
                         }
                     }
