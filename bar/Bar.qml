@@ -57,7 +57,7 @@ PanelWindow {
     Launcher { id: launcher; screen: bar.modelData; window: bar }
     SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0 }
     LevelPopup { id: levelPopup; screen: bar.modelData }
-    NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
+    NoticePopup { id: noticePopup; screen: bar.modelData; menus: [menuHost, settings] }
     // The glass that hangs from the bar now, from left to right.
     readonly property var joins: {
         if (Options.detachedMenus) return [];

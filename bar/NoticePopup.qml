@@ -10,13 +10,13 @@ import qs.common
 Scope {
     id: popup
     required property var screen
-    property var menus: null   // the MenuHost of the bar, if there is one
+    property var menus: []   // of the bar, if there is one: its MenuHost and the settings
 
     readonly property var groups: Notices.shown.filter(g => g.screenName === screen.name)
     readonly property bool fullscreen: groups.length > 0 && Notices.fullscreenOn(screen)
     // A menu that needs the room: they go back up until it closes.
-    readonly property bool blocked: menus !== null && menus.joined && (loose ? position === Place.bar && menus.joinLeft < screen.height / 2
-        : menus.joinRight + 2 * Theme.menuRadius > joinLeft && menus.joinLeft - 2 * Theme.menuRadius < joinRight)
+    readonly property bool blocked: menus.some(menu => menu.joined && (loose ? position === Place.bar && menu.joinLeft < screen.height / 2
+        : menu.joinRight + 2 * Theme.menuRadius > joinLeft && menu.joinLeft - 2 * Theme.menuRadius < joinRight))
     readonly property bool loose: Place.upright
     readonly property string side: loose ? "top" : Place.bar
 
