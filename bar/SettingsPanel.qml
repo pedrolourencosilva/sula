@@ -4,7 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 
-// The settings as a menu: glass that comes out of the middle of the bar, or of the mark in an upright one, one piece with it, as
+// The settings as a menu: glass that comes out of the bar at the mark, as the other menus do at their item, one piece with it, as
 // large as the window. It closes as a menu does: a click outside, the mark, Escape, its cross or
 // another menu. Nothing exists while closed.
 Scope {
@@ -25,7 +25,13 @@ Scope {
 
     // Where the glass meets the bar.
     readonly property bool joined: reveal.value > 0
-    readonly property real joinLeft: upright ? Theme.menuRadius : Math.round((window.width - menuWidth) / 2)
+    readonly property real joinLeft: {
+        let at = -wide / 2;   // centred on the mark, as far as the screen lets it: see MenuHost
+        if (opener) at += (upright ? opener.height : opener.width) / 2;
+        for (let item = opener; item; item = item.parent) at += upright ? item.y : item.x;
+        const last = (upright ? window.screen.height : window.screen.width) - wide - Theme.menuRadius;
+        return 2 * Math.round(Math.max(Theme.menuRadius, Math.min(last, at)) / 2);   // whole pixels at a scale of 1.5
+    }
     readonly property real joinRight: joinLeft + wide
     readonly property real joinCorner: loader.item?.corner ?? 0
 
@@ -143,7 +149,9 @@ Scope {
             id: panel
             // Let Qt create the surface and its render layers before the edge starts moving.
             readonly property bool ready: start.ready
+            // For the shadow, as far as the screen goes: beside the mark there is little, past the other end all of it
             readonly property real margin: Math.min(host.joinLeft, Theme.shadowReach + Theme.shadowDrop)
+            readonly property real marginAfter: Math.min((host.upright ? screen.height : screen.width) - host.joinRight, Theme.shadowReach + Theme.shadowDrop)
             readonly property real bottom: Math.max(0, reveal.value * host.deep)
             readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
             readonly property bool moving: ready && reveal.value <= 0.98   // from just before: fewer frames lost
@@ -159,7 +167,7 @@ Scope {
                 left: host.upright ? from : host.joinLeft - margin
                 right: from
             }
-            readonly property real length: host.wide + 2 * margin
+            readonly property real length: host.wide + margin + marginAfter
             readonly property real reach: host.deep + Theme.shadowReach + Theme.shadowDrop + glass.offset
             implicitWidth: host.upright ? reach : length
             readonly property bool detached: Options.detachedMenus
