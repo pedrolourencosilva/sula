@@ -17,11 +17,30 @@ Item {
     required property bool editing
     readonly property bool loaded: paper.status !== Image.Loading || late
     // Made as it is offered (Arrange.near), and drawn once out of sight before it moves: the first frame of all of it took 65 to 130 ms (measured 2026-12-22)
-    readonly property bool ready: drawn > 1
+    readonly property bool ready: drawn > 1 && complete
     property int drawn: 0
     Connections {
         target: edit.ready ? null : edit.Window.window
-        function onFrameSwapped() { if (edit.loaded) edit.drawn++; edit.Window.window.update(); }
+        function onFrameSwapped() { if (edit.complete) { if (edit.loaded) edit.drawn++; edit.Window.window.update(); } }
+    }
+    // Only offered, its widgets and piles come one on each frame: all at once they stopped the menu, and the light under
+    // the pointer, for 130 ms and then 80 (measured 2026-12-23). Asked for, the rest at once.
+    property var queue: []   // the keys to come
+    readonly property bool complete: queue.length === 0 && piles.there >= piles.count
+    onCompleteChanged: if (complete) Window.window?.update()
+    FrameAnimation {
+        running: !edit.complete && !edit.editing
+        onTriggered: {
+            if (edit.queue.length) { edit.keys = [...edit.keys, edit.queue[0]]; edit.queue = edit.queue.slice(1); }
+            else piles.there++;
+        }
+    }
+    function finish() {
+        if (complete) return;
+        drawn = 0;   // these have to be drawn too
+        keys = [...keys, ...queue];
+        queue = [];
+        piles.there = piles.count;
     }
 
     property bool late: false         // the picture takes too long: it goes without
@@ -97,11 +116,14 @@ Item {
         if (JSON.stringify(list) === first) return;
         first = JSON.stringify(list);
         list.forEach((widget, i) => found[i] = widget);
+        const all = Object.keys(found);
         widgets = found;
-        keys = Object.keys(found);
+        keys = all.filter(key => keys.includes(key));
+        queue = all.filter(key => !keys.includes(key));
+        if (editing) finish();
     }
-    Component.onCompleted: read()
-    onEditingChanged: if (editing && shown === 0) read()   // made before it was asked for: they may have changed since
+    Component.onCompleted: { read(); if (editing) finish(); }
+    onEditingChanged: if (editing) { if (shown === 0) read(); finish(); }   // made before it was asked for: they may have changed since
     onShownChanged: if (shown === 0 && !editing) { first = ""; read(); }   // it may stay, for another time
     function save() { Widgets.put(screen.name, keys.filter(key => key !== fresh).map(key => widgets[key]).filter(Boolean)); }
     function remove(gone) {   // keys, from the file; their plates go on until they are gone

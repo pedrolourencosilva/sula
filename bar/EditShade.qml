@@ -65,9 +65,12 @@ Scope {
         }
     }
 
+    // Made a little at a time while it is only offered: at once, it stopped the menu it is offered in for 200 ms as that
+    // opened (measured 2026-12-23). Asked for before it is ready, the rest at once.
+    onEditingChanged: if (editing) for (const part of [desk, offers, finish]) if (!part.item) part.active = true
     LazyLoader {
         id: desk
-        active: host.near || host.editing || shade.value > 0
+        activeAsync: host.near || host.editing || shade.value > 0
         PanelWindow {
             readonly property bool ready: desktop.ready
             readonly property real veil: desktop.veil
@@ -95,7 +98,8 @@ Scope {
 
     // In small windows of their own: in the one of the dark, each of their frames was one of the whole screen.
     LazyLoader {
-        active: host.near || host.editing || tools.value > 0
+        id: offers
+        activeAsync: host.near && (item !== null || (desk.item?.ready ?? false)) || host.editing || tools.value > 0   // one window at a time
         PanelWindow {
             screen: host.screen
             anchors { top: true; left: true; right: true }
@@ -220,7 +224,8 @@ Scope {
         }
     }
     LazyLoader {
-        active: host.near || host.editing || tools.value > 0
+        id: finish
+        activeAsync: host.near && offers.item !== null || host.editing || tools.value > 0
         PanelWindow {
             screen: host.screen
             anchors { bottom: true; right: true }   // the middle is for the widgets to add

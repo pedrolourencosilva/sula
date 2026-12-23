@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 import qs.common
 
 // The widgets to add, under the desktop being edited: a pile of small plates for each kind. A click spreads its
@@ -18,6 +19,7 @@ Item {
     // The middle, between two as wide as "Done"
     readonly property real free: width - 2 * (Theme.editDoneWidth + 3 * Theme.widgetGap)
     readonly property int count: Widgets.catalog.length
+    property int there: 0   // of them, made (EditDesktop)
     readonly property real gap: Math.max(Theme.widgetGap, Math.min(3 * Theme.widgetGap, (free - count * face) / (count - 1)))
     readonly property real line: height - room + Theme.widgetGap + 2 * peek
 
@@ -75,7 +77,7 @@ Item {
         y: piles.shown < 1 ? from + 20 * (1 - piles.shown) : from
         opacity: piles.edit.ready ? Math.max(0.0015, piles.shown) : 1
         Repeater {
-            model: Widgets.catalog
+            model: ScriptModel { values: Widgets.catalog.slice(0, piles.there) }
             Item {
                 id: pile
                 required property var modelData
