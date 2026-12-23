@@ -1,9 +1,11 @@
 // Only images are drawn here: no widget theme (7 MB), and no depth or stencil buffer (78 MB of
-// graphics memory on three screens).
+// graphics memory on three screens). Nor an atlas: Qt makes one as large as the window for images
+// smaller than it, up to 128 MB for a 4K screen with a scale.
 //@ pragma Env QT_QPA_PLATFORMTHEME=
 //@ pragma Env QSG_TRANSIENT_IMAGES = 1
 //@ pragma Env QSG_NO_DEPTH_BUFFER = 1
 //@ pragma Env QSG_NO_STENCIL_BUFFER = 1
+//@ pragma Env QSG_ATLAS_SIZE_LIMIT = 1
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -59,13 +61,34 @@ ShellRoot {
             }
         }
     }
-    // All the screens change at once, when the last one has its image.
+    // All the screens change at once, when the last one has its image, on the GPU too: sent there by the first frame of the
+    // fade, it held that frame for 60 to 90 ms at 4K. A screen that is off draws nothing: the others wait a little for it.
     function check() {
         if (!sizes || windows.some(w => w.next?.status === Image.Loading || w.capture)) return;
+        const cold = windows.filter(w => w.next?.status === Image.Ready && w.next.drawn < 3);
+        if (cold.length && !patience.over) {
+            cold.forEach(w => { if (w.next.drawn === 0) w.next.drawn = 1; });
+            if (!patience.running) patience.start();
+            return;
+        }
+        patience.stop();
+        patience.over = false;
         if (WallpaperFile.transition !== "none") windows.forEach(w => w.compact());
         if (windows.every(w => !w.capture)) windows.forEach(w => w.change());
     }
 
+    Timer {
+        id: patience
+        property bool over: false
+        interval: 300
+        onTriggered: { over = true; root.check(); }
+    }
+
+    // Hyprland blurs the whole screen again each time the surface of a background layer changes: done for every frame, that was
+    // most of a change (measured 2026-12-23: 30 frames a second on three screens, and 80 without it). The surfaces inside a layer
+    // do not count. So the layer is one point, in the last corner, and the picture hangs back from it over the screen: from any
+    // other corner Hyprland squeezes it into the layer. The glass of the windows follows when that point changes: a few times in a fade (`follow`),
+    // and once more when all is still.
     Variants {
         model: Quickshell.screens
 
@@ -73,20 +96,13 @@ ShellRoot {
             id: win
             required property var modelData
             screen: modelData
-            anchors { top: true; bottom: true; left: true; right: true }
+            anchors { bottom: true; right: true }
+            implicitWidth: 1
+            implicitHeight: 1
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "sula-wallpaper"
             color: "black"
-            ClickGuard {}
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.RightButton
-                onPressed: e => root.tell("press", win.screen, e)
-                onReleased: if (!containsMouse) root.tell("leave", win.screen, Qt.point(0, 0))
-                onCanceled: root.tell("leave", win.screen, Qt.point(0, 0))
-                onClicked: e => root.tell("click", win.screen, e)
-            }
 
             readonly property size outputSize: Qt.size(Math.round(screen.width * screen.devicePixelRatio),
                                                         Math.round(screen.height * screen.devicePixelRatio))
@@ -123,7 +139,7 @@ ShellRoot {
                 const current = next ?? shown[shown.length - 1];
                 if (current?.requestedSize === bounded && current.source.toString() === url) return;
                 next?.destroy();   // the last one chosen wins, with no queue
-                next = picture.createObject(stack, { source: url, requestedSize: bounded });
+                next = picture.createObject(stack, { source: url, requestedSize: bounded, z: shown.length > 0 ? shown[shown.length - 1].z + 1 : 0 });
                 Qt.callLater(root.check);
             }
             function compact() {
@@ -131,7 +147,7 @@ ShellRoot {
                 // interruption would leave more than three full-size images on the output.
                 if (!backingWindowVisible || next?.status !== Image.Ready || shown.length < 3) return;
                 shown.forEach(i => i.freeze());
-                capture = snapshot.createObject(win.contentItem);
+                capture = snapshot.createObject(view.contentItem);
             }
             function captured(frame) {
                 if (capture !== frame) return;
@@ -147,11 +163,21 @@ ShellRoot {
                 const image = next;
                 next = null;
                 if (image.status !== Image.Ready) { image.destroy(); return; }   // not an image: the old one stays
-                image.z = shown.length > 0 ? shown[shown.length - 1].z + 1 : 0;
+                // Each screen's glass at its own moment: the blurs of all in the same frame would hold it.
+                blurred = -glassStep * root.windows.indexOf(win) / root.windows.length;
                 shown.forEach(i => i.freeze());   // never two moving: this one starts from what is on screen
                 shown = [...shown, image];
+                still.restart();
                 image.enter(shown.length > 1 && WallpaperFile.transition !== "none");
                 uploads.restart();   // the image is on the GPU: 64 MB on three screens
+            }
+            // By how far the fade went, not by the time: its long end hardly changes the glass.
+            readonly property real glassStep: 1 / 3
+            property real blurred: 0
+            function follow(at) {
+                if (at - blurred < glassStep) return;
+                blurred = at;
+                point.odd = !point.odd;
             }
             function settled(image) {   // it covers the ones below
                 const at = shown.indexOf(image);
@@ -160,11 +186,64 @@ ShellRoot {
                 shown = shown.slice(at);
             }
 
-            Item { id: stack; anchors.fill: parent }
-            FreeUploads { id: uploads; inside: stack }
-            // A frozen ShaderEffectSource keeps its texture when its source changes. The empty
-            // item lets the captured frame stay visible after the old images are freed.
-            Item { id: empty; anchors.fill: parent }
+            WindowContainer {
+                x: win.width - win.screen.width
+                y: win.height - win.screen.height
+                width: win.screen.width + (view.wider ? 1 : 0)
+                height: win.screen.height
+                window: Window {
+                    id: view
+                    color: "black"
+                    // The screen's copies that a fade leaves (3 or 4, 33 MB each at 4K) are given back when the window changes
+                    // size: one frame a point wider, which Hyprland squeezes back into the screen.
+                    property bool wider: false
+                    onFrameSwapped: {
+                        if (wider) { wider = false; return; }
+                        const image = win.next;
+                        if (image?.drawn > 0 && image.drawn < 3 && ++image.drawn === 3) root.check();   // the first may have been on its way already
+                    }
+                    ClickGuard {}
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onPressed: e => root.tell("press", win.screen, e)
+                        onReleased: if (!containsMouse) root.tell("leave", win.screen, Qt.point(0, 0))
+                        onCanceled: root.tell("leave", win.screen, Qt.point(0, 0))
+                        onClicked: e => root.tell("click", win.screen, e)
+                    }
+                    Item { id: stack; anchors.fill: parent; visible: !blend.item }
+                    FreeUploads { id: uploads; inside: stack; onTriggered: view.wider = true }
+                    // A frozen ShaderEffectSource keeps its texture when its source changes. The empty
+                    // item lets the captured frame stay visible after the old images are freed.
+                    Item { id: empty; anchors.fill: parent }
+                    // Two images, as nearly every change has, are drawn in one pass (common/fade.frag): a third less for the GPU
+                    // than one over the other. Made while the new one is still unseen. With more, the stack draws them.
+                    Loader {
+                        id: blend
+                        readonly property var pair: win.capture ? [] : win.next?.drawn > 0 ? [...win.shown, win.next] : win.shown
+                        anchors.fill: parent
+                        active: pair.length === 2 && pair.every(i => i.implicitWidth > 0)   // not a captured frame
+                        sourceComponent: ShaderEffect {
+                            property var under: blend.pair[0]
+                            property var over: blend.pair[1]
+                            property real t: over?.come ?? 1
+                            property vector2d a: part(under)
+                            property vector2d b: part(over)
+                            function part(image) {
+                                if (!image) return Qt.vector2d(1, 1);
+                                const scale = Math.max(width / image.implicitWidth, height / image.implicitHeight);
+                                return Qt.vector2d(width / scale / image.implicitWidth, height / scale / image.implicitHeight);
+                            }
+                            blending: false
+                            fragmentShader: Qt.resolvedUrl("common/fade.frag.qsb")
+                        }
+                    }
+                }
+            }
+            Rectangle { id: point; property bool odd: false; anchors.fill: parent; color: odd ? "#010101" : "black" }
+            // Started by what changes the picture, never by its frames: a change of the point has the window inside draw too.
+            Timer { id: still; interval: 100; onTriggered: point.odd = !point.odd }
+
             Component {
                 id: snapshot
                 ShaderEffectSource {
@@ -194,7 +273,9 @@ ShellRoot {
                     sourceSize: requestedSize
                     cache: false
                     visible: opacity > 0
-                    opacity: Math.max(0, Math.min(1, fade.value))
+                    property int drawn: 0   // frames, too faint to see, before it comes in
+                    readonly property real come: Math.max(0, Math.min(1, fade.value))
+                    opacity: come > 0 ? come : 0.0008 * Math.min(2, drawn)
                     onStatusChanged: if (status === Image.Ready || status === Image.Error) Qt.callLater(root.check)
 
                     function enter(animated) {
@@ -205,7 +286,11 @@ ShellRoot {
                     Spring {
                         id: fade
                         onRunningChanged: if (!running && value === 1) win.settled(image)
-                        onValueChanged: if (!running && value === 1) win.settled(image)
+                        onValueChanged: {
+                            still.restart();
+                            if (!running && value === 1) win.settled(image);
+                            else if (running) win.follow(value);
+                        }
                     }
                 }
             }
