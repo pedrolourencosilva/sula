@@ -281,6 +281,7 @@ PanelWindow {
                 onPressed: e => {
                     from = panel.on(mapToItem(panel.contentItem, e.x, e.y));
                     moved = false;
+                    if (e.button === Qt.RightButton) panel.quiet();
                 }
                 onPositionChanged: e => {
                     if (!(pressedButtons & Qt.LeftButton) || menu.open) return;
@@ -290,8 +291,8 @@ PanelWindow {
                     app.hand = Math.max(-panel.length / 2, Math.min(panel.length / 2, now - from));
                     panel.drag(app.key, app.hand);
                 }
-                onReleased: drop()
-                onCanceled: drop()
+                onReleased: { drop(); if (!containsMouse) panel.asking = false; }
+                onCanceled: { drop(); panel.asking = false; }
                 function drop() {
                     if (!app.held) return;
                     spot.velocity = 0;
@@ -332,7 +333,7 @@ PanelWindow {
     // this one, it would have the colours of the wallpaper (xray).
     PopupWindow {
         id: names
-        visible: fade.value > 0.005
+        visible: fade.value > 0.005 || panel.clearing > 0
         color: "transparent"
         mask: Region {}   // clicks go through
         anchor.item: panel.contentItem
@@ -347,7 +348,7 @@ PanelWindow {
 
         PopupGlass {
             id: tip
-            readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.shown && menu.waiting === null && panel.dragged === ""
+            readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.shown && menu.waiting === null && !panel.asking && panel.dragged === ""
             property string key: ""
             readonly property real goal: panel.offset(Math.max(0, panel.keys.indexOf(key))) - panel.length / 2
             function whole(v) { return Math.round(v * names.devicePixelRatio) / names.devicePixelRatio; }   // sharp edges
@@ -355,6 +356,7 @@ PanelWindow {
                 target: panel
                 function onPointedChanged() {
                     if (panel.pointed === "") return;
+                    panel.asking = false;   // whatever became of the last press
                     tip.key = panel.pointed;
                     if (fade.value < 0.05) slide.snap();
                 }
@@ -377,7 +379,37 @@ PanelWindow {
         }
     }
 
-    function offer(app, along) { Menus.opened(closer); menu.next(() => menu.offer(app, along)); }
+    // The menu's glass is a picture of the screen, and the name would be a stain in it: the name goes at once, as the button
+    // goes down, and the menu waits for that to be drawn.
+    property bool asking: false
+    property int clearing: 0       // frames of the name's window still to draw, empty
+    property var afterwards: null
+    function quiet() {
+        if (fade.value > 0.005) clearing = 2;   // one may be on its way already
+        asking = true;
+        fade.snap();
+        if (clearing > 0) tip.Window.window?.update();
+    }
+    Connections {
+        target: tip.Window.window
+        enabled: panel.clearing > 0
+        function onFrameSwapped() {
+            if (--panel.clearing > 0) { tip.Window.window.update(); return; }
+            const job = panel.afterwards;
+            panel.afterwards = null;
+            job?.();
+        }
+    }
+    function offer(app, along) {
+        const go = () => {
+            Menus.opened(closer);
+            menu.next(() => menu.offer(app, along));
+            asking = false;
+        };
+        quiet();
+        if (clearing > 0) afterwards = go;
+        else go();
+    }
     function offerAt(at) {   // of the icon at a point of this window, if there is one
         const along = on(at) / squeeze + length / 2;
         const index = keys.findIndex((key, i) => Math.abs(offset(i) - along) <= Theme.dockSlot / 2);
