@@ -24,7 +24,8 @@ BarItem {
     named: true
     limit: 130
     text: line
-    tooltip: [title, player?.trackArtist ?? ""].filter(t => t !== "").join("\n")
+    readonly property bool whole: !upright && line === (artist !== "" ? title + " · " + artist : title)   // nothing cut, nothing left out
+    tooltip: whole ? "" : [title, artist].filter(t => t !== "").join("\n")
     active: menus.openItem === media
     onLeftPressed: menus.prepare(media, mediaMenu)
     onLeftClicked: menus.toggle(media, mediaMenu)

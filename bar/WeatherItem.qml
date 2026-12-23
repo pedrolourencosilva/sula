@@ -10,7 +10,7 @@ BarItem {
     icon: known ? Weather.icon(Weather.now.code, Weather.now.day) : Weather.placeless ? Icons.place : Icons.cloud
     text: known ? Weather.degrees(Weather.now.temperature) : ""
     color: known && !Weather.old ? ink : dimmedInk
-    tooltip: known ? Weather.words(Weather.now.code) + ", " + Weather.name : Weather.placeless ? "Choose a city" : "Weather"
+    tooltip: known ? Weather.words(Weather.now.code) + ", " + Weather.name : Weather.placeless ? "Choose a city" : ""
     active: menus.openItem === item
     onLeftPressed: menus.prepare(item, weatherMenu)
     onLeftClicked: menus.toggle(item, weatherMenu)

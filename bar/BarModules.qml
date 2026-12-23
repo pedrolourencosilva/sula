@@ -191,7 +191,6 @@ Item {
             id: markItem
             Component.onCompleted: modules.markItem = markItem
             icon: Icons.sula
-            tooltip: AppNames.settingsName
             active: modules.settingsMenu.open || Settings.open
             onLeftPressed: modules.settingsMenu.prepare()
             onLeftClicked: modules.settingsMenu.toggle()

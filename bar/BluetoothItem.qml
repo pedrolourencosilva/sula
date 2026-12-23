@@ -15,8 +15,7 @@ Component { id: bluetoothMenu; BluetoothMenu {} }
     visible: adapter !== null
     icon: !adapter?.enabled ? Icons.bluetoothOff
         : connected.length > 0 ? Icons.bluetoothConnected : Icons.bluetooth
-    tooltip: !adapter?.enabled ? "Bluetooth off"
-        : connected.length > 0 ? connected.map(d => d.name).join("\n") : "Bluetooth"
+    tooltip: adapter?.enabled ? connected.map(d => d.name).join("\n") : ""
     active: item.menus.openItem === item
     onLeftPressed: item.menus.prepare(item, bluetoothMenu)
     onLeftClicked: item.menus.toggle(item, bluetoothMenu)

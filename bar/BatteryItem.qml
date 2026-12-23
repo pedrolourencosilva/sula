@@ -18,6 +18,7 @@ Component { id: batteryMenu; BatteryMenu {} }
     readonly property string glyph: charging ? "" : icons[Math.round(charge / 25)]
     visible: battery?.isPresent ?? false
     text: ModuleOptions.showBatteryPercentage ? charge + "%" : ""
+    tooltip: [ModuleOptions.showBatteryPercentage ? "" : charge + "%", BatteryTime.text].filter(part => part).join("  ")
     color: charge <= 15 && !charging ? Theme.alert : ink
     active: cell.menus.openItem === cell
     onLeftPressed: cell.menus.prepare(cell, batteryMenu)

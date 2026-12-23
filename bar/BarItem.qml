@@ -11,7 +11,10 @@ Item {
     property real iconTrim: 0   // see Icon.trim
     property Component lead: null   // or something else, before the text
     property string text: ""
+    // What the bar does not show already, and never only the name of the item: else none (Pedro, 2026-12-23)
     property string tooltip: ""
+    property string told: ""   // the last one: it is what goes away when there is none any more
+    onTooltipChanged: if (tooltip !== "") told = tooltip; else { tooltipDelay.stop(); tooltipLoader.wanted = false; }
     property int count: -1   // the number in both that turns as it changes (Counted)
     readonly property color ink: parent?.barInk ?? Theme.text
     readonly property color dimmedInk: Qt.alpha(ink, Theme.dimmed.a)
@@ -281,7 +284,7 @@ Item {
             // As wide as it may get: the box changes inside it
             implicitWidth: Math.ceil(Math.max(box.width, widest.advanceWidth + 20)) + (Place.upright ? 6 : 0)
             implicitHeight: box.height + (Place.upright ? 0 : 6)
-            TextMetrics { id: widest; font: tooltipText.font; text: item.count < 0 ? "" : item.tooltip.replace(String(item.count), "100") }
+            TextMetrics { id: widest; font: tooltipText.font; text: item.count < 0 ? "" : item.told.replace(String(item.count), "100") }
             Spring {
                 id: out
                 property bool begun: false   // a spring is made where its target is: this one has to come out
@@ -320,7 +323,7 @@ Item {
                         Place.upright ? height : width, Place.upright ? width : height, screen.width, screen.height);
                     return Qt.point(spot.x, spot.y);
                 }
-                Counted { id: tooltipText; anchors.centerIn: parent; text: item.tooltip; count: item.count }
+                Counted { id: tooltipText; anchors.centerIn: parent; text: item.told; count: item.count }
             }
         }
     }

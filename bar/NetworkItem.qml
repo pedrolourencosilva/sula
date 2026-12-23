@@ -18,9 +18,8 @@ Component { id: networkMenu; NetworkMenu {} }
     named: true
     limit: 110
     text: ModuleOptions.showWifiName && !wired && network ? network.name : ""
-    tooltip: wired ? "Wired"
-        : network ? network.name + "  " + Math.round(network.signalStrength * 100) + "%"
-        : wifi ? "Wi-Fi" : "Offline"
+    tooltip: wired || !network ? ""
+        : (text !== "" && !upright ? "Signal" : network.name) + "  " + Math.round(network.signalStrength * 100) + "%"
     active: item.menus.openItem === item
     onLeftPressed: item.menus.prepare(item, networkMenu)
     onLeftClicked: item.menus.toggle(item, networkMenu)

@@ -15,6 +15,7 @@ BarItem {
     readonly property string date: ModuleOptions.showDate ? day + " " + Qt.formatDate(now, "dd") + " " + month : ""
     readonly property string time: Qt.formatTime(now, ModuleOptions.twelveHour ? "h:mm AP" : "HH:mm")
     text: upright ? "" : (date !== "" ? date + "   " : "") + time
+    tooltip: ModuleOptions.showDate ? "" : now.toLocaleDateString(Qt.locale(), Locale.LongFormat)
     lead: upright ? standing : null
     Component {   // on an upright bar: the date turned, and the hours over the minutes
         id: standing

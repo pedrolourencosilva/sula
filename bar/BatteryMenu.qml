@@ -14,7 +14,6 @@ Item {
         : UPower.onBattery ? "On battery"
         : draining ? "Plugged in, draining"   // the charger cannot keep up
         : "Plugged in"
-    readonly property real secondsLeft: charging ? battery.timeToFull : draining ? battery.timeToEmpty : 0
 
     readonly property var limits: [
         { percent: 60, note: "Longest life" },
@@ -26,12 +25,6 @@ Item {
 
     implicitWidth: 280
     implicitHeight: column.implicitHeight + 20
-
-    function duration(seconds) {
-        const minutes = Math.round(seconds / 60);
-        const h = Math.floor(minutes / 60), m = minutes % 60;
-        return h === 0 ? m + " min" : m === 0 ? h + " h" : h + " h " + m + " min";
-    }
 
     Component.onCompleted: ChargeLimit.refresh()
 
@@ -54,7 +47,7 @@ Item {
             Label {
                 color: Theme.dimmed
                 Layout.rightMargin: 2
-                text: (menu.secondsLeft > 0 ? menu.duration(menu.secondsLeft) + (menu.charging ? " to full  " : " left  ") : "")
+                text: (BatteryTime.text !== "" ? BatteryTime.text + "  " : "")
                     + Math.round(menu.battery.percentage * 100) + "%"
             }
         }
