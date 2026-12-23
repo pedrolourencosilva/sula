@@ -19,6 +19,7 @@ Item {
     property bool active: false   // its menu is open
     property int fontWeight: Theme.normalWeight
 
+    readonly property alias pressed: mouse.pressed
     signal leftPressed()   // before the click: time to prepare what it opens
     signal leftClicked()
     signal middleClicked()
@@ -68,7 +69,8 @@ Item {
     Spring { id: presence; target: item.shown ? 1 : 0 }
     Spring { id: turn; target: 1 }
 
-    visible: (text !== "" || icon !== "" || iconSource !== "" || lead !== null) && (shown || wide.value > 0.5)
+    readonly property bool present: (text !== "" || icon !== "" || iconSource !== "" || lead !== null) && (shown || wide.value > 0.5)
+    visible: present
     opacity: Math.max(0, Math.min(1, 2 * presence.value - 1))
     clip: wide.running || turn.running
     implicitWidth: upright ? Theme.barHeight : Math.ceil(wide.value)
@@ -212,6 +214,7 @@ Item {
     MouseArea {
         id: mouse
         anchors.fill: parent
+        visible: item.enabled   // in a BarGroup it is not: turned off alone, it still saw the pointer pass
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton   // the right one is the bar's
         property int accumulated: 0
