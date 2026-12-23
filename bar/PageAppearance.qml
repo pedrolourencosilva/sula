@@ -77,7 +77,7 @@ Column {
                         SettingToggle {
                             view: page.view
                             text: "Match wallpaper brightness"
-                            note: "Switches between Light and Dark"
+                            note: "Switch between Light and Dark."
                             icon: Icons.brightness
                             on: Automatic.on
                             onToggled: value => Automatic.set(value)
