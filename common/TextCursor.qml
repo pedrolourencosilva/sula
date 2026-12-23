@@ -7,6 +7,7 @@ Item {
     required property TextInput field
     property bool beating: field.activeFocus
     property bool lit: true
+    property color tint: Theme.text
     width: 1.5
     function stay() { lit = true; if (beat.running) beat.restart(); }
 
@@ -14,7 +15,7 @@ Item {
         width: parent.width
         height: parent.height
         radius: 1
-        color: Theme.text
+        color: cursor.tint
         opacity: Math.max(0, Math.min(1, pulse.value))
     }
     Spring { id: pulse; target: cursor.lit ? 1 : 0 }

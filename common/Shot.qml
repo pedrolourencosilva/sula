@@ -15,6 +15,10 @@ Singleton {
     property bool here: false        // it is on show, or on its way
     property bool leaving: false
     property bool held: false        // the pointer is on it, or its menu is open
+    property bool editing: false     // it is in the editor (Sketch), and not in the corner
+    property bool aloft: false       // its small copy is drawn, on its way to the corner
+    property bool returning: false   // from the editor: its image is still there, to be taken over
+    property rect origin             // where the editor takes it from
     property bool lent: false        // an app was given the file: it may still read it
     readonly property var screen: Quickshell.screens.find(one => one.name === screenName) ?? null
     readonly property string url: file ? "file://" + file.split("/").map(encodeURIComponent).join("/") : ""
@@ -30,7 +34,7 @@ Singleton {
     property var loans: []   // what the apps were given, until the next shot
     Component.onCompleted: Quickshell.execDetached(["rm", "-rf", "--", Quickshell.env("XDG_RUNTIME_DIR") + "/sula-shots"])   // what a crash may have left
 
-    function show(file, screenName, region, saved) {
+    function show(file, screenName, region, saved, edit = false) {
         drop();
         if (loans.length) Quickshell.execDetached(["rm", "-f", "--", ...loans]);
         loans = [];
@@ -39,11 +43,38 @@ Singleton {
         shot.region = region;
         shot.saved = saved;
         leaving = false;
-        here = true;
+        returning = false;
+        if (edit) shot.edit();
+        else here = true;
     }
     function leave() { if (here) leaving = true; }
+    // To the editor, and back. The one in the corner stays until the editor has drawn it.
+    function edit(from) {
+        if (!file || Sketch.open) return;
+        origin = from ?? region;
+        editing = true;
+        Sketch.start();
+    }
+    function editorReady() {
+        if (!here) return;
+        gone();
+        here = false;
+    }
+    Connections {
+        target: Sketch
+        function onClosed(changed, crop) {
+            if (!shot.editing) return;
+            shot.editing = false;
+            const ratio = Sketch.size.width / shot.region.width;
+            if (changed) shot.region = Qt.rect(shot.region.x + crop.x / ratio, shot.region.y + crop.y / ratio, crop.width / ratio, crop.height / ratio);
+            shot.held = false;
+            shot.returning = true;
+            shot.here = true;
+        }
+    }
     function drop() {
         if (here) gone();
+        if (editing) { editing = false; Sketch.cancel(); }
         here = false;
         leaving = false;
         held = false;
@@ -55,7 +86,7 @@ Singleton {
         lent = false;
     }
 
-    readonly property var commands: saved ? ["Open", "Copy", "Show in folder", "", "Delete"] : ["Open", "Copy", "Save"]
+    readonly property var commands: saved ? ["Open", "Copy", "Show in folder", "", "Delete"] : ["Open", "Copy", "Save"]   // and Edit, which has a button of its own
     function run(command) {
         if (command === "Open") {
             lent = true;
@@ -92,19 +123,26 @@ Singleton {
     function say(what) {
         const text = ({
             "save": "It was copied, but it could not be saved to the folder.",
-            "copy": "It was saved, but it could not be copied."
+            "copy": "It was saved, but it could not be copied.",
+            "edit": "The changes could not be saved."
         })[what] ?? "It could not be taken.";
         Quickshell.execDetached(["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Screenshot", text]);
     }
 
     Connections {
         target: Screenshot
-        function onStarting() { shot.drop(); }
+        function onStarting() { if (!shot.editing) shot.drop(); }
         function onFailed(what) { shot.say(what); }
-        function onTaken(file, screenName, region, saved) { shot.show(file, screenName, region, saved); }
+        function onTaken(file, screenName, region, saved, edit) {
+            if (shot.editing) {   // the whole screen, taken while drawing on another one: it has its file, and no preview
+                if (!saved) Quickshell.execDetached(["rm", "-f", "--", file]);
+                return;
+            }
+            shot.show(file, screenName, region, saved, edit);
+        }
     }
     Connections {   // its screen was unplugged
         target: Quickshell
-        function onScreensChanged() { if (shot.here && !shot.screen) shot.drop(); }
+        function onScreensChanged() { if ((shot.here || shot.editing) && !shot.screen) shot.drop(); }
     }
 }

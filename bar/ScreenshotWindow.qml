@@ -147,7 +147,7 @@ LazyLoader {
                     onReleased: mouse => {
                         if (mouse.button !== Qt.LeftButton || !win.here) return;
                         Screenshot.drag(mouse.x, mouse.y, win.width, win.height);   // a quick release can come before the last move
-                        Screenshot.end(win.modelData);
+                        Screenshot.end(win.modelData, (mouse.modifiers & Qt.ShiftModifier) !== 0);
                     }
                 }
 

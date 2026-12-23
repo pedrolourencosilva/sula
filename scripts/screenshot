@@ -7,7 +7,7 @@
 # settings it is only copied. For sula alone:
 #   screenshot geometry "X,Y WxH"   -> takes it and prints where the image is
 #   screenshot keep IMAGE           -> saves one that was only copied, and prints where
-#   screenshot edited IMAGE FILE    -> copies the edited image, and puts it in the place of FILE
+#   screenshot edited PPM FILE [WIDTH HEIGHT] -> copies the edited image, and puts it in the place of FILE. The PPM is deleted
 # Needs grim, wl-clipboard and jq; slurp and optional hyprpicker for fallback region selection.
 set -uo pipefail
 
@@ -99,14 +99,18 @@ case "${1:-region}" in
         ;;
     edited)
         [ -s "${2:-}" ] && [ -f "${3:-}" ] || exit 2
+        raw="$2"
+        capture=$(mktemp) || exit 1
+        "$(dirname "$(readlink -f "$0")")/shot-png" "$raw" "$capture" ${4:+"$4"} ${5:+"$5"} || { unlink "$raw"; exit 1; }
+        unlink "$raw"
         failed=0
         # Beside it first, so that the old one is whole until the new one is.
-        beside=$(mktemp -- "$(dirname -- "$3")/.sula-XXXXXX") || exit 3
-        if ! { cp -- "$2" "$beside" && chmod --reference="$3" -- "$beside" && mv -- "$beside" "$3"; }; then
+        beside=$(mktemp -- "$(dirname -- "$3")/.sula-XXXXXX") || failed=3
+        if [ "$failed" = 0 ] && ! { cp -- "$capture" "$beside" && chmod --reference="$3" -- "$beside" && mv -- "$beside" "$3"; }; then
             unlink "$beside" 2>/dev/null
             failed=3
         fi
-        wl-copy --type image/png < "$2" || failed=$((failed + 4))
+        wl-copy --type image/png < "$capture" || failed=$((failed == 3 ? 5 : 4))
         exit "$failed"
         ;;
     *)

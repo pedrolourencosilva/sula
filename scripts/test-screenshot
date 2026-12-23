@@ -5,8 +5,10 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import tempfile
+import zlib
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +31,7 @@ with tempfile.TemporaryDirectory() as directory:
         folder.mkdir(parents=True)
     runtime.chmod(0o700)
     script = Path(shutil.copy(ROOT / "scripts/screenshot", scripts))
+    shutil.copy(ROOT / "scripts/shot-png", scripts)
     executable(scripts / "cove", "exit 0")
     executable(commands / "grim", '''
 printf '%s\n' "$@" > "$HOME/grim-args"
@@ -44,7 +47,7 @@ cat > "$HOME/copied"
     executable(commands / "xdg-user-dir", """printf '%s\n' "$HOME/Test Pictures" """)
     executable(commands / "date", "printf '%s\n' '2026-12-17 12-00-00'")
     # Exclude an installed hyprpicker so the fallback cannot freeze real screens.
-    for name in ("bash", "jq", "cat", "mkdir", "mktemp", "unlink", "cp", "dirname", "readlink"):
+    for name in ("bash", "jq", "cat", "mkdir", "mktemp", "unlink", "cp", "dirname", "readlink", "chmod", "mv", "sleep", "python3"):
         (commands / name).symlink_to(shutil.which(name))
     env = dict(HOME=directory, PATH=str(commands), TMPDIR=directory, LANG="C.UTF-8",
                QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=str(runtime),
@@ -81,6 +84,38 @@ cat > "$HOME/copied"
     options.write_text(json.dumps({"screenshotFolder": str(chosen)}))
     run("screen", expected=4, FAIL_COPY="1")
     assert [p.read_bytes() for p in chosen.glob("*.png")] == [IMAGE]
+
+    # Only copied: nothing in the folder, and nothing left in memory when no shell is there to show it.
+    options.write_text(json.dumps({"screenshotFolder": str(chosen), "screenshotSave": False}))
+    copied.unlink()
+    run("screen")
+    assert copied.read_bytes() == IMAGE and len(list(chosen.glob("*.png"))) == 1
+    assert not [p for p in runtime.rglob("*") if p.is_file()]
+    # Kept later, from the menu of the preview.
+    loose = home / "loose.png"
+    loose.write_bytes(b"kept")
+    run("keep", loose)
+    assert sorted(p.read_bytes() for p in chosen.glob("*.png")) == [IMAGE, b"kept"]
+    # Edited: the picture takes the place of the old one, without the padding, and is copied.
+    old = home / "old.png"
+    old.write_bytes(b"old")
+    old.chmod(0o640)
+    raw = home / "raw.ppm"
+    raw.write_bytes(b"P6\n3 2\n255\n" + bytes(range(18)))
+    run("edited", raw, old, "2", "2")
+    data = old.read_bytes()
+    assert not raw.exists() and data == copied.read_bytes() and old.stat().st_mode & 0o777 == 0o640
+    assert struct.unpack(">II", data[16:24]) == (2, 2)
+    at = data.index(b"IDAT")
+    pixels = zlib.decompress(data[at + 4:at + 4 + struct.unpack(">I", data[at - 4:at])[0]])
+    assert pixels == b"\0" + bytes(range(6)) + b"\0" + bytes(range(9, 15))
+    raw.write_bytes(b"P6\n3 2\n255\nshort")
+    run("edited", raw, old, expected=1)
+    assert old.read_bytes() == data and not raw.exists()
+    for path in chosen.glob("*.png"):
+        if path.read_bytes() == b"kept":
+            path.unlink()
+    options.write_text(json.dumps({"screenshotFolder": str(chosen)}))
 
     for name in ("Options", "ChoicesFile", "Screenshot", "Accessibility"):
         shutil.copy(ROOT / "common" / (name + ".qml"), common)

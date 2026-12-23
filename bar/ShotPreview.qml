@@ -6,7 +6,7 @@ import qs.common
 
 // The screenshot that was just taken (common/Shot.qml): it shrinks from where it was to a corner of its screen, and
 // waits there. Two windows: one as large as the screen, only while it moves, and a small one for the rest, so that a
-// 4K buffer is not held for the seconds it stays. A click opens it, a drag takes it to an app, or out by the near edge.
+// 4K buffer is not held for the seconds it stays. A click edits it, a drag takes it to an app, or out by the near edge.
 Scope {
     id: preview
     property bool flying: false
@@ -52,9 +52,10 @@ Scope {
                 y: region.y + (to.y - region.y) * at
                 width: region.width + (small.width - region.width) * at
                 height: region.height + (small.height - region.height) * at
-                opacity: Math.min(1, at * 8)
+                opacity: Shot.returning ? 1 : Math.min(1, at * 8)
                 onFailedChanged: if (failed) Shot.drop()
             }
+            Binding { target: Shot; property: "aloft"; value: bird.ready && way.value > 0 }
             Spring {
                 id: way
                 target: bird.ready ? 1 : 0
@@ -93,10 +94,15 @@ Scope {
             }
 
             readonly property bool open: Shot.here && preview.landed
+            function edit() {   // from where the image is, not the plate it may be on
+                Cove.tap();
+                const on = card.image.mapToItem(null, 0, 0);
+                Shot.edit(Qt.rect(menu.origin.x + on.x, menu.origin.y + on.y, card.image.width, card.image.height));
+            }
             // The menu takes the pointer, and this window is not told that it left: until it moves here again, it is not here.
             property bool lost: false
             readonly property bool lit: open && !Shot.leaving && (!lost && (mouse.containsMouse || dots.containsMouse) || menu.open)
-            Binding { target: Shot; property: "held"; value: nest.lit || mouse.pressed }
+            Binding { target: Shot; property: "held"; value: nest.lit || mouse.pressed || Shot.editing }
             Timer {
                 interval: Notices.popupDuration * 1000
                 running: nest.open && !Shot.held && !Shot.leaving
@@ -168,7 +174,7 @@ Scope {
                         if (sliding) { sliding = false; return; }
                         if (e.button === Qt.MiddleButton) { Cove.tap(); Shot.leave(); }
                         else if (e.button === Qt.RightButton) menu.ask(mapToItem(null, e.x, e.y));
-                        else { Cove.tap(); Shot.run("Open"); }
+                        else nest.edit();
                     }
                 }
                 Item {   // what an app is given
@@ -186,7 +192,7 @@ Scope {
                     spacing: 6
                     opacity: glow.value
                     scale: 0.9 + 0.1 * glow.value
-                    Pill { text: "Open"; path: Icons.openIn; mouse: mouse }
+                    Pill { text: "Edit"; path: Icons.edit; mouse: mouse }
                     Pill {
                         path: Icons.more
                         mouse: dots
