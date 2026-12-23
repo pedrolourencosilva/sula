@@ -8,6 +8,11 @@
 # or fall back to another device if the requested output disappears.
 if [ "$1" = --keep-ready ]; then
     [ -n "${2:-}" ] || exit 2
+    # The shell may be killed with SIGKILL (scripts/restart) and cannot stop this stream then. Left alone,
+    # they pile up until PipeWire runs out of open files and nothing plays: the kernel ends it with its parent.
+    if [ "${3:-}" != --tied ] && setpriv --pdeathsig TERM true 2>/dev/null; then
+        exec setpriv --pdeathsig TERM "$0" --keep-ready "$2" --tied
+    fi
     if pw-cat --help 2>&1 | grep -q -e --raw; then
         exec pw-cat --playback --raw --target "$2" --latency 100ms --media-role Notification --volume 0 \
             --properties '{ node.name = sula-cove node.dont-fallback = true node.dont-move = true node.dont-reconnect = true state.restore-props = false }' \
