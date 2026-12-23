@@ -12,6 +12,8 @@ import Quickshell
 // frame, for half a second after each drop (measured 2026-12-22: 40 to 110 ms of GPU in every 140).
 // The layer under a menu that takes the clicks outside it is as large as the screen and shows nothing: Hyprland's fade of it
 // drew the whole screen again on every frame while the menu came, half of all that opening one cost (measured 2026-12-23).
+// A layer with nothing to blur has no `xray` either: one layer with it, on any screen, and Hyprland blurs the wallpaper of every
+// screen again at each change of it, with nobody to show it (measured 2026-12-23: 3.1 to 1.4 ms a frame on an empty 1080p screen).
 // No `order` in a rule for the menus: it also stacks them, under the catcher, which then takes their clicks.
 Singleton {
     readonly property bool off: !Options.blur || Options.transparency <= 0
@@ -20,7 +22,7 @@ Singleton {
     readonly property bool liquid: Options.liquid   // the menus blur by themselves, and the dock is clear
     readonly property bool plates: dockGlass && !liquid   // a flat dock is blurred as the bar, with only the wallpaper
     readonly property string script: `
-            for _, old in ipairs({ "sula_app_backdrop", "sula_dock_clear", "sula_dock_glass", "sula_sharp", "sula_dock" }) do if _G[old] then _G[old]:set_enabled(false) end end
+            for _, old in ipairs({ "sula_app_backdrop", "sula_dock_clear", "sula_dock_glass", "sula_sharp", "sula_dock", "sula_floating_bar", "sula_sharp_layers" }) do if _G[old] then _G[old]:set_enabled(false) end end
             sula_dock_own = sula_dock_own or hl.layer_rule({ name = "sula-dock-own", match = { namespace = "^sula-dock-plate$" }, no_anim = true, blur_popups = true, ignore_alpha = 0.05 })
             sula_dock_flat = sula_dock_flat or hl.layer_rule({ name = "sula-dock-flat", match = { namespace = "^sula-dock-plate$" }, blur = true, ignore_alpha = 0.45, xray = true })
             sula_dock_flat:set_enabled(${plates && !off})
@@ -31,10 +33,10 @@ Singleton {
             sula_switcher_flat:set_enabled(${!liquid && !off})
             sula_liquid_glass = sula_liquid_glass or hl.layer_rule({ name = "sula-liquid-glass", match = { namespace = "^sula-(bar|menu)$" }, blur = false })
             sula_liquid_glass:set_enabled(${liquid})
-            sula_floating_bar = sula_floating_bar or hl.layer_rule({ name = "sula-floating-bar", match = { namespace = "^sula-bar$" }, blur = false, blur_popups = false })
-            sula_floating_bar:set_enabled(${floatingBar})
-            sula_sharp_layers = sula_sharp_layers or hl.layer_rule({ name = "sula-sharp-layers", match = { namespace = "^sula-(bar|menu|dock-plate)$" }, blur = false, blur_popups = false })
-            sula_sharp_layers:set_enabled(${off})
+            sula_bar_floats = sula_bar_floats or hl.layer_rule({ name = "sula-bar-floats", match = { namespace = "^sula-bar$" }, blur = false, blur_popups = false, xray = false })
+            sula_bar_floats:set_enabled(${floatingBar})
+            sula_no_blur = sula_no_blur or hl.layer_rule({ name = "sula-no-blur", match = { namespace = "^sula-(bar|menu|dock-plate)$" }, blur = false, blur_popups = false, xray = false })
+            sula_no_blur:set_enabled(${off})
             sula_sharp_window = sula_sharp_window or hl.window_rule({ name = "sula-sharp-window", match = { class = "^(org\\\\.quickshell)$" }, no_blur = true })
             sula_sharp_window:set_enabled(${off})
             sula_window = sula_window or hl.window_rule({ name = "sula-window", match = { class = "^(org\\\\.quickshell)$" }, opacity = "1.0 override 1.0 override", xray = true })`
