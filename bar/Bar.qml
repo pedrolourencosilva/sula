@@ -98,8 +98,8 @@ PanelWindow {
         readonly property real shaded: Options.floatingBar ? edit.shown : 0
         Loader {
             anchors.fill: parent
-            active: strip.shaded > 0
-            opacity: edit.veil
+            active: strip.shaded > 0 || Options.floatingBar && (edit.near || edit.editing)
+            opacity: Math.max(0.0015, edit.veil)   // as EditDesktop: drawn before it is asked for
             sourceComponent: EditBackdrop { screen: bar.modelData }
         }
 

@@ -20,6 +20,9 @@ Column {
             MouseArea {
                 id: over
                 anchors.fill: parent
+                hoverEnabled: true
+                onContainsMouseChanged: if (containsMouse) Arrange.expect(page.Screen.name); else Arrange.unexpect()
+                Component.onDestruction: Arrange.unexpect()
                 onPressed: Arrange.aim()
                 onReleased: if (!containsMouse) Arrange.unaim()
                 onCanceled: Arrange.unaim()

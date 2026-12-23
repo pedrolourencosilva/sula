@@ -12,6 +12,7 @@ Scope {
     required property var screen
     required property var row          // the bar's BarModules
     readonly property bool editing: Arrange.screen === screen.name
+    readonly property bool near: Arrange.near === screen.name   // made, unseen, before it is asked for
     property real room: screen.width   // the width there is for the boxes
     // The settings come back over the dark, which goes once they are there: with every frame of it the whole
     // screen is drawn again, and both at once lost half the frames (measured 2026-12-22).
@@ -20,7 +21,9 @@ Scope {
     readonly property real shown: Math.max(0, Math.min(1, shade.value))
     readonly property bool hides: (desk.item?.veil ?? 0) >= 1
     readonly property real veil: desk.item?.veil ?? 0
-    onHidesChanged: if (hides) Arrange.over = screen.name; else if (Arrange.over === screen.name) Arrange.over = "";
+    // Told once it has arrived: every widget looks again at what covers it, and that fell on the first frames
+    onShownChanged: if (shown === 1 && hides) Arrange.over = screen.name
+    onHidesChanged: if (!hides && Arrange.over === screen.name) Arrange.over = ""
     property int rows: 1               // of boxes
     Spring { id: tools; target: host.editing ? 1 : 0 }   // the boxes and "Done", which go at once
     readonly property real offered: Math.max(0, Math.min(1, tools.value))
@@ -60,7 +63,7 @@ Scope {
 
     LazyLoader {
         id: desk
-        active: host.editing || shade.value > 0
+        active: host.near || host.editing || shade.value > 0
         PanelWindow {
             readonly property bool ready: desktop.ready
             readonly property real veil: desktop.veil
@@ -88,7 +91,7 @@ Scope {
 
     // In small windows of their own: in the one of the dark, each of their frames was one of the whole screen.
     LazyLoader {
-        active: host.editing || tools.value > 0
+        active: host.near || host.editing || tools.value > 0
         PanelWindow {
             screen: host.screen
             anchors { top: true; left: true; right: true }
@@ -110,7 +113,7 @@ Scope {
                 readonly property real room: host.room - 2 * edge
                 width: parent.width
                 y: edge - 20 * (1 - host.offered)
-                opacity: host.offered
+                opacity: Math.max(0.0015, host.offered)   // as EditDesktop: drawn before it is asked for
                 property int made: 0   // the boxes that exist, for `places` to look again
                 function split(shown, room) {
                     const lines = [];
@@ -213,7 +216,7 @@ Scope {
         }
     }
     LazyLoader {
-        active: host.editing || tools.value > 0
+        active: host.near || host.editing || tools.value > 0
         PanelWindow {
             screen: host.screen
             anchors { bottom: true; right: true }   // the middle is for the widgets to add
@@ -235,7 +238,7 @@ Scope {
                 height: Theme.editDoneHeight
                 radius: height / 2
                 color: host.light(Theme.text)
-                opacity: (over.containsMouse ? 0.88 : 1) * host.offered
+                opacity: Math.max(0.0015, (over.containsMouse ? 0.88 : 1) * host.offered)
                 scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
                 PressSpring { id: press; held: over.pressed }
                 Label { anchors.centerIn: parent; text: "Done"; color: Theme.dark; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight }

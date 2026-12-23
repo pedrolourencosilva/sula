@@ -55,6 +55,7 @@ PopupWindow {
 
     Spring { id: reveal; target: menu.open && menu.ready ? 1 : 0 }
 
+    readonly property bool there: open && reveal.value > 0.8
     readonly property int pad: 34   // around the box, for its shadow
     readonly property int boxWidth: Math.max(Theme.contextWidth, Math.ceil(lines.implicitWidth) + 2 * Theme.contextPadding)
     readonly property int boxHeight: lines.implicitHeight + 2 * Theme.contextPadding

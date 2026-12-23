@@ -16,7 +16,7 @@ Item {
     required property real band       // what the boxes under the bar take
     required property bool editing
     readonly property bool loaded: paper.status !== Image.Loading || late
-    // Drawn once out of sight before it moves: the first frame of all of it took 65 to 130 ms (measured 2026-12-22)
+    // Made as it is offered (Arrange.near), and drawn once out of sight before it moves: the first frame of all of it took 65 to 130 ms (measured 2026-12-22)
     readonly property bool ready: drawn > 1
     property int drawn: 0
     Connections {
@@ -51,12 +51,17 @@ Item {
     // Each with a key of its own while this lasts, so that taking one away changes no other.
     property var widgets: ({})
     property var keys: []
-    Component.onCompleted: {
-        const found = {};
-        Widgets.shown(screen).forEach((widget, i) => found[i] = widget);
+    property string first: ""   // as they were read
+    function read() {
+        const list = Widgets.shown(screen), found = {};
+        if (JSON.stringify(list) === first) return;
+        first = JSON.stringify(list);
+        list.forEach((widget, i) => found[i] = widget);
         widgets = found;
         keys = Object.keys(found);
     }
+    Component.onCompleted: read()
+    onEditingChanged: if (editing && shown === 0) read()   // made before it was asked for: they may have changed since
     function save() { Widgets.put(screen.name, keys.filter(key => key !== fresh).map(key => widgets[key]).filter(Boolean)); }
     function remove(gone) {   // keys, from the file; their plates go on until they are gone
         gone.forEach(detach);

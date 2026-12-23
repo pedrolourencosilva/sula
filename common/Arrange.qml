@@ -13,6 +13,12 @@ Singleton {
     readonly property bool editing: screen !== ""
     property string pile: ""          // the kind of widget whose versions are spread out
     property string over: ""          // the screen whose real desktop is out of sight, under the one being edited
+    // The screen where "Edit desktop" is offered: Edit is made there, unseen, so that the click only has to move it.
+    // Made after the click, it took 280 to 530 ms to start (measured 2026-12-23).
+    property string near: ""
+    function expect(on) { if (on) { apart.stop(); near = on; } }
+    function unexpect() { apart.restart(); }
+    Timer { id: apart; interval: 600; onTriggered: arrange.near = "" }   // the window of the settings goes first (SettingsGenie)
     property var order: null          // BarLayout as it would be with what is carried put down here
     readonly property var layout: order ?? BarLayout.layout
     property var tight: ({})          // by zone: its long texts are cut to make room

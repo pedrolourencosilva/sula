@@ -69,7 +69,6 @@ Scope {
             function show() { menu.show(host.at.x, host.at.y); }
 
             ClickGuard {}
-            EditPicture { screen: host.screen; visible: false }
             MouseArea { id: area; anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: host.close() }
             ContextMenu {
                 id: menu
@@ -89,6 +88,8 @@ Scope {
                     return [...versions, ...(versions.length ? [""] : []), ...edit, "Remove"];
                 }
                 onChosen: command => host.choose(command)
+                onThereChanged: if (there && commands.includes("Edit desktop")) Arrange.expect(host.screen.name); else Arrange.unexpect()
+                Component.onDestruction: Arrange.unexpect()
                 onOpenChanged: if (!open) host.close()
                 onVisibleChanged: Qt.callLater(() => host.showing = menu?.visible ?? false)
             }
