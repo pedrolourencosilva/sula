@@ -54,6 +54,7 @@ PopupWindow {
         if (!coming) put(x, y);
         open = true;
         coming = false;
+        hurried = false;
     }
     // What opens it again, for something else: at once, or when the one that is there has all but gone. All that says what it
     // is about is set in there, or the one that goes would change. The window stays and only moves, with the picture it took
@@ -63,11 +64,12 @@ PopupWindow {
         if (!visible) { job(); return; }
         waiting = job;
         drawing = 0;
+        if (!hurried) { from = reveal.value; hurried = true; }
         open = false;
         move();   // it may have barely started: then nothing moves, and nothing else would call this
     }
     function move() {
-        if (!waiting || open || clearing > 0 || reveal.value > 0.08) return;
+        if (!waiting || open || clearing > 0 || reveal.value > gone) return;
         clearing = 2;   // one may be on its way already
         reveal.snap();
         box.Window.window.update();
@@ -81,6 +83,11 @@ PopupWindow {
         waiting = null;
         if (drawing > 0) box.Window.window.update();
     }
+    // One that goes for another is out of sight sooner: before the spring gets there, but with no cut
+    property bool hurried: false
+    property real from: 1   // where it was by then
+    readonly property real gone: 0.35 * from
+    readonly property real seen: hurried ? Math.max(0, (reveal.value - gone) / 0.65) : reveal.value
     // Frames still to draw: empty, before it moves, or what was left of the menu would flash in the new place; then unseen
     // there, as the first ones are slow, and it would start with a jump
     property int clearing: 0
@@ -93,7 +100,7 @@ PopupWindow {
             else if (--menu.drawing > 0) box.Window.window.update();
         }
     }
-    onVisibleChanged: if (!visible) clearing = 0
+    onVisibleChanged: if (!visible) { clearing = 0; hurried = false; }
 
     property point cursor      // where it opens, on the screen
     property bool waited: false
@@ -177,7 +184,7 @@ PopupWindow {
         x: menu.pad; y: menu.pad
         width: menu.boxWidth
         height: menu.boxHeight
-        opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, reveal.value)) * menu.fade   // as GlassReady.unseen
+        opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, menu.seen)) * menu.fade   // as GlassReady.unseen
         scale: 0.7 + 0.3 * reveal.value
         transformOrigin: menu.level ? (menu.back ? Item.Right : Item.Left) : menu.back ? Item.TopRight : menu.centred ? (menu.up ? Item.Bottom : Item.Top) : menu.up ? Item.BottomLeft : Item.TopLeft
 
