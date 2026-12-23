@@ -156,10 +156,19 @@ Scope {
                     });
                     return places;
                 }
-                Off {   // where to drop one
+                Off {   // where to drop the one held, with none there to show it; the mark stays in the bar
+                    id: spot
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: !Arrange.layout.removed.some(Arrange.usable)
+                    readonly property string key: Arrange.held
+                    onKeyChanged: if (key !== "") width = boxes.itemAt(Arrange.keys.indexOf(key))?.width ?? width
                     width: 96
+                    opacity: Math.max(0, Math.min(1, offer.value))
+                    visible: opacity > 0
+                    Spring {
+                        id: offer
+                        target: spot.key !== "" && spot.key !== "mark"
+                            && !Arrange.layout.removed.some(key => key !== spot.key && Arrange.usable(key)) ? 1 : 0
+                    }
                 }
                 Repeater {
                     id: boxes
