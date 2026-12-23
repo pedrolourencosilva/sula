@@ -48,6 +48,8 @@ LazyLoader {
                 id: win
                 readonly property var modelData: place.modelData
                 readonly property bool here: Screenshot.screenName === modelData.name
+                // White with every material: the shade is dark in all of them, and the ink of Light is lost on a dark screen.
+                readonly property color ink: Theme.ink(Theme.strong ? 1 : 0.92, 1, 0)
                 readonly property rect region: here ? Screenshot.region : Qt.rect(0, 0, 0, 0)
 
                 screen: modelData
@@ -91,16 +93,25 @@ LazyLoader {
                         x: win.region.x - 1; y: win.region.y - 1
                         width: win.region.width + 2; height: win.region.height + 2
                         color: "transparent"
-                        border { width: 1; color: Theme.text }
+                        border { width: 1; color: win.ink }
                     }
 
-                    Label {   // the size of the image, in its own pixels; under the selection, or over it at the bottom
+                    Rectangle {   // the size of the image, in its own pixels; under the selection, or over it at the bottom
                         visible: win.region.width > 0 && win.region.height > 0
                         readonly property real ratio: win.modelData.devicePixelRatio
-                        text: Math.round(win.region.width * ratio) + " × " + Math.round(win.region.height * ratio)
-                        x: Math.max(0, Math.min(win.width - width, win.region.x))
+                        width: size.implicitWidth + 16; height: size.implicitHeight + 8
+                        x: Math.max(0, Math.min(win.width - width, win.region.x - 1))
                         y: win.region.y + win.region.height + 8 + height <= win.height
-                            ? win.region.y + win.region.height + 8 : win.region.y - 8 - height
+                            ? win.region.y + win.region.height + 8 : Math.max(0, win.region.y - 8 - height)
+                        radius: Theme.contextRowRadius
+                        color: Theme.editPlate   // to read it on a white screen too
+
+                        Label {
+                            id: size
+                            anchors.centerIn: parent
+                            text: Math.round(win.region.width * parent.ratio) + " × " + Math.round(win.region.height * parent.ratio)
+                            color: win.ink
+                        }
                     }
                 }
 
