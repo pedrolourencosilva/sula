@@ -202,7 +202,7 @@ PanelWindow {
                 function find(x, y) {   // false: an icon of the tray
                     const spot = mapToItem(modules, x, y), found = modules.moduleAt(spot.x, spot.y);
                     module = found?.key ?? "";
-                    at = modules.onScreen(mapToItem(null, x, y));
+                    at = found ? found.centre() : modules.onScreen(mapToItem(null, x, y));   // out of the module, as its own menu
                     return module !== "tray";
                 }
                 anchors.fill: parent

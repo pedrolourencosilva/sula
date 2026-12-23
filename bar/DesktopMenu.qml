@@ -147,6 +147,7 @@ Scope {
                 id: menu
                 area: panel.contentItem
                 side: host.module !== null ? Place.bar : "top"
+                centred: !!host.module   // on the module
                 title: host.module ? Arrange.names[host.module] : host.module === "" ? "Bar" : host.about?.name ?? "Desktop"
                 symbol: host.module ? Arrange.symbols[host.module] : host.module === "" ? Icons.more : host.about?.symbol ?? Icons.computer
                 note: host.about?.versions.find(one => Widgets.isLook(host.widget, one))?.name ?? ""
