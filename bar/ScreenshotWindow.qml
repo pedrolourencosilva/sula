@@ -88,7 +88,16 @@ LazyLoader {
                         width: parent.width - x; height: win.region.height
                     }
 
-                    Rectangle {   // the line, just outside, so it never covers what is taken
+                    // The line, just outside, so it never covers what is taken: white, with a dark one around it,
+                    // so one of the two stands out on any screen.
+                    Rectangle {
+                        visible: win.region.width > 0 && win.region.height > 0
+                        x: win.region.x - 2; y: win.region.y - 2
+                        width: win.region.width + 4; height: win.region.height + 4
+                        color: "transparent"
+                        border { width: 1; color: Theme.dark }
+                    }
+                    Rectangle {
                         visible: win.region.width > 0 && win.region.height > 0
                         x: win.region.x - 1; y: win.region.y - 1
                         width: win.region.width + 2; height: win.region.height + 2
@@ -100,7 +109,7 @@ LazyLoader {
                         visible: win.region.width > 0 && win.region.height > 0
                         readonly property real ratio: win.modelData.devicePixelRatio
                         width: size.implicitWidth + 16; height: size.implicitHeight + 8
-                        x: Math.max(0, Math.min(win.width - width, win.region.x - 1))
+                        x: Math.max(0, Math.min(win.width - width, win.region.x - 2))
                         y: win.region.y + win.region.height + 8 + height <= win.height
                             ? win.region.y + win.region.height + 8 : Math.max(0, win.region.y - 8 - height)
                         radius: Theme.contextRowRadius
