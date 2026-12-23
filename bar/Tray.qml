@@ -54,7 +54,7 @@ Grid {   // one line, or one column on an upright bar
                 readonly property int across: Place.upright ? 4 : 0
                 anchors { fill: parent; topMargin: 4 - across; bottomMargin: 4 - across; leftMargin: across; rightMargin: across }
                 radius: 7
-                color: Theme.highlight
+                color: BarTone.hover(tray.parent?.barInk ?? Theme.text)
                 opacity: highlight.value
                 Spring { id: highlight; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
             }

@@ -81,7 +81,7 @@ Item {
         readonly property int across: item.upright ? 4 : 0
         anchors { fill: parent; topMargin: 4 - across; bottomMargin: 4 - across; leftMargin: across; rightMargin: across }
         radius: 7
-        color: Theme.highlight
+        color: BarTone.hover(item.ink)
         opacity: highlight.value
         Spring { id: highlight; target: mouse.containsMouse || item.active ? 1 : 0 }
     }

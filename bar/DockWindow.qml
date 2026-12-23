@@ -37,6 +37,18 @@ PanelWindow {
 
     readonly property int reach: Theme.dockFloat + Theme.dockHeight   // how high it gets
     readonly property bool free: !Dock.over(screen, Place.box(side, (screenLength - length) / 2 - Theme.dockPadding, 0, length + 2 * Theme.dockPadding, reach, screen.width, screen.height))
+    // The ink of the marks: on the wallpaper white or dark by the light of it there, as the floating bar's; over a window,
+    // or on a solid plate, that of the theme. A window mostly ends above the line of marks.
+    BarTone.Tint {
+        id: marks
+        readonly property real half: (panel.length / 2 + Theme.dockPadding) / panel.screenLength
+        readonly property var behind: BarTone.part(panel.side, 0.5 - half, 0.5 + half)
+        readonly property bool covered: Dock.over(panel.screen, Place.box(panel.side, panel.screenLength * (0.5 - half), (panel.grown ? Theme.dockFloat : 0) + (Theme.dockEdge - 3) / 2,
+            panel.screenLength * 2 * half, 3, panel.screen.width, panel.screen.height))
+        function over(window) { return !window && behind.length > 0 && (Options.liquid || Dock.plate < 0.5) ? BarTone.inkOver(behind) : Theme.text; }
+        to: over(covered)
+    }
+    BarTone.Tint { id: lineInk; to: marks.over(!panel.free) }   // of the line between the apps, level with the icons
     readonly property bool opensFree: free && Options.dockOpenOnFreeScreen
     readonly property bool wanted: opensFree || Options.dockAlwaysOpen || hover.hovered || menu.open || dragged !== ""
     property bool grown: false
@@ -164,7 +176,7 @@ PanelWindow {
         readonly property rect at: panel.box(panel.middle + panel.moved(dividerSpot.value * panel.squeeze) - 0.5,
             panel.raised + Theme.dockEdge + Theme.dockIcon / 2 - depth / 2, 1, depth)   // level with the icons
         x: at.x; y: at.y; width: at.width; height: at.height
-        color: Theme.disabled
+        color: Qt.alpha(lineInk.now, Theme.disabled.a)
         opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6))   // with the icons, not in the line of marks
         visible: opacity > 0 && depth > 0.5
         layer.enabled: Dock.plate < 1
@@ -250,7 +262,7 @@ PanelWindow {
                 readonly property rect at: app.box((Theme.dockEdge - 3) / 2 + panel.raised, Theme.dockMark * Math.max(0, size.value), 3)
                 x: at.x; y: at.y; width: at.width; height: at.height
                 radius: 1.5
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Math.max(0, strength.value))
+                color: Qt.alpha(marks.now, Math.max(0, strength.value))
                 // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
                 readonly property bool starting: Dock.isStarting(app.key)
                 property bool beat: false

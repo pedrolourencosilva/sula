@@ -57,7 +57,8 @@ Singleton {
     // From one to the other on the spring, as the text of the Material (Pedro, 2026-12-23).
     readonly property color barInk: Options.floatingBar && cells.length > 0 ? barInked.now : Theme.text
     Tint { id: barInked; to: tone.barInkAtRest }
-    readonly property color barInkAtRest: {
+    readonly property color barInkAtRest: inkOver(cells)
+    function inkOver(cells) {   // white or dark, by the average light of these cells
         if (cells.length === 0) return Theme.paperPopup;
         const light = Theme.paperPopup, dark = Theme.dark;
         let under = 0.05;
@@ -66,6 +67,12 @@ Singleton {
         const darkContrast = under / (luminance(dark.r, dark.g, dark.b) + 0.05);
         return lightContrast >= darkContrast ? light : dark;
     }
+    function part(side, from, to) {   // the cells of an edge of the wallpaper, from 0 to 1 along it
+        const all = edges[side] ?? [];
+        return all.slice(Math.max(0, Math.floor(from * all.length)), Math.max(1, Math.ceil(to * all.length)));
+    }
+    // The box under the pointer, on what has this ink: Theme.highlight is of the theme's, and is lost where the ink is the other.
+    function hover(ink) { return Theme.ink(Theme.strong ? 0.22 : 0.14, Theme.strong ? 0.18 : 0.1, 1 - ink.hslLightness); }
     // Under a module lifted or hovered while the bar is edited: the other tone of its ink, which may not be that of the material.
     function editPlate(ink) { return Qt.alpha(ink.hslLightness < 0.5 ? Theme.paperPopup : Theme.darkPopup, Theme.editPlate.a); }
     // The least glass over `behind` (r, g, b, 0 to 1) that keeps Theme.dimmed readable.
