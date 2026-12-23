@@ -268,9 +268,13 @@ Item {
                         required property string modelData
                         readonly property var known: edit.plates.find(plate => plate.group === modelData) ?? null
                         property var plate: null   // the last known: apart, it draws back under who stays
-                        onKnownChanged: if (known) plate = known
+                        onKnownChanged: if (known) { plate = known; gone = []; }
                         readonly property bool rides: edit.riding === modelData
-                        readonly property var stay: (plate?.keys ?? []).filter(key => edit.seats[key] && !edit.pieces[key]?.held)
+                        // Those taken out of it, for good: let go before it had drawn back, one counted again, and it grew over both
+                        property var gone: []
+                        readonly property string leaving: known ? "" : (plate?.keys ?? []).filter(key => !edit.seats[key] || edit.pieces[key]?.held).join(" ")
+                        onLeavingChanged: if (leaving !== "") gone = [...new Set([...gone, ...leaving.split(" ")])]
+                        readonly property var stay: (plate?.keys ?? []).filter(key => edit.seats[key] && !edit.pieces[key]?.held && !gone.includes(key))
                         property rect goal
                         readonly property rect wanted: {
                             if (known) return Widgets.box(known, edit.screen);
