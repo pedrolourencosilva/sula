@@ -45,7 +45,7 @@ Column {
         title: "Material"
         Column {
             id: material
-            readonly property bool automatic: page.view.support.available("Automatic")
+            readonly property bool automatic: page.view.support.available("Automatic Light and Dark")
             readonly property bool apps: page.view.support.available("App appearance")
             width: parent.width
             PictureChoice {
@@ -53,9 +53,9 @@ Column {
                 pictureHeight: Theme.settingsMaterial
                 options: [
                     { value: "dark", name: "Dark", art: dark },
+                    { value: "light", name: "Light", art: paper },
                     { value: "wallpaper", name: "Wallpaper", art: tinted },
-                    { value: "liquid", name: "Liquid", art: liquid },
-                    { value: "light", name: "Light", art: paper }
+                    { value: "liquid", name: "Liquid", art: liquid }
                 ]
                 value: Options.material
                 onChosen: value => Options.setMaterial(value)
@@ -76,8 +76,8 @@ Column {
                         shown: material.automatic || !material.apps
                         SettingToggle {
                             view: page.view
-                            text: "Automatic"
-                            note: "Use Light with a light wallpaper and Dark with a dark one."
+                            text: "Automatic Light and Dark"
+                            note: "Follows the wallpaper."
                             icon: Icons.brightness
                             on: Automatic.on
                             onToggled: value => Automatic.set(value)
@@ -92,7 +92,7 @@ Column {
                         // Liquid has no look of its own in the apps yet: not offered (Pedro, 2026-12-22)
                         readonly property var themes: [
                             { value: "", name: "Follow Sula" }, { value: "dark", name: "Dark" },
-                            { value: "wallpaper", name: "Wallpaper" }, { value: "light", name: "Light" }]
+                            { value: "light", name: "Light" }, { value: "wallpaper", name: "Wallpaper" }]
                         readonly property var theme: themes.find(t => t.value === Wallpapers.themes.current.theme) ?? themes[0]
                         content: SettingRows {
                             SettingChoice {

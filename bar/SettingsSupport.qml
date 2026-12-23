@@ -108,7 +108,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Pointer size": return Accessibility.pointerAvailable;
         case "Glass clarity": return Options.usesGlassClarity;
         case "Transparency": return !Options.usesGlassClarity;
-        case "Automatic": return Automatic.applies && Automatic.known;
+        case "Automatic Light and Dark": return Automatic.applies && Automatic.known;
         case "App appearance": case "App theme": return themeApps.length > 0;
         case "Blur": return false;   // every Material is glass now and blurs by itself (2026-12-21); solid, nothing shows through
         case "Reserve screen space": return Options.dockAlwaysOpen;
