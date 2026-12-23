@@ -2,9 +2,11 @@ import QtQuick
 import QtQuick.Shapes
 import qs.common
 
-// The glass that hangs from the bar, with its outline. Its top edge is the item's.
+// The glass that hangs from the bar, with its outline. The item touches the bar (Place): here left, right and down are
+// along the bar and away from it, as if it were on top.
 Item {
     id: root
+    property string side: Place.bar
     property real l: 0   // left edge
     property real r: 0   // right edge
     property real b: 0   // bottom edge
@@ -31,110 +33,117 @@ Item {
 
     visible: b > 0   // with no height, its outline would still be a line
 
-    ShaderEffect {
-        readonly property real around: reach + drop
-        x: root.l - around
-        y: root.offset - topRoom
-        width: root.r - root.l + 2 * around
-        height: root.b + around + topRoom
-        readonly property real topRoom: root.detached ? root.offset : 0
-        readonly property real separate: root.detached ? 1 : 0
-        visible: root.b > 0
-        // Goes with the last of the glass, while the corners shrink: whole, it would vanish in one frame.
-        readonly property real going: Math.min(1, root.b / (2 * Theme.menuRadius))
-        property real strength: (root.high ? Theme.shadowStrength : root.low ? Theme.smallShadowStrength : Theme.menuShadowStrength) * going
-        property real reach: root.high ? Theme.shadowReach : root.low ? Theme.smallShadowReach : Theme.menuShadowReach
-        property real drop: root.high ? Theme.shadowDrop : root.low ? Theme.smallShadowDrop : Theme.menuShadowDrop
-        property real contact: Theme.contactShadowStrength * going
-        property real contactReach: Theme.contactShadowReach
-        property real contactDrop: Theme.contactShadowDrop
-        property real radius: root.c   // a circle, just inside the curve of the glass: no gap
-        property size size: Qt.size(width, height)
-        property size glass: Qt.size(root.r - root.l, root.b)
-        // With the liquid glass it goes by what is behind, in the picture the glass has of it.
-        readonly property Item source: Options.liquid ? liquid.item?.screenshot ?? null : null
-        readonly property real follows: source ? liquid.item.shown : 0
-        readonly property vector4d view: root.screen === null ? Qt.vector4d(0, 0, 0, 0)
-            : Qt.vector4d((root.across + x) / root.screen.width, (root.down + y) / root.screen.height, 1 / root.screen.width, 1 / root.screen.height)
-        vertexShader: Qt.resolvedUrl("../common/shadow.vert.qsb")
-        fragmentShader: Qt.resolvedUrl("../common/shadow.frag.qsb")
-    }
+    Turned {
+        id: canvas
+        side: root.side
 
-    Loader {
-        id: liquid   // only as large as the glass: the window may be as wide as the screen
-        x: root.l - root.c
-        y: root.offset
-        width: root.r - root.l + 2 * root.c
-        height: Math.min(root.height - y, root.b + 1)
-        active: (Options.liquid || root.keepsPicture) && root.screen !== null
-        visible: Options.liquid
-        sourceComponent: HangGlass {
-            screen: root.screen
-            windows: root.windows
-            wallpaper: GlassPaper.address(root.wallpaper)
-            keeps: root.keepsPicture
-            diffuseBevel: root.diffuseBevel ? 1 : 0
-            opticName: root.optic
-            extent: root.extent
-            across: root.across + root.l - root.c
-            down: root.down + root.offset
-            detached: root.detached
-            pieces: [Qt.vector4d(root.across + root.l, root.across + root.r, root.b, root.c)]
+        ShaderEffect {
+            readonly property real around: reach + drop
+            x: root.l - around
+            y: root.offset - topRoom
+            width: root.r - root.l + 2 * around
+            height: root.b + around + topRoom
+            readonly property real topRoom: root.detached ? root.offset : 0
+            readonly property real separate: root.detached ? 1 : 0
+            visible: root.b > 0
+            // Goes with the last of the glass, while the corners shrink: whole, it would vanish in one frame.
+            readonly property real going: Math.min(1, root.b / (2 * Theme.menuRadius))
+            property real strength: (root.high ? Theme.shadowStrength : root.low ? Theme.smallShadowStrength : Theme.menuShadowStrength) * going
+            property real reach: root.high ? Theme.shadowReach : root.low ? Theme.smallShadowReach : Theme.menuShadowReach
+            property real drop: root.high ? Theme.shadowDrop : root.low ? Theme.smallShadowDrop : Theme.menuShadowDrop
+            property real contact: Theme.contactShadowStrength * going
+            property real contactReach: Theme.contactShadowReach
+            property real contactDrop: Theme.contactShadowDrop
+            property real radius: root.c   // a circle, just inside the curve of the glass: no gap
+            property size size: Qt.size(width, height)
+            property size glass: Qt.size(root.r - root.l, root.b)
+            // With the liquid glass it goes by what is behind, in the picture the glass has of it.
+            readonly property Item source: Options.liquid ? liquid.item?.screenshot ?? null : null
+            readonly property real follows: source ? liquid.item.shown : 0
+            readonly property vector4d view: root.screen === null ? Qt.vector4d(0, 0, 0, 0)
+                : Place.picture(root.side, root.across + x, root.down + y, root.screen.width, root.screen.height, Qt.point(0, 0), Qt.point(1 / root.screen.width, 1 / root.screen.height))
+            readonly property real turned: Place.isUpright(root.side) ? 1 : 0
+            readonly property vector2d fall: Place.direction(root.side, 0, 1)
+            vertexShader: Qt.resolvedUrl("../common/shadow.vert.qsb")
+            fragmentShader: Qt.resolvedUrl("../common/shadow.frag.qsb")
         }
-    }
-    Shape {
-        visible: !Options.liquid && !root.detached
-        anchors.fill: parent
-        // Hard edges on purpose: Hyprland's blur is all or nothing per pixel, so a
-        // soft edge would leave bright dots along the corners. The outline hides it.
-        preferredRendererType: Shape.GeometryRenderer
 
-        ShapePath {   // starts as the bar's glass, gets denser so text stays readable
-            strokeWidth: -1
-            fillGradient: LinearGradient {
-                x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.fade)
-                GradientStop { position: 0; color: BarTone.color }
-                GradientStop { position: 1; color: BarTone.menu }
+        Loader {
+            id: liquid   // only as large as the glass: the window may be as wide as the screen
+            x: root.l - root.c
+            y: root.offset
+            width: root.r - root.l + 2 * root.c
+            height: Math.min(canvas.height - y, root.b + 1)
+            active: (Options.liquid || root.keepsPicture) && root.screen !== null
+            visible: Options.liquid
+            sourceComponent: HangGlass {
+                side: root.side
+                screen: root.screen
+                windows: root.windows
+                wallpaper: GlassPaper.address(root.wallpaper)
+                keeps: root.keepsPicture
+                diffuseBevel: root.diffuseBevel ? 1 : 0
+                opticName: root.optic
+                extent: root.extent
+                across: root.across + root.l - root.c
+                down: root.down + root.offset
+                detached: root.detached
+                pieces: [Qt.vector4d(root.across + root.l, root.across + root.r, root.b, root.c)]
             }
-            startX: root.l - root.c; startY: 0
-            PathQuad { controlX: root.l; controlY: 0; x: root.l; y: root.c }
-            PathLine { x: root.l; y: root.b - root.c }
-            PathQuad { controlX: root.l; controlY: root.b; x: root.l + root.c; y: root.b }
-            PathLine { x: root.r - root.c; y: root.b }
-            PathQuad { controlX: root.r; controlY: root.b; x: root.r; y: root.b - root.c }
-            PathLine { x: root.r; y: root.c }
-            PathQuad { controlX: root.r; controlY: 0; x: root.r + root.c; y: 0 }
+        }
+        Shape {
+            visible: !Options.liquid && !root.detached
+            anchors.fill: parent
+            // Hard edges on purpose: Hyprland's blur is all or nothing per pixel, so a
+            // soft edge would leave bright dots along the corners. The outline hides it.
+            preferredRendererType: Shape.GeometryRenderer
+
+            ShapePath {   // starts as the bar's glass, gets denser so text stays readable
+                strokeWidth: -1
+                fillGradient: LinearGradient {
+                    x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.fade)
+                    GradientStop { position: 0; color: BarTone.color }
+                    GradientStop { position: 1; color: BarTone.menu }
+                }
+                startX: root.l - root.c; startY: 0
+                PathQuad { controlX: root.l; controlY: 0; x: root.l; y: root.c }
+                PathLine { x: root.l; y: root.b - root.c }
+                PathQuad { controlX: root.l; controlY: root.b; x: root.l + root.c; y: root.b }
+                PathLine { x: root.r - root.c; y: root.b }
+                PathQuad { controlX: root.r; controlY: root.b; x: root.r; y: root.b - root.c }
+                PathLine { x: root.r; y: root.c }
+                PathQuad { controlX: root.r; controlY: 0; x: root.r + root.c; y: 0 }
+            }
+        }
+
+        Shape {
+            visible: !Options.liquid && !root.detached
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {   // the outline continues the bar's bottom line
+                strokeWidth: 1
+                strokeColor: Theme.hairline
+                fillColor: "transparent"
+                startX: root.l - root.c; startY: -0.5
+                PathQuad { controlX: root.l; controlY: -0.5; x: root.l; y: root.c }
+                PathLine { x: root.l; y: root.b - root.c }
+                PathQuad { controlX: root.l; controlY: root.b; x: root.l + root.c; y: root.b }
+                PathLine { x: root.r - root.c; y: root.b }
+                PathQuad { controlX: root.r; controlY: root.b; x: root.r; y: root.b - root.c }
+                PathLine { x: root.r; y: root.c }
+                PathQuad { controlX: root.r; controlY: -0.5; x: root.r + root.c; y: -0.5 }
+            }
+        }
+        Rectangle {
+            visible: root.detached && !Options.liquid
+            x: root.l
+            y: root.offset
+            width: Math.max(0, root.r - root.l)
+            height: root.b
+            radius: root.c
+            color: BarTone.menu
+            border.color: Theme.hairline
         }
     }
-
-    Shape {
-        visible: !Options.liquid && !root.detached
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {   // the outline continues the bar's bottom line
-            strokeWidth: 1
-            strokeColor: Theme.hairline
-            fillColor: "transparent"
-            startX: root.l - root.c; startY: -0.5
-            PathQuad { controlX: root.l; controlY: -0.5; x: root.l; y: root.c }
-            PathLine { x: root.l; y: root.b - root.c }
-            PathQuad { controlX: root.l; controlY: root.b; x: root.l + root.c; y: root.b }
-            PathLine { x: root.r - root.c; y: root.b }
-            PathQuad { controlX: root.r; controlY: root.b; x: root.r; y: root.b - root.c }
-            PathLine { x: root.r; y: root.c }
-            PathQuad { controlX: root.r; controlY: -0.5; x: root.r + root.c; y: -0.5 }
-        }
-    }
-    Rectangle {
-        visible: root.detached && !Options.liquid
-        x: root.l
-        y: root.offset
-        width: Math.max(0, root.r - root.l)
-        height: root.b
-        radius: root.c
-        color: BarTone.menu
-        border.color: Theme.hairline
-    }
-
 }

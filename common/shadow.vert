@@ -22,6 +22,8 @@ layout(std140, binding = 0) uniform buf {
     float contact;  // the short shadow at the edge: how strong, how far, how much lower
     float contactReach;
     float contactDrop;
+    float turned;   // 1: the bar stands at a side (Place.picture)
+    vec2 fall;      // which way is down
 };
 layout(binding = 1) uniform sampler2D source;
 
@@ -32,7 +34,8 @@ void main() {
     if (follows <= 0.0) return;
     float light = 0.0, busy = 0.0;   // busy: 0 plain, 1 text or another fine pattern
     for (int i = 0; i < 64; i++) {
-        vec2 at = clamp(view.xy + view.zw * size * (vec2(i % 8, i / 8) + 0.5) / 8.0, 0.0, 1.0);
+        vec2 at = size * (vec2(i % 8, i / 8) + 0.5) / 8.0;
+        at = clamp(view.xy + view.zw * (turned > 0.0 ? at.yx : at), 0.0, 1.0);
         vec3 wide = textureLod(source, at, 4.0).rgb;
         light += dot(wide, vec3(0.299, 0.587, 0.114)) / 64.0;
         busy += dot(abs(textureLod(source, at, 0.5).rgb - wide), vec3(0.333)) / 64.0;

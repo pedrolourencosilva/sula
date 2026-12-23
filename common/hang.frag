@@ -37,8 +37,10 @@ layout(std140, binding = 0) uniform buf {
     vec4 stain;       // dark: what it goes to, black or the wallpaper's colour ("tinted")
     float lift;       // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
     vec2 size;
-    vec2 origin;      // of this item, from the left of the screen and the bottom of the bar
-    vec4 wall;        // from there to the picture: offset and scale
+    vec2 origin;      // of this item, along the bar and away from it (on top: from the left of the screen and the bottom of the bar)
+    float turned;     // 1: the bar stands at a side, and along it is down the screen
+    vec2 lamp;        // where the light comes from, along the bar and away from it
+    vec4 wall;        // from there to the picture: offset and scale (Place.picture)
     vec4 view;        // the same, to the picture of the screen
     vec4 fallbackBackdrop; // replaces the missing wallpaper in a detached menu
     vec4 tint;        // the bar's colour. a: how solid
@@ -50,6 +52,7 @@ layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D screenshot;
 layout(binding = 3) uniform sampler2D softScreenshot;   // the screen blurred once, read whole (bar/Softened.qml)
 
+vec2 onto(vec2 p, vec4 map) { return clamp(map.xy + (turned > 0.0 ? p.yx : p) * map.zw, 0.0, 1.0); }   // to a picture
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 // The optic being drawn. With TURN (hangturn.frag.qsb, only while the material changes) `opticFrom` is drawn too: in one
 // shader for both, the settings lost twice the frames as they opened, with nothing to blend (2026-12-22).
@@ -83,11 +86,11 @@ float sdf(vec2 p, float least) {
 vec3 paper(vec2 p, float level) {
     if (separate > 0.0) {   // detached: the selected optic's own backdrop until the wallpaper has come, then it fades in
         if (seen <= 0.0) return fallbackBackdrop.rgb;
-        if (seen < 1.0) return mix(fallbackBackdrop.rgb, textureLod(source, clamp(wall.xy + p * wall.zw, 0.0, 1.0), level).rgb, seen);
+        if (seen < 1.0) return mix(fallbackBackdrop.rgb, textureLod(source, onto(p, wall), level).rgb, seen);
     }
-    return textureLod(source, clamp(wall.xy + p * wall.zw, 0.0, 1.0), level).rgb;
+    return textureLod(source, onto(p, wall), level).rgb;
 }
-vec3 desk(vec2 p, float level) { return textureLod(screenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), level).rgb; }
+vec3 desk(vec2 p, float level) { return textureLod(screenshot, onto(p, view), level).rgb; }
 vec3 both(vec2 p, float level, float s) {
     if (s <= 0.0) return paper(p, level);
     if (s >= 1.0) return desk(p, level);
@@ -121,7 +124,7 @@ float needed(vec3 c) {   // how much of the bar's colour this needs over it, for
 vec3 softBoth(vec2 p, float s) {   // the wallpaper by the bar from its mipmap; the screen from its picture blurred once
     if (clarity()) return both(p, faceMip - 0.8, s);
     if (s <= 0.0) return paper(p, 3.5);
-    vec3 screen = textureLod(softScreenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), 0.0).rgb;
+    vec3 screen = textureLod(softScreenshot, onto(p, view), 0.0).rgb;
     return s >= 1.0 ? screen : mix(paper(p, 3.5), screen, s);
 }
 vec3 softer(vec2 p, float r, float s) {   // larger pieces scatter more: four reads around, r apart
@@ -216,7 +219,7 @@ void trialOptic(vec2 p, float d, float cover) {
     vec3 plate = vivid(mix(c, tint.rgb, veil), c, clear ? 0.0 : veil);
     // A thin light on the rim, about a point wide, brighter where it faces the light (both ways)
     float facing = abs(dot(normalize(vec2(sdf(p + vec2(0.5, 0.0), 0.0) - sdf(p - vec2(0.5, 0.0), 0.0),
-                                          sdf(p + vec2(0.0, 0.5), 0.0) - sdf(p - vec2(0.0, 0.5), 0.0)) + 1e-5), vec2(-0.6, -0.8)));
+                                          sdf(p + vec2(0.0, 0.5), 0.0) - sdf(p - vec2(0.0, 0.5), 0.0)) + 1e-5), lamp));
     if (r4) {
         // Apple's rim is what is behind, made much lighter (yellow gives a light yellow, black a faint grey), about
         // 1.5 px wide and brightest where it faces the light. optic 4: the same at half strength.

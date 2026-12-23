@@ -1,0 +1,55 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+// On which side of the screen the bar and the dock are: "top", "bottom", "left" or "right", the same on every screen.
+// What comes out of them is worked out as if they were on top: `along` the bar, from the left or the top of the screen,
+// and `away` from its edge. The functions here turn that into the screen's x and y.
+Singleton {
+    id: place
+
+    // Where they are now. When another side is chosen they go out by their edge first, and come in by the new one.
+    property string bar: Options.barSide
+    property string dock: Options.dockSide
+    readonly property bool upright: isUpright(bar)          // the bar stands at the left or the right
+    readonly property bool dockUpright: isUpright(dock)
+    readonly property bool together: bar === dock           // the dock is inside of the bar then
+
+    function isUpright(side) { return side === "left" || side === "right"; }
+    function isFar(side) { return side === "bottom" || side === "right"; }   // the edge where x or y ends
+
+    // A box in a window (or a screen) of this size that touches the edge of `side`
+    function box(side, along, away, length, depth, width, height) {
+        switch (side) {
+        case "bottom": return Qt.rect(along, height - away - depth, length, depth);
+        case "left": return Qt.rect(away, along, depth, length);
+        case "right": return Qt.rect(width - away - depth, along, depth, length);
+        default: return Qt.rect(along, away, length, depth);
+        }
+    }
+    // And back: how far along and away a point of it is
+    function alongOf(side, x, y) { return isUpright(side) ? y : x; }
+    function awayOf(side, x, y, width, height) {
+        return side === "bottom" ? height - y : side === "left" ? x : side === "right" ? width - x : y;
+    }
+
+    // For the shaders. From a point (along, away), counted from `along` and `away` on the screen, to a picture:
+    // offset and scale, `scale` and `offset` being those from the screen to it. Upright, the shader swaps the two first.
+    function picture(side, along, away, width, height, offset, scale) {
+        switch (side) {
+        case "bottom": return Qt.vector4d(offset.x + along * scale.x, offset.y + (height - away) * scale.y, scale.x, -scale.y);
+        case "left": return Qt.vector4d(offset.x + away * scale.x, offset.y + along * scale.y, scale.x, scale.y);
+        case "right": return Qt.vector4d(offset.x + (width - away) * scale.x, offset.y + along * scale.y, -scale.x, scale.y);
+        default: return Qt.vector4d(offset.x + along * scale.x, offset.y + away * scale.y, scale.x, scale.y);
+        }
+    }
+    // A direction on the screen, as (along, away)
+    function direction(side, x, y) {
+        switch (side) {
+        case "bottom": return Qt.vector2d(x, -y);
+        case "left": return Qt.vector2d(y, x);
+        case "right": return Qt.vector2d(y, -x);
+        default: return Qt.vector2d(x, y);
+        }
+    }
+}

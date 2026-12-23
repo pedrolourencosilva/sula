@@ -15,6 +15,7 @@ Item {
     height: place.height + 2 * pad
 
     MenuGlass {
+        side: "top"   // not of the bar
         anchors.fill: parent
         screen: glass.screen
         wallpaper: WallpaperFile.pathFor(glass.screen.name)

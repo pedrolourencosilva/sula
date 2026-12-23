@@ -6,6 +6,7 @@ import qs.common
 ShaderEffect {
     id: glass
     required property var screen
+    property string side: Place.bar  // all that follows is along the bar and away from it: see Place
     property var pieces: []          // what hangs: Qt.vector4d(left, right, bottom, corner), from the left of the screen
     property real across: 0          // where this is on the screen
     property real down: 0
@@ -47,6 +48,8 @@ ShaderEffect {
     readonly property var piece2: pieces[2] ?? none
     readonly property size size: Qt.size(width, height)
     readonly property point origin: Qt.point(across, down - base)
+    readonly property real turned: Place.isUpright(side) ? 1 : 0
+    readonly property vector2d lamp: Place.direction(side, -0.6, -0.8)
     readonly property real density: Screen.devicePixelRatio
     readonly property real bezel: Theme.liquidBarBezel
     readonly property real depth: Theme.liquidBarDepth
@@ -83,9 +86,10 @@ ShaderEffect {
         const w = Math.max(1, paper.implicitWidth), h = Math.max(1, paper.implicitHeight);
         const scale = Math.max(screen.width / w, screen.height / h);
         const x = 1 / (w * scale), y = 1 / (h * scale);
-        return Qt.vector4d((1 - screen.width * x) / 2, (1 - screen.height * y) / 2 + base * y, x, y);
+        return Place.picture(side, 0, base, screen.width, screen.height,
+            Qt.point((1 - screen.width * x) / 2, (1 - screen.height * y) / 2), Qt.point(x, y));
     }
-    readonly property vector4d view: Qt.vector4d(0, base / screen.height, 1 / screen.width, 1 / screen.height)
+    readonly property vector4d view: Place.picture(side, 0, base, screen.width, screen.height, Qt.point(0, 0), Qt.point(1 / screen.width, 1 / screen.height))
     // The pictures it draws with are here, or will not come
     readonly property bool settled: paper.status !== Image.Loading && (!windows || (glance.item?.ready ?? false))
     readonly property Item source: paper

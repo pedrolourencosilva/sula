@@ -22,6 +22,8 @@ layout(std140, binding = 0) uniform buf {
     float contact;  // the short shadow at the edge: how strong, how far, how much lower
     float contactReach;
     float contactDrop;
+    float turned;   // 1: the bar stands at a side (Place.picture)
+    vec2 fall;      // which way is down
 };
 
 // Distance to the edge of the glass, negative inside. It goes on above the top.
@@ -34,7 +36,7 @@ float edge(vec2 p) {
 
 // How dark a shadow that goes `far` from a shape `drop` lower is here, before its strength.
 float shade(vec2 p, float drop, float far) {
-    float fade = clamp(1.0 - (edge(p - vec2(0.0, drop)) + drop) / far, 0.0, 1.0);
+    float fade = clamp(1.0 - (edge(p - fall * drop) + drop) / far, 0.0, 1.0);
     return fade * fade;
 }
 
