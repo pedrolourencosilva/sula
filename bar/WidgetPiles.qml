@@ -87,6 +87,9 @@ Item {
                 y: strip.above
                 width: piles.face
                 height: piles.face
+                // Under the pointer the plates behind come out a little, as they do all the way with a click (Pedro, 2026-12-23):
+                // no light on it as elsewhere: with Light that is dark, and the plate looked turned off
+                Spring { id: lit; target: over.containsMouse && !over.taken ? 1 : 0 }
                 Spring { id: dim; target: Arrange.pile === "" || pile.open ? 1 : Theme.disabled.a }
 
                 Item {   // as one when it fades: no plate through another
@@ -111,7 +114,7 @@ Item {
                                     readonly property int step: 2 - index   // the farthest first
                                     width: parent.width
                                     height: parent.height
-                                    x: step * piles.peek
+                                    x: step * piles.peek * (1 + 0.8 * lit.value)
                                     y: -x
                                     scale: 1 - 0.04 * step
                                     radius: Theme.menuRadius * piles.k
@@ -120,13 +123,6 @@ Item {
                                 }
                             }
                             Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x, piles.line + Theme.barHeight, 0, 0) }
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: Theme.menuRadius * piles.k
-                                color: Theme.highlight
-                                opacity: lit.value
-                                Spring { id: lit; target: over.containsMouse && !over.taken ? 1 : 0 }
-                            }
                         }
                         Label {
                             anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
