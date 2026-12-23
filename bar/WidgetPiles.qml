@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import qs.common
 
 // The widgets to add, under the desktop being edited: a pile of small plates for each kind. A click spreads its
@@ -174,17 +175,12 @@ Item {
                 readonly property rect box: Qt.rect((piles.width - wide) / 2, piles.line - 2 * piles.peek - Theme.widgetGap / 2 - high, wide, high)
                 transform: Scale { origin.x: piles.width / 2; origin.y: fan.box.y + fan.high; xScale: fan.fit; yScale: fan.fit }
 
-                Rectangle {   // comes out of the pile
-                    readonly property real s: loader.reveal
-                    x: fan.start.x + (fan.box.x - fan.start.x) * s
-                    y: fan.start.y + (fan.box.y - fan.start.y) * s
-                    width: piles.face + (fan.wide - piles.face) * s
-                    height: piles.face + (fan.high - piles.face) * s
-                    radius: Theme.menuRadius
-                    color: Theme.editPlate
-                    border { width: 1; color: piles.light(Theme.outline) }
-                    opacity: Math.max(piles.unseen, Math.min(1, 3 * s))
-                    MouseArea { anchors.fill: parent; enabled: loader.open }   // between them, nothing
+                MouseArea {   // between them, nothing
+                    x: fan.box.x
+                    y: fan.box.y
+                    width: fan.wide
+                    height: fan.high
+                    enabled: loader.open
                 }
                 Repeater {
                     model: fan.versions
@@ -213,7 +209,15 @@ Item {
                             layer.smooth: true
                             Mini { id: small; x: parent.around; y: parent.around; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX, one.toY + Theme.barHeight, 0, 0) }
                         }
+                        RectangularShadow {   // the name may fall on the wallpaper, on a small screen
+                            anchors.fill: called
+                            radius: height / 2
+                            blur: Theme.widgetGap
+                            color: Qt.alpha("black", Theme.dockShadowStrength)
+                            opacity: called.opacity
+                        }
                         Label {
+                            id: called
                             anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
                             text: one.modelData.name
                             color: piles.light(Theme.text)
