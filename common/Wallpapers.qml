@@ -245,8 +245,8 @@ Singleton {
     // Qt's timer can pause during suspend. Re-read the deadline after logind reports resume.
     Process {
         running: wallpapers.rotationInterval > 0
-        command: ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1",
-            "--object-path", "/org/freedesktop/login1"]
+        command: ["sh", "-c", "w=; command -v setpriv >/dev/null && w='setpriv --pdeathsig TERM'; "   // ends with a killed shell
+            + "exec $w gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1"]
         stdout: SplitParser {
             onRead: line => {
                 if (line.endsWith("org.freedesktop.login1.Manager.PrepareForSleep (false,)"))

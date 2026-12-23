@@ -131,7 +131,8 @@ Scope {
 
     Process {
         id: events
-        command: ["sh", "-c", "exec pactl subscribe"]
+        command: ["sh", "-c", "w=; command -v setpriv >/dev/null && w='setpriv --pdeathsig TERM'; "   // ends with a killed shell
+            + "exec $w pactl subscribe"]
         environment: ({ LC_ALL: "C" })
         property int activeSession: -1
         onStarted: activeSession = state.session
