@@ -6,7 +6,7 @@ import qs.common
 // The screen, frozen under the screenshot while it moves and while it is drawn on: not for how it looks, but so that both
 // are smooth (FrozenScreen).
 LazyLoader {
-    active: Shot.still && Shot.screen !== null
+    active: Shot.still && !Screenshot.lending && Shot.screen !== null   // that of the selection stays, when there is one
     FrozenScreen {
         id: win
         screen: Shot.screen

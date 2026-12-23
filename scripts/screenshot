@@ -5,7 +5,7 @@
 #   screenshot screen  -> the focused screen, whole
 # Both also show it in sula, when it is running (common/Shot.qml). With "Save screenshots" off in the
 # settings it is only copied. For sula alone:
-#   screenshot geometry "X,Y WxH"   -> takes it and prints where the image is
+#   screenshot geometry "X,Y WxH"   -> takes it; prints "grabbed" once the screen was read, and where the image is at the end
 #   screenshot keep IMAGE           -> saves one that was only copied, and prints where
 #   screenshot edited PPM FILE [WIDTH HEIGHT] -> copies the edited image, and puts it in the place of FILE. The PPM is deleted
 # Needs grim, wl-clipboard and jq; slurp and optional hyprpicker for fallback region selection.
@@ -121,7 +121,12 @@ esac
 
 capture=$(mktemp) || exit 1
 # Compression 3 is faster than grim's default 6, at the cost of a slightly larger file.
-grim "${target[@]}" -l 3 - > "$capture" || exit 1
+if [ "${1:-region}" = geometry ]; then
+    # grim writes only when it has read the screen, which may change from then on: sula does not wait for the rest.
+    grim "${target[@]}" -l 3 - | { head -c 8 > "$capture"; [ ! -s "$capture" ] || echo grabbed; cat >> "$capture"; } || exit 1
+else
+    grim "${target[@]}" -l 3 - > "$capture" || exit 1
+fi
 if [ -n "$freeze" ]; then
     kill "$freeze" 2>/dev/null || :
     freeze=""

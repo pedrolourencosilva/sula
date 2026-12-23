@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
 
@@ -8,11 +9,13 @@ Item {
     id: card
     property real rested: 1
     property real ratio: 1   // pixels to a point, of its screen
-    property real detail: 1   // how many times what the corner needs is read: more while it is still large
+    property bool whole: false   // read in full, for while it is still large
     readonly property rect region: Shot.region
     readonly property size small: rest(region)
     readonly property real fit: Math.min(1, small.width / region.width, small.height / region.height)
-    readonly property bool ready: picture.status === Image.Ready
+    // Of the screen itself, still frozen under it, for one that leaves before its file is there
+    property var taken: null
+    readonly property bool ready: taken ? grab.item?.hasContent ?? false : picture.status === Image.Ready
     readonly property bool failed: picture.status === Image.Error
     readonly property alias image: picture
     default property alias over: face.data
@@ -43,10 +46,24 @@ Item {
             anchors.centerIn: parent
             width: fill(card.region.width * fit, card.width)
             height: fill(card.region.height * fit, card.height)
-            source: Shot.url
-            sourceSize.width: Math.ceil(card.region.width * Math.min(1, card.fit * card.detail) * card.ratio)   // no more than it shows
+            visible: !card.taken
+            source: card.taken ? "" : Shot.url
+            sourceSize.width: Math.ceil(card.region.width * (card.whole ? 1 : card.fit) * card.ratio)   // no more than it shows
+            mipmap: card.whole
             asynchronous: true
             cache: false
+        }
+        Loader {
+            id: grab
+            anchors.fill: picture
+            active: card.taken !== null
+            sourceComponent: ShaderEffectSource {
+                readonly property bool hasContent: view.hasContent
+                sourceItem: ScreencopyView { id: view; width: card.taken.width; height: card.taken.height; captureSource: card.taken; live: false; visible: false; parent: card }
+                sourceRect: card.region
+                textureSize: Qt.size(card.region.width * card.ratio, card.region.height * card.ratio)
+                mipmap: true
+            }
         }
     }
     Rectangle {

@@ -47,7 +47,7 @@ cat > "$HOME/copied"
     executable(commands / "xdg-user-dir", """printf '%s\n' "$HOME/Test Pictures" """)
     executable(commands / "date", "printf '%s\n' '2026-12-17 12-00-00'")
     # Exclude an installed hyprpicker so the fallback cannot freeze real screens.
-    for name in ("bash", "jq", "cat", "mkdir", "mktemp", "unlink", "cp", "dirname", "readlink", "chmod", "mv", "sleep", "python3"):
+    for name in ("bash", "jq", "cat", "mkdir", "mktemp", "unlink", "cp", "dirname", "head", "readlink", "chmod", "mv", "sleep", "python3"):
         (commands / name).symlink_to(shutil.which(name))
     env = dict(HOME=directory, PATH=str(commands), TMPDIR=directory, LANG="C.UTF-8",
                QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=str(runtime),
@@ -59,6 +59,7 @@ cat > "$HOME/copied"
         result = subprocess.run([script, *args], env=dict(env, **extra_env),
                                 capture_output=True, timeout=5)
         assert result.returncode == expected, result.stderr.decode()
+        return result.stdout.decode()
 
     default = home / "Test Pictures/Screenshots"
     run("screen")
@@ -78,6 +79,14 @@ cat > "$HOME/copied"
     assert copied.read_bytes() == IMAGE
     copied.unlink()
     run("screen", expected=1, FAIL_GRIM="1")
+    assert not copied.exists()
+
+    options.write_text("{}")
+    lines = run("geometry", "1,2 30x40").splitlines()
+    assert lines[0] == "grabbed" and Path(lines[1]).read_bytes() == IMAGE and copied.read_bytes() == IMAGE
+    Path(lines[1]).unlink()
+    copied.unlink()
+    assert len(run("geometry", "1,2 30x40", expected=1, FAIL_GRIM="1").splitlines()) == 1
     assert not copied.exists()
 
     chosen = home / "Chosen Screenshots"
@@ -123,6 +132,11 @@ cat > "$HOME/copied"
 pragma Singleton
 import Quickshell
 Singleton { function play(cue) {} }
+""")
+    (common / "Shot.qml").write_text("""
+pragma Singleton
+import Quickshell
+Singleton { readonly property bool still: false }
 """)
     (home / "shell.qml").write_text("""
 import QtQuick

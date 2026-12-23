@@ -22,7 +22,7 @@ LazyLoader {
             FrozenScreen {
                 id: frozen
                 screen: place.modelData
-                visible: Screenshot.open   // given up, the live screen is back at once
+                visible: Screenshot.open || Screenshot.lending   // given up, the live screen is back at once
                 WlrLayershell.namespace: "sula-shot-picture"
             }
 
@@ -53,7 +53,8 @@ LazyLoader {
                 mask: Region { item: Screenshot.open ? catcher : null }   // going out, it lets everything through
 
                 // Only once the picture is there, or the shade would be in it.
-                Spring { id: reveal; target: Screenshot.open && frozen.drawn ? 1 : 0 }
+                // It stays until the shot leaves for the corner, or for the editor, which has its own.
+                Spring { id: reveal; target: Screenshot.open && frozen.drawn || Screenshot.lending && !Shot.aloft && !Shot.editing ? 1 : 0 }
                 Connections {
                     target: reveal
                     function onValueChanged() { win.check(); }
@@ -66,27 +67,33 @@ LazyLoader {
 
                 Item {
                     anchors.fill: parent
-                    opacity: Screenshot.taking ? 0 : reveal.value
+                    opacity: reveal.value
 
-                    Shade { width: parent.width; height: win.region.y }
-                    Shade { y: win.region.y + win.region.height; width: parent.width; height: parent.height - y }
-                    Shade { y: win.region.y; width: win.region.x; height: win.region.height }
+                    Item {   // around the region; a point off it while grim reads, as its edge may be in the middle of a pixel
+                        id: hole
+                        readonly property int off: Screenshot.taking ? 1 : 0
+                        x: win.region.x - off; y: win.region.y - off
+                        width: win.region.width + 2 * off; height: win.region.height + 2 * off
+                    }
+                    Shade { width: parent.width; height: hole.y }
+                    Shade { y: hole.y + hole.height; width: parent.width; height: parent.height - y }
+                    Shade { y: hole.y; width: hole.x; height: hole.height }
                     Shade {
-                        x: win.region.x + win.region.width; y: win.region.y
-                        width: parent.width - x; height: win.region.height
+                        x: hole.x + hole.width; y: hole.y
+                        width: parent.width - x; height: hole.height
                     }
 
                     // The line, just outside, so it never covers what is taken: white, with a dark one around it,
                     // so one of the two stands out on any screen.
                     Rectangle {
-                        visible: win.region.width > 0 && win.region.height > 0
+                        visible: win.region.width > 0 && win.region.height > 0 && !Screenshot.taking
                         x: win.region.x - 2; y: win.region.y - 2
                         width: win.region.width + 4; height: win.region.height + 4
                         color: "transparent"
                         border { width: 1; color: Theme.dark }
                     }
                     Rectangle {
-                        visible: win.region.width > 0 && win.region.height > 0
+                        visible: win.region.width > 0 && win.region.height > 0 && !Screenshot.taking
                         x: win.region.x - 1; y: win.region.y - 1
                         width: win.region.width + 2; height: win.region.height + 2
                         color: "transparent"
@@ -97,7 +104,7 @@ LazyLoader {
                         id: plate
                         readonly property real ratio: win.modelData.devicePixelRatio
                         readonly property bool wanted: win.region.width > 0 && win.region.height > 0
-                        visible: wanted || reveal.value > 0.98   // made before the drag, which its picture would stop for a moment
+                        visible: !Screenshot.taking && (wanted || reveal.value > 0.98)   // made before the drag, which its picture would stop for a moment
                         opacity: Math.max(0.0015, shown.value)   // not before it has the picture of what is behind, or it would be in it
                         screen: win.modelData
                         place: Qt.point(x, y)

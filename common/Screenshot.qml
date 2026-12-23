@@ -10,8 +10,12 @@ Singleton {
     id: shot
 
     property bool open: false     // frozen, waiting for the drag
-    property bool taking: false   // the shade is gone and grim reads the frozen screens
+    property bool taking: false   // the line is gone and grim reads the frozen screen
     property bool shown: false    // the windows exist: open, or the shade still going out
+    // The frozen screen stays under the shot while it goes to the corner, or is drawn on: another picture would have the
+    // shade in it, and come later.
+    property bool lending: false
+    function release() { if (lending) { lending = false; gone(); } }
     property string monitorName: ""   // where Print was pressed
     property string screenName: ""   // where the drag started
     property rect region: Qt.rect(0, 0, 0, 0)   // in that screen's coordinates, whole logical pixels
@@ -21,6 +25,7 @@ Singleton {
     property bool direct: false   // let go with Shift: straight to the editor
     // The image, where it was on the screen, and whether that file is a saved one. Shot shows it.
     signal taken(string file, string screenName, rect region, bool saved, bool edit)
+    signal grabbed(string screenName, rect region)   // before that: the screen was read, the file is on its way
     signal failed(string what)
 
     function setFolder(path) { return Options.set("screenshotFolder", path); }
@@ -29,7 +34,7 @@ Singleton {
     signal starting()   // what must not be in the picture goes now
     function toggle() {
         if (open || locate.running) cancel();
-        else if (!shown) { starting(); locate.running = true; }
+        else if ((!shown || lending) && !grim.running) { starting(); locate.running = true; }   // the shot on its way goes, and its picture with it
     }
 
     function show(name) {
@@ -43,12 +48,14 @@ Singleton {
         shown = true;
     }
     function cancel() {   // the shade goes out with the spring, over the live screens
-        if (taking) return;
+        if (taking && open) return;
         locate.running = false;
         open = false;
     }
     function gone() {   // from a window, when its shade is out
-        if (!open) shown = false;
+        if (open || lending) return;
+        shown = false;
+        taking = false;   // last: the line would be back for a moment
     }
 
     function begin(name, x, y) {
@@ -93,25 +100,39 @@ Singleton {
         function onScreensChanged() {
             if (!Quickshell.screens.some(screen => screen.name === shot.monitorName)) {
                 shot.cancel();
+                shot.lending = false;
                 shot.gone();
             }
         }
     }
-    // The shade has to be off the screen before grim reads it: a few frames, also on a slow one.
-    Timer { id: later; interval: 100; onTriggered: grim.running = true }
+    // The line has to be off the screen before grim reads it: a few frames, also on a slow one.
+    Timer { id: later; interval: 60; onTriggered: grim.running = true }
     Process {
         id: grim
         command: [Quickshell.shellPath("scripts/screenshot"), "geometry", shot.geometry]
-        stdout: StdioCollector { id: written }
+        property string file: ""
+        onStarted: file = ""
+        stdout: SplitParser {
+            onRead: line => {
+                if (line !== "grabbed") { grim.file = line; return; }
+                if (shot.direct) return;
+                Cove.play("capture");
+                shot.lending = true;
+                shot.open = false;   // the shade goes out as the shot leaves
+                shot.grabbed(shot.screenName, shot.region);
+            }
+        }
         onExited: code => {
             shot.error = ({ 0: "", 3: "save", 4: "copy", 5: "save-and-copy" })[code] ?? "capture";
-            if (code === 0 || code === 3) Cove.play("capture");
-            shot.open = false;
-            shot.taking = false;
-            shot.shown = false;
-            const file = written.text.trim();
+            const file = grim.file;
+            if (shot.open) {   // for the editor, or it failed
+                if (file) Cove.play("capture");
+                shot.lending = file !== "";
+                shot.open = false;
+            }
             if (shot.error !== "") shot.failed(shot.error);
             if (file) shot.taken(file, shot.screenName, shot.region, Options.screenshotSave && code !== 3, shot.direct);
+            if (!Shot.still) shot.release();   // it is not on show
         }
     }
 

@@ -10,14 +10,15 @@ import qs.common
 Scope {
     id: preview
     property bool flying: false
-    property bool landed: false
+    property bool arrived: false
+    property bool landed: false   // and its file is there
     property bool nested: false   // the small window has drawn a frame
     readonly property var screen: Shot.screen
 
     Connections {
         target: Shot
-        function onGone() { preview.flying = false; preview.landed = false; preview.nested = false; }
-        function onHereChanged() { preview.nested = false; if (Shot.here) { preview.landed = false; preview.flying = true; } }
+        function onGone() { preview.flying = false; preview.arrived = false; preview.landed = false; preview.nested = false; }
+        function onHereChanged() { preview.nested = false; if (Shot.here) { preview.arrived = false; preview.landed = false; preview.flying = true; } }
     }
     // Where it ends up, on the screen: past the dock when that is on the same side, or so long that it gets there.
     function corner(size) {
@@ -47,13 +48,14 @@ Scope {
                 readonly property point to: preview.corner(small)
                 readonly property real at: way.value
                 ratio: sky.screen?.devicePixelRatio ?? 1
-                detail: 3
+                whole: true
+                Component.onCompleted: if (Shot.awaited) taken = sky.screen   // for all the way, also once the file comes
                 rested: Math.max(0, at)
                 x: region.x + (to.x - region.x) * at
                 y: region.y + (to.y - region.y) * at
                 width: region.width + (small.width - region.width) * at
                 height: region.height + (small.height - region.height) * at
-                opacity: Shot.returning ? 1 : Math.max(0.0015, Math.min(1, at * 8))   // drawn unseen first
+                opacity: Shot.returning || at > 0 ? 1 : 0.0015   // drawn unseen first; then it is what is under it
                 onFailedChanged: if (failed) Shot.drop()
             }
             Binding { target: Shot; property: "aloft"; value: bird.ready && way.value > 0 }
@@ -66,7 +68,7 @@ Scope {
             Spring {   // once both windows have drawn: the first frame of each is slow
                 id: way
                 target: sky.drawn && preview.nested ? 1 : 0
-                onRunningChanged: if (!running && target === 1) preview.landed = true
+                onRunningChanged: if (!running && target === 1) preview.arrived = true
             }
         }
     }
@@ -132,6 +134,8 @@ Scope {
             ClickGuard {}
             ShotCard {
                 id: card
+                readonly property bool lands: preview.arrived && ready
+                onLandsChanged: if (lands) preview.landed = true
                 x: (Shot.atLeft ? nest.beside - out.value : nest.room + out.value)
                 y: Shot.atTop ? nest.under : nest.room
                 width: small.width

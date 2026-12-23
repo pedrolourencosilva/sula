@@ -25,7 +25,7 @@ Singleton {
     readonly property bool still: here && !settled || editing || dimmed
     property bool backed: false      // that picture is on the screen, or there is none
     property int strip: 0            // of the screen, at the edge of the preview, that it leaves out
-    onStillChanged: if (!still) backed = false
+    onStillChanged: if (!still) { backed = false; Screenshot.release(); }
     property bool lent: false        // an app was given the file: it may still read it
     readonly property var screen: Quickshell.screens.find(one => one.name === screenName) ?? null
     readonly property string url: file ? "file://" + file.split("/").map(encodeURIComponent).join("/") : ""
@@ -41,8 +41,11 @@ Singleton {
     property var loans: []   // what the apps were given, until the next shot
     Component.onCompleted: Quickshell.execDetached(["rm", "-rf", "--", Quickshell.env("XDG_RUNTIME_DIR") + "/sula-shots"])   // what a crash may have left
 
+    property bool awaited: false     // it left for the corner before its file was there
     function show(file, screenName, region, saved, edit = false) {
         drop();
+        awaited = file === "";
+        if (Screenshot.lending) backed = true;
         if (loans.length) Quickshell.execDetached(["rm", "-f", "--", ...loans]);
         loans = [];
         shot.file = file;
@@ -89,6 +92,7 @@ Singleton {
         here = false;
         leaving = false;
         held = false;
+        awaited = false;
         if (file && !saved) {
             if (lent) loans.push(file);
             else Quickshell.execDetached(["rm", "-f", "--", file]);
@@ -143,13 +147,20 @@ Singleton {
     Connections {
         target: Screenshot
         function onStarting() { if (!shot.editing) shot.drop(); }
-        function onFailed(what) { shot.say(what); }
+        function onGrabbed(screenName, region) { if (!shot.editing) shot.show("", screenName, region, false); }
+        function onFailed(what) {
+            if (shot.awaited && what !== "save" && what !== "copy") shot.drop();   // there will be no file
+            shot.say(what);
+        }
         function onTaken(file, screenName, region, saved, edit) {
             if (shot.editing) {   // the whole screen, taken while drawing on another one: it has its file, and no preview
                 if (!saved) Quickshell.execDetached(["rm", "-f", "--", file]);
                 return;
             }
-            shot.show(file, screenName, region, saved, edit);
+            if (!shot.awaited) { shot.show(file, screenName, region, saved, edit); return; }
+            shot.awaited = false;
+            shot.saved = saved;
+            shot.file = file;
         }
     }
     Connections {   // its screen was unplugged
