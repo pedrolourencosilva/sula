@@ -21,8 +21,12 @@ Column {
                 id: over
                 anchors.fill: parent
                 hoverEnabled: true
-                onContainsMouseChanged: if (containsMouse) Arrange.expect(page.Screen.name); else Arrange.unexpect()
+                onContainsMouseChanged: if (containsMouse) Arrange.expect(page.Screen.name); else rest.restart()
                 Component.onDestruction: Arrange.unexpect()
+                // Edit is made once the page is there, not as the pointer comes: that is just before the click. For a while,
+                // then only with the pointer.
+                Timer { running: true; interval: 150; onTriggered: { Arrange.expect(page.Screen.name); rest.restart(); } }
+                Timer { id: rest; interval: 10000; onTriggered: if (!over.containsMouse) Arrange.unexpect() }
                 onPressed: Arrange.aim()
                 onReleased: if (!containsMouse) Arrange.unaim()
                 onCanceled: Arrange.unaim()

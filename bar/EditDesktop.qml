@@ -62,6 +62,7 @@ Item {
     }
     Component.onCompleted: read()
     onEditingChanged: if (editing && shown === 0) read()   // made before it was asked for: they may have changed since
+    onShownChanged: if (shown === 0 && !editing) { first = ""; read(); }   // it may stay, for another time
     function save() { Widgets.put(screen.name, keys.filter(key => key !== fresh).map(key => widgets[key]).filter(Boolean)); }
     function remove(gone) {   // keys, from the file; their plates go on until they are gone
         gone.forEach(detach);

@@ -74,6 +74,11 @@ Scope {
     // its glass has from before the dark: made again, it waited for the dark to go and came with a stutter
     // (Pedro, 2026-12-22).
     property bool aside: false   // until it is back: the dark waits for it (EditShade)
+    // It goes up once the desktop has covered the windows: with them still in sight, the first five frames, the fastest,
+    // came at half the rate (measured 2026-12-23).
+    property bool waiting: false
+    Timer { id: late; interval: 150; onTriggered: host.leave() }
+    function leave() { if (waiting) { waiting = false; close(); } }
     property bool dark: false    // some of the dark is still on this screen
     readonly property bool back: open && reveal.value > 0.99
     onBackChanged: if (back) aside = false
@@ -81,12 +86,20 @@ Scope {
     Connections {
         target: Arrange
         function onScreenChanged() {
-            if (Arrange.editing && host.open) { host.aside = true; host.close(); }
-            else if (!Arrange.editing && host.aside) {
+            if (Arrange.editing && host.open) {
+                host.aside = true;
+                host.waiting = true;
+                if (Arrange.screen === host.window.screen.name) late.restart();
+                else host.leave();
+            } else if (!Arrange.editing && host.waiting) {   // it had not left
+                host.waiting = false;
+                host.aside = false;
+            } else if (!Arrange.editing && host.aside) {
                 if (!Launch.open && !(Menus.host !== host && Menus.host?.open)) host.show();   // nothing else was opened meanwhile
                 else host.aside = false;
             }
         }
+        function onVeiledChanged() { if (Arrange.veiled === host.window.screen?.name) host.leave(); }
     }
     Connections {
         target: FolderChooser
@@ -128,7 +141,7 @@ Scope {
             exclusionMode: ExclusionMode.Normal   // starts where the bar ends
             exclusiveZone: 0
             WlrLayershell.namespace: "sula-menu"   // to share its blur rule
-            WlrLayershell.layer: host.aside || host.dark ? WlrLayer.Overlay : WlrLayer.Top   // over the dark of the editing
+            WlrLayershell.layer: host.aside || host.dark || Arrange.near === host.window.screen.name ? WlrLayer.Overlay : WlrLayer.Top   // over the dark of the editing
             // The keyboard only after the first frame: taken as the layer maps, Hyprland drew at half
             // the rate for the first quarter second of the reveal (measured 2026-12-21).
             WlrLayershell.keyboardFocus: host.open && ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
