@@ -11,12 +11,13 @@ Scope {
     id: preview
     property bool flying: false
     property bool landed: false
+    property bool nested: false   // the small window has drawn a frame
     readonly property var screen: Shot.screen
 
     Connections {
         target: Shot
-        function onGone() { preview.flying = false; preview.landed = false; }
-        function onHereChanged() { if (Shot.here) { preview.landed = false; preview.flying = true; } }
+        function onGone() { preview.flying = false; preview.landed = false; preview.nested = false; }
+        function onHereChanged() { preview.nested = false; if (Shot.here) { preview.landed = false; preview.flying = true; } }
     }
     // Where it ends up, on the screen: past the dock when that is on the same side, or so long that it gets there.
     function corner(size) {
@@ -29,7 +30,7 @@ Scope {
     }
 
     LazyLoader {
-        active: Shot.here && preview.flying && preview.screen !== null
+        active: Shot.here && Shot.backed && preview.flying && preview.screen !== null
         PanelWindow {
             id: sky
             screen: preview.screen
@@ -52,20 +53,26 @@ Scope {
                 y: region.y + (to.y - region.y) * at
                 width: region.width + (small.width - region.width) * at
                 height: region.height + (small.height - region.height) * at
-                opacity: Shot.returning ? 1 : Math.min(1, at * 8)
+                opacity: Shot.returning ? 1 : Math.max(0.0015, Math.min(1, at * 8))   // drawn unseen first
                 onFailedChanged: if (failed) Shot.drop()
             }
             Binding { target: Shot; property: "aloft"; value: bird.ready && way.value > 0 }
-            Spring {
+            property bool drawn: false
+            Connections {
+                target: bird.Window.window
+                enabled: !sky.drawn && bird.ready
+                function onFrameSwapped() { sky.drawn = true; }
+            }
+            Spring {   // once both windows have drawn: the first frame of each is slow
                 id: way
-                target: bird.ready ? 1 : 0
+                target: sky.drawn && preview.nested ? 1 : 0
                 onRunningChanged: if (!running && target === 1) preview.landed = true
             }
         }
     }
 
     LazyLoader {
-        active: Shot.here && preview.screen !== null
+        active: Shot.here && (Shot.backed || Shot.settled) && preview.screen !== null
         PanelWindow {
             id: nest
             readonly property int room: Theme.menuShadowReach + Theme.menuShadowDrop   // for the shadow
@@ -90,14 +97,19 @@ Scope {
             Connections {
                 target: card.Window.window
                 enabled: preview.landed && preview.flying
-                function onFrameSwapped() { preview.flying = false; }
+                function onFrameSwapped() { preview.flying = false; Shot.settled = true; }
+            }
+            Connections {
+                target: card.Window.window
+                enabled: !preview.nested
+                function onFrameSwapped() { preview.nested = true; }
             }
 
             readonly property bool open: Shot.here && preview.landed
             function edit() {   // from where the image is, not the plate it may be on
                 Cove.tap();
                 const on = card.image.mapToItem(null, 0, 0);
-                Shot.edit(Qt.rect(menu.origin.x + on.x, menu.origin.y + on.y, card.image.width, card.image.height));
+                Shot.edit(Qt.rect(menu.origin.x + on.x, menu.origin.y + on.y, card.image.width, card.image.height), nest.high);
             }
             // The menu takes the pointer, and this window is not told that it left: until it moves here again, it is not here.
             property bool lost: false
@@ -125,7 +137,7 @@ Scope {
                 width: small.width
                 height: small.height
                 ratio: nest.screen?.devicePixelRatio ?? 1
-                opacity: preview.landed ? 1 : 0
+                opacity: preview.landed ? 1 : 0.0015
 
                 Rectangle {   // the image steps back for the buttons
                     anchors.fill: parent
@@ -146,13 +158,16 @@ Scope {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     preventStealing: true
                     function toEdge(x) { return Shot.atLeft ? -x : x; }
+                    property bool closing: false   // this press only closes the menu, as everywhere outside one
                     onPressed: e => {
+                        closing = menu.open;
+                        menu.open = false;
                         from = mapToItem(null, e.x, e.y);
                         sliding = false;
                     }
                     onPositionChanged: e => {
                         nest.lost = false;
-                        if (!(e.buttons & Qt.LeftButton) || carry.Drag.active) return;
+                        if (closing || !(e.buttons & Qt.LeftButton) || carry.Drag.active) return;
                         const now = mapToItem(null, e.x, e.y), dx = toEdge(now.x - from.x), dy = Math.abs(now.y - from.y);
                         if (!sliding && Math.max(Math.abs(dx), dy) < 8) return;
                         if (!sliding && dx > dy) { sliding = true; last = dx; when = Date.now(); speed = 0; }
@@ -171,9 +186,9 @@ Scope {
                         out.start();
                     }
                     onClicked: e => {
-                        if (sliding) { sliding = false; return; }
+                        if (sliding || closing) { sliding = false; return; }
                         if (e.button === Qt.MiddleButton) { Cove.tap(); Shot.leave(); }
-                        else if (e.button === Qt.RightButton) menu.ask(mapToItem(null, e.x, e.y));
+                        else if (e.button === Qt.RightButton) menu.ask(mapToItem(null, e.x, e.y), false);
                         else nest.edit();
                     }
                 }
@@ -201,7 +216,12 @@ Scope {
                             anchors.fill: parent
                             hoverEnabled: true
                             onPositionChanged: nest.lost = false
-                            onClicked: menu.ask(mapToItem(null, width / 2, height / 2))
+                            property bool closing: false
+                            onPressed: closing = menu.open
+                            onClicked: {   // beside the image, not over it and the button
+                                if (closing) menu.open = false;
+                                else menu.ask(Qt.point(card.x + card.width / 2, Shot.atTop ? card.y + card.height + menu.gap : card.y - menu.gap), true);
+                            }
                         }
                     }
                 }
@@ -216,7 +236,13 @@ Scope {
                 symbol: Icons.image
                 symbols: ({ "Open": Icons.openIn, "Copy": Icons.copy, "Show in folder": Icons.folder, "Save": Icons.save, "Delete": Icons.remove })
                 commands: Shot.commands
-                function ask(at) { nest.lost = true; show(at.x, at.y); }
+                readonly property int gap: 8
+                function ask(at, middle) {
+                    if (menu.shown) return;   // the one before is still going
+                    centred = middle;
+                    nest.lost = true;
+                    show(at.x, at.y);
+                }
                 onChosen: command => Shot.run(command)
             }
             HyprlandFocusGrab {

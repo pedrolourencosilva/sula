@@ -19,6 +19,13 @@ Singleton {
     property bool aloft: false       // its small copy is drawn, on its way to the corner
     property bool returning: false   // from the editor: its image is still there, to be taken over
     property rect origin             // where the editor takes it from
+    // The screen is frozen under it while it moves or is drawn on (bar/ShotBackdrop.qml).
+    property bool settled: false     // in the corner
+    property bool dimmed: false      // the editor's shade is there, or still going out
+    readonly property bool still: here && !settled || editing || dimmed
+    property bool backed: false      // that picture is on the screen, or there is none
+    property int strip: 0            // of the screen, at the edge of the preview, that it leaves out
+    onStillChanged: if (!still) backed = false
     property bool lent: false        // an app was given the file: it may still read it
     readonly property var screen: Quickshell.screens.find(one => one.name === screenName) ?? null
     readonly property string url: file ? "file://" + file.split("/").map(encodeURIComponent).join("/") : ""
@@ -44,13 +51,16 @@ Singleton {
         shot.saved = saved;
         leaving = false;
         returning = false;
+        settled = false;
+        strip = 0;
         if (edit) shot.edit();
         else here = true;
     }
     function leave() { if (here) leaving = true; }
     // To the editor, and back. The one in the corner stays until the editor has drawn it.
-    function edit(from) {
+    function edit(from, height = 0) {
         if (!file || Sketch.open) return;
+        strip = height;
         origin = from ?? region;
         editing = true;
         Sketch.start();
@@ -64,12 +74,13 @@ Singleton {
         target: Sketch
         function onClosed(changed, crop) {
             if (!shot.editing) return;
-            shot.editing = false;
             const ratio = Sketch.size.width / shot.region.width;
             if (changed) shot.region = Qt.rect(shot.region.x + crop.x / ratio, shot.region.y + crop.y / ratio, crop.width / ratio, crop.height / ratio);
             shot.held = false;
             shot.returning = true;
+            shot.settled = false;
             shot.here = true;
+            shot.editing = false;   // last: the picture under it stays
         }
     }
     function drop() {

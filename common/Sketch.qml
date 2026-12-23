@@ -25,8 +25,8 @@ Singleton {
     signal closed(bool changed, rect crop)
 
     function start() {
+        at = 0;   // first: what is drawn follows both
         states = [{ marks: [], crop: null }];
-        at = 0;
         tool = "arrow";
         saving = false;
         open = true;

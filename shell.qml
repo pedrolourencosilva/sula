@@ -76,6 +76,7 @@ ShellRoot {
     // Print: a region of the frozen screens to the clipboard
     GlobalShortcut { appid: "sula"; name: "screenshot"; onPressed: if (!colorPicker.open && !Sketch.open) Screenshot.toggle() }
     ScreenshotWindow {}
+    ShotBackdrop {}  // under the two below: first, so that it is stacked first
     ShotPreview {}   // what was taken, in a corner
     ShotEditor {}    // and drawing on it
     GlobalShortcut { appid: "sula"; name: "color-picker"; onPressed: if (!Screenshot.shown && !Sketch.open) colorPicker.toggle() }

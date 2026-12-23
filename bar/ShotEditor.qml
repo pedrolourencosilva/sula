@@ -8,10 +8,11 @@ import qs.common
 Scope {
     id: editor
     property bool showing: false   // until it has faded
+    Binding { target: Shot; property: "dimmed"; value: editor.showing }
     Connections { target: Sketch; function onOpenChanged() { if (Sketch.open) editor.showing = true; } }
 
     LazyLoader {
-        active: Sketch.open || editor.showing
+        active: (Sketch.open || editor.showing) && Shot.backed
         PanelWindow {
             id: win
             screen: Shot.screen
@@ -32,7 +33,7 @@ Scope {
 
             Connections {
                 target: base.Window.window
-                enabled: !win.ready && base.status === Image.Ready
+                enabled: !win.ready && base.status === Image.Ready && plate.ready
                 function onFrameSwapped() { win.ready = true; Shot.editorReady(); }
             }
             Connections { target: Shot; function onAloftChanged() { if (Shot.aloft && !Sketch.open) win.handed = true; } }
@@ -269,7 +270,7 @@ Scope {
                 id: plate
                 readonly property real gap: 12
                 readonly property real under: win.region.y + win.region.height + gap
-                visible: win.ready
+                visible: true   // from the start: its picture of what is behind is slow to come
                 screen: win.screen
                 place: Qt.point(x, y)
                 radius: Theme.menuRadius
@@ -278,7 +279,7 @@ Scope {
                 x: Math.round(Math.max(Shot.margin, Math.min(win.width - width - Shot.margin, win.region.x + (win.region.width - width) / 2)))
                 y: Math.round(under + height + Shot.margin <= win.height ? under
                     : win.region.y - gap - height >= Shot.margin ? win.region.y - gap - height : win.height - height - Shot.margin)
-                opacity: shown.value
+                opacity: Math.max(0.0015, shown.value)
                 transform: Translate { y: (1 - shown.value) * -plate.gap }
                 Spring { id: shown; target: win.open && plate.ready ? 1 : 0 }
                 MouseArea { anchors.fill: parent }   // a press between the tools draws nothing

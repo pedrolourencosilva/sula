@@ -31,7 +31,7 @@ Singleton {
             sula_dock_flat:set_enabled(${plates && !off})
             sula_widget = sula_widget or hl.layer_rule({ name = "sula-widget", match = { namespace = "^sula-widget$" }, no_anim = true })
             sula_catcher = sula_catcher or hl.layer_rule({ name = "sula-catcher", match = { namespace = "^sula-(catcher|shade)$" }, no_anim = true })
-            sula_shot_small = sula_shot_small or hl.layer_rule({ name = "sula-shot-small", match = { namespace = "^sula-shot-(preview|flight|edit)$" }, no_anim = true })
+            sula_shots = sula_shots or hl.layer_rule({ name = "sula-shots", match = { namespace = "^sula-shot(-[a-z]+)?$" }, no_anim = true })
             sula_switcher = sula_switcher or hl.layer_rule({ name = "sula-switcher", match = { namespace = "^sula-switcher$" }, no_anim = true })
             sula_switcher_flat = sula_switcher_flat or hl.layer_rule({ name = "sula-switcher-flat", match = { namespace = "^sula-switcher$" }, blur = true, ignore_alpha = 0.45, xray = true })
             sula_switcher_flat:set_enabled(${!liquid && !off})

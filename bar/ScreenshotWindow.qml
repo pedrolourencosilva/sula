@@ -19,28 +19,16 @@ LazyLoader {
 
             // The picture in a window of its own, under the selection's: drawn once, not on every move
             // (in one window, the 4K picture was drawn again with each frame of the drag).
-            PanelWindow {
+            FrozenScreen {
+                id: frozen
                 screen: place.modelData
                 visible: Screenshot.open   // given up, the live screen is back at once
-                color: "transparent"
-                anchors { top: true; bottom: true; left: true; right: true }
-                exclusionMode: ExclusionMode.Ignore
-                WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "sula-shot-picture"
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-                mask: Region {}
-
-                ScreencopyView {   // one picture, taken when it opens
-                    id: frozen
-                    anchors.fill: parent
-                    captureSource: place.modelData
-                    live: false
-                }
             }
 
             Timer {
                 interval: 2000
-                running: Screenshot.open && !frozen.hasContent
+                running: Screenshot.open && !frozen.drawn
                 onTriggered: Screenshot.cancel()
             }
 
@@ -54,7 +42,7 @@ LazyLoader {
 
                 screen: modelData
                 // Map after the picture so Hyprland stacks the shade on top of it.
-                visible: (Screenshot.open && frozen.hasContent) || reveal.value > 0.005
+                visible: (Screenshot.open && frozen.drawn) || reveal.value > 0.005
                 color: "transparent"
                 anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
@@ -65,7 +53,7 @@ LazyLoader {
                 mask: Region { item: Screenshot.open ? catcher : null }   // going out, it lets everything through
 
                 // Only once the picture is there, or the shade would be in it.
-                Spring { id: reveal; target: Screenshot.open && frozen.hasContent ? 1 : 0 }
+                Spring { id: reveal; target: Screenshot.open && frozen.drawn ? 1 : 0 }
                 Connections {
                     target: reveal
                     function onValueChanged() { win.check(); }
@@ -108,8 +96,9 @@ LazyLoader {
                     PopupGlass {   // the size of the image, in its own pixels; under the selection, or over it at the bottom
                         id: plate
                         readonly property real ratio: win.modelData.devicePixelRatio
-                        visible: win.region.width > 0 && win.region.height > 0
-                        opacity: shown.value   // not before it has the picture of what is behind, or it would be in it
+                        readonly property bool wanted: win.region.width > 0 && win.region.height > 0
+                        visible: wanted || reveal.value > 0.98   // made before the drag, which its picture would stop for a moment
+                        opacity: Math.max(0.0015, shown.value)   // not before it has the picture of what is behind, or it would be in it
                         screen: win.modelData
                         place: Qt.point(x, y)
                         width: size.implicitWidth + 16; height: size.implicitHeight + 8
@@ -117,7 +106,7 @@ LazyLoader {
                         y: win.region.y + win.region.height + 8 + height <= win.height
                             ? win.region.y + win.region.height + 8 : Math.max(0, win.region.y - 8 - height)
                         radius: Theme.contextRowRadius
-                        Spring { id: shown; target: plate.visible && plate.ready ? 1 : 0 }
+                        Spring { id: shown; target: plate.wanted && plate.ready ? 1 : 0 }
 
                         Label {
                             id: size
