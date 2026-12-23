@@ -87,7 +87,7 @@ Item {
                 y: strip.above
                 width: piles.face
                 height: piles.face
-                // Under the pointer the plates behind come out a little, as they do all the way with a click (Pedro, 2026-12-23):
+                // Under the pointer the front one rises and the plates behind come out a little, as they do all the way with a click (Pedro, 2026-12-23):
                 // no light on it as elsewhere: with Light that is dark, and the plate looked turned off
                 Spring { id: lit; target: over.containsMouse && !over.taken ? 1 : 0 }
                 Spring { id: dim; target: Arrange.pile === "" || pile.open ? 1 : Theme.disabled.a }
@@ -122,7 +122,7 @@ Item {
                                     border { width: 1; color: Theme.outline }
                                 }
                             }
-                            Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x, piles.line + Theme.barHeight, 0, 0) }
+                            Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x, piles.line + Theme.barHeight, 0, 0); scale: 1 + 0.05 * lit.value }
                         }
                         Label {
                             anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
