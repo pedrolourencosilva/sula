@@ -105,21 +105,24 @@ LazyLoader {
                         border { width: 1; color: win.ink }
                     }
 
-                    Rectangle {   // the size of the image, in its own pixels; under the selection, or over it at the bottom
-                        visible: win.region.width > 0 && win.region.height > 0
+                    PopupGlass {   // the size of the image, in its own pixels; under the selection, or over it at the bottom
+                        id: plate
                         readonly property real ratio: win.modelData.devicePixelRatio
+                        visible: win.region.width > 0 && win.region.height > 0
+                        opacity: shown.value   // not before it has the picture of what is behind, or it would be in it
+                        screen: win.modelData
+                        place: Qt.point(x, y)
                         width: size.implicitWidth + 16; height: size.implicitHeight + 8
                         x: Math.max(0, Math.min(win.width - width, win.region.x - 2))
                         y: win.region.y + win.region.height + 8 + height <= win.height
                             ? win.region.y + win.region.height + 8 : Math.max(0, win.region.y - 8 - height)
                         radius: Theme.contextRowRadius
-                        color: Theme.editPlate   // to read it on a white screen too
+                        Spring { id: shown; target: plate.visible && plate.ready ? 1 : 0 }
 
                         Label {
                             id: size
                             anchors.centerIn: parent
-                            text: Math.round(win.region.width * parent.ratio) + " × " + Math.round(win.region.height * parent.ratio)
-                            color: win.ink
+                            text: Math.round(win.region.width * plate.ratio) + " × " + Math.round(win.region.height * plate.ratio)
                         }
                     }
                 }
