@@ -11,8 +11,7 @@ BarGroup {
         if (memory.shown) lines.push("Memory: " + Sensors.usedGib.toFixed(1) + " of " + Sensors.totalGib.toFixed(1) + " GiB");
         if (cpu.shown) lines.push("CPU");
         if (gpu.shown) lines.push("GPU");
-        if (temperature.shown) lines.push("Temperature");
-        return lines.join("\n");
+        return lines.join("\n");   // the temperature has nothing to add
     }
     Connections { target: Menus; function onSought(ask) { stats.menus.offer(ask, "system", stats, stats.menu); } }
     // CPU and graphics are read only while their piece is shown. Not `stats.visible`: alone, one shows only once it is read.
