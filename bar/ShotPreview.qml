@@ -158,10 +158,13 @@ Scope {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     preventStealing: true
                     function toEdge(x) { return Shot.atLeft ? -x : x; }
-                    property bool closing: false   // this press only closes the menu; the right button opens it again, there
+                    // With the menu open, a press closes it, and the right button opens it again, there. Not when it is let go: as the
+                    // grab ends, Hyprland gives the pointer back to the window behind, and that never gets here.
+                    property bool closing: false
                     onPressed: e => {
-                        closing = menu.open && e.button !== Qt.RightButton;
+                        closing = menu.open;
                         menu.open = false;
+                        if (closing && e.button === Qt.RightButton) menu.ask(mapToItem(null, e.x, e.y), false);
                         from = mapToItem(null, e.x, e.y);
                         sliding = false;
                     }

@@ -378,6 +378,11 @@ PanelWindow {
     }
 
     function offer(app, along) { Menus.opened(closer); menu.next(() => menu.offer(app, along)); }
+    function offerAt(at) {   // of the icon at a point of this window, if there is one
+        const along = on(at) / squeeze + length / 2;
+        const index = keys.findIndex((key, i) => Math.abs(offset(i) - along) <= Theme.dockSlot / 2);
+        if (index >= 0) offer(keys[index], middle + offset(index) - length / 2);
+    }
     QtObject {   // for the other menus: one at a time
         id: closer
         readonly property bool open: menu.open
@@ -390,9 +395,7 @@ PanelWindow {
             const at = Qt.point(ask.at.x - panel.origin.x, ask.at.y - panel.origin.y);
             if (at.x < area.x || at.x >= area.x + area.width || at.y < area.y || at.y >= area.y + area.height) return;
             ask.taken = true;
-            const along = panel.on(at) / panel.squeeze + panel.length / 2;
-            const index = panel.keys.findIndex((key, i) => Math.abs(panel.offset(i) - along) <= Theme.dockSlot / 2);
-            if (index >= 0) panel.offer(panel.keys[index], panel.middle + panel.offset(index) - panel.length / 2);
+            panel.offerAt(at);
         }
     }
     ContextMenu {
@@ -421,11 +424,15 @@ PanelWindow {
         onCleared: menu.open = false
     }
     DesktopCatcher { id: desk; screen: panel.screen; active: menu.open; onPressed: menu.open = false }
-    MouseArea {   // a press on the rest of the dock closes the menu; the right button goes on, to another icon
+    MouseArea {   // a press on the rest of the dock closes the menu; the right button opens that of another icon. Not when it is
+        // let go: as the grab ends, Hyprland gives the pointer back to the window behind, and that never gets here
         anchors.fill: area
         z: 2
         enabled: menu.open
         acceptedButtons: Qt.AllButtons
-        onPressed: e => { menu.open = false; e.accepted = e.button !== Qt.RightButton; }
+        onPressed: e => {
+            menu.open = false;
+            if (e.button === Qt.RightButton) panel.offerAt(mapToItem(panel.contentItem, e.x, e.y));
+        }
     }
 }
