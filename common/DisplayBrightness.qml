@@ -235,7 +235,8 @@ Singleton {
     Process {
         id: events
         running: true
-        command: ["udevadm", "monitor", "--kernel", "--subsystem-match=backlight"]
+        command: ["sh", "-c", "w=; command -v setpriv >/dev/null && w='setpriv --pdeathsig TERM'; "   // ends with a killed shell
+            + "exec $w udevadm monitor --kernel --subsystem-match=backlight"]
         stderr: StdioCollector {}
         stdout: SplitParser {
             onRead: line => {

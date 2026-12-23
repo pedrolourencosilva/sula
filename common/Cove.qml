@@ -121,7 +121,8 @@ Singleton {
     // One udev event per physical device, not one per interface on a hub.
     Process {
         running: cove.interfaceAudible
-        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device"]
+        command: ["sh", "-c", "w=; command -v setpriv >/dev/null && w='setpriv --pdeathsig TERM'; "   // ends with a killed shell
+            + "exec $w stdbuf -oL udevadm monitor --udev --subsystem-match=usb/usb_device"]
         stdout: SplitParser {
             onRead: line => {
                 const event = line.match(/^UDEV\s*\[[^\]]+\]\s+(add|remove)\s+(\/devices\/\S+)\s+\(usb\)\s*$/);
