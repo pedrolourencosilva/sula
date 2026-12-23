@@ -79,6 +79,12 @@ Singleton {
     }
     property var cells: []   // the top of the wallpaper, along the bar
     property var all: []     // and all of it
+    property string measured: ""   // the wallpaper they are of
+    // How light all of it is, from 0 to 100 as the eye sees it (CIE L*)
+    readonly property real lightness: all.reduce((sum, cell) => {
+        const y = luminance(...cell);
+        return sum + (y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y) / all.length;
+    }, 0)
     readonly property real least: blurred ? 0 : Theme.sharpAlpha
     // Dark stays dark at the most transparency, as Apple's dark glass: not the wallpaper's colour (Pedro, 2026-12-21)
     readonly property real floor: Options.tone === "dark" && !Options.liquid ? Theme.darkLeast : Theme.background.a
@@ -87,12 +93,14 @@ Singleton {
 
     Process {
         id: sample
+        property string of: ""
         // The image as the screens crop it (16:9): its top, in 16 cells along the bar, then all of it, in 8 by 5.
         command: ["sh", "-c", `
             command -v magick >/dev/null || exit 0
             exec nice -n 15 magick -define jpeg:size=480x270 "$1" -resize 480x270^ -gravity center -extent 480x270 -write mpr:all +delete \\
                 '(' mpr:all -gravity north -crop 100%x5%+0+0 +repage -scale '16x1!' ')' '(' mpr:all -scale '8x5!' ')' -depth 8 txt:-
-        `, "sh", WallpaperFile.path]
+        `, "sh", of]
+        onExited: if (of !== tone.wallpaper) Qt.callLater(tone.look)   // changed meanwhile
         stdout: StdioCollector {
             onStreamFinished: {
                 const cells = [], pixel = /#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})/gi;   // grey images have one channel; the hex has three
@@ -100,10 +108,12 @@ Singleton {
                 if (cells.length === 0) return;
                 tone.cells = cells.slice(0, 16);
                 tone.all = cells.slice(16);
+                tone.measured = sample.of;
             }
         }
     }
     readonly property string wallpaper: WallpaperFile.path
-    onWallpaperChanged: if (wallpaper !== "") sample.running = true
-    Component.onCompleted: if (wallpaper !== "") sample.running = true
+    function look() { if (wallpaper !== "" && !sample.running) { sample.of = wallpaper; sample.running = true; } }
+    onWallpaperChanged: look()
+    Component.onCompleted: look()
 }

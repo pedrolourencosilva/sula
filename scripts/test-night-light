@@ -75,7 +75,7 @@ export WAYLAND_DISPLAY=sula-fake HYPRLAND_INSTANCE_SIGNATURE=fake
 unset DBUS_SESSION_BUS_ADDRESS DISPLAY
 mkdir -p "$fixture"/{bin,common,scripts,run/hypr} "$XDG_CONFIG_HOME/sula"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$root"/common/{NightLight,Sun,Automatic,ChoicesFile,Options,Accessibility}.qml "$fixture/common/"
+cp "$root"/common/{NightLight,Sun,ChoicesFile,Options,Accessibility}.qml "$fixture/common/"
 cp "$root/scripts/night-light" "$fixture/scripts/"
 cat > "$fixture/scripts/night-light-solar" <<'STUB'
 import json

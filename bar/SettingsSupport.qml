@@ -45,7 +45,7 @@ Scope {
     }
     function themeNote(key) { return Wallpapers.themes.document.notes?.[key] ?? ownThemes[key]?.note ?? ""; }
     readonly property bool colors: tools.includes("colors")
-    readonly property bool sun: tools.includes("sun") || Options.isSet("nightLightLocation")
+    readonly property bool themesKnown: tools.includes("themes")   // which apps there are has been read
     readonly property bool idle: tools.includes("idle") && IdleOptions.configured && !IdleOptions.error
     readonly property bool layouts: KeyboardOptions.available && KeyboardOptions.catalogReady
     readonly property bool touchpad: Object.keys(TouchpadOptions.fields).some(id => TouchpadOptions.available(id))
@@ -55,8 +55,8 @@ Scope {
         running: true
         command: ["timeout", "5", "sh", "-c", `
             test -x "$HOME/.config/sula/app-theme" && echo app-theme
-            python3 "$1" --list 2>/dev/null | sed 's/^/theme:/'
-            python3 "$0" --check 2>/dev/null && echo sun
+            python3 "$0" --list 2>/dev/null | sed 's/^/theme:/'
+            echo themes
             command -v matugen >/dev/null && test -r "\${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml" && echo colors
             command -v grim >/dev/null && command -v wl-copy >/dev/null && echo screenshots
             command -v wl-paste >/dev/null && command -v wl-copy >/dev/null && command -v cliphist >/dev/null && echo history
@@ -65,7 +65,7 @@ Scope {
             python3 -c 'from gi.repository import Gio, GLib
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.freedesktop.portal.FileChooser", "version")), None, Gio.DBusCallFlags.NONE, 1500, None)' && echo folder
-        `, Quickshell.shellPath("scripts/night-light-solar"), Quickshell.shellPath("apps/sync")]
+        `, Quickshell.shellPath("apps/sync")]
         stdout: SplitParser { onRead: data => support.tools = support.tools.concat(data) }
         stderr: StdioCollector {}
     }
@@ -107,7 +107,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Pointer size": return Accessibility.pointerAvailable;
         case "Glass clarity": return Options.usesGlassClarity;
         case "Transparency": return !Options.usesGlassClarity;
-        case "Automatic": return Automatic.applies && sun;
+        case "Automatic": return Automatic.applies && Automatic.known;
         case "App appearance": case "App theme": return themeApps.length > 0;
         case "Blur": return false;   // every Material is glass now and blurs by itself (2026-12-21); solid, nothing shows through
         case "Reserve screen space": return Options.dockAlwaysOpen;

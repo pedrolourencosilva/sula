@@ -7,7 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property bool wanted: Options.stored("nightLightMode") === "night" || Automatic.running
+    readonly property bool wanted: Options.stored("nightLightMode") === "night"
     readonly property bool night: state.night
     readonly property var boundary: state.boundary   // the next sunset or sunrise, in ms; null when there is none
     readonly property bool known: state.known

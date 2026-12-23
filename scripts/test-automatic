@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Follow a fake sun through sunset, a choice by hand, a restart and another Material, in a disposable Quickshell."""
+"""Follow light and dark wallpapers, a choice by hand, a restart and another Material, in a disposable Quickshell."""
 import json
 import os
 from pathlib import Path
@@ -8,27 +8,25 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DAY, NIGHT = 1900000000, 1900040000   # the next change: sunset, then sunrise
+DAY, NIGHT = 70, 20   # how light
 
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
     (home / "common").mkdir()
-    (home / "scripts").mkdir()
     (home / ".config/sula").mkdir(parents=True)
-    for name in ("Automatic", "Sun", "ChoicesFile", "Options", "Accessibility"):
+    for name in ("Automatic", "ChoicesFile", "Options", "Accessibility"):
         shutil.copy(ROOT / "common" / (name + ".qml"), home / "common")
-    # Says what the file `sun` says, again each time it changes
-    (home / "scripts/night-light-solar").write_text("""
-import json, time
-from pathlib import Path
-said = None
-while True:
-    now = Path(__file__).with_name("sun").read_text()
-    if now != said:
-        said = now
-        night, end = json.loads(now)
-        print(json.dumps({"night": night, "next": end, "error": ""}), flush=True)
-    time.sleep(0.02)
+    # The wallpaper is measured a moment after the start, as by BarTone
+    (home / "common/BarTone.qml").write_text("""
+pragma Singleton
+import QtQuick
+import Quickshell
+Singleton {
+    id: tone
+    property string measured: ""
+    property real lightness: 0
+    Timer { interval: 30; running: Quickshell.env("PICTURE") !== ""; onTriggered: { tone.lightness = Number(Quickshell.env("LIGHTNESS")); tone.measured = Quickshell.env("PICTURE"); } }
+}
 """)
     (home / "shell.qml").write_text("""
 import QtQuick
@@ -36,7 +34,7 @@ import Quickshell
 import "common"
 ShellRoot {
     readonly property var automatic: Automatic
-    Timer { interval: 700; running: true; onTriggered: { console.log("DONE", Sun.wanted); Qt.quit(); } }
+    Timer { interval: 700; running: true; onTriggered: { console.log("DONE"); Qt.quit(); } }
     Timer {
         interval: 100
         running: Quickshell.env("CHOOSE") !== ""
@@ -46,9 +44,9 @@ ShellRoot {
 """)
     options = home / ".config/sula/options.json"
 
-    def run(night, end, choose=""):
-        (home / "scripts/sun").write_text(json.dumps([night, end]))
+    def run(lightness, picture, choose=""):
         env = dict(os.environ, HOME=tmp, QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=tmp, CHOOSE=choose,
+                   LIGHTNESS=str(lightness), PICTURE=picture,
                    XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / "cache"),
                    XDG_STATE_HOME=str(home / "state"), DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
         done = subprocess.run(["qs", "-p", str(home / "shell.qml")], env=env, text=True, capture_output=True, timeout=10)
@@ -56,20 +54,19 @@ ShellRoot {
         assert "DONE" in log and "Error" not in log, log
         data = json.loads(options.read_text())
         look = "light" if data.get("light") and data.get("liquid") else "liquid" if data.get("liquid") else data["tone"]
-        return look, "DONE true" in log
+        return look
 
     options.write_text(json.dumps({"tone": "dark", "liquid": True, "light": True}))
-    assert run(True, NIGHT) == ("light", False)              # off: nothing changes, nothing runs
-    assert run(True, NIGHT, "on") == ("dark", True)          # turned on at night
-    assert run(False, DAY + 86400) == ("light", True)        # sunrise
-    assert run(False, DAY + 86400, "dark") == ("dark", True)     # by hand, during the day
-    assert run(False, DAY + 86400) == ("dark", True)         # holds across a restart
-    assert run(False, DAY + 86420) == ("dark", True)         # and the same sunset computed again
-    assert run(True, NIGHT + 86400) == ("dark", True)        # sunset
-    assert run(False, DAY + 172800) == ("light", True)       # and sunrise takes over again
-    assert run(False, DAY + 172800, "wallpaper") == ("wallpaper", False)   # rests, with nothing running
-    assert run(True, NIGHT + 172800) == ("wallpaper", False)
-    assert run(True, NIGHT + 172800, "light") == ("light", True)     # back by hand: the choice holds
-    assert run(True, None) == ("dark", True)                 # polar night
-    assert run(True, None) == ("dark", True)
+    assert run(NIGHT, "/a") == "light"               # off: nothing changes
+    assert run(NIGHT, "/a", "on") == "dark"          # turned on over a dark wallpaper
+    assert run(DAY, "/b") == "light"                 # a light one
+    assert run(DAY, "/b", "dark") == "dark"          # by hand
+    assert run(DAY, "/b") == "dark"                  # holds across a restart
+    assert run(DAY, "/c") == "light"                 # and the next wallpaper takes over again
+    assert run(NIGHT, "/b") == "dark"
+    assert run(DAY, "/c", "wallpaper") == "wallpaper"    # rests
+    assert run(NIGHT, "/a") == "wallpaper"
+    assert run(NIGHT, "/a", "light") == "light"      # back by hand: the choice holds
+    assert run(NIGHT, "/a") == "light"
+    assert run(NIGHT, "") == "light"                 # not measured: nothing changes
 print("Automatic passed")

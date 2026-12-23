@@ -72,7 +72,7 @@ Singleton {
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         lidActions: ["sleep", "sleep"],
-        automatic: false, automaticUntil: undefined, nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
+        automatic: false, automaticFor: undefined, nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
         noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default",
         shortcuts: undefined, mouseNaturalScroll: undefined, touchpadNaturalScroll: undefined,
@@ -97,7 +97,7 @@ Singleton {
             return value !== null && typeof value === "object" && !Array.isArray(value)
                 && Number.isFinite(value.latitude) && Math.abs(value.latitude) <= 90
                 && Number.isFinite(value.longitude) && Math.abs(value.longitude) <= 180;
-        case "automaticUntil": return Number.isFinite(value) && value >= -1;
+        case "automaticFor": return value === "" || typeof value === "string" && value.startsWith("/");
         case "nightLightTemperature": return Number.isInteger(value) && value >= 2500 && value <= 6000;
         case "terminalId": return typeof value === "string" && /^[^/\s\x00-\x1f\x7f]+\.desktop$/.test(value);
         case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
@@ -203,9 +203,9 @@ Singleton {
         return true;
     }
 
-    // until: the sunset or sunrise it holds until, given by Automatic; -1, by hand, until the next one
-    function setMaterial(value, until = -1) {
-        const held = automatic ? { automaticUntil: until } : {};
+    // wallpaper: the one it holds for, given by Automatic; "", by hand, for the one there is
+    function setMaterial(value, wallpaper = "") {
+        const held = automatic ? { automaticFor: wallpaper } : {};
         if (value === "liquid") return commit(Object.assign(held, { liquid: true, light: false }));
         if (value === "light") return commit(Object.assign(held, { liquid: true, light: true }));   // the liquid glass, light
         return valid("tone", value) && commit(Object.assign(held, { tone: value, liquid: false, light: false }));

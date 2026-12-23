@@ -63,17 +63,17 @@ Column {
                 SettingFound { view: page.view; name: "Material" }
             }
             SettingAppear {
-                ready: page.view.support.sun
+                ready: page.view.support.themesKnown
                 shown: material.automatic || material.apps
                 Item { width: 1; height: Theme.settingsMargin }
                 SettingRows {
                     SettingAppear {   // only with Light or Dark; with no apps under it, all of what is below goes with it
-                        ready: page.view.support.sun
+                        ready: page.view.support.themesKnown
                         shown: material.automatic || !material.apps
                         SettingToggle {
                             view: page.view
                             text: "Automatic"
-                            note: "Use Light during the day and Dark at night."
+                            note: "Use Light with a light wallpaper and Dark with a dark one."
                             icon: Icons.brightness
                             on: Automatic.on
                             onToggled: value => Automatic.set(value)
