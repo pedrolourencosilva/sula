@@ -12,6 +12,7 @@ Item {
     readonly property real k: Theme.editPile
     readonly property int face: Math.round(Theme.widgetCell * k)
     property string pointed: ""     // the kind of the pile under the pointer
+    readonly property real unseen: 0.0015   // as GlassReady: too faint to see, but drawn
     readonly property int peek: 6   // of each plate behind
     // The middle, between two as wide as "Done"
     readonly property real free: width - 2 * (Theme.editDoneWidth + 3 * Theme.widgetGap)
@@ -61,8 +62,9 @@ Item {
         onCanceled: letGo()
     }
 
-    // One picture, drawn before it is asked for (never quite unseen) and again only when something in it changes: put
+    // Each pile is one picture, drawn before it is asked for (never quite unseen) and again only when something in it changes: put
     // together as they came in, their glass and text stopped the first frame of the move for 40 ms (measured 2026-12-23).
+    // Not one for all of them: fading the others drew every plate again on every frame.
     Item {
         id: strip
         readonly property real from: piles.edit.whole(piles.line - 60)   // whole pixels, or the picture is soft
@@ -71,8 +73,6 @@ Item {
         height: piles.edit.whole(piles.height - from)
         y: piles.shown < 1 ? from + 20 * (1 - piles.shown) : from
         opacity: piles.edit.ready ? Math.max(0.0015, piles.shown) : 1
-        layer.enabled: true
-        layer.smooth: true
         Repeater {
             model: Widgets.catalog
             Item {
@@ -93,7 +93,8 @@ Item {
                     width: parent.width + 2 * around
                     height: parent.height + 2 * around
                     opacity: dim.value
-                    layer.enabled: dim.value < 0.99
+                    layer.enabled: true
+                    layer.smooth: true
                     Item {
                         anchors { fill: parent; margins: parent.around }
                         Item {
@@ -143,6 +144,8 @@ Item {
         }
     }
 
+    property int made: 0   // of those below, one after another once all is still
+    Timer { running: piles.shown === 1 && Arrange.pile === "" && piles.made < piles.count; repeat: true; interval: 150; onTriggered: piles.made++ }
     Repeater {   // the versions, over every pile
         id: fans
         model: Widgets.catalog
@@ -153,7 +156,7 @@ Item {
             readonly property bool open: Arrange.pile === modelData.kind
             property bool busy: false   // one of them is held
             anchors.fill: parent
-            active: open || spread.value > 0 || busy || pointed   // made with the pointer there, so that a click only moves it
+            active: open || spread.value > 0 || busy || pointed || index < piles.made   // made before the click, which only moves it
             readonly property bool pointed: piles.pointed === modelData.kind
             Spring { id: spread; target: loader.open ? 1 : 0 }
             readonly property real reveal: Math.max(0, spread.value)
@@ -180,7 +183,7 @@ Item {
                     radius: Theme.menuRadius
                     color: Theme.editPlate
                     border { width: 1; color: piles.light(Theme.outline) }
-                    opacity: Math.min(1, 3 * s)
+                    opacity: Math.max(piles.unseen, Math.min(1, 3 * s))
                     MouseArea { anchors.fill: parent; enabled: loader.open }   // between them, nothing
                 }
                 Repeater {
@@ -199,13 +202,22 @@ Item {
                         x: fan.start.x + (piles.face - width) / 2 + (toX - fan.start.x - (piles.face - width) / 2) * s
                         y: fan.start.y + (piles.face - height) / 2 + (toY - fan.start.y - (piles.face - height) / 2) * s
                         scale: piles.face / width + (1 - piles.face / width) * s
-                        opacity: hand.taken ? 0 : Math.min(1, 3 * s)
-                        Mini { id: small; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX, one.toY + Theme.barHeight, 0, 0) }
+                        opacity: hand.taken ? 0 : Math.max(piles.unseen, Math.min(1, 3 * s))
+                        Item {   // one picture, with room for its shadow
+                            readonly property int around: 2 * Theme.widgetGap
+                            x: -around
+                            y: -around
+                            width: small.width + 2 * around
+                            height: small.height + 2 * around
+                            layer.enabled: true
+                            layer.smooth: true
+                            Mini { id: small; x: parent.around; y: parent.around; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX, one.toY + Theme.barHeight, 0, 0) }
+                        }
                         Label {
                             anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
                             text: one.modelData.name
                             color: piles.light(Theme.text)
-                            opacity: Math.max(0, 2 * one.s - 1)
+                            opacity: Math.max(piles.unseen, 2 * one.s - 1)
                         }
                         Hand {
                             id: hand

@@ -44,7 +44,47 @@ Item {
     readonly property real size: 1 - (1 - fit) * gone
 
     Loader { id: covers; anchors.fill: parent; source: "EditCovers.qml"; onLoaded: item.active = Qt.binding(() => edit.veil >= 1) }   // not there without the native module
-    EditBackdrop { anchors.fill: parent; screen: edit.screen; down: Theme.barHeight }
+    // Only around the desktop: drawn under it too, it and the shadow took a third of what sula spends on each frame of the
+    // move, when the GPU has none to spare (measured 2026-12-23, 4K).
+    Item {
+        id: hole   // in whole pixels, and inside the corners
+        readonly property real inset: Math.ceil(view.radius * desktop.scale)
+        x: Math.max(0, Math.ceil(desktop.x))
+        y: Math.max(0, Math.ceil(desktop.y))
+        width: Math.max(0, Math.min(edit.width, Math.floor(desktop.x + desktop.width * desktop.scale)) - x)
+        height: Math.max(0, Math.min(edit.height, Math.floor(desktop.y + desktop.height * desktop.scale)) - y)
+    }
+    component Around: Item {   // what is outside the desktop, in four pieces
+        id: around
+        property Component piece   // as large as the whole
+        Repeater {
+            model: 4   // above, below, left, right
+            Item {
+                required property int index
+                x: index === 3 ? hole.x + hole.width - 1 : 0
+                y: index === 0 ? 0 : index === 1 ? hole.y + hole.height - hole.inset : hole.y + hole.inset
+                width: index < 2 ? edit.width : index === 2 ? hole.x + 1 : Math.max(0, edit.width - x)
+                height: index === 0 ? hole.y + hole.inset : index === 1 ? Math.max(0, edit.height - y) : hole.height - 2 * hole.inset
+                clip: true
+                Loader { x: -parent.x; y: -parent.y; width: edit.width; height: edit.height; sourceComponent: around.piece }
+            }
+        }
+    }
+    Around { anchors.fill: parent; piece: Item {
+        EditBackdrop { anchors.fill: parent; screen: edit.screen; down: Theme.barHeight }
+        RectangularShadow {
+            x: desktop.x
+            y: desktop.y
+            width: desktop.width
+            height: desktop.height
+            transformOrigin: Item.TopLeft
+            scale: desktop.scale
+            radius: view.radius
+            blur: Theme.shadowReach
+            offset.y: Theme.shadowDrop
+            color: Qt.alpha("black", Theme.shadowStrength)
+        }
+    } }
     MouseArea { anchors.fill: parent; onClicked: Arrange.back() }
 
     // --- the widgets ---
@@ -179,13 +219,6 @@ Item {
         y: edit.gone < 1 ? middle * edit.gone - Theme.barHeight * (1 - edit.gone) : edit.whole(middle)
         readonly property real middle: top.value + (edit.height - top.value - edit.below - edit.fit * height) / 2
 
-        RectangularShadow {
-            anchors.fill: parent
-            radius: view.radius
-            blur: Theme.shadowReach
-            offset.y: Theme.shadowDrop
-            color: Qt.alpha("black", Theme.shadowStrength)
-        }
         // The wallpaper and the plates at rest are one picture, drawn again only when something in it changes: moving
         // it, or something over it, each frame costs one picture instead of all the glass.
         Item {
