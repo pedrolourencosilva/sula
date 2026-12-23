@@ -58,20 +58,11 @@ PanelWindow {
     SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0 }
     LevelPopup { id: levelPopup; screen: bar.modelData }
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: menuHost }
-    // The password prompt, drawn by a process of its own (polkit.qml), in the middle.
-    QtObject {
-        id: prompt
-        readonly property bool joined: !bar.upright && Prompt.screenName === bar.modelData.name && Prompt.reveal > 0.005
-        readonly property real joinLeft: (bar.modelData.width - Theme.authWidth) / 2
-        readonly property real joinRight: joinLeft + Theme.authWidth
-        readonly property real joinCorner: Math.min(Theme.menuRadius, Prompt.height * Prompt.reveal / 2)
-    }
-
     // The glass that hangs from the bar now, from left to right.
     readonly property var joins: {
         if (Options.detachedMenus) return [];
         const found = [];
-        for (const glass of [prompt, menuHost, settings, launcher.strip, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
+        for (const glass of [menuHost, settings, launcher.strip, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
             if (glass.joined && !found.some(g => g.joinLeft <= glass.joinRight && glass.joinLeft <= g.joinRight)) found.push(glass);
         }
         return found.sort((a, b) => a.joinLeft - b.joinLeft);

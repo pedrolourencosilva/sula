@@ -15,7 +15,7 @@ import qs.bar
 
 // Asks for the password when an app needs root (mounting a disk, restarting into another system).
 // A process of its own, started by a user unit, so that a crash of sula cannot take it down. Glass
-// that flows down from the middle of the bar, on the focused screen. Nothing exists while closed.
+// that comes out beside the middle of the bar, on the focused screen. Nothing exists while closed.
 ShellRoot {
     id: root
     settings.watchFiles: false
@@ -71,10 +71,8 @@ ShellRoot {
     }
 
     Spring { id: reveal; target: root.open ? 1 : 0 }
-    onOpenChanged: if (!open) tell(["closed"])
 
-    // Tells sula where the glass hangs, so that the bar bends its line around it. Nothing
-    // happens if sula is not running.
+    // Tells sula what happens, for its sounds. Nothing happens if sula is not running.
     function tell(words) {
         const call = teller.createObject(root, { command: ["qs", "ipc", "-c", "sula", "call", "prompt", ...words] });
         call.exited.connect(() => call.destroy());
@@ -97,7 +95,6 @@ ShellRoot {
             Component.onCompleted: {
                 overFullscreen = (Hyprland.monitorFor(screen)?.activeWorkspace?.hasFullscreen ?? false)
                     && ToplevelManager.toplevels.values.some(t => t.fullscreen && t.screens.includes(screen));
-                if (!overFullscreen && !loose) root.tell(["opened", screen.name, String(Math.round(tall.target))]);
             }
 
             visible: true
@@ -109,7 +106,7 @@ ShellRoot {
             anchors { top: side === "top"; bottom: side === "bottom" }
             margins.top: from
             implicitWidth: Theme.authWidth + 2 * margin
-            readonly property bool detached: loose || Options.detachedMenus && !panel.overFullscreen
+            readonly property bool detached: loose || !panel.overFullscreen   // apart from the bar in every style: flat, a seam showed where they met (Pedro, 2026-12-23)
             implicitHeight: content.implicitHeight + margin + glass.offset
             exclusionMode: overFullscreen || loose ? ExclusionMode.Ignore : ExclusionMode.Normal   // no zone set: that would make it Normal
             WlrLayershell.layer: WlrLayer.Overlay
@@ -124,7 +121,7 @@ ShellRoot {
                 id: glass
                 side: panel.side
                 detached: panel.detached
-                offset: panel.loose ? panel.margin : detached ? Options.menuOffset : 0
+                offset: panel.loose ? panel.margin : detached ? Theme.contextPadding : 0
                 high: true
                 anchors.fill: parent
                 screen: panel.screen
