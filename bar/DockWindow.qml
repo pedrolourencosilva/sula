@@ -6,13 +6,30 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
 
-// The dock of one screen: a line of marks at the bottom, one per app, which grows into their icons
+// The dock of one screen: a line of marks at the bottom (or another side: Place), one per app, which grows into their icons
 // with the pointer there, or where no window is over it. It has the room between the windows and
-// the edge of the screen, so it reserves none.
+// the edge of the screen, so it reserves none. Where things are is worked out along the dock, from its middle, and away
+// from its edge.
 PanelWindow {
     id: panel
     required property var modelData
     screen: modelData
+
+    readonly property string side: Place.dock
+    readonly property bool upright: Place.dockUpright
+    readonly property real screenLength: upright ? screen.height : screen.width
+    readonly property real windowLength: upright ? height : width
+    readonly property real windowDepth: upright ? width : height
+    readonly property real inset: roomy ? 0 : Place.dockInset   // the bar, on the same side: its zone gives the room when this has one too
+    readonly property real out: Place.dockOut * (reach + 24)     // going to another side
+    function box(along, away, length, depth) { return Place.box(side, along, away, length, depth, width, height); }
+    function on(point) { return (upright ? point.y : point.x) - middle; }   // along, from the middle
+    // Where this window is on the screen. The zone of a bar at a side moves it, when it is not left out of them.
+    readonly property point origin: {
+        const drift = roomy && Place.upright !== upright ? (Place.isFar(Place.bar) ? -1 : 1) * Theme.barHeight / 2 : 0;
+        const at = Place.box(side, (screenLength - windowLength) / 2 + drift, roomy && Place.together ? Theme.barHeight : 0, windowLength, windowDepth, screen.width, screen.height);
+        return Qt.point(at.x, at.y);
+    }
 
     readonly property var keys: Dock.keys
     readonly property int fixed: Dock.fixed.length
@@ -20,7 +37,7 @@ PanelWindow {
     function offset(index) { return (index + 0.5) * Theme.dockSlot + (fixed > 0 && index >= fixed ? Theme.dockGap : 0); }
 
     readonly property int reach: Theme.dockFloat + Theme.dockHeight   // how high it gets
-    readonly property bool free: !Dock.covered(screen, length + 2 * Theme.dockPadding, reach)
+    readonly property bool free: !Dock.over(screen, Place.box(side, (screenLength - length) / 2 - Theme.dockPadding, Place.dockInset, length + 2 * Theme.dockPadding, reach, screen.width, screen.height))
     readonly property bool opensFree: free && Options.dockOpenOnFreeScreen
     readonly property bool wanted: opensFree || Options.dockAlwaysOpen || hover.hovered || menu.open || dragged !== ""
     property bool grown: false
@@ -36,7 +53,7 @@ PanelWindow {
         }
         else rest.restart();
     }
-    Component.onCompleted: grown = wanted
+    Component.onCompleted: { grown = wanted; reserve(); }
     Timer { id: rest; interval: 250; onTriggered: panel.grown = false }
     Spring { id: grow; target: panel.grown ? 1 : 0 }
     Spring { id: extent; target: panel.length }
@@ -56,31 +73,36 @@ PanelWindow {
         return x + zoom * Theme.dockReach / 2 * (far + Math.sin(Math.PI * far) / Math.PI);
     }
 
-    readonly property real raised: Theme.dockFloat * Math.max(0, spread)
+    readonly property real raised: Theme.dockFloat * Math.max(0, spread) + inset - out
     function mix(a, b) { return a + (b - a) * panel.spread; }
     readonly property real squeeze: mix(Theme.dockMarkSlot / Theme.dockSlot, 1)
-    readonly property real middle: width / 2
+    readonly property real middle: windowLength / 2
 
     visible: keys.length > 0 || shown.length > 0
     color: "transparent"
-    anchors.bottom: true
+    anchors { bottom: side === "bottom"; top: side === "top"; left: side === "left"; right: side === "right" }
     // Always open, it may keep its height for itself: windows then end above it
     readonly property bool roomy: Options.dockAlwaysOpen && Options.dockMakeRoom
-    exclusionMode: roomy ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: roomy ? reach : 0
+    // In this order: setting the zone makes the mode Normal, and then the bar on the same side pushes this window
+    function reserve() {
+        exclusiveZone = roomy ? reach : 0;
+        exclusionMode = roomy ? ExclusionMode.Normal : ExclusionMode.Ignore;
+    }
     // The windows grow or shrink with no event of Hyprland's: ask where they are, again once they settle
-    onRoomyChanged: { Dock.look(); resettled.restart(); }
+    onRoomyChanged: { reserve(); Dock.look(); resettled.restart(); }
     Timer { id: resettled; interval: 500; onTriggered: Dock.look() }
     // In steps, so that it hardly ever changes size.
-    implicitWidth: Math.min(screen.width, Math.ceil((length + 200) / 256) * 256)
-    implicitHeight: reach + 24   // the icons grow out of it
+    readonly property real longest: Math.min(screenLength, Math.ceil((length + 200) / 256) * 256)
+    readonly property real deepest: reach + 24 + (Place.together && !roomy ? Theme.barHeight : 0)   // the icons grow out of it
+    implicitWidth: upright ? deepest : longest
+    implicitHeight: upright ? longest : deepest
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
     // The same namespace with any background, so that a change does not rebuild the window. Its rules are in Blur.
     WlrLayershell.namespace: "sula-dock-plate"
     mask: Region { item: area }
     ClickGuard {}
     FreeUploads { inside: area; running: true }
-    HoverHandler { id: hover; onPointChanged: if (hovered && panel.zooms) panel.pointer = point.position.x - panel.middle }   // of the whole window, but the mask leaves only the area
+    HoverHandler { id: hover; onPointChanged: if (hovered && panel.zooms) panel.pointer = panel.on(point.position) }   // of the whole window, but the mask leaves only the area
 
     // The apps that show, with the closed ones on their way out. Only ever added to at the end: where
     // each one goes is worked out apart, so that none is made again when the order changes.
@@ -99,38 +121,39 @@ PanelWindow {
         y: Math.round(glass.y)
         width: Math.round(glass.width)
         height: Math.round(glass.height)
-        radius: Math.round(Math.min(glass.radius, glass.height / 2))
+        radius: Math.round(Math.min(glass.radius, glass.thickness / 2))
     }
 
     AppGlass {   // the glass, off the edge
         id: glass
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
-        x: panel.middle + panel.moved(-half)
-        width: panel.middle + panel.moved(half) - x
-        y: parent.height - panel.raised - height
-        height: Math.max(0, Theme.dockHeight * panel.spread)
-        visible: height > 0.5 && opacity > 0
+        readonly property real begin: panel.moved(-half)
+        readonly property real length: panel.moved(half) - begin
+        readonly property rect at: panel.box(panel.middle + begin, panel.raised, length, Math.max(0, Theme.dockHeight * panel.spread))
+        x: at.x; y: at.y; width: at.width; height: at.height
+        upright: panel.upright
+        visible: thickness > 0.5 && opacity > 0
         opacity: Dock.plate
         screen: panel.screen
-        place: Qt.point((panel.screen.width - panel.width) / 2 + x, panel.screen.height - panel.height + y)
+        place: Qt.point(panel.origin.x + x, panel.origin.y + y)
         free: panel.free
-        underPart: Qt.rect(0, panel.screen.height - panel.reach - 48, panel.screen.width, panel.reach + 48)
+        underPart: Place.box(panel.side, 0, 0, panel.screenLength, panel.reach + 48 + Place.dockInset, panel.screen.width, panel.screen.height)
     }
 
     AppShelf {
-        x: glass.x
-        width: glass.width
-        y: parent.height - panel.raised - height
-        height: Theme.shelfHeight * Math.max(0, panel.spread)
+        readonly property rect at: panel.box(panel.middle + glass.begin, panel.raised, glass.length, Theme.shelfHeight * Math.max(0, panel.spread))
+        x: at.x; y: at.y; width: at.width; height: at.height
+        upright: panel.upright
         opacity: Dock.shelf
     }
 
     Item {
         id: area
-        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-        width: Math.max(160, panel.length * (panel.grown ? 1 : Theme.dockMarkSlot / Theme.dockSlot) + 2 * Theme.dockPadding
+        readonly property real length: Math.max(160, panel.length * (panel.grown ? 1 : Theme.dockMarkSlot / Theme.dockSlot) + 2 * Theme.dockPadding
             + (panel.zooms && panel.grown ? (Theme.dockZoom - 1) * Theme.dockReach : 0))
-        height: panel.grown ? panel.reach : Theme.dockEdge   // down to the edge of the screen, which is easy to hit
+        readonly property real depth: panel.grown ? panel.reach : Theme.dockEdge   // down to the edge of the screen, which is easy to hit
+        readonly property rect at: panel.box(panel.middle - length / 2, panel.inset, length, depth)
+        x: at.x; y: at.y; width: at.width; height: at.height
     }
 
     Rectangle {   // the line between the pinned apps and the others, in the middle of the gap
@@ -138,13 +161,13 @@ PanelWindow {
         readonly property bool wanted: panel.fixed > 0 && panel.keys.length > panel.fixed
         Spring { id: dividerSize; target: divider.wanted ? 1 : 0 }
         Spring { id: dividerSpot; target: panel.fixed * Theme.dockSlot + Theme.dockGap / 2 - panel.length / 2 }
-        x: panel.middle + panel.moved(dividerSpot.value * panel.squeeze) - width / 2
-        y: parent.height - panel.raised - Theme.dockEdge - Theme.dockIcon / 2 - height / 2   // level with the icons
-        width: 1
-        height: Theme.dockDivider * Math.max(0, dividerSize.value)
+        readonly property real depth: Theme.dockDivider * Math.max(0, dividerSize.value)
+        readonly property rect at: panel.box(panel.middle + panel.moved(dividerSpot.value * panel.squeeze) - 0.5,
+            panel.raised + Theme.dockEdge + Theme.dockIcon / 2 - depth / 2, 1, depth)   // level with the icons
+        x: at.x; y: at.y; width: at.width; height: at.height
         color: Theme.disabled
         opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6))   // with the icons, not in the line of marks
-        visible: opacity > 0 && height > 0.5
+        visible: opacity > 0 && depth > 0.5
         layer.enabled: Dock.plate < 1
         layer.effect: DockShadow { strength: 1 - Dock.plate }
     }
@@ -175,17 +198,19 @@ PanelWindow {
             readonly property real rest: (held ? hand : spot.value) * panel.squeeze
             readonly property real bigger: panel.growth(rest)
             readonly property real room: Theme.dockSlot * panel.squeeze / 2
-            x: panel.middle + panel.moved(rest - room)
+            readonly property real first: panel.moved(rest - room)
+            readonly property real length: panel.moved(rest + room) - first   // up to the next one
+            readonly property rect at: panel.box(panel.middle + first, panel.inset, length, area.depth)
+            x: at.x; y: at.y; width: at.width; height: at.height
             z: held ? 1 : 0
-            width: panel.middle + panel.moved(rest + room) - x   // up to the next one
-            height: area.height
-            anchors.bottom: parent.bottom
+            function box(away, length, depth) { return Place.box(panel.side, (app.length - length) / 2, away - panel.inset, length, depth, width, height); }
 
             Item {
                 id: picture
                 readonly property real rise: up.value * Theme.dockLift
-                x: (parent.width - width) / 2
-                y: parent.height - panel.mix(Theme.dockEdge / 2 + height / 2, Theme.dockEdge + height / 2 + Theme.dockIcon * (1 + app.bigger) / 2) - rise - panel.raised
+                readonly property real away: panel.mix(Theme.dockEdge / 2, Theme.dockEdge + Theme.dockIcon * (1 + app.bigger) / 2) + rise + panel.raised
+                readonly property rect at: app.box(away - width / 2, width, width)
+                x: at.x; y: at.y
                 // As large as it gets, to be sharp there too
                 width: Math.round(Theme.dockIcon * Theme.dockZoom)
                 height: width
@@ -223,9 +248,8 @@ PanelWindow {
             }
             Rectangle {   // the mark
                 id: mark
-                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: (Theme.dockEdge - height) / 2 + panel.raised }
-                width: Theme.dockMark * Math.max(0, size.value)
-                height: 3
+                readonly property rect at: app.box((Theme.dockEdge - 3) / 2 + panel.raised, Theme.dockMark * Math.max(0, size.value), 3)
+                x: at.x; y: at.y; width: at.width; height: at.height
                 radius: 1.5
                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Math.max(0, strength.value))
                 // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
@@ -256,12 +280,12 @@ PanelWindow {
                     else if (panel.pointed === app.key) panel.pointed = "";
                 }
                 onPressed: e => {
-                    from = mapToItem(panel.contentItem, e.x, 0).x;
+                    from = panel.on(mapToItem(panel.contentItem, e.x, e.y));
                     moved = false;
                 }
                 onPositionChanged: e => {
                     if (!(pressedButtons & Qt.LeftButton) || menu.open) return;
-                    const now = mapToItem(panel.contentItem, e.x, 0).x;
+                    const now = panel.on(mapToItem(panel.contentItem, e.x, e.y));
                     if (!moved && Math.abs(now - from) < 8) return;
                     if (!moved) { moved = true; from -= spot.value; panel.dragged = app.key; }
                     app.hand = Math.max(-panel.length / 2, Math.min(panel.length / 2, now - from));
@@ -285,7 +309,7 @@ PanelWindow {
                     if (opens) { knock.velocity = -Theme.dockKnock; knock.start(); }
                     if (e.button === Qt.LeftButton) Dock.press(app.key);
                     else if (e.button === Qt.MiddleButton) Dock.launch(app.key);
-                    else menu.offer(app.key, app.x + app.width / 2);
+                    else menu.offer(app.key, panel.middle + app.first + app.length / 2);
                 }
                 onWheel: e => {   // touchpads send many small steps
                     turned += e.angleDelta.y;
@@ -313,11 +337,14 @@ PanelWindow {
         color: "transparent"
         mask: Region {}   // clicks go through
         anchor.item: panel.contentItem
-        anchor.rect { x: 0; y: panel.height - panel.reach; width: 1; height: 1 }
+        // On the inner side of the dock, as long as it
+        readonly property real depth: panel.upright ? 280 : 64
+        readonly property rect at: panel.box(0, panel.reach + panel.inset, panel.windowLength, depth)
+        anchor.rect { x: names.at.x; y: names.at.y + (panel.side === "bottom" ? names.depth : 0); width: 1; height: 1 }
         anchor.edges: Edges.Top | Edges.Left
-        anchor.gravity: Edges.Top | Edges.Right
-        implicitWidth: panel.width
-        implicitHeight: 64
+        anchor.gravity: (panel.side === "bottom" ? Edges.Top : Edges.Bottom) | Edges.Right
+        implicitWidth: panel.upright ? depth : panel.windowLength
+        implicitHeight: panel.upright ? panel.windowLength : depth
 
         PopupGlass {
             id: tip
@@ -336,15 +363,18 @@ PanelWindow {
             Spring { id: fade; target: tip.wanted ? 1 : 0 }
             Spring { id: slide; target: tip.goal }
             opacity: Math.max(0, Math.min(1, fade.value))
-            transformOrigin: Item.Bottom
+            transformOrigin: ({ top: Item.Top, left: Item.Left, right: Item.Right })[panel.side] ?? Item.Bottom
             scale: 0.7 + 0.3 * fade.value   // out of the icon, as the bar's tooltips
-            x: whole(panel.middle + panel.moved(slide.value) - width / 2)
-            y: whole(parent.height - height - 4 - 4 * fade.value - panel.zoom * Theme.dockIcon * 0.6)
-            width: Math.ceil(label.implicitWidth) + 24
+            readonly property real across: panel.upright ? height : width
+            readonly property rect at: Place.box(panel.side, panel.middle + panel.moved(slide.value) - across / 2, 4 + 4 * fade.value + panel.zoom * Theme.dockIcon * 0.6,
+                across, panel.upright ? width : height, names.width, names.height)
+            x: whole(at.x)
+            y: whole(at.y)
+            width: Math.min(names.width - 48, Math.ceil(label.implicitWidth) + 24)
             height: 32
             screen: panel.screen
-            place: Qt.point((panel.screen.width - panel.width) / 2 + x, panel.screen.height - panel.reach - names.implicitHeight + y)
-            Label { id: label; anchors.centerIn: parent; text: Dock.name(tip.key) }
+            place: Qt.point(panel.origin.x + names.at.x + x, panel.origin.y + names.at.y + y)
+            Label { id: label; anchors.centerIn: parent; width: Math.min(implicitWidth, tip.width - 20); elide: Text.ElideRight; text: Dock.name(tip.key) }
         }
     }
 
@@ -352,17 +382,18 @@ PanelWindow {
         id: menu
         property string key: ""
         area: panel.contentItem
-        origin: Qt.point((panel.screen.width - panel.width) / 2, panel.screen.height - panel.height)
-        up: true
+        origin: panel.origin
+        side: panel.side   // out of the dock
         centred: true   // on the icon
         title: Dock.name(key)
         appIcon: Dock.icon(key)
-        function offer(app, x) {
+        function offer(app, along) {
             key = app;
             commands = Dock.commands(app);
             const many = Dock.windows(app).length;
             note = many === 0 ? "" : many === 1 ? "1 window" : many + " windows";
-            show(x, panel.height - panel.reach - 8);
+            const at = panel.box(along, panel.reach + panel.inset + 8, 0, 0);
+            show(at.x, at.y);
         }
         onChosen: command => Dock.run(key, command)
     }

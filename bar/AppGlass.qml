@@ -5,9 +5,11 @@ import qs.common
 // With the liquid glass off (Options.liquid) it is a flat plate, with the thin line and no light in the edge.
 Item {
     id: plate
-    property real radius: Math.min(Theme.dockRadius, height / 2)
+    property bool upright: false           // a dock at the left or the right: as thick as it is wide
+    readonly property real thickness: upright ? width : height
+    property real radius: Math.min(Theme.dockRadius, thickness / 2)
     property real full: Theme.dockHeight   // the height at which the shadow is whole
-    readonly property real unit: Math.min(1, height / full)
+    readonly property real unit: Math.min(1, thickness / full)
 
     property bool liquid: Options.liquid
     property color tint: BarTone.liquid    // the colour of the glass, and how solid it is
@@ -83,7 +85,7 @@ Item {
         asynchronous: true
         retainWhileLoading: true
     }
-    visible: opacity > 0 && height > 0
+    visible: opacity > 0 && thickness > 0
 
     Loader {
         id: liquid
@@ -94,8 +96,8 @@ Item {
         sourceComponent: ShaderEffect {
             readonly property real pad: liquid.pad
             readonly property size size: Qt.size(plate.width, plate.height)
-            readonly property real radius: Math.min(plate.radius, plate.height / 2)
-            readonly property real bezel: Math.max(1, Math.min(Theme.liquidBezel, plate.height * 0.42))
+            readonly property real radius: Math.min(plate.radius, plate.thickness / 2)
+            readonly property real bezel: Math.max(1, Math.min(Theme.liquidBezel, plate.thickness * 0.42))
             readonly property bool tinted: plate.liquid && plate.screen !== null && Options.dockTint >= 0   // the trial tint has no white (Pedro)
             readonly property real rim: tinted ? 0 : plate.liquid ? Theme.liquidRim : Theme.liquidBarRim
             readonly property real dim: plate.liquid && plate.screen !== null && Options.dockTint >= 0 ? Options.dockTint : Theme.liquidDim   // trial tint

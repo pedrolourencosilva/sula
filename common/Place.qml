@@ -9,11 +9,28 @@ Singleton {
     id: place
 
     // Where they are now. When another side is chosen they go out by their edge first, and come in by the new one.
-    property string bar: Options.barSide
-    property string dock: Options.dockSide
+    property string bar: "top"
+    property string dock: "bottom"
+    readonly property real barOut: Math.max(0, Math.min(1, barMove.value))     // 0 in its place, 1 out of the screen
+    readonly property real dockOut: Math.max(0, Math.min(1, dockMove.value))
+    Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); dockIn.snap(); }
+    Spring {
+        id: barMove
+        target: Options.barSide !== place.bar ? 1 : 0
+        onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turnBar)
+    }
+    Spring {
+        id: dockMove
+        target: Options.dockSide !== place.dock ? 1 : 0
+        onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turnDock)
+    }
+    function turnBar() { if (barMove.target === 1) bar = Options.barSide; }
+    function turnDock() { if (dockMove.target === 1) dock = Options.dockSide; }
     readonly property bool upright: isUpright(bar)          // the bar stands at the left or the right
     readonly property bool dockUpright: isUpright(dock)
     readonly property bool together: bar === dock           // the dock is inside of the bar then
+    readonly property real dockInset: dockIn.value          // the room it leaves to it
+    Spring { id: dockIn; target: place.together ? Theme.barHeight : 0; onTargetChanged: if (place.barOut + place.dockOut > 0.9) snap() }
 
     function isUpright(side) { return side === "left" || side === "right"; }
     function isFar(side) { return side === "bottom" || side === "right"; }   // the edge where x or y ends

@@ -21,7 +21,10 @@ PopupWindow {
     property string symbol: ""      // one of sula's
     property string note: ""        // at the right of the name
     property var symbols: ({})      // of commands not known below
-    property bool up: false   // opens upwards
+    property string side: "top"    // of the screen it comes from: it opens away from it
+    readonly property bool up: side === "bottom"
+    readonly property bool back: side === "right"
+    readonly property bool level: centred && Place.isUpright(side)   // beside the pointer, half above it
     property bool centred: false   // over the pointer, not at its right
     property bool open: false
     property bool coming: false   // made and unseen, from the press to when the button is let go
@@ -67,15 +70,16 @@ PopupWindow {
     readonly property int boxHeight: lines.implicitHeight + 2 * Theme.contextPadding
     // Where the box ends up: at the pointer, slid to fit the screen.
     // The room for the shadow slides with it, so the box stops `pad` short of an edge.
-    readonly property int lead: centred ? Math.round(boxWidth / 2) : 0
+    readonly property int lead: back ? boxWidth : centred && !level ? Math.round(boxWidth / 2) : 0
+    readonly property int rise: level ? Math.round(boxHeight / 2) : 0
     readonly property point place: Qt.point(Math.max(pad, Math.min(cursor.x - lead, (screen?.width ?? 0) - boxWidth - pad)),
-        Math.max(pad, Math.min(up ? cursor.y - boxHeight : cursor.y, (screen?.height ?? 0) - boxHeight - pad)))
+        Math.max(pad, Math.min(up ? cursor.y - boxHeight : cursor.y - rise, (screen?.height ?? 0) - boxHeight - pad)))
 
     visible: open || coming || reveal.value > 0.005
     readonly property bool shown: open || reveal.value > 0.005
     color: "transparent"
     anchor.item: area
-    anchor.rect { x: menu.at.x - menu.lead - menu.pad; y: menu.at.y + (menu.up ? menu.pad : -menu.pad); width: 1; height: 1 }
+    anchor.rect { x: menu.at.x - menu.lead - menu.pad; y: menu.at.y - menu.rise + (menu.up ? menu.pad : -menu.pad); width: 1; height: 1 }
     anchor.edges: Edges.Top | Edges.Left
     anchor.gravity: (up ? Edges.Top : Edges.Bottom) | Edges.Right
     anchor.adjustment: PopupAdjustment.Slide
@@ -85,8 +89,8 @@ PopupWindow {
     // Hyprland blurs popups wherever something is drawn, the shadow too: a hard cut around the box. Asked
     // for only under it (as it grows), which is all that the matte plate needs.
     BackgroundEffect.blurRegion: Region {
-        x: menu.pad + (menu.centred ? Math.round(menu.boxWidth * (1 - menu.grown) / 2) : 0)
-        y: menu.pad + (menu.up ? Math.round(menu.boxHeight * (1 - menu.grown)) : 0)
+        x: menu.pad + Math.round(menu.boxWidth * (1 - menu.grown) * (menu.back ? 1 : menu.centred && !menu.level ? 0.5 : 0))
+        y: menu.pad + Math.round(menu.boxHeight * (1 - menu.grown) * (menu.up ? 1 : menu.level ? 0.5 : 0))
         width: menu.shown ? Math.round(menu.boxWidth * menu.grown) : 0
         height: menu.shown ? Math.round(menu.boxHeight * menu.grown) : 0
         radius: Theme.contextRadius
@@ -135,7 +139,7 @@ PopupWindow {
         height: menu.boxHeight
         opacity: Math.max(menu.coming ? 0.0015 : 0, Math.min(1, reveal.value)) * menu.fade   // as GlassReady.unseen
         scale: 0.7 + 0.3 * reveal.value
-        transformOrigin: menu.centred ? (menu.up ? Item.Bottom : Item.Top) : menu.up ? Item.BottomLeft : Item.TopLeft
+        transformOrigin: menu.level ? (menu.back ? Item.Right : Item.Left) : menu.back ? Item.TopRight : menu.centred ? (menu.up ? Item.Bottom : Item.Top) : menu.up ? Item.BottomLeft : Item.TopLeft
 
         Loader {
             anchors.fill: parent

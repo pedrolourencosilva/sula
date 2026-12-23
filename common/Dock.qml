@@ -162,10 +162,9 @@ Singleton {
         Hyprland.refreshToplevels();
     }
 
-    // Whether a window is over the bottom of a screen. Hyprland does not tell when one that
+    // Whether a window is over a part of a screen. Hyprland does not tell when one that
     // floats is dragged: that shows with the next event.
     property var specials: ({})   // the special workspace showing on each screen
-    function covered(screen, width, height) { return over(screen, Qt.rect((screen.width - width) / 2, screen.height - height, width, height)); }
     function over(screen, part) {   // whether there is a window in that part of the screen
         return windowsOn(screen).some(w => w.y + w.height > part.y && w.y < part.y + part.height
             && w.x < part.x + part.width && w.x + w.width > part.x);
