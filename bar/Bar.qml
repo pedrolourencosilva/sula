@@ -98,15 +98,6 @@ PanelWindow {
             }
         }
 
-        Loader {
-            id: behind
-            width: parent.width
-            height: bar.height   // over the clock and down to where the windows begin
-            active: Options.floatingBar
-            sourceComponent: WallpaperBehind { screen: bar.modelData }
-        }
-        Connections { target: Menus; function onLeft(screenName) { if (screenName === bar.modelData.name) behind.item?.pass(); } }
-
         // Floating, the bar is edited in the dark with the rest: lit, the wallpaper behind it looked like a strip.
         readonly property real shaded: Options.floatingBar ? edit.shown : 0
         Loader {
@@ -115,6 +106,8 @@ PanelWindow {
             opacity: Math.max(0.0015, edit.veil)   // as EditDesktop: drawn before it is asked for
             sourceComponent: EditBackdrop { screen: bar.modelData }
         }
+
+        BarLift { id: lift; monitor: bar.monitor; kept: Arrange.editing || launcher.open || menuHost.open }
 
         Rectangle { id: nudge; color: "transparent" }   // changes only to redraw
 
@@ -183,7 +176,10 @@ PanelWindow {
         BarModules {   // every piece of the bar, placed by BarLayout
             id: modules
             shaded: strip.shaded
-            anchors.fill: parent
+            width: parent.width
+            height: parent.height
+            y: -lift.value * height
+            opacity: Math.max(0, Math.min(1, 1 - 1.5 * lift.value))   // gone before the windows are over it
             screenName: bar.modelData.name
             monitor: bar.monitor
             menus: menuHost
