@@ -7,7 +7,7 @@ import qs.common
 // The desktop while it is edited: the wallpaper with the widgets, smaller, to make room for what goes in
 // the bar and on it. The real ones are behind the windows, so these are others, drawn alike.
 // A widget is dragged to another place, or out of the desktop to take it away; or its cross does. New ones
-// are dragged from the piles under it (WidgetPiles). Let go over the side of another, they join in one plate; pulled
+// are dragged from the piles under it (WidgetPiles). Let go over another, they join in one plate; pulled
 // out of it, one is alone again; by its grip, a plate goes whole.
 Item {
     id: edit

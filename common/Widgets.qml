@@ -204,30 +204,34 @@ Singleton {
         return !taken.some(t => p.x < t.x + t.width + gap && t.x < p.x + p.width + gap && p.y < t.y + t.height + gap && t.y < p.y + p.height + gap);
     }
 
-    // Where so many cells, held at a point, would join a plate: over one of its sides, as long as it, by a quarter of a
-    // cell or more. Against it, or a little over it, they only stand side by side: joining from the edge, 8 px off the
-    // place beside it made a plate nobody wanted (Pedro, 2026-12-23).
+    // Where so many cells, held at a point, would join a plate as long as one of their sides: the one they cover most,
+    // by a quarter of a cell or more, up to all of it, on the side they are moved towards. Against it, or a little over
+    // it, they only stand side by side: joining from the edge made plates nobody wanted (Pedro, 2026-12-23).
     function joint(cells, at, plates, screen) {
         const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
-        const into = Theme.widgetCell * 0.25, most = Theme.widgetCell * 0.75, level = Theme.widgetCell * 0.4;
+        const into = Theme.widgetCell * 0.25, level = Theme.widgetCell * 0.4;
         const boxes = plates.map(plate => box(plate, screen));
-        let best = null, least = Infinity;
-        for (const [i, plate] of plates.entries()) {
-            const p = boxes[i], left = plate.corner.endsWith("left"), top = plate.corner.startsWith("top");
-            const sides = [];   // how far apart, how far from level, and the cell
+        const over = boxes.map(p => Math.max(0, Math.min(p.x + p.width, at.x + width) - Math.max(p.x, at.x)) * Math.max(0, Math.min(p.y + p.height, at.y + height) - Math.max(p.y, at.y)));
+        for (const i of plates.map((_, i) => i).filter(i => over[i] > 0).sort((a, b) => over[b] - over[a])) {
+            const plate = plates[i], p = boxes[i], left = plate.corner.endsWith("left"), top = plate.corner.startsWith("top");
+            const x = at.x + width / 2 - p.x - p.width / 2, y = at.y + height / 2 - p.y - p.height / 2;   // from its middle
+            const wide = (p.width + width) / 2, high = (p.height + height) / 2;   // where they no longer touch
+            const sides = [];   // how far towards it, from 0 in the middle to 1, how deep, how far from level, and the cell
             const beside = (right) => ({ corner: plate.corner, row: plate.row, column: right === left ? plate.column + plate.columns : plate.column - columns });
             const along = (below) => ({ corner: plate.corner, column: plate.column, row: below === top ? plate.row + plate.rows : plate.row - rows });
-            if (rows === plate.rows) sides.push([at.x - p.x - p.width, at.y - p.y, beside(true)], [p.x - at.x - width, at.y - p.y, beside(false)]);
-            if (columns === plate.columns) sides.push([at.y - p.y - p.height, at.x - p.x, along(true)], [p.y - at.y - height, at.x - p.x, along(false)]);
-            for (const [apart, off, cell] of sides) {
-                if (apart > -into || apart < -most || Math.abs(off) > level) continue;
+            if (rows === plate.rows) sides.push([x / wide, wide - x, y, beside(true)], [-x / wide, wide + x, y, beside(false)]);
+            if (columns === plate.columns) sides.push([y / high, high - y, x, along(true)], [-y / high, high + y, x, along(false)]);
+            let best = null, most = -Infinity;
+            for (const [towards, deep, off, cell] of sides) {
+                if (deep < into || Math.abs(off) > level || towards <= most || towards < -0.25) continue;   // the far side only about the middle, when the near one is taken
                 if (cell.column < 0 || cell.row < 0 || cell.column > last.column || cell.row > last.row) continue;
                 if (!free(box(Object.assign({ columns, rows }, cell), screen), boxes.filter((_, j) => j !== i))) continue;
-                const far = Math.hypot(apart, off);
-                if (far < least) { least = far; best = Object.assign(cell, { plate }); }
+                most = towards;
+                best = Object.assign(cell, { plate });
             }
+            if (best) return best;
         }
-        return best;
+        return null;
     }
 
     // The widgets of a screen, all of them. What is not known there stays in the file.
