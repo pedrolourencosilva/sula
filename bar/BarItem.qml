@@ -21,7 +21,6 @@ Item {
 
     signal leftPressed()   // before the click: time to prepare what it opens
     signal leftClicked()
-    signal rightClicked()
     signal middleClicked()
     signal scrolled(int direction)   // 1 = up, -1 = down
 
@@ -214,7 +213,7 @@ Item {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton   // the right one is the bar's
         property int accumulated: 0
 
         onPressed: e => {
@@ -233,7 +232,6 @@ Item {
                 if (cleared.running) cleared.clicked = true;   // it opens as soon as the label is gone
                 else item.leftClicked();
             }
-            else if (e.button === Qt.RightButton) item.rightClicked();
             else item.middleClicked();
         }
         // Touchpads send many small steps; only react every 120.

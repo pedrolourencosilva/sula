@@ -11,13 +11,16 @@ Item {
     property int lead: 0               // the space before it
     property real at: 0                // where the row puts it
     readonly property alias item: loader.item
+    readonly property alias held: holder   // what its menu hangs from
 
     readonly property bool carried: Arrange.held === key
     readonly property bool editable: Arrange.screen === row.screenName
     readonly property string zone: Arrange.zoneOf(key)
     readonly property real size: item && item.visible && extent > 0 ? Math.ceil(extent) + lead : 0   // along the bar
     readonly property real extent: (Place.upright ? item?.height : item?.width) ?? 0
-    onSizeChanged: { row.measure(key, size); if (carried) Qt.callLater(picture); }
+    readonly property real taken: size * (1 - leave)   // of the bar: less and less as it goes
+    onTakenChanged: row.measure(key, taken)
+    onSizeChanged: { if (carried) Qt.callLater(picture); }
     onCarriedChanged: if (carried) Qt.callLater(picture)
 
     function centre() { return row.onScreen(mapToItem(null, leadX + (width - leadX) / 2, leadY + (height - leadY) / 2)); }
@@ -43,6 +46,8 @@ Item {
 
     // Slides only while the bar is edited: otherwise it is where it has to be at once.
     Spring { id: across; target: module.at; onTargetChanged: if (!module.editable || Arrange.resizing > 0) snap() }
+    readonly property real leave: Math.max(0, Math.min(1, leaving.value))   // taken out from the right click menu
+    Spring { id: leaving; target: Arrange.leaving === module.key ? 1 : 0; onRunningChanged: if (!running && target === 1) Arrange.gone(module.key) }
     Spring { id: lift; target: module.editable && (module.carried || mouse.containsMouse) ? 1 : 0 }
 
     Rectangle {
@@ -62,6 +67,8 @@ Item {
         y: module.leadY + 2 * lift.value
         width: parent.width - module.leadX
         height: parent.height - module.leadY
+        scale: 1 - module.leave   // it stays inside the room that closes, off the ones beside it
+        transformOrigin: module.upright ? Item.Top : Item.Left
         Loader {
             id: loader
             readonly property color barInk: module.row.ink

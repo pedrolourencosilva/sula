@@ -54,6 +54,10 @@ PanelWindow {
             edited = Arrange.screen === bar.modelData.name;
         }
     }
+    Connections {   // "Edit desktop" from the menu of a module: its own opens once the desktop is in its place
+        target: edit
+        function onShownChanged() { if (Arrange.wanted !== "" && edit.editing && edit.shown > 0.98) modules.openWanted(); }
+    }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
     SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0 }
     LevelPopup { id: levelPopup; screen: bar.modelData }
@@ -90,7 +94,7 @@ PanelWindow {
             sourceComponent: EditBackdrop { screen: bar.modelData; from: Qt.point(Place.bar === "right" ? bar.modelData.width - Theme.barHeight : 0, Place.bar === "bottom" ? bar.modelData.height - Theme.barHeight : 0) }
         }
 
-        BarLift { id: lift; monitor: bar.monitor; kept: Arrange.editing || launcher.open || menuHost.open }
+        BarLift { id: lift; monitor: bar.monitor; kept: Arrange.editing || launcher.open || menuHost.open || Menus.barHeld === bar.modelData.name }
 
         Rectangle { id: nudge; color: "transparent" }   // changes only to redraw
 
@@ -190,8 +194,42 @@ PanelWindow {
         Item {
             id: cover
             anchors.fill: parent
+            // The right button: the menu of the module there, or of the bar. An icon of the tray has the menu of its app.
+            MouseArea {
+                id: right
+                property string module
+                property point at
+                function find(x, y) {   // false: an icon of the tray
+                    const spot = mapToItem(modules, x, y), found = modules.moduleAt(spot.x, spot.y);
+                    module = found?.key ?? "";
+                    at = modules.onScreen(mapToItem(null, x, y));
+                    return module !== "tray";
+                }
+                anchors.fill: parent
+                enabled: !Arrange.editing && !launcher.open
+                acceptedButtons: Qt.RightButton
+                onPressed: e => {
+                    e.accepted = find(e.x, e.y);
+                    if (e.accepted) Menus.barPressed(bar.screen, at, module);
+                }
+                onReleased: if (!containsMouse) Menus.abandon()
+                onCanceled: Menus.abandon()
+                onClicked: Menus.bar(bar.screen, at, module)
+                Connections {   // the click was on what holds them for another menu
+                    target: Menus
+                    function onOverBar(ask) {
+                        if (ask.screen !== bar.screen || !right.enabled) return;
+                        const spot = right.mapFromItem(null, ask.at.x - (Place.bar === "right" ? bar.screen.width - bar.width : 0), ask.at.y - (Place.bar === "bottom" ? bar.screen.height - bar.height : 0));
+                        if (!right.contains(spot)) return;
+                        ask.taken = true;
+                        if (right.find(spot.x, spot.y)) { Menus.bar(bar.screen, right.at, right.module); return; }
+                        const tray = modules.moduleOf("tray").item, on = tray.mapFromItem(right, spot.x, spot.y);
+                        tray.press(on.x, on.y);
+                    }
+                }
+            }
             PointHandler {
-                acceptedButtons: Qt.AllButtons
+                acceptedButtons: right.enabled ? Qt.LeftButton | Qt.MiddleButton : Qt.AllButtons
                 property point pressed
                 onActiveChanged: {
                     if (Arrange.editing) return;

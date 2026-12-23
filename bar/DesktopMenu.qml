@@ -4,14 +4,17 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
 
-// The right click menu of the desktop: of a widget (its other versions, "Remove") or of the wallpaper, which
-// is another process and asks from there. Nothing exists while closed.
+// The right click menu of the desktop: of a widget (its other versions, "Remove"), of the bar or one of its modules, or
+// of the wallpaper, which is another process and asks from there. Nothing exists while closed.
 Scope {
     id: host
     property var screen: null
     property point at
     property var widget: null
+    property var module: null     // of the bar: its key, "" for the bar itself; null when it is not there
     property bool open: false
+    readonly property string holds: (open || showing) && module !== null ? screen?.name ?? "" : ""
+    onHoldsChanged: Menus.barHeld = holds
     property bool coming: false   // made as the button goes down and unseen until it is let go, as in MenuHost
     readonly property var about: widget ? Widgets.catalog.find(kind => kind.kind === widget.kind) : null
     property bool showing: false   // until it has faded
@@ -20,26 +23,26 @@ Scope {
 
     property var showNext: null   // the menu's own `next`, while there is one
     property bool turning: false  // that one is closing for another: the window stays
-    function ask(screen, at, widget, now = false) {
+    function ask(screen, at, widget, module = null, now = false) {
         if (showNext && (open || showing || turning) && !now) {
             turning = true;
-            showNext(() => { host.ask(screen, at, widget, true); host.turning = false; });
+            showNext(() => { host.ask(screen, at, widget, module, true); host.turning = false; });
             return;
         }
         const made = coming && host.screen === screen;
-        if (made || find(screen, at, widget)) {
+        if (made || find(screen, at, widget, module)) {
             open = true;
             Menus.abandon();   // after open, which keeps it
             Menus.opened(host);
         }
     }
-    function prepare(screen, at, widget) {
-        if (open || showing || !find(screen, at, widget)) return;   // one is still going away
+    function prepare(screen, at, widget, module = null) {
+        if (open || showing || !find(screen, at, widget, module)) return;   // one is still going away
         coming = true;
         Menus.coming = host;
     }
     function abandon() { coming = false; }
-    function find(screen, at, widget) {   // what there is to offer
+    function find(screen, at, widget, module) {   // what there is to offer
         if (Arrange.editing) return false;
         const kind = widget ? Widgets.catalog.find(kind => kind.kind === widget.kind) : null, found = {};
         const list = Widgets.shown(screen), index = list.findIndex(other => Widgets.same(other, widget));
@@ -51,6 +54,7 @@ Scope {
         host.screen = screen;
         host.at = at;
         host.widget = widget;
+        host.module = module;
         without = widget ? Widgets.loosen(list, index).filter((other, i) => i !== index) : [];
         turns = found;
         return true;
@@ -58,14 +62,17 @@ Scope {
     function close() { open = false; }
     function choose(command) {
         if (turns[command]) Widgets.put(screen.name, turns[command]);
+        else if (command === "Remove" && module) Arrange.takeAway(module);
         else if (command === "Remove") Widgets.put(screen.name, without);
         else if (command === "Change wallpaper") Wallpapers.toggle();
-        else Arrange.ask(screen.name);
+        else Arrange.ask(screen.name, module ?? "");
     }
 
     Connections {
         target: Menus
         function onDesktop(screen, at, widget) { host.ask(screen, at, widget); }
+        function onBar(screen, at, module) { host.ask(screen, at, null, module); }
+        function onBarPressed(screen, at, module) { host.prepare(screen, at, null, module); }
         function onOverDesktop(ask) {   // the click did not get there: which of the widgets it was on, or none
             const at = Qt.rect(ask.at.x, ask.at.y, 1, 1), screen = ask.screen;
             const holds = box => at.x >= box.x && at.x < box.x + box.width && at.y >= box.y && at.y < box.y + box.height;
@@ -139,8 +146,9 @@ Scope {
             ContextMenu {
                 id: menu
                 area: panel.contentItem
-                title: host.about?.name ?? "Desktop"
-                symbol: host.about?.symbol ?? Icons.computer
+                side: host.module !== null ? Place.bar : "top"
+                title: host.module ? Arrange.names[host.module] : host.module === "" ? "Bar" : host.about?.name ?? "Desktop"
+                symbol: host.module ? Arrange.symbols[host.module] : host.module === "" ? Icons.more : host.about?.symbol ?? Icons.computer
                 note: host.about?.versions.find(one => Widgets.isLook(host.widget, one))?.name ?? ""
                 symbols: {
                     const all = {};
@@ -149,6 +157,7 @@ Scope {
                 }
                 commands: {
                     const edit = Menus.bars.some(bar => bar.screen?.name === host.screen?.name) ? ["Edit desktop"] : [];   // it is done from the bar
+                    if (host.module !== null) return host.module && host.module !== "mark" ? [...edit, "Remove"] : edit;
                     if (!host.widget) return [...edit, "Change wallpaper"];
                     const versions = Object.keys(host.turns);
                     return [...versions, ...(versions.length ? [""] : []), ...edit, "Remove"];

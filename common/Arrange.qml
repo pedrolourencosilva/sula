@@ -29,6 +29,7 @@ Singleton {
     property string ghost: ""         // drawn over everything, from the press to where it settles
     property string hovered: ""       // the module under the pointer, which has its plate
     property string selected: ""      // the one whose menu was last opened
+    property string wanted: ""        // the one whose menu opens as the editing starts
     property point pointer            // on the screen
     property point grab               // from the pointer to the centre of what is held
     property var shots: ({})          // a picture of each module, as in the bar
@@ -42,6 +43,12 @@ Singleton {
         notices: "Notifications", control: "Control centre"
     })
     readonly property var keys: Object.keys(names)
+    // On top of the right click menu of each
+    readonly property var symbols: ({
+        mark: Icons.sula, workspaces: Icons.apps, appName: Icons.computer, tray: Icons.more, media: Icons.music, clock: Icons.clock, weather: Icons.partlyCloudy,
+        inUse: Icons.eye, stats: Icons.speed, layout: Icons.keyboard, network: Icons.globe, bluetooth: Icons.bluetooth, sound: Icons.volumeUp, battery: Icons.battery,
+        notices: Icons.bell, control: Icons.widgets
+    })
     // What this computer cannot show is not offered among the modules taken out either.
     function usable(key) {
         switch (key) {
@@ -63,7 +70,9 @@ Singleton {
 
     function aim() { genie?.prepare(); }     // "Edit desktop" pressed
     function unaim() { genie?.drop(); }      // and let go elsewhere
-    function ask(on) {
+    // `piece`: the module whose menu opens once it is there
+    function ask(on, piece) {
+        if (!editing) wanted = piece ?? "";
         if (genie && Settings.open) genie.leave(on);
         else start(on);
     }
@@ -78,6 +87,7 @@ Singleton {
     function stop() {
         if (!editing) return;
         release();
+        wanted = "";
         screen = "";
         ghost = "";
         pile = "";
@@ -86,6 +96,7 @@ Singleton {
     }
 
     function lift(key, centre, at) {
+        wanted = "";
         grab = Qt.point(centre.x - at.x, centre.y - at.y);
         pointer = at;
         refused = false;
@@ -109,6 +120,19 @@ Singleton {
         order = null;
     }
     function remove(key) { BarLayout.remove(key); }
+
+    // Taken out with the bar as it is: it fades, and the others close up, before it goes (Module)
+    property string leaving: ""
+    function takeAway(key) {
+        const before = leaving;
+        leaving = key;
+        if (before !== "" && before !== key) BarLayout.remove(before);
+    }
+    function gone(key) {
+        if (leaving !== key) return;   // the bar of another screen was first
+        BarLayout.remove(key);
+        leaving = "";
+    }
 
     Connections {   // its monitor unplugged
         target: Quickshell

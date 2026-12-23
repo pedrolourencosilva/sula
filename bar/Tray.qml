@@ -12,6 +12,11 @@ Grid {   // one line, or one column on an upright bar
 
     visible: SystemTray.items.values.length > 0
 
+    function press(x, y) {   // on one of them, with the right button
+        const icon = childAt(x, y);
+        icon?.ask?.(false);
+    }
+
     property var shown: null   // tray item whose menu was last opened
 
     // How large a picture each app sends (scripts/tray-icon-sizes). An app that sends only a small
@@ -53,6 +58,16 @@ Grid {   // one line, or one column on an upright bar
                 opacity: highlight.value
                 Spring { id: highlight; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
             }
+            function ask(app) {
+                if (app || !modelData.hasMenu) {
+                    Cove.tap();
+                    tray.menus.close();
+                    modelData.activate();
+                } else {
+                    tray.shown = modelData;
+                    tray.menus.toggle(icon, trayMenu);
+                }
+            }
             readonly property string name: (icon.modelData.tooltipTitle || icon.modelData.title || "").toLowerCase()
             readonly property string symbol: name && (tray.sizes[name] ?? 64) <= 32
                 ? Quickshell.iconPath("indicator-" + name, true) : ""
@@ -68,16 +83,7 @@ Grid {   // one line, or one column on an upright bar
                 anchors.fill: parent
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onClicked: e => {
-                    if (e.button === Qt.MiddleButton || !icon.modelData.hasMenu) {
-                        Cove.tap();
-                        tray.menus.close();
-                        icon.modelData.activate();
-                    } else {
-                        tray.shown = icon.modelData;
-                        tray.menus.toggle(icon, trayMenu);
-                    }
-                }
+                onClicked: e => icon.ask(e.button === Qt.MiddleButton)
             }
         }
     }

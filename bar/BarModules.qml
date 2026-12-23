@@ -23,7 +23,7 @@ Item {
         sizes = Object.assign({}, sizes, { [key]: size });
         if (key === "appName") appShown = size > 0;
         if (key === "tray") trayShown = size > 0;
-        if (size > 0 && !Arrange.tight[Arrange.zoneOf(key)]) full = Object.assign({}, full, { [key]: size });
+        if (size > 0 && Arrange.leaving !== key && !Arrange.tight[Arrange.zoneOf(key)]) full = Object.assign({}, full, { [key]: size });
     }
     function total(list) { return list.reduce((sum, key) => sum + (sizes[key] ?? 0), 0); }
 
@@ -124,6 +124,27 @@ Item {
         Arrange.selected = key;
         menus.toggle(item, other ? menuB : menuA);
     }
+    // Asked for with a right click: once the desktop is in its place, as both at once lose frames.
+    function openWanted() {
+        const key = Arrange.wanted;
+        Arrange.wanted = "";
+        const module = key !== "" && Arrange.screen === screenName ? moduleOf(key) : null;
+        if (module?.size > 0) openMenu(key, module.held);
+    }
+
+    // --- right click ---
+
+    function moduleOf(key) {
+        for (let i = 0; i < all.count; i++) if (all.itemAt(i)?.key === key) return all.itemAt(i);
+        return null;
+    }
+    function moduleAt(x, y) {   // the module at a point of the bar, or null
+        for (let i = 0; i < all.count; i++) {
+            const module = all.itemAt(i);
+            if (module && !module.out && module.size > 0 && module.contains(module.mapFromItem(modules, x, y))) return module;
+        }
+        return null;
+    }
     // It flies to its box as when dropped there: a picture of it takes over, then it leaves.
     function takeOut(key) {
         const module = menus.openItem?.parent;
@@ -144,6 +165,7 @@ Item {
         notices: notices, control: control
     })
     Repeater {
+        id: all
         model: Arrange.keys
         Module {
             required property string modelData
@@ -159,7 +181,7 @@ Item {
             readonly property bool out: !!modules.dropped[modelData]   // not `visible`: its size would go with it
             enabled: !out && (zone !== "centre" || !modules.field.writing)
             // What is carried is drawn elsewhere; it stays here, unseen, or it would lose the pointer.
-            opacity: out ? 0 : editable && Arrange.ghost === key && Arrange.shots[key] !== undefined ? 0 : under ? centreFade : 1
+            opacity: out ? 0 : editable && Arrange.ghost === key && Arrange.shots[key] !== undefined ? 0 : (under ? centreFade : 1) * (1 - leave)
         }
     }
 

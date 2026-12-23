@@ -30,14 +30,20 @@ Singleton {
     // A right click on the desktop, or on one of its widgets (else null). See DesktopMenu
     signal desktop(var screen, var at, var widget)
     signal desktopPressed(var screen, var at, var widget)   // it is only made
+    // On the bar: on a module, or where there is none (""). The same menu
+    signal bar(var screen, var at, string module)
+    signal barPressed(var screen, var at, string module)
+    property string barHeld: ""   // the screen whose bar has it open
 
     // A right click outside a menu closes it and opens the one of what is there, as in macOS (Pedro, 2026-12-23). In the same window
-    // the click goes on by itself; one that a catcher took is told here. An icon of the dock, or the desktop: not an app's window.
+    // the click goes on by itself; one that a catcher took is told here. An icon of the dock, the bar or the desktop: not an app's window.
     signal overDock(var ask)
+    signal overBar(var ask)
     signal overDesktop(var ask)
     function again(screen, at) {
         const ask = { screen: screen, at: at, taken: false };
         overDock(ask);
+        if (!ask.taken) overBar(ask);
         if (!ask.taken) overDesktop(ask);
     }
 
