@@ -54,7 +54,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Save screenshots"
-                note: "They are always copied. Off, they are only copied."
+                note: "When off, screenshots are only copied to the clipboard."
                 icon: Icons.save
                 on: Options.screenshotSave
                 onToggled: value => Options.set("screenshotSave", value)
