@@ -34,6 +34,9 @@ Scope {
     function prepare() {
         if (loader.item || Settings.windowed) return;
         if (!Settings.open) Settings.select("appearance");
+        make();
+    }
+    function make() {
         coming = true;
         Menus.coming = host;
     }
@@ -117,7 +120,7 @@ Scope {
         target: Place
         function onTurningChanged() {
             if (Place.turning && host.open) { host.following = true; Place.held = true; host.close(); }
-            else if (!Place.turning && host.following) host.prepare();
+            else if (!Place.turning && host.following) host.make();   // not prepare(), which goes to the first page
         }
         function onStillChanged() { if (Place.still && host.following) { host.following = false; host.show(); } }
     }
