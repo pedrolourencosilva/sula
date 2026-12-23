@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 
 // Automatic (Pedro, 2026-12-23): Light over a light wallpaper and Dark over a dark one. It chooses the Material as a click
-// would, when the wallpaper changes. A choice by hand holds until the next wallpaper, also across a restart: what is
+// would, when the wallpaper has changed (BarTone waits for its fade). A choice by hand holds until the next wallpaper, also across a restart: what is
 // kept is the wallpaper it holds for. It rests while another Material is chosen.
 Singleton {
     id: root

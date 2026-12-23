@@ -63,12 +63,14 @@ Scope {
         function onDesktopPressed(screen, at, widget) { host.prepare(screen, at, widget); }
     }
     // The wallpaper says what the right button does over it: "press" or "click" with a screen and a point, or "leave".
+    // And "still" with a path, when that wallpaper has faded in.
     SocketServer {
         active: true
         path: Quickshell.env("SULA_DESKTOP_SOCKET") || Quickshell.env("XDG_RUNTIME_DIR") + "/sula-desktop.sock"
         handler: Socket {
             parser: SplitParser {
                 onRead: text => {
+                    if (text.startsWith("still ")) { BarTone.settled(text.slice(6)); return; }
                     const [what, x, y, ...name] = text.split(" ");
                     const on = Quickshell.screens.find(one => one.name === name.join(" ")), at = Qt.point(Number(x), Number(y));
                     if (what === "leave") Menus.abandon();

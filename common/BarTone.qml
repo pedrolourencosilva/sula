@@ -54,8 +54,11 @@ Singleton {
     function luminance(r, g, b) { return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b); }
     // The ink of the floating bar: one for the whole bar (Pedro, 2026-12-22), never a mix of colours.
     // Chosen by the average light of the wallpaper along the bar, as macOS does.
-    readonly property color barInk: {
-        if (!Options.floatingBar || cells.length === 0) return Theme.text;
+    // From one to the other on the spring, as the text of the Material (Pedro, 2026-12-23).
+    readonly property color barInk: Options.floatingBar && cells.length > 0 ? barInked.now : Theme.text
+    Tint { id: barInked; to: tone.barInkAtRest }
+    readonly property color barInkAtRest: {
+        if (cells.length === 0) return Theme.paperPopup;
         const light = Theme.paperPopup, dark = Theme.dark;
         let under = 0.05;
         for (const cell of cells) under += luminance(...cell) / cells.length;
@@ -106,14 +109,34 @@ Singleton {
                 const cells = [], pixel = /#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})/gi;   // grey images have one channel; the hex has three
                 for (let m = pixel.exec(text); m; m = pixel.exec(text)) cells.push([1, 2, 3].map(i => parseInt(m[i], 16) / 255));   // no matchAll in this engine
                 if (cells.length === 0) return;
-                tone.cells = cells.slice(0, 16);
-                tone.all = cells.slice(16);
-                tone.measured = sample.of;
+                tone.held = { of: sample.of, cells: cells };
+                tone.take();
             }
         }
     }
     readonly property string wallpaper: WallpaperFile.path
     function look() { if (wallpaper !== "" && !sample.running) { sample.of = wallpaper; sample.running = true; } }
-    onWallpaperChanged: look()
+    onWallpaperChanged: {
+        if (measured !== "") { fading = true; late.restart(); }   // not at the start
+        look();
+    }
+
+    // What follows from it, Light and Dark too (Automatic), waits until the new wallpaper has faded in and then turns on the
+    // springs (Pedro, 2026-12-23): together, the widgets drew at each frame of the fade, and each time Hyprland blurred the
+    // screen again. The process that draws the wallpaper says when (DesktopMenu has the socket).
+    property bool fading: false
+    property var held: null   // measured, and not in use yet
+    function settled(path) { if (path === wallpaper) rest(); }
+    function rest() { late.stop(); fading = false; take(); }
+    function take() {
+        if (fading || !held) return;
+        const found = held;
+        held = null;
+        if (found.of !== wallpaper) return;   // another is being measured
+        cells = found.cells.slice(0, 16);
+        all = found.cells.slice(16);
+        measured = found.of;
+    }
+    Timer { id: late; interval: 4000; onTriggered: tone.rest() }   // nobody said it: a screen that is off, or no such process
     Component.onCompleted: look()
 }

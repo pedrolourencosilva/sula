@@ -32,6 +32,16 @@ ShellRoot {
         else if (what === "click") Quickshell.execDetached(["qs", "ipc", "-c", "sula", "call", "desktop", "menu", screen.name, String(at.x), String(at.y)]);
     }
 
+    // The glass, and Light or Dark, wait for the end of the fade (BarTone).
+    readonly property string settled: !sizes || windows.some(w => w.next || w.capture || w.shown.length !== 1) ? "" : WallpaperFile.path
+    onSettledChanged: Qt.callLater(say)   // after all that a new path changes
+    function say() {
+        if (settled === "") return;
+        const text = "still " + settled + "\n";
+        if (line.connected) { line.write(text); line.flush(); }
+        else { line.waiting = text; line.connected = true; }
+    }
+
     property var windows: []
     // The pictures in use: one, or one for each screen ("One per screen").
     readonly property var paths: [...new Set(windows.map(w => w.path).filter(path => path))].sort()
