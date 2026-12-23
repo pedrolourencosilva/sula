@@ -16,6 +16,7 @@ Singleton {
     Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); }
     property bool held: false      // the settings, open as a menu, go back into the bar before it goes
     readonly property bool turning: Options.barSide !== bar || barOut > 0.02
+    readonly property bool still: !barMove.running && !dockMove.running && bar === Options.barSide && dock === Options.dockSide
     Spring {
         id: barMove
         target: Options.barSide !== place.bar && !place.held ? 1 : 0

@@ -110,14 +110,16 @@ Scope {
         }
     }
 
-    // The bar goes to another side: back into it first, and out of it again there, on the same page.
+    // The bar goes to another side: back into it first, and out of it again there, on the same page. Made unseen while the
+    // bar comes in, it comes out once bar and dock are still: with them moving, its first five frames were uneven (measured 2026-12-23).
     property bool following: false
     Connections {
         target: Place
         function onTurningChanged() {
             if (Place.turning && host.open) { host.following = true; Place.held = true; host.close(); }
-            else if (!Place.turning && host.following) { host.following = false; host.show(); }
+            else if (!Place.turning && host.following) host.prepare();
         }
+        function onStillChanged() { if (Place.still && host.following) { host.following = false; host.show(); } }
     }
     readonly property bool gone: reveal.value < 0.02
     onGoneChanged: if (gone && following) Place.held = false
