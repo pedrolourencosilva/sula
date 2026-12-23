@@ -63,6 +63,7 @@ Singleton {
 
     readonly property string screenshotFolder: valid("screenshotFolder", file.document.screenshotFolder)
         ? file.document.screenshotFolder : ""
+    readonly property bool screenshotSave: file.document.screenshotSave !== false   // scripts/screenshot reads it too
 
     readonly property var calendarFirstWeekday: valid("calendarFirstWeekday", file.document.calendarFirstWeekday)
         ? file.document.calendarFirstWeekday : undefined
@@ -72,7 +73,7 @@ Singleton {
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "",
+        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "",
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         lidActions: ["sleep", "sleep"],
@@ -151,6 +152,7 @@ Singleton {
         case "automatic":
         case "light":
         case "clipboardRecording":
+        case "screenshotSave":
         case "updateNotices":
         case "noticeHideText":
         case "noticeQuietWhileSharing":

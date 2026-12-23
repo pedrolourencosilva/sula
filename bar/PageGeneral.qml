@@ -51,7 +51,16 @@ Column {
         title: "Screenshots"
         visible: page.view.support.screenshots
         SettingRows {
+            SettingToggle {
+                view: page.view
+                text: "Save screenshots"
+                note: "They are always copied. Off, they are only copied."
+                icon: Icons.save
+                on: Options.screenshotSave
+                onToggled: value => Options.set("screenshotSave", value)
+            }
             SettingLine {
+                visible: Options.screenshotSave
                 view: page.view
                 text: "Screenshots folder"
                 icon: Icons.folder

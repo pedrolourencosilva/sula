@@ -76,6 +76,7 @@ ShellRoot {
     // Print: a region of the frozen screens to the clipboard
     GlobalShortcut { appid: "sula"; name: "screenshot"; onPressed: if (!colorPicker.open) Screenshot.toggle() }
     ScreenshotWindow {}
+    ShotPreview {}   // what was taken, in a corner
     GlobalShortcut { appid: "sula"; name: "color-picker"; onPressed: if (!Screenshot.shown) colorPicker.toggle() }
     ColorPicker { id: colorPicker }
     component MenuShortcut: GlobalShortcut {

@@ -3,6 +3,11 @@
 #   screenshot region  -> drag to select; on release it is copied. Print does this in sula
 #                         (common/Screenshot.qml); this one, with slurp, is for when sula is not running
 #   screenshot screen  -> the focused screen, whole
+# Both also show it in sula, when it is running (common/Shot.qml). With "Save screenshots" off in the
+# settings it is only copied. For sula alone:
+#   screenshot geometry "X,Y WxH"   -> takes it and prints where the image is
+#   screenshot keep IMAGE           -> saves one that was only copied, and prints where
+#   screenshot edited IMAGE FILE    -> copies the edited image, and puts it in the place of FILE
 # Needs grim, wl-clipboard and jq; slurp and optional hyprpicker for fallback region selection.
 set -uo pipefail
 
@@ -21,28 +26,47 @@ cleanup() {
 }
 trap cleanup EXIT
 
+options="$HOME/.config/sula/options.json"
+shots="${XDG_RUNTIME_DIR:-/tmp/sula-$UID}/sula-shots"   # in memory: what is only copied, while sula shows it
+file=""
+
+saving() { [ "$(jq -r '.screenshotSave' "$options" 2>/dev/null)" != false ]; }
+
+# Puts an image in a folder, named by the time. Leaves its path in `file`.
+put() {
+    file=$(mktemp --suffix=.png -- "$2/Screenshot $(date +'%Y-%m-%d %H-%M-%S')-XXXXXX") || { file=""; return 1; }
+    if ! cp -- "$1" "$file"; then
+        unlink "$file"
+        file=""
+        return 1
+    fi
+}
+
 save_capture() {
-    local folder pictures file
+    local folder pictures
     # Read the same committed choice as Options, including when the shell is down.
     folder=$(jq -esr '
         select(length == 1) | .[0] | objects | .screenshotFolder | strings | select(startswith("/") and
             (explode | all(. >= 32 and . != 127)))
-    ' "$HOME/.config/sula/options.json" 2>/dev/null) || folder=""
+    ' "$options" 2>/dev/null) || folder=""
     if [ -z "$folder" ]; then
         pictures=$(xdg-user-dir PICTURES 2>/dev/null) || pictures=""
         [[ "$pictures" = /* ]] || pictures="$HOME/Pictures"
         folder="$pictures/Screenshots"
     fi
     mkdir -p -- "$folder" || return 1
-    file=$(mktemp --suffix=.png -- "$folder/Screenshot $(date +'%Y-%m-%d %H-%M-%S')-XXXXXX") || return 1
-    if ! cp -- "$capture" "$file"; then
-        unlink "$file"
-        return 1
-    fi
+    put "$1" "$folder"
+}
+
+# The one that sula still shows would be in the next shot: it goes first, only if it is there.
+hide_preview() {
+    hyprctl -j layers 2>/dev/null | grep -q '"sula-shot-preview"' || return 0
+    qs ipc -c sula call screenshot hide >/dev/null 2>&1 && sleep 0.05
 }
 
 case "${1:-region}" in
     region)
+        hide_preview
         # Freeze the screens first, so that menus and tooltips stay in the shot: hyprpicker -r
         # only freezes (picks no colour), -z without the magnifier. Without it, no freezing.
         if command -v hyprpicker >/dev/null; then
@@ -54,17 +78,36 @@ case "${1:-region}" in
         # Empty when Escape is pressed or the click does not drag
         geometry=$(slurp -d -b "$shade" -c "$line" -s "#00000000" -w 1 -F "$font" 2>/dev/null) || exit 0
         [ -n "$geometry" ] || exit 0
+        where="$geometry"
         target=(-g "$geometry")
         ;;
     screen)
         output=$(hyprctl -j monitors 2>/dev/null | jq -r '.[] | select(.focused) | .name')
         [ -n "$output" ] || exit 1
+        where="$output"
+        hide_preview
         target=(-o "$output")
         ;;
     geometry)
         # Internal entry point for Screenshot.qml, which owns selection, freezing and the cue.
         [ -n "${2:-}" ] || exit 2
         target=(-g "$2")
+        ;;
+    keep)
+        save_capture "${2:-}" && printf '%s\n' "$file" && exit 0
+        exit 3
+        ;;
+    edited)
+        [ -s "${2:-}" ] && [ -f "${3:-}" ] || exit 2
+        failed=0
+        # Beside it first, so that the old one is whole until the new one is.
+        beside=$(mktemp -- "$(dirname -- "$3")/.sula-XXXXXX") || exit 3
+        if ! { cp -- "$2" "$beside" && chmod --reference="$3" -- "$beside" && mv -- "$beside" "$3"; }; then
+            unlink "$beside" 2>/dev/null
+            failed=3
+        fi
+        wl-copy --type image/png < "$2" || failed=$((failed + 4))
+        exit "$failed"
         ;;
     *)
         echo "usage: screenshot [region|screen]" >&2
@@ -80,16 +123,28 @@ if [ -n "$freeze" ]; then
     freeze=""
 fi
 
-copied=0
-saved=0
-wl-copy --type image/png < "$capture" && copied=1
-save_capture && saved=1
-if [ "$copied" = 1 ]; then
-    if [ "${1:-region}" != geometry ]; then
-        "$(dirname "$(readlink -f "$0")")/cove" capture &
-    fi
-    [ "$saved" = 1 ] && exit 0
-    exit 3
+# 0, or what failed: 1 all of it, 3 to save, 4 to copy, 5 both
+status=0
+wl-copy --type image/png < "$capture" || status=4
+if saving; then
+    save_capture "$capture" || status=$((status == 4 ? 5 : 3))
+elif [ "$status" = 4 ]; then
+    status=5
 fi
-[ "$saved" = 1 ] && exit 4
-exit 5
+
+if [ "${1:-region}" = geometry ]; then
+    if [ -z "$file" ]; then mkdir -p -m 700 -- "$shots" && put "$capture" "$shots"; fi
+    printf '%s\n' "$file"
+    exit "$status"
+fi
+
+if [ "$status" = 0 ] || [ "$status" = 3 ]; then "$(dirname "$(readlink -f "$0")")/cove" capture & fi
+if command -v qs >/dev/null; then
+    kept="$file"
+    if [ -z "$file" ]; then mkdir -p -m 700 -- "$shots" && put "$capture" "$shots"; fi
+    # With no sula to show it, nothing is left behind.
+    if ! qs ipc -c sula call screenshot taken "$file" "$where" "$status" >/dev/null 2>&1; then
+        if [ -z "$kept" ] && [ -n "$file" ]; then unlink "$file"; fi
+    fi
+fi
+exit "$status"

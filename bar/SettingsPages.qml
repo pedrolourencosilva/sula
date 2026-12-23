@@ -57,6 +57,7 @@ Item {
         add("general", "Startup", "Startup apps", Icons.play, "autostart login startup");
         add("general", "", "Open settings as", Icons.tune, "window menu");
         add("general", "Calendar", "Calendars", Icons.calculate, "events agenda ical");
+        add("general", "Screenshots", "Save screenshots", Icons.save, "captures pictures clipboard copy file");
         add("general", "Screenshots", "Screenshots folder", Icons.folder, "captures pictures");
         add("general", "Clipboard", "Clear clipboard history", Icons.clear, "history delete copy");
         add("general", "Clipboard", "Keep clipboard history", Icons.file, "copy paste");

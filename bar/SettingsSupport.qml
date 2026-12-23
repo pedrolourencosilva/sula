@@ -100,7 +100,8 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
     function available(key) {
         switch (key) {
         case "Startup apps": case "Add an app": return startup;
-        case "Screenshots folder": return screenshots;
+        case "Save screenshots": return screenshots;
+        case "Screenshots folder": return screenshots && Options.screenshotSave;
         case "Keep clipboard history": case "Clear clipboard history": case "Clear history": return history;
         case "Wallpaper folder": return folder;
         case "Wallpaper colours in apps": return colors;

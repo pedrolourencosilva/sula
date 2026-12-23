@@ -134,6 +134,11 @@ Singleton {
     readonly property int noticeGap: 16      // between them
     readonly property int noticeListHeight: 420   // the history, before it scrolls
     readonly property int noticeTime: 5000   // how long they stay, in ms
+    // Screenshots (Pedro, 2026-12-23)
+    readonly property int shotWidth: 248     // the small one that stays after a shot, at most; three quarters of it high
+    readonly property var shotColors: ["#ff5a52", "#ffd23f", "#ffffff", "#14181b"]   // to draw on one: one of them shows on any image
+    readonly property int shotStroke: 4      // what is drawn
+    readonly property int shotText: 24       // and written on it
     readonly property int launcherWidth: 480
     readonly property int launcherField: 48   // where there is no bar to write in
     readonly property int launcherNudge: 10   // to the left of the middle: over a list on the left, the true middle looks off

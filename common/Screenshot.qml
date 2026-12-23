@@ -18,13 +18,18 @@ Singleton {
     property point start
     readonly property string folder: Options.screenshotFolder
     property string error: ""
+    property bool direct: false   // let go with Shift: straight to the editor
+    // The image, where it was on the screen, and whether that file is a saved one. Shot shows it.
+    signal taken(string file, string screenName, rect region, bool saved, bool edit)
+    signal failed(string what)
 
     function setFolder(path) { return Options.set("screenshotFolder", path); }
     function resetFolder() { return Options.unset("screenshotFolder"); }
 
+    signal starting()   // what must not be in the picture goes now
     function toggle() {
         if (open || locate.running) cancel();
-        else if (!shown) locate.running = true;
+        else if (!shown) { starting(); locate.running = true; }
     }
 
     function show(name) {
@@ -56,11 +61,12 @@ Singleton {
         const cy = Math.round(Math.max(0, Math.min(height, y)));
         region = Qt.rect(Math.min(start.x, cx), Math.min(start.y, cy), Math.abs(cx - start.x), Math.abs(cy - start.y));
     }
-    function end(screen) {
+    function end(screen, edit = false) {
         if (region.width < 2 || region.height < 2) { cancel(); return; }
         // grim takes the layout's logical coordinates.
         geometry = `${screen.x + region.x},${screen.y + region.y} ${region.width}x${region.height}`;
         error = "";
+        direct = edit;
         taking = true;
         later.restart();
     }
@@ -96,12 +102,34 @@ Singleton {
     Process {
         id: grim
         command: [Quickshell.shellPath("scripts/screenshot"), "geometry", shot.geometry]
+        stdout: StdioCollector { id: written }
         onExited: code => {
             shot.error = ({ 0: "", 3: "save", 4: "copy", 5: "save-and-copy" })[code] ?? "capture";
             if (code === 0 || code === 3) Cove.play("capture");
             shot.open = false;
             shot.taking = false;
             shot.shown = false;
+            const file = written.text.trim();
+            if (shot.error !== "") shot.failed(shot.error);
+            if (file) shot.taken(file, shot.screenName, shot.region, Options.screenshotSave && code !== 3, shot.direct);
+        }
+    }
+
+    // From scripts/screenshot, when it took one itself (Shift+Print). `where` is a screen's name or "x,y WxH".
+    IpcHandler {
+        target: "screenshot"
+        function hide(): void { shot.starting(); }
+        function taken(file: string, where: string, status: int): void {
+            const error = ({ 0: "", 3: "save", 4: "copy", 5: "save-and-copy" })[status] ?? "capture";
+            if (error !== "") shot.failed(error);
+            const area = where.match(/^(-?\d+),(-?\d+) (\d+)x(\d+)$/);
+            const screen = area ? Quickshell.screens.find(one => +area[1] >= one.x && +area[1] < one.x + one.width
+                && +area[2] >= one.y && +area[2] < one.y + one.height)
+                : Quickshell.screens.find(one => one.name === where);
+            if (!screen || !file.startsWith("/")) return;
+            const region = area ? Qt.rect(+area[1] - screen.x, +area[2] - screen.y, +area[3], +area[4])
+                : Qt.rect(0, 0, screen.width, screen.height);
+            shot.taken(file, screen.name, region, Options.screenshotSave && status !== 3, false);
         }
     }
 }
