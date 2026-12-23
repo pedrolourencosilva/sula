@@ -65,13 +65,20 @@ hl.layer_rule({ match = { namespace = "^(sula-dock-bare)$" }, blur = true, blur_
 
 ## Widgets
 
-Clocks, the calendar, the music and the system can sit on the desktop, behind the windows. There are none at first: right click
+Clocks, the calendar, the music, the system and the weather can sit on the desktop, behind the windows. There are none at first: right click
 the desktop, or open Settings, Bar & Dock, and choose Edit desktop. Drag one from the piles at the bottom. Let it go against
 another to join them in one plate; pull it out to separate them, or drag the plate by the bar on its upper edge. A right click on a
 widget changes its version and size, or removes it.
 
 Each monitor has its own, kept in `~/.config/sula/widgets.json`; those of an unplugged one wait for it. The right click on the empty
 desktop needs sula to draw the wallpaper, and a Hyprland bind on the same button takes its place.
+
+### Weather
+
+It is off at first, and nothing is asked of the network until it is in use. Add it to the bar, or as a widget, in Edit desktop.
+The forecast comes from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), free for non-commercial use. It is for the city of the
+system's time zone, or for one chosen in the menu, kept in `~/.config/sula/weather.json`. Only coordinates rounded to about 11 km
+are sent, and the names you search for.
 
 ## Settings
 
