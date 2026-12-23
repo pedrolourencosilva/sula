@@ -63,7 +63,7 @@ Item {
     Spring { id: presence; target: item.shown ? 1 : 0 }
     Spring { id: turn; target: 1 }
 
-    visible: (text !== "" || icon !== "" || iconSource !== "") && (shown || wide.value > 0.5)
+    visible: (text !== "" || icon !== "" || iconSource !== "" || lead !== null) && (shown || wide.value > 0.5)
     opacity: Math.max(0, Math.min(1, 2 * presence.value - 1))
     clip: wide.running || turn.running
     implicitWidth: Math.ceil(wide.value)

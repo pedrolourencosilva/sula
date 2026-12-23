@@ -6,7 +6,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import qs.common
 
-// What shows when a key changes the volume, the microphone, the brightness or Caps Lock: glass that
+// What shows when a key changes the volume, the microphone, the brightness, Caps Lock or the keyboard's layout: glass that
 // flows down from the middle of the bar. Nothing exists while closed.
 Scope {
     id: popup
@@ -95,7 +95,7 @@ Scope {
                     height: Theme.levelHeight
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
                     sourceComponent: popup.kind === "microphone" ? microphone : popup.kind === "brightness" ? brightness
-                        : popup.kind === "capslock" ? capslock : volume
+                        : popup.kind === "capslock" ? capslock : popup.kind === "layout" ? layout : volume
                 }
             }
         }
@@ -140,6 +140,16 @@ Scope {
         }
     }
 
+    Component {
+        id: layout
+        Item {
+            Notice {
+                icon: Icons.keyboard
+                text: KeyLayout.nameOf(KeyLayout.index)
+            }
+        }
+    }
+
     component Notice: Row {
         id: notice
         property string icon: ""
@@ -155,6 +165,8 @@ Scope {
         Label {
             anchors.verticalCenter: parent.verticalCenter
             text: notice.text
+            width: Math.min(implicitWidth, notice.parent.width - Theme.iconSize - notice.spacing)
+            elide: Text.ElideRight
         }
     }
 

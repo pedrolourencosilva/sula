@@ -7,7 +7,7 @@ Singleton {
     readonly property var defaults: ({
         left: ["mark", "workspaces", "appName", "tray", "media"],
         centre: ["clock"],
-        right: ["inUse", "stats", "network", "bluetooth", "sound", "battery", "notices", "control"],
+        right: ["inUse", "stats", "layout", "network", "bluetooth", "sound", "battery", "notices", "control"],
         removed: []
     })
     readonly property var zones: Object.keys(defaults)
@@ -45,7 +45,11 @@ Singleton {
                 if (!missing.includes(name)) continue;
                 if (name === "mark") result.left.unshift(name);
                 else if (name === "inUse") result[zone].unshift(name);   // at the inner end: it comes and goes without moving the others
-                else result[zone].push(name);
+                else {   // before the first of those that come after it from the start
+                    const after = defaults[zone].slice(defaults[zone].indexOf(name) + 1);
+                    const at = result[zone].findIndex(other => after.includes(other));
+                    result[zone].splice(at < 0 ? result[zone].length : at, 0, name);
+                }
             }
         }
         return result;

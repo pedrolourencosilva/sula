@@ -8,7 +8,7 @@ import Quickshell.Hyprland
 // The change itself is made by others; this only shows it.
 Singleton {
     id: levels
-    property string kind: ""         // "volume", "microphone", "brightness" or "capslock"
+    property string kind: ""         // "volume", "microphone", "brightness", "capslock" or "layout"
     property string screenName: ""   // "" = nothing on show
 
     function show(what) {

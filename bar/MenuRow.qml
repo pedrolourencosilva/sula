@@ -11,6 +11,8 @@ Item {
     property string status: ""
     property string icon: ""         // a path from Icons
     property string iconSource: ""   // or an app's icon
+    property Component lead: null    // or something else in its place
+    property string mark: ""         // an icon at the end
     property color color: Theme.text
     property bool arrow: false
     property bool turned: false
@@ -70,6 +72,11 @@ Item {
             visible: active
             sourceComponent: IconImage { implicitSize: 16; source: row.iconSource; opacity: row.enabled ? 1 : 0.4 }
         }
+        Loader {
+            active: row.lead !== null
+            visible: active
+            sourceComponent: row.lead
+        }
         Label {
             text: row.text
             color: row.color
@@ -80,6 +87,13 @@ Item {
             text: row.status
             Layout.preferredWidth: implicitWidth
             Layout.maximumWidth: row.width * 0.6
+        }
+        Loader {
+            active: row.mark !== ""
+            visible: active
+            Layout.preferredWidth: Theme.iconSize
+            Layout.preferredHeight: Theme.iconSize
+            sourceComponent: Icon { path: row.mark; color: row.color }
         }
         Label {
             visible: row.arrow
