@@ -98,6 +98,15 @@ PanelWindow {
             }
         }
 
+        Loader {
+            id: behind
+            width: parent.width
+            height: bar.height   // over the clock and down to where the windows begin
+            active: Options.floatingBar
+            sourceComponent: WallpaperBehind { screen: bar.modelData }
+        }
+        Connections { target: Menus; function onLeft(screenName) { if (screenName === bar.modelData.name) behind.item?.pass(); } }
+
         // Floating, the bar is edited in the dark with the rest: lit, the wallpaper behind it looked like a strip.
         readonly property real shaded: Options.floatingBar ? edit.shown : 0
         Loader {
