@@ -9,6 +9,7 @@ Row {
     readonly property color barInk: parent?.barInk ?? Theme.text
 
     Component { id: systemMenu; SystemMenu {} }
+    Connections { target: Menus; function onSought(ask) { for (const item of stats.children.filter(item => [memory, cpu, gpu, temperature].includes(item))) stats.menus.offer(ask, "system", item, systemMenu); } }
     // CPU and graphics are read only while their piece is shown.
     LazyLoader { active: stats.visible; component: ModuleOptions.statsSubscription }
 
@@ -33,12 +34,14 @@ Row {
         onLeftClicked: stats.menus.toggle(memory, systemMenu)
     }
     Load {
+        id: cpu
         icon: Icons.cpu
         shown: ModuleOptions.statsShown.showCpu && percent >= 0   // comes in whole, with its number
         percent: Sensors.cpuPercent
         tooltip: "CPU"
     }
     Load {
+        id: gpu
         icon: Icons.gpu
         shown: ModuleOptions.statsShown.showGpu && percent >= 0
         percent: Sensors.gpuPercent

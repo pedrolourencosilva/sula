@@ -18,6 +18,15 @@ Singleton {
     // A shortcut asks for a menu by name; the bar of the focused screen opens it.
     signal asked(string name)
 
+    // A widget asks the bar of its screen for the item with the same menu (Pedro, 2026-12-23): the one that has it fills
+    // in `ask` (MenuHost.offer). None, when it is not in the bar.
+    signal sought(var ask)
+    function seek(name, screen) {
+        const ask = { name: name, screen: screen, host: null, item: null, content: null };
+        sought(ask);
+        return ask.host ? ask : null;
+    }
+
     // A right click on the desktop, or on one of its widgets (else null). See DesktopMenu
     signal desktop(var screen, var at, var widget)
     signal desktopPressed(var screen, var at, var widget)   // it is only made

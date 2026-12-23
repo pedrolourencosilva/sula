@@ -79,6 +79,13 @@ Scope {
         toggle(item, component);
     }
 
+    function offer(ask, name, item, component) {   // to a widget: see Menus.seek
+        if (ask.host || ask.name !== name || !item.visible || ask.screen !== window.screen) return;
+        ask.host = host;
+        ask.item = item;
+        ask.content = component;
+    }
+
     Connections {   // one that came by itself waits for its answer
         target: Menus
         function onLeft(screenName) { if (host.open && !host.passive && screenName === host.window.screen?.name) host.close(); }

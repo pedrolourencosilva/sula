@@ -14,10 +14,13 @@ Item {
     width: at.width
     height: at.height
 
-    // A click opens the menu of the bar about the same, out of the plate
+    // A click opens the menu about the same, in the bar (Pedro, 2026-12-23); out of the plate when the bar has no such item
     readonly property Component menu: ({ clock: calendarMenu, calendar: calendarMenu, music: mediaMenu, system: systemMenu })[widget.kind] ?? null
     readonly property bool opens: menu !== null && (widget.kind !== "music" || (Players.current?.trackTitle ?? "") !== "")
     onOpensChanged: if (!opens) menus.close()
+    readonly property string named: ({ clock: "calendar", calendar: "calendar", music: "media", system: "system" })[widget.kind] ?? ""
+    property var chosen: null   // as the button goes down
+    function choose() { chosen = Menus.seek(named, window.screen) ?? { host: menus, item: press, content: menu }; }
     MenuHost { id: menus; window: member.window; place: Qt.rect(member.window.place.x + member.x, member.window.place.y, member.width, member.window.place.height) }
     MouseArea {   // as far as the line between two of them
         id: press
@@ -35,13 +38,13 @@ Item {
         }
         onPressed: e => {
             if (e.button === Qt.RightButton) Menus.desktopPressed(member.window.screen, spot(e), member.widget);
-            else if (member.opens) menus.prepare(press, member.menu);
+            else if (member.opens) { member.choose(); member.chosen.host.prepare(member.chosen.item, member.chosen.content); }
         }
         onReleased: if (!containsMouse) Menus.abandon()
         onCanceled: Menus.abandon()
         onClicked: e => {
             if (e.button === Qt.RightButton) Menus.desktop(member.window.screen, spot(e), member.widget);
-            else if (member.opens) menus.toggle(press, member.menu);
+            else if (member.opens && member.chosen) member.chosen.host.toggle(member.chosen.item, member.chosen.content);
         }
     }
     PressSpring { id: push; held: press.pressed && press.pressedButtons === Qt.LeftButton && member.opens; contentSize: member.height }

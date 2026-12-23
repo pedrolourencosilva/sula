@@ -27,5 +27,9 @@ BarItem {
     onLeftPressed: menus.prepare(media, mediaMenu)
     onLeftClicked: menus.toggle(media, mediaMenu)
     onMiddleClicked: { if (player?.canTogglePlaying) Cove.tap(); player?.togglePlaying(); }
-    Connections { target: Menus; function onAsked(name) { media.menus.answer(name, "media", media, mediaMenu) } }
+    Connections {
+        target: Menus
+        function onAsked(name) { media.menus.answer(name, "media", media, mediaMenu); }
+        function onSought(ask) { media.menus.offer(ask, "media", media, mediaMenu); }
+    }
 }
