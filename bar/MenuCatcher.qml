@@ -3,9 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 import qs.common
 
-// A click anywhere else on this screen only closes the menu; the other screens go on as usual. It
-// also keeps the pointer off the windows, which would take the keyboard, and Escape with it. Made
-// before the menu, so that it lies under it (Hyprland stacks layers in the order they come).
+// A click anywhere else on this screen closes the menu, and with the right button opens the one of what is there;
+// the other screens go on as usual. It also keeps the pointer off the windows, which would take the keyboard, and
+// Escape with it. Made before the menu, so that it lies under it (Hyprland stacks layers in the order they come).
 PanelWindow {
     id: catcher
     required property var host   // with `open`, `window` (the bar) and close()
@@ -25,6 +25,10 @@ PanelWindow {
         id: cover
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
-        onPressed: catcher.host.close()
+        onPressed: e => {
+            const from = Place.inset(catcher.screen, catcher.width, catcher.height);
+            catcher.host.close();
+            if (e.button === Qt.RightButton) Menus.again(catcher.screen, Qt.point(from.x + e.x, from.y + e.y));
+        }
     }
 }

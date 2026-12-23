@@ -308,7 +308,7 @@ PanelWindow {
                     if (opens) { knock.velocity = -Theme.dockKnock; knock.start(); }
                     if (e.button === Qt.LeftButton) Dock.press(app.key);
                     else if (e.button === Qt.MiddleButton) Dock.launch(app.key);
-                    else menu.offer(app.key, panel.middle + app.first + app.length / 2);
+                    else panel.offer(app.key, panel.middle + app.first + app.length / 2);
                 }
                 onWheel: e => {   // touchpads send many small steps
                     turned += e.angleDelta.y;
@@ -347,7 +347,7 @@ PanelWindow {
 
         PopupGlass {
             id: tip
-            readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.open && panel.dragged === ""
+            readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.shown && menu.waiting === null && panel.dragged === ""
             property string key: ""
             readonly property real goal: panel.offset(Math.max(0, panel.keys.indexOf(key))) - panel.length / 2
             function whole(v) { return Math.round(v * names.devicePixelRatio) / names.devicePixelRatio; }   // sharp edges
@@ -377,6 +377,24 @@ PanelWindow {
         }
     }
 
+    function offer(app, along) { Menus.opened(closer); menu.next(() => menu.offer(app, along)); }
+    QtObject {   // for the other menus: one at a time
+        id: closer
+        readonly property bool open: menu.open
+        function close() { menu.waiting = null; menu.open = false; }
+    }
+    Connections {
+        target: Menus
+        function onOverDock(ask) {   // the click did not get here
+            if (ask.screen !== panel.screen) return;
+            const at = Qt.point(ask.at.x - panel.origin.x, ask.at.y - panel.origin.y);
+            if (at.x < area.x || at.x >= area.x + area.width || at.y < area.y || at.y >= area.y + area.height) return;
+            ask.taken = true;
+            const along = panel.on(at) / panel.squeeze + panel.length / 2;
+            const index = panel.keys.findIndex((key, i) => Math.abs(panel.offset(i) - along) <= Theme.dockSlot / 2);
+            if (index >= 0) panel.offer(panel.keys[index], panel.middle + panel.offset(index) - panel.length / 2);
+        }
+    }
     ContextMenu {
         id: menu
         property string key: ""
@@ -399,14 +417,15 @@ PanelWindow {
     Connections { target: Menus; function onLeft(screenName) { if (screenName === panel.screen?.name) menu.open = false; } }
     HyprlandFocusGrab {
         active: menu.open
-        windows: [panel, menu]
+        windows: [panel, menu, desk.item].filter(window => window)
         onCleared: menu.open = false
     }
-    MouseArea {   // a press on the rest of the dock closes the menu
+    DesktopCatcher { id: desk; screen: panel.screen; active: menu.open; onPressed: menu.open = false }
+    MouseArea {   // a press on the rest of the dock closes the menu; the right button goes on, to another icon
         anchors.fill: area
         z: 2
         enabled: menu.open
         acceptedButtons: Qt.AllButtons
-        onPressed: menu.open = false
+        onPressed: e => { menu.open = false; e.accepted = e.button !== Qt.RightButton; }
     }
 }

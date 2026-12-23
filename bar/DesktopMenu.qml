@@ -18,7 +18,14 @@ Scope {
     property var turns: ({})   // by name: the widgets of the screen with it changed
     property var without: []   // and without it
 
-    function ask(screen, at, widget) {
+    property var showNext: null   // the menu's own `next`, while there is one
+    property bool turning: false  // that one is closing for another: the window stays
+    function ask(screen, at, widget, now = false) {
+        if (showNext && (open || showing || turning) && !now) {
+            turning = true;
+            showNext(() => { host.ask(screen, at, widget, true); host.turning = false; });
+            return;
+        }
         const made = coming && host.screen === screen;
         if (made || find(screen, at, widget)) {
             open = true;
@@ -59,6 +66,19 @@ Scope {
     Connections {
         target: Menus
         function onDesktop(screen, at, widget) { host.ask(screen, at, widget); }
+        function onOverDesktop(ask) {   // the click did not get there: which of the widgets it was on, or none
+            const at = Qt.rect(ask.at.x, ask.at.y, 1, 1), screen = ask.screen;
+            const holds = box => at.x >= box.x && at.x < box.x + box.width && at.y >= box.y && at.y < box.y + box.height;
+            if (Dock.over(screen, at) || Place.edge(screen) > 0 && holds(Place.box(Place.bar, 0, 0, Place.upright ? screen.height : screen.width, Theme.barHeight, screen.width, screen.height))) return;
+            for (const plate of Widgets.plates(Widgets.shown(screen))) {
+                const box = Widgets.box(plate, screen);
+                if (!holds(box)) continue;
+                const near = member => { const p = Widgets.inside(member); return Math.hypot(Math.max(0, box.x + p.x - at.x, at.x - box.x - p.x - p.width), Math.max(0, box.y + p.y - at.y, at.y - box.y - p.y - p.height)); };
+                host.ask(screen, ask.at, plate.members.reduce((best, member) => near(member) < near(best) ? member : best).widget);
+                return;
+            }
+            host.ask(screen, ask.at, null);
+        }
         function onLeft(screenName) { if (screenName === host.screen?.name) host.close(); }
         function onDesktopPressed(screen, at, widget) { host.prepare(screen, at, widget); }
     }
@@ -90,8 +110,8 @@ Scope {
     }
 
     LazyLoader {
-        active: host.open || host.coming || host.showing
-        PanelWindow {   // a press anywhere else only closes it
+        active: host.open || host.coming || host.showing || host.turning
+        PanelWindow {   // a press anywhere else closes it, and with the right button opens the one of what is there
             id: panel
             screen: host.screen
             anchors { top: true; bottom: true; left: true; right: true }
@@ -111,7 +131,11 @@ Scope {
             }
 
             ClickGuard {}
-            MouseArea { id: area; anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: host.close() }
+            MouseArea { id: area; anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: e => {
+                const screen = panel.screen;
+                host.close();
+                if (e.button === Qt.RightButton) Menus.again(screen, Qt.point(e.x, e.y));
+            } }
             ContextMenu {
                 id: menu
                 area: panel.contentItem
@@ -131,8 +155,9 @@ Scope {
                 }
                 onChosen: command => host.choose(command)
                 onThereChanged: if (there && commands.includes("Edit desktop")) Arrange.expect(host.screen.name); else Arrange.unexpect()
-                Component.onDestruction: Arrange.unexpect()
+                Component.onDestruction: { Arrange.unexpect(); host.showNext = null; }
                 onOpenChanged: if (!open) host.close()
+                Component.onCompleted: host.showNext = next
                 onVisibleChanged: Qt.callLater(() => host.showing = menu?.visible ?? false)
             }
         }

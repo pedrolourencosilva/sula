@@ -106,11 +106,14 @@ Item {
         if (device?.connected) commands.push("Disconnect");
         if (device?.paired) commands.push("Forget This Device");
         if (commands.length === 0) return;
-        contextMenu.commands = commands;
-        clicked = device;
-        contextMenu.title = device.name;
         const p = row.mapToItem(menu, x, y);
-        contextMenu.show(p.x, p.y);
+        contextMenu.next(() => {
+            if (!device) return;   // gone meanwhile
+            contextMenu.commands = commands;
+            clicked = device;
+            contextMenu.title = device.name;
+            contextMenu.show(p.x, p.y);
+        });
     }
 
     ColumnLayout {
@@ -248,12 +251,12 @@ Item {
         }
         onOpenChanged: if (!open) menu.clicked = null
     }
-    MouseArea {   // while it is open, a press anywhere else only closes it
+    MouseArea {   // while it is open, a press anywhere else closes it; the right button goes on, to what has a menu there
         anchors.fill: parent
         enabled: contextMenu.open
         hoverEnabled: enabled
         acceptedButtons: Qt.AllButtons
-        onPressed: contextMenu.open = false
+        onPressed: e => { contextMenu.open = false; e.accepted = e.button !== Qt.RightButton; }
         onWheel: contextMenu.open = false
     }
 

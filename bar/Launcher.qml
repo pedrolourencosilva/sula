@@ -327,11 +327,11 @@ Scope {
                         width: parent.width - 2 * panel.gap
                         opacity: Math.max(0, Math.min(1, 2 * launcher.swapped - 1))
                         sourceComponent: ClipboardList {
-                            onMenuWanted: (entry, x, y) => {
+                            onMenuWanted: (entry, x, y) => contextMenu.next(() => {
                                 contextMenu.entry = entry;
                                 contextMenu.commands = [entry.pinned ? "Unpin" : "Pin", "Delete"];
                                 contextMenu.show(x + panel.margin + panel.gap, y + clips.y + clips.parent.y + area.y);
-                            }
+                            })
                         }
                     }
                 }
@@ -355,13 +355,13 @@ Scope {
                 target: Launch.source
                 function onQueryChanged() { contextMenu.open = false; }
             }
-            MouseArea {   // while it is open, a press anywhere else only closes it
+            MouseArea {   // while it is open, a press anywhere else closes it; the right button goes on, to what has a menu there
                 id: backdrop
                 anchors.fill: parent
                 enabled: contextMenu.open
                 hoverEnabled: enabled
                 acceptedButtons: Qt.AllButtons
-                onPressed: contextMenu.open = false
+                onPressed: e => { contextMenu.open = false; e.accepted = e.button !== Qt.RightButton; }
                 onWheel: contextMenu.open = false
             }
 

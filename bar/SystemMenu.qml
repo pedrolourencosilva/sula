@@ -227,12 +227,12 @@ Item {
         onChosen: command => menu.end(menu.clicked, command === "Force Quit")
         onOpenChanged: if (!open) menu.clicked = null
     }
-    MouseArea {   // while it is open, a press anywhere else only closes it
+    MouseArea {   // while it is open, a press anywhere else closes it; the right button goes on, to what has a menu there
         anchors.fill: parent
         enabled: contextMenu.open
         hoverEnabled: enabled
         acceptedButtons: Qt.AllButtons
-        onPressed: contextMenu.open = false
+        onPressed: e => { contextMenu.open = false; e.accepted = e.button !== Qt.RightButton; }
         onWheel: contextMenu.open = false
     }
 
@@ -277,10 +277,12 @@ Item {
         active: menu.clicked === modelData
         onRightClicked: (x, y) => {
             if (!app?.safe) return;
-            menu.clicked = modelData;
-            contextMenu.title = menu.nameOf(modelData);
-            const p = row.mapToItem(menu, x, y);
-            contextMenu.show(p.x, p.y);
+            const p = row.mapToItem(menu, x, y), key = modelData;
+            contextMenu.next(() => {
+                menu.clicked = key;
+                contextMenu.title = menu.nameOf(key);
+                contextMenu.show(p.x, p.y);
+            });
         }
 
         RowLayout {

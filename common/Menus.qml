@@ -31,6 +31,16 @@ Singleton {
     signal desktop(var screen, var at, var widget)
     signal desktopPressed(var screen, var at, var widget)   // it is only made
 
+    // A right click outside a menu closes it and opens the one of what is there, as in macOS (Pedro, 2026-12-23). In the same window
+    // the click goes on by itself; one that a catcher took is told here. An icon of the dock, or the desktop: not an app's window.
+    signal overDock(var ask)
+    signal overDesktop(var ask)
+    function again(screen, at) {
+        const ask = { screen: screen, at: at, taken: false };
+        overDock(ask);
+        if (!ask.taken) overDesktop(ask);
+    }
+
     // Another workspace is on this screen: what was opened over the last one closes (Pedro, 2026-12-23)
     signal left(string screenName)
     Variants {

@@ -158,9 +158,9 @@ Scope {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     preventStealing: true
                     function toEdge(x) { return Shot.atLeft ? -x : x; }
-                    property bool closing: false   // this press only closes the menu, as everywhere outside one
+                    property bool closing: false   // this press only closes the menu; the right button opens it again, there
                     onPressed: e => {
-                        closing = menu.open;
+                        closing = menu.open && e.button !== Qt.RightButton;
                         menu.open = false;
                         from = mapToItem(null, e.x, e.y);
                         sliding = false;
@@ -238,16 +238,24 @@ Scope {
                 commands: Shot.commands
                 readonly property int gap: 8
                 function ask(at, middle) {
-                    if (menu.shown) return;   // the one before is still going
-                    centred = middle;
-                    nest.lost = true;
-                    show(at.x, at.y);
+                    Menus.opened(closer);
+                    next(() => {
+                        centred = middle;
+                        nest.lost = true;
+                        show(at.x, at.y);
+                    });
                 }
                 onChosen: command => Shot.run(command)
             }
+            QtObject {   // for the other menus: one at a time
+                id: closer
+                readonly property bool open: menu.open
+                function close() { menu.waiting = null; menu.open = false; }
+            }
+            DesktopCatcher { id: desk; screen: nest.screen; active: menu.open; onPressed: menu.open = false }
             HyprlandFocusGrab {
                 active: menu.open
-                windows: [nest, menu]
+                windows: [nest, menu, desk.item].filter(window => window)
                 onCleared: menu.open = false
             }
         }

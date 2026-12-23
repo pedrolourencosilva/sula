@@ -55,6 +55,23 @@ PopupWindow {
         open = true;
         coming = false;
     }
+    // What opens it again, for something else: at once, or when the one that is there has nearly gone. All that says what it
+    // is about is set in there, or the one that goes would change.
+    property var waiting: null
+    function next(job) {
+        if (!shown) { job(); return; }
+        waiting = job;
+        open = false;
+        move();   // it may have barely started: then nothing moves, and nothing else would call this
+    }
+    function move() {
+        if (!waiting || open || reveal.value > 0.25) return;
+        const job = waiting;
+        waiting = null;
+        reveal.snap();
+        Qt.callLater(job);   // once this window is gone: the next one is another, with its own picture of what is behind
+    }
+
     property point cursor      // where it opens, on the screen
     property bool waited: false
     readonly property bool liquid: Options.liquid
@@ -62,7 +79,7 @@ PopupWindow {
     readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
     Timer { running: (menu.open || menu.coming) && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
 
-    Spring { id: reveal; target: menu.open && menu.ready ? 1 : 0 }
+    Spring { id: reveal; target: menu.open && menu.ready ? 1 : 0; onValueChanged: menu.move() }
 
     readonly property bool there: open && reveal.value > 0.8 && !reveal.running   // still
     readonly property int pad: 34   // around the box, for its shadow
