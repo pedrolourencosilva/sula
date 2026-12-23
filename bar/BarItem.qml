@@ -221,11 +221,13 @@ Item {
             visible: true
             color: "transparent"
             anchor.item: item
-            anchor.edges: Edges.Bottom
-            anchor.gravity: Edges.Bottom
+            // On the inner side of the bar
+            readonly property int inwards: ({ bottom: Edges.Top, left: Edges.Right, right: Edges.Left })[Place.bar] ?? Edges.Bottom
+            anchor.edges: inwards
+            anchor.gravity: inwards
             // As wide as it may get: the box changes inside it
-            implicitWidth: Math.ceil(Math.max(box.width, widest.advanceWidth + 20))
-            implicitHeight: box.height + 6
+            implicitWidth: Math.ceil(Math.max(box.width, widest.advanceWidth + 20)) + (Place.upright ? 6 : 0)
+            implicitHeight: box.height + (Place.upright ? 0 : 6)
             TextMetrics { id: widest; font: tooltipText.font; text: item.count < 0 ? "" : item.tooltip.replace(String(item.count), "100") }
             Spring {
                 id: out
@@ -244,19 +246,27 @@ Item {
             PopupGlass {
                 id: box
                 visible: !tooltipLoader.empty
-                x: (parent.width - width) / 2
-                y: 6
+                readonly property rect spot: Place.box(Place.bar, ((Place.upright ? parent.height : parent.width) - (Place.upright ? height : width)) / 2, 6,
+                    Place.upright ? height : width, Place.upright ? width : height, parent.width, parent.height)
+                x: spot.x
+                y: spot.y
                 opacity: Math.max(0, Math.min(1, out.value))
-                transformOrigin: Item.Top
+                transformOrigin: ({ bottom: Item.Bottom, left: Item.Left, right: Item.Right })[Place.bar] ?? Item.Top
                 scale: 0.7 + 0.3 * out.value   // as the right click menus
                 width: tooltipText.implicitWidth + 20
                 height: tooltipText.implicitHeight + 12
                 radius: 9
                 tint: BarTone.panel
-                // The bar's window starts at the corner of its screen: where the item is in it is where it is on the screen
+                // The bar's window is along an edge of its screen: from where the item is in it, where it is on the screen
                 screen: item.QsWindow.window?.screen ?? null
-                readonly property point at: item.mapToItem(null, item.width / 2, item.height)
-                place: Qt.point(at.x - width / 2, at.y + y)
+                place: {
+                    const at = item.mapToItem(null, item.width / 2, item.height / 2), window = item.QsWindow.window;
+                    if (!window || !screen) return Qt.point(-1, -1);
+                    const along = Place.alongOf(Place.bar, at.x, at.y) - (Place.upright ? height : width) / 2;
+                    const spot = Place.box(Place.bar, along, Place.awayOf(Place.bar, at.x, at.y, window.width, window.height) + (Place.upright ? item.width : item.height) / 2 + 6,
+                        Place.upright ? height : width, Place.upright ? width : height, screen.width, screen.height);
+                    return Qt.point(spot.x, spot.y);
+                }
                 Counted { id: tooltipText; anchors.centerIn: parent; text: item.tooltip; count: item.count }
             }
         }

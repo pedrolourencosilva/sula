@@ -35,6 +35,9 @@ Singleton {
     function isUpright(side) { return side === "left" || side === "right"; }
     function isFar(side) { return side === "bottom" || side === "right"; }   // the edge where x or y ends
 
+    // Where the bar ends on a screen, from its edge: 0 with no bar there
+    function edge(screen) { return Menus.bars.some(one => one.screen?.name === screen?.name) ? Theme.barHeight : 0; }
+
     // A box in a window (or a screen) of this size that touches the edge of `side`
     function box(side, along, away, length, depth, width, height) {
         switch (side) {

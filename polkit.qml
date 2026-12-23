@@ -97,18 +97,21 @@ ShellRoot {
             Component.onCompleted: {
                 overFullscreen = (Hyprland.monitorFor(screen)?.activeWorkspace?.hasFullscreen ?? false)
                     && ToplevelManager.toplevels.values.some(t => t.fullscreen && t.screens.includes(screen));
-                if (!overFullscreen) root.tell(["opened", screen.name, String(Math.round(tall.target))]);
+                if (!overFullscreen && !loose) root.tell(["opened", screen.name, String(Math.round(tall.target))]);
             }
 
             visible: true
             color: "transparent"
             screen: Quickshell.screens.find(s => s.name === root.screenName) ?? Quickshell.screens[0]
-            anchors.top: true
+            readonly property bool loose: Place.upright   // as the launcher: in the middle of the screen
+            readonly property string side: loose ? "top" : Place.bar
+            readonly property real from: loose ? Math.max(0, Math.round((screen.height - content.implicitHeight) / 2) - margin) : 0
+            anchors { top: side === "top"; bottom: side === "bottom" }
+            margins.top: from
             implicitWidth: Theme.authWidth + 2 * margin
-            readonly property bool detached: Options.detachedMenus && !panel.overFullscreen
+            readonly property bool detached: loose || Options.detachedMenus && !panel.overFullscreen
             implicitHeight: content.implicitHeight + margin + glass.offset
-            exclusionMode: overFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
-            exclusiveZone: 0
+            exclusionMode: overFullscreen || loose ? ExclusionMode.Ignore : ExclusionMode.Normal   // no zone set: that would make it Normal
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             WlrLayershell.keyboardFocus: root.asking ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -119,12 +122,14 @@ ShellRoot {
 
             MenuGlass {
                 id: glass
+                side: panel.side
                 detached: panel.detached
+                offset: panel.loose ? panel.margin : detached ? Options.menuOffset : 0
                 high: true
                 anchors.fill: parent
                 screen: panel.screen
                 across: (panel.screen.width - panel.width) / 2
-                down: panel.overFullscreen ? 0 : Theme.barHeight
+                down: panel.loose ? panel.from : panel.overFullscreen ? 0 : Theme.barHeight
                 l: panel.margin
                 r: l + Theme.authWidth
                 b: panel.glassHeight
@@ -133,7 +138,7 @@ ShellRoot {
 
             Item {
                 id: area
-                y: glass.offset
+                y: panel.side === "bottom" ? parent.height - glass.offset - height : glass.offset
                 x: panel.margin
                 width: Theme.authWidth
                 height: panel.glassHeight
@@ -144,7 +149,7 @@ ShellRoot {
                 ColumnLayout {
                     id: content
                     // Comes down with the glass.
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 16 }
+                    anchors { left: parent.left; right: parent.right; bottom: panel.side === "bottom" ? undefined : parent.bottom; leftMargin: 16; rightMargin: 16 }
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
                     enabled: root.asking
                     spacing: 0

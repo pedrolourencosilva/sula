@@ -12,10 +12,12 @@ PanelWindow {
     screen: modelData
     readonly property var monitor: Hyprland.monitorFor(screen)
 
-    anchors { top: true; left: true; right: true }
+    readonly property bool upright: Place.upright
+    anchors { top: Place.bar !== "bottom"; bottom: Place.bar !== "top"; left: Place.bar !== "right"; right: Place.bar !== "left" }
     // Taller than the bar looks. At a scale like 1.8, Hyprland sometimes forgets to draw the
     // last row of pixels of a window: that showed as a line where a menu meets the bar.
-    implicitHeight: Theme.barHeight + 8
+    implicitHeight: Theme.barHeight + 8   // only the one across it counts
+    implicitWidth: Theme.barHeight + 8
     exclusiveZone: Theme.barHeight
     color: "transparent"
     mask: Region { item: strip }
@@ -59,7 +61,7 @@ PanelWindow {
     // The password prompt, drawn by a process of its own (polkit.qml), in the middle.
     QtObject {
         id: prompt
-        readonly property bool joined: Prompt.screenName === bar.modelData.name && Prompt.reveal > 0.005
+        readonly property bool joined: !bar.upright && Prompt.screenName === bar.modelData.name && Prompt.reveal > 0.005
         readonly property real joinLeft: (bar.modelData.width - Theme.authWidth) / 2
         readonly property real joinRight: joinLeft + Theme.authWidth
         readonly property real joinCorner: Math.min(Theme.menuRadius, Prompt.height * Prompt.reveal / 2)
@@ -84,20 +86,10 @@ PanelWindow {
 
     Rectangle {
         id: strip
-        anchors { top: parent.top; left: parent.left; right: parent.right }
-        height: Theme.barHeight
+        // Another side was chosen: it leaves by its edge and comes in by the new one
+        readonly property rect at: Place.box(Place.bar, 0, -Place.barOut * (Theme.barHeight + 1), bar.upright ? bar.height : bar.width, Theme.barHeight, bar.width, bar.height)
+        x: at.x; y: at.y; width: at.width; height: at.height
         color: Options.floatingBar || Options.liquid ? "transparent" : BarTone.color
-        Loader {
-            anchors.fill: parent
-            active: Options.liquid && !Options.floatingBar
-            sourceComponent: HangGlass {
-                screen: bar.modelData
-                base: Theme.barHeight
-                // only its top shows here
-                pieces: bar.joins.slice(0, 3).map(g => Qt.vector4d(g.joinLeft, g.joinRight, Math.max(1, 2 * g.joinCorner), g.joinCorner))
-            }
-        }
-
         // Floating, the bar is edited in the dark with the rest: lit, the wallpaper behind it looked like a strip.
         readonly property real shaded: Options.floatingBar ? edit.shown : 0
         Loader {
@@ -111,34 +103,48 @@ PanelWindow {
 
         Rectangle { id: nudge; color: "transparent" }   // changes only to redraw
 
-        // Bottom line. Where a menu joins the bar, it bends into the outline of the menu.
-        // A number as the model, and not the list: the pieces stay while the glass moves.
-        Repeater {
-            model: Options.floatingBar || Options.liquid ? 0 : bar.joins.length + 1
-            Rectangle {
-                required property int index
-                readonly property var before: bar.joins[index - 1] ?? null
-                readonly property var after: bar.joins[index] ?? null
-                x: before ? before.joinRight + before.joinCorner : 0
-                width: Math.max(0, (after ? after.joinLeft - after.joinCorner : strip.width) - x)
-                anchors.bottom: parent.bottom
-                height: 1
-                color: Theme.hairline
-                antialiasing: true   // as soft as the curve
+        Turned {
+            id: lined
+            Loader {
+                anchors.fill: parent
+                active: Options.liquid && !Options.floatingBar
+                sourceComponent: HangGlass {
+                    screen: bar.modelData
+                    base: Theme.barHeight
+                    // only its top shows here
+                    pieces: bar.joins.slice(0, 3).map(g => Qt.vector4d(g.joinLeft, g.joinRight, Math.max(1, 2 * g.joinCorner), g.joinCorner))
+                }
             }
-        }
-        Item {
-            anchors.fill: parent
-            clip: true   // the rest of the curve is drawn by the menu
+
+            // The line at its inner edge. Where a menu joins the bar, it bends into the outline of the menu.
+            // A number as the model, and not the list: the pieces stay while the glass moves.
             Repeater {
-                model: Options.liquid ? 0 : bar.joins.length
-                Item {
-                    id: join
+                model: Options.floatingBar || Options.liquid ? 0 : bar.joins.length + 1
+                Rectangle {
                     required property int index
-                    readonly property var glass: bar.joins[index] ?? null
-                    height: strip.height
-                    Bend { x: (join.glass?.joinLeft ?? 0) - size; size: join.glass?.joinCorner ?? 0 }
-                    Bend { x: join.glass?.joinRight ?? 0; size: join.glass?.joinCorner ?? 0; from: size; to: 0 }
+                    readonly property var before: bar.joins[index - 1] ?? null
+                    readonly property var after: bar.joins[index] ?? null
+                    x: before ? before.joinRight + before.joinCorner : 0
+                    width: Math.max(0, (after ? after.joinLeft - after.joinCorner : lined.width) - x)
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: Theme.hairline
+                    antialiasing: true   // as soft as the curve
+                }
+            }
+            Item {
+                anchors.fill: parent
+                clip: true   // the rest of the curve is drawn by the menu
+                Repeater {
+                    model: Options.liquid ? 0 : bar.joins.length
+                    Item {
+                        id: join
+                        required property int index
+                        readonly property var glass: bar.joins[index] ?? null
+                        height: lined.height
+                        Bend { x: (join.glass?.joinLeft ?? 0) - size; size: join.glass?.joinCorner ?? 0 }
+                        Bend { x: join.glass?.joinRight ?? 0; size: join.glass?.joinCorner ?? 0; from: size; to: 0 }
+                    }
                 }
             }
         }
@@ -148,7 +154,7 @@ PanelWindow {
             property real from: 0
             property real to: size
             width: size
-            height: strip.height
+            height: Theme.barHeight
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: 1
@@ -178,7 +184,8 @@ PanelWindow {
             shaded: strip.shaded
             width: parent.width
             height: parent.height
-            y: -lift.value * height
+            y: bar.upright ? 0 : (Place.bar === "bottom" ? 1 : -1) * lift.value * height
+            x: !bar.upright ? 0 : (Place.bar === "right" ? 1 : -1) * lift.value * width
             opacity: Math.max(0, Math.min(1, 1 - 1.5 * lift.value))   // gone before the windows are over it
             screenName: bar.modelData.name
             monitor: bar.monitor

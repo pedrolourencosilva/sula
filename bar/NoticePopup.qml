@@ -5,8 +5,8 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
 
-// The notifications that just arrived: one piece of glass that flows down from the bar (at
-// the right end, or where the settings say), and grows as more come. Nothing exists while there are none.
+// The notifications that just arrived: one piece of glass that flows out of the bar (at
+// the right end, or where the settings say), and grows as more come. With an upright bar it is loose, in the top corner. Nothing exists while there are none.
 Scope {
     id: popup
     required property var screen
@@ -15,15 +15,17 @@ Scope {
     readonly property var groups: Notices.shown.filter(g => g.screenName === screen.name)
     readonly property bool fullscreen: groups.length > 0 && Notices.fullscreenOn(screen)
     // A menu that needs the room: they go back up until it closes.
-    readonly property bool blocked: menus !== null && menus.joined && menus.joinRight + 2 * Theme.menuRadius > joinLeft
-        && menus.joinLeft - 2 * Theme.menuRadius < joinRight
+    readonly property bool blocked: menus !== null && menus.joined && (loose ? position === Place.bar && menus.joinLeft < screen.height / 2
+        : menus.joinRight + 2 * Theme.menuRadius > joinLeft && menus.joinLeft - 2 * Theme.menuRadius < joinRight)
+    readonly property bool loose: Place.upright
+    readonly property string side: loose ? "top" : Place.bar
 
     // Where the glass meets the bar, for the bar's bottom line.
-    readonly property bool joined: loader.item !== null && (!blocked || loader.item.glassHeight > 0)
+    readonly property bool joined: !loose && loader.item !== null && (!blocked || loader.item.glassHeight > 0)
     readonly property string position: Notices.popupPosition
-    readonly property real joinLeft: position === "left" ? Theme.menuRadius
+    readonly property real joinLeft: position === "left" ? Theme.menuRadius + (Place.bar === "left" ? Place.edge(screen) : 0)
         : position === "center" ? Math.round((screen.width - Theme.noticeWidth) / 2)
-        : screen.width - Theme.menuRadius - Theme.noticeWidth
+        : screen.width - Theme.menuRadius - Theme.noticeWidth - (Place.bar === "right" ? Place.edge(screen) : 0)
     readonly property real joinRight: joinLeft + Theme.noticeWidth
     readonly property real joinCorner: loader.item?.corner ?? 0
 
@@ -42,14 +44,14 @@ Scope {
             visible: true
             color: "transparent"
             screen: popup.screen
-            anchors { top: true; left: true }
-            margins.left: popup.joinLeft - margin   // room for the shadow at each side
+            anchors { top: popup.side === "top"; bottom: popup.side === "bottom"; left: true }
+            readonly property real from: popup.fullscreen || popup.loose ? 0 : Place.edge(screen)
+            margins { left: popup.joinLeft - margin; top: from; bottom: from }   // room for the shadow at each side
             implicitWidth: 2 * margin + Theme.noticeWidth
-            readonly property bool detached: Options.detachedMenus && !popup.fullscreen
+            readonly property bool detached: popup.loose || Options.detachedMenus && !popup.fullscreen
             implicitHeight: Theme.menuMaxHeight + margin + glass.offset
             // Over a full screen window the bar is not there: it comes out of the edge.
-            exclusionMode: popup.fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
-            exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             mask: Region { item: area }
@@ -57,11 +59,13 @@ Scope {
 
             MenuGlass {
                 id: glass
+                side: popup.side
                 detached: panel.detached
+                offset: popup.loose ? Theme.menuRadius : detached ? Options.menuOffset : 0   // loose, as far from the top as from the side
                 anchors.fill: parent
                 screen: panel.screen
                 across: popup.joinLeft - panel.margin
-                down: popup.fullscreen ? 0 : Theme.barHeight
+                down: panel.from
                 l: panel.margin
                 r: l + Theme.noticeWidth
                 b: panel.glassHeight
@@ -70,7 +74,7 @@ Scope {
 
             Item {
                 id: area
-                y: glass.offset
+                y: popup.side === "bottom" ? parent.height - glass.offset - height : glass.offset
                 x: panel.margin
                 width: Theme.noticeWidth
                 height: panel.glassHeight
@@ -122,7 +126,7 @@ Scope {
 
                 Item {   // comes down with the glass
                     x: swipe.offset
-                    y: row.height - full.value
+                    y: popup.side === "bottom" ? 0 : row.height - full.value
                     width: parent.width
                     height: full.value
                     opacity: Math.max(0, Math.min(1, presence.value * 1.6 - 0.6)) * swipe.fade

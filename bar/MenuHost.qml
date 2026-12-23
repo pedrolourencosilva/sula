@@ -4,7 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 
-// The menus of the bar: glass that flows down from it, under the item clicked. Or of a widget, out of it.
+// The menus of the bar: glass that flows out of it, beside the item clicked. Or of a widget, out of it.
 // Nothing exists while closed.
 Scope {
     id: host
@@ -15,14 +15,16 @@ Scope {
     property Item openItem: null       // item whose menu is open (null = closed)
     property Component content: null   // what the menu shows
     readonly property bool open: openItem !== null
+    readonly property string side: place ? "top" : Place.bar
+    readonly property bool upright: Place.isUpright(side)
     // It came by itself (a device that asks to pair): it takes neither the keyboard nor the clicks elsewhere,
     // and shows over a full screen window.
     property bool passive: false
 
-    // Where the glass meets the bar, so that the bar's bottom line can bend into its outline.
+    // Where the glass meets the bar, along it, so that the bar's bottom line can bend into its outline.
     readonly property bool joined: reveal.value > 0
     readonly property real joinLeft: loader.item ? loader.item.left + Theme.menuRadius : 0
-    readonly property real joinRight: joinLeft + (loader.item?.glassWidth ?? 0)
+    readonly property real joinRight: joinLeft + (loader.item?.glassLength ?? 0)
     readonly property real joinCorner: loader.item?.corner ?? 0
 
     // The item whose menu is made and waits, unseen, for the button to be let go. Making it takes
@@ -39,9 +41,9 @@ Scope {
             if (!opener) return 0;
             if (host.place) return host.place.x + host.place.width / 2;
             // Read the layout positions so the anchor follows a resize or shift of the opener.
-            let x = opener.width / 2;
-            for (let item = opener; item; item = item.parent) x += item.x;
-            return x;
+            let at = (host.upright ? opener.height : opener.width) / 2;
+            for (let item = opener; item; item = item.parent) at += host.upright ? item.y : item.x;
+            return at;
         }
     }
 
@@ -118,11 +120,24 @@ Scope {
 
             readonly property int curve: Theme.menuRadius
             readonly property int menuWidth: body.item?.implicitWidth ?? 0
+            // Along the bar and away from it: with an upright bar the menu comes out sideways, all its height at once.
+            readonly property real wide: host.upright ? body.item?.implicitHeight ?? 0 : menuWidth
+            readonly property real deep: host.upright ? menuWidth : body.item?.implicitHeight ?? 0
+            readonly property real room: host.upright ? screen.height : screen.width
             readonly property real corner: Math.min(curve, menuHeight / 2)   // radius of the corners now
             readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.value)
             // Where the glass is drawn. It slides when the menu changes.
             readonly property real left: leftSpring.value
-            readonly property real glassWidth: Math.max(0, widthSpring.value)
+            readonly property real glassLength: Math.max(0, widthSpring.value)
+            // Beside an upright bar it is centred on its item as it opens; one that grows after that keeps its top.
+            property real first: 0
+            onWideChanged: if (placing || first === 0) first = wide
+            Connections {
+                target: host
+                function onCenterChanged() { panel.first = panel.wide; }
+                function onContentChanged() { Qt.callLater(panel.recentre); }
+            }
+            function recentre() { first = wide; }
 
             // Just opening: the glass takes its place at once instead of sliding there.
             readonly property bool placing: reveal.value < 0.1
@@ -130,14 +145,15 @@ Scope {
                 id: leftSpring
                 // Even numbers land on whole pixels at 1.5 scale.
                 target: {
-                    const full = panel.menuWidth + 2 * panel.curve;
-                    return 2 * Math.round(Math.max(0, Math.min(host.window.screen.width - full, host.center - full / 2)) / 2);
+                    const full = panel.wide + 2 * panel.curve;
+                    const half = host.upright ? panel.first / 2 + panel.curve : full / 2;
+                    return 2 * Math.round(Math.max(0, Math.min(panel.room - full, host.center - half)) / 2);
                 }
                 onTargetChanged: if (panel.placing) snap()
             }
             Spring {
                 id: widthSpring
-                target: panel.menuWidth
+                target: panel.wide
                 onTargetChanged: if (panel.placing) snap()
             }
 
@@ -151,7 +167,9 @@ Scope {
             }
             readonly property bool detached: host.place !== null || Options.detachedMenus && !overFullscreen
             readonly property int around: Theme.shadowReach + Theme.shadowDrop
-            implicitHeight: Math.min(screen.height, Theme.menuMaxHeight + around + glass.offset)
+            readonly property real reach: Math.min(host.upright ? screen.width : screen.height, Theme.menuMaxHeight + around + glass.offset)
+            implicitWidth: host.upright ? reach : screen.width
+            implicitHeight: host.upright ? screen.height : reach
 
             // Out of a widget: under it, or over it when there is no room. One that grows past the screen moves in.
             property bool above: false
@@ -160,7 +178,7 @@ Scope {
                 above = p !== null && screen.height - p.y - p.height < needs && p.y > screen.height - p.y - p.height;
             }
             onReadyChanged: choose()
-            readonly property real from: !host.place ? overFullscreen ? 0 : Theme.barHeight   // where the window is
+            readonly property real from: !host.place ? overFullscreen ? 0 : Place.edge(screen)   // where the window is
                 : Math.round(above ? Math.max(0, host.place.y + around - height) : Math.min(host.place.y + host.place.height, screen.height - height))
             readonly property real hang: {   // and the glass in it, without its offset
                 if (!host.place) return 0;
@@ -169,12 +187,12 @@ Scope {
                     : Math.min(p.y + p.height + glass.offset, screen.height - Theme.widgetGap - whole);
                 return (above ? top + whole - menuHeight : top) - glass.offset - from;
             }
-            margins.top: host.place ? from : 0
+            readonly property rect at: Place.box(host.side, 0, from, room, reach, screen.width, screen.height)   // on the screen
+            margins { top: host.side === "top" ? from : 0; bottom: host.side === "bottom" ? from : 0; left: host.side === "left" ? from : 0; right: host.side === "right" ? from : 0 }
             screen: host.window.screen
-            // As wide as the bar, so that sliding does not move the window, only the drawing.
-            anchors { top: true; left: true; right: true }
-            exclusionMode: overFullscreen || host.place ? ExclusionMode.Ignore : ExclusionMode.Normal   // starts where the bar ends
-            exclusiveZone: 0
+            // As long as the bar, so that sliding does not move the window, only the drawing.
+            anchors { top: host.side !== "bottom"; bottom: host.side !== "top"; left: host.side !== "right"; right: host.side !== "left" }
+            exclusionMode: ExclusionMode.Ignore   // from where the bar ends: a dock that makes room may be beside it
             WlrLayershell.layer: overFullscreen || overEdit ? WlrLayer.Overlay : WlrLayer.Top
             WlrLayershell.namespace: "sula-menu"
             mask: Region { item: area }
@@ -192,7 +210,7 @@ Scope {
             // While typing, the field has Escape for itself (the Wi-Fi password goes back).
             Shortcut { sequence: "Escape"; enabled: !panel.typing; onActivated: host.close() }
 
-            Spring { id: heightSpring; target: body.item?.implicitHeight ?? 0 }
+            Spring { id: heightSpring; target: panel.deep }
 
             // The right click menu of what is shown goes with it: it is a window of its own.
             Connections {
@@ -204,12 +222,13 @@ Scope {
                 }
             }
             Binding { target: body.item?.popup ?? null; property: "fade"; value: body.opacity }
-            Binding { target: body.item?.popup ?? null; property: "origin"; value: Qt.point(0, panel.from); when: host.place !== null }
+            Binding { target: body.item?.popup ?? null; property: "origin"; value: Qt.point(panel.at.x, panel.at.y) }
 
             ClickGuard {}
             GlassReady { id: start; plate: glass }
             MenuGlass {
                 id: glass
+                side: host.side
                 detached: panel.detached
                 y: panel.hang
                 width: parent.width
@@ -218,22 +237,23 @@ Scope {
                 screen: panel.screen
                 down: panel.from + y
                 l: panel.left + panel.curve
-                r: l + panel.glassWidth
+                r: l + panel.glassLength
                 b: panel.menuHeight
                 c: panel.corner
             }
 
             Item {
                 id: area
-                y: glass.y + glass.offset
-                x: panel.left + panel.curve
-                width: panel.glassWidth
-                height: panel.menuHeight
+                readonly property rect at: Place.box(host.side, panel.left + panel.curve, glass.offset + (host.place ? panel.hang : 0),
+                    panel.glassLength, panel.menuHeight, panel.width, panel.height)
+                x: at.x; y: at.y; width: at.width; height: at.height
                 clip: true
 
                 Loader {
                     id: body
-                    y: panel.above ? panel.menuHeight - heightSpring.value : 0   // uncovered from below
+                    // It stays where it will be, uncovered from the side of the bar
+                    y: panel.above || host.side === "bottom" ? panel.menuHeight - heightSpring.value : 0
+                    x: host.side === "right" ? panel.menuHeight - heightSpring.value : 0
                     sourceComponent: host.content
                     opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
                 }

@@ -4,7 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 
-// The settings as a menu: glass that comes down from the middle of the bar, one piece with it, as
+// The settings as a menu: glass that comes out of the middle of the bar, or of the mark in an upright one, one piece with it, as
 // large as the window. It closes as a menu does: a click outside, the mark, Escape, its cross or
 // another menu. Nothing exists while closed.
 Scope {
@@ -17,13 +17,16 @@ Scope {
     readonly property Item openItem: open ? opener : null   // as in MenuHost: the bars leave it open
 
     // On a screen too small for it, it gives way.
-    readonly property int menuWidth: Math.min(Theme.settingsWindowWidth, window.width - 2 * Theme.menuRadius)
-    readonly property int menuHeight: Math.min(Theme.settingsWindowHeight, window.screen.height - Theme.barHeight - Theme.shadowReach - Options.menuOffset)
+    readonly property int menuWidth: Math.min(Theme.settingsWindowWidth, window.screen.width - 2 * Theme.menuRadius - (upright ? Theme.barHeight + Options.menuOffset : 0))
+    readonly property int menuHeight: Math.min(Theme.settingsWindowHeight, window.screen.height - (upright ? 2 * Theme.menuRadius : Theme.barHeight + Theme.shadowReach + Options.menuOffset))
+    readonly property bool upright: Place.upright
+    readonly property real wide: upright ? menuHeight : menuWidth   // along the bar
+    readonly property real deep: upright ? menuWidth : menuHeight   // and away from it
 
     // Where the glass meets the bar.
     readonly property bool joined: reveal.value > 0
-    readonly property real joinLeft: Math.round((window.width - menuWidth) / 2)
-    readonly property real joinRight: joinLeft + menuWidth
+    readonly property real joinLeft: upright ? Theme.menuRadius : Math.round((window.width - menuWidth) / 2)
+    readonly property real joinRight: joinLeft + wide
     readonly property real joinCorner: loader.item?.corner ?? 0
 
     // Made as the button goes down and unseen until it is let go, as in MenuHost.
@@ -124,20 +127,27 @@ Scope {
             // Let Qt create the surface and its render layers before the edge starts moving.
             readonly property bool ready: start.ready
             readonly property real margin: Math.min(host.joinLeft, Theme.shadowReach + Theme.shadowDrop)
-            readonly property real bottom: Math.max(0, reveal.value * host.menuHeight)
+            readonly property real bottom: Math.max(0, reveal.value * host.deep)
             readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
             readonly property bool moving: ready && reveal.value <= 0.98   // from just before: fewer frames lost
 
             visible: true
             color: "transparent"
             screen: host.window.screen
-            anchors { top: true; left: true }
-            margins.left: host.joinLeft - margin
-            implicitWidth: host.menuWidth + 2 * margin
+            anchors { top: Place.bar !== "bottom"; bottom: Place.bar === "bottom"; left: Place.bar !== "right"; right: Place.bar === "right" }
+            readonly property real from: Place.edge(screen)
+            margins {
+                top: host.upright ? host.joinLeft - margin : from
+                bottom: from
+                left: host.upright ? from : host.joinLeft - margin
+                right: from
+            }
+            readonly property real length: host.wide + 2 * margin
+            readonly property real reach: host.deep + Theme.shadowReach + Theme.shadowDrop + glass.offset
+            implicitWidth: host.upright ? reach : length
             readonly property bool detached: Options.detachedMenus
-            implicitHeight: host.menuHeight + Theme.shadowReach + Theme.shadowDrop + glass.offset
-            exclusionMode: ExclusionMode.Normal   // starts where the bar ends
-            exclusiveZone: 0
+            implicitHeight: host.upright ? length : reach
+            exclusionMode: ExclusionMode.Ignore   // from where the bar ends
             WlrLayershell.namespace: "sula-menu"   // to share its blur rule
             WlrLayershell.layer: host.aside || host.dark || Arrange.near === host.window.screen.name ? WlrLayer.Overlay : WlrLayer.Top   // over the dark of the editing
             // The keyboard only after the first frame: taken as the layer maps, Hyprland drew at half
@@ -159,7 +169,7 @@ Scope {
                 screen: panel.screen
                 across: host.joinLeft - panel.margin
                 l: panel.margin
-                r: l + host.menuWidth
+                r: l + host.wide
                 b: panel.bottom
                 c: panel.corner
                 fade: Math.min(b, Theme.menuMaxHeight / 2)   // as dense as a menu where the text is
@@ -168,19 +178,15 @@ Scope {
             // part the glass has not reached still close the menu.
             MouseArea {
                 id: footprint
-                y: glass.offset
-                x: panel.margin
-                width: host.menuWidth
-                height: host.menuHeight
+                readonly property rect at: Place.box(Place.bar, panel.margin, glass.offset, host.wide, host.deep, panel.width, panel.height)
+                x: at.x; y: at.y; width: at.width; height: at.height
                 acceptedButtons: Qt.AllButtons
-                onPressed: mouse => { if (mouse.y > panel.bottom) host.close(); }
+                onPressed: mouse => { if (Place.awayOf(Place.bar, mouse.x, mouse.y, width, height) > panel.bottom) host.close(); }
             }
             Item {
                 id: area
-                y: glass.offset
-                x: panel.margin
-                width: host.menuWidth
-                height: panel.bottom
+                readonly property rect at: Place.box(Place.bar, panel.margin, glass.offset, host.wide, panel.bottom, panel.width, panel.height)
+                x: at.x; y: at.y; width: at.width; height: at.height
                 clip: true
 
                 // One edge reveals the page and the glass together.
@@ -190,7 +196,9 @@ Scope {
                     // frames in the first third of the way (2026-12-22). Its last touches show as it arrives.
                     layer.enabled: true
                     layer.live: !panel.moving   // not `reveal` here: the page has a function of that name
-                    width: parent.width
+                    x: Place.bar === "right" ? parent.width - width : 0   // uncovered from the side of the bar
+                    y: Place.bar === "bottom" ? parent.height - height : 0
+                    width: host.menuWidth
                     height: host.menuHeight
                     onClosed: host.close()
                 }

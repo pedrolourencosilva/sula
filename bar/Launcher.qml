@@ -16,12 +16,14 @@ Scope {
     property bool open: false
     property bool floating: false   // there is no bar to write in
     readonly property real shown: reveal.value   // how far it is open
+    readonly property bool loose: floating && Place.upright   // an upright bar has no room to write: the glass is in the middle of the screen
+    readonly property string side: floating ? "top" : Place.bar
     readonly property bool writing: open && !floating   // the bar takes the keyboard
     Connections {
         target: Launch
         function onScreenNameChanged() {
             const now = Launch.screenName === launcher.screen.name;
-            if (now) launcher.floating = launcher.window === null || Notices.fullscreenOn(launcher.screen);
+            if (now) launcher.floating = launcher.window === null || Place.upright || Notices.fullscreenOn(launcher.screen);
             launcher.open = now;
         }
     }
@@ -87,12 +89,14 @@ Scope {
             visible: true
             color: "transparent"
             screen: launcher.screen
-            anchors.top: true
+            anchors { top: launcher.side === "top"; bottom: launcher.side === "bottom" }
+            readonly property real from: launcher.loose ? Math.max(0, Math.round((screen.height - Theme.launcherField - Theme.launcherAppRows * Theme.launcherRow) / 2) - margin)
+                : launcher.floating ? 0 : Place.edge(screen)
+            margins { top: from; bottom: from }
             implicitWidth: Theme.launcherWidth + 2 * margin
-            readonly property bool detached: Options.detachedMenus && !launcher.floating
+            readonly property bool detached: launcher.loose || Options.detachedMenus && !launcher.floating
             implicitHeight: Theme.menuMaxHeight + margin + glass.offset
-            exclusionMode: launcher.floating ? ExclusionMode.Ignore : ExclusionMode.Normal
-            exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             // Only after the first frame, as the menus (see MenuHost).
@@ -126,12 +130,14 @@ Scope {
             GlassReady { id: start; plate: glass }
             MenuGlass {
                 id: glass
+                side: launcher.side
                 detached: panel.detached
+                offset: launcher.loose ? panel.margin : detached ? Options.menuOffset : 0
                 high: true
                 anchors.fill: parent
                 screen: panel.screen
                 across: (panel.screen.width - panel.width) / 2
-                down: launcher.floating ? 0 : Theme.barHeight
+                down: panel.from
                 l: panel.margin
                 r: l + Theme.launcherWidth
                 b: panel.glassHeight
@@ -141,13 +147,14 @@ Scope {
 
             Item {
                 id: area
-                y: glass.offset
+                y: launcher.side === "bottom" ? parent.height - glass.offset - height : glass.offset
                 x: panel.margin
                 width: Theme.launcherWidth
                 height: panel.glassHeight
                 clip: true
 
                 Item {
+                    y: launcher.side === "bottom" ? parent.height - height : 0   // over the bar, uncovered from it
                     width: parent.width
                     height: panel.fieldHeight + panel.listHeight
                     opacity: Math.max(Launch.mode === "apps" ? 0 : start.unseen, Math.min(1, reveal.value * 1.6 - 0.6))
@@ -323,7 +330,7 @@ Scope {
                             onMenuWanted: (entry, x, y) => {
                                 contextMenu.entry = entry;
                                 contextMenu.commands = [entry.pinned ? "Unpin" : "Pin", "Delete"];
-                                contextMenu.show(x + panel.margin + panel.gap, y + clips.y + glass.offset);
+                                contextMenu.show(x + panel.margin + panel.gap, y + clips.y + clips.parent.y + area.y);
                             }
                         }
                     }
@@ -334,7 +341,7 @@ Scope {
                 id: contextMenu
                 property var entry: null
                 area: backdrop
-                origin: Qt.point((panel.screen.width - panel.width) / 2, glass.down)
+                origin: Qt.point((panel.screen.width - panel.width) / 2, launcher.side === "bottom" ? panel.screen.height - panel.from - panel.height : panel.from)
                 onChosen: command => {
                     if (command === "Delete") Clipboard.remove(entry);
                     else Clipboard.pin(entry);

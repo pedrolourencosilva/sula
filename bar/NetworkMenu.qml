@@ -201,7 +201,6 @@ Item {
     ContextMenu {
         id: contextMenu
         area: menu
-        origin: Qt.point(0, Theme.barHeight)   // of the window of the menus
         symbol: Icons.wifi
         onChosen: command => {
             if (command === "Disconnect") menu.clicked?.disconnect();

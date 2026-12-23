@@ -37,11 +37,16 @@ Scope {
             visible: true
             color: "transparent"
             screen: strip.launcher.screen
-            anchors { top: true; left: true; right: true }
-            readonly property bool detached: Options.detachedMenus && !strip.launcher.floating
+            // With an upright bar it is loose in the middle, with the field in it, beside the bar
+            readonly property bool loose: strip.launcher.loose
+            readonly property int margin: Theme.shadowReach + Theme.shadowDrop
+            readonly property real from: loose ? Math.max(0, Math.round((screen.height - full) / 2) - margin) : strip.launcher.floating ? 0 : Place.edge(screen)
+            readonly property real aside: loose ? Place.edge(screen) : 0
+            anchors { top: strip.launcher.side === "top"; bottom: strip.launcher.side === "bottom"; left: true; right: true }
+            margins { top: from; bottom: from; left: Place.bar === "left" ? aside : 0; right: Place.bar === "right" ? aside : 0 }
+            readonly property bool detached: loose || Options.detachedMenus && !strip.launcher.floating
             implicitHeight: full + Theme.shadowReach + Theme.shadowDrop + glass.offset
-            exclusionMode: strip.launcher.floating ? ExclusionMode.Ignore : ExclusionMode.Normal
-            exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             mask: Region { item: area }
@@ -134,11 +139,14 @@ Scope {
 
             MenuGlass {
                 id: glass
+                side: strip.launcher.side
                 detached: panel.detached
+                offset: panel.loose ? panel.margin : detached ? Options.menuOffset : 0
                 high: true
                 anchors.fill: parent
                 screen: panel.screen
-                down: strip.launcher.floating ? 0 : Theme.barHeight
+                across: Place.bar === "left" ? panel.aside : 0
+                down: panel.from
                 l: detached ? 0 : -2   // the joined strip has its sides out of the screen
                 r: detached ? panel.width : panel.width + 2
                 b: panel.glassHeight
@@ -147,13 +155,14 @@ Scope {
 
             Item {
                 id: area
-                y: glass.offset
+                y: strip.launcher.side === "bottom" ? parent.height - glass.offset - height : glass.offset
                 width: parent.width
                 height: panel.glassHeight
                 clip: true
 
                 Item {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }   // comes down with the glass
+                    y: strip.launcher.side === "bottom" ? 0 : parent.height - height   // comes out with the glass
+                    width: parent.width
                     height: panel.full
 
                     Repeater {
