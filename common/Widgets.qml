@@ -15,7 +15,8 @@ Singleton {
         clock: { digital: ["small", "wide"], stacked: ["small"], hands: ["small"] },
         calendar: { next: ["small"], week: ["wide"], month: ["large"] },
         music: { cover: ["small"], track: ["wide", "large"] },
-        system: { one: ["small"], four: ["small"], list: ["wide"] }   // "one" also says which: "value"
+        system: { one: ["small"], four: ["small"], list: ["wide"] },   // "one" also says which: "value"
+        weather: { now: ["small"], hours: ["wide"], days: ["wide"], all: ["large"] }
     })
     readonly property var values: ["cpu", "gpu", "temperature", "memory"]
 
@@ -34,7 +35,10 @@ Singleton {
             { name: "Overview", version: "four", size: "small" }, { name: "CPU", version: "one", size: "small", value: "cpu" },
             { name: "GPU", version: "one", size: "small", value: "gpu" }, { name: "Temperature", version: "one", size: "small", value: "temperature" },
             { name: "Memory", version: "one", size: "small", value: "memory" }, { name: "List", version: "list", size: "wide" }]
-            .filter(one => one.value === "gpu" ? Sensors.gpuAvailable : one.value === "temperature" ? Sensors.temperatureAvailable : true) }
+            .filter(one => one.value === "gpu" ? Sensors.gpuAvailable : one.value === "temperature" ? Sensors.temperatureAvailable : true) },
+        { kind: "weather", name: "Weather", symbol: Icons.partlyCloudy, versions: [
+            { name: "Now", version: "now", size: "small" }, { name: "Hours", version: "hours", size: "wide" },
+            { name: "Days", version: "days", size: "wide" }, { name: "Large", version: "all", size: "large" }] }
     ]
     function look(kind, one) {   // what the file says of a version
         return Object.assign({ kind, version: one.version, size: one.size }, one.value ? { value: one.value } : {});
