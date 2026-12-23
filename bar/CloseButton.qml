@@ -5,7 +5,6 @@ import qs.common
 Item {
     id: button
     property bool shown: false   // the pointer is over what it closes
-    property string symbol: Icons.close
     signal clicked()
 
     implicitWidth: Theme.iconSize
@@ -20,12 +19,12 @@ Item {
         opacity: lit.value
         Spring { id: lit; target: mouse.containsMouse ? 1 : 0 }
     }
-    PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: button.symbol }
+    PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
     Icon {
         scale: push.factor
         anchors.centerIn: parent
         size: Theme.smallIconSize
-        path: button.symbol
+        path: Icons.close
         color: mouse.containsMouse ? Theme.text : Theme.dimmed
     }
     MouseArea {

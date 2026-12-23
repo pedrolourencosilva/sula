@@ -176,20 +176,6 @@ Scope {
                         color: Theme.dimmed
                     }
 
-                    CloseButton {
-                        anchors { right: parent.right; bottom: parent.bottom; margins: Theme.settingsTileGap }
-                        shown: strip.open
-                        visible: strip.open
-                        z: 1
-                        symbol: Icons.tune
-                        onClicked: {
-                            Cove.tap();
-                            const screenName = panel.screen.name;
-                            Launch.close();
-                            Settings.showPage("appearance", "Change wallpaper", screenName);
-                        }
-                    }
-
                     // Dragging: the strip follows the pointer; on release the speed carries it on and it
                     // settles on the spring. A click that does not move still reaches the image.
                     DragHandler {

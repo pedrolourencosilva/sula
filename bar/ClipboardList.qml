@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import qs.common
@@ -11,7 +10,7 @@ Item {
     readonly property real fullHeight: Clipboard.results.length * Theme.launcherRow + (unfoldedFold?.wanted ?? 0)
     readonly property real viewHeight: Math.min(Theme.launcherRows * Theme.launcherRow, fullHeight)
     readonly property bool canClear: Clipboard.query === "" && Clipboard.entries.some(e => !e.pinned)
-    readonly property real wanted: viewHeight + Theme.sectionGap + Theme.launcherRow + (canClear ? Theme.launcherRow : 0)   // the height it needs
+    readonly property real wanted: viewHeight + (canClear ? Theme.sectionGap + Theme.launcherRow : 0)   // the height it needs
     height: wanted
     signal menuWanted(var entry, real x, real y)   // a right click
 
@@ -209,20 +208,6 @@ Item {
             enabled: Clipboard.open && list.canClear
             hoverEnabled: true
             onClicked: { Cove.tap(); Clipboard.clear(); }
-        }
-    }
-
-    MenuRow {
-        x: Theme.settingsLinePad
-        y: edge.value + Theme.sectionGap + clearAll.height * clearAll.opacity
-        width: list.width - 2 * x
-        height: Theme.launcherRow
-        icon: Icons.tune
-        text: "Clipboard settings"
-        onChosen: {
-            const screenName = list.QsWindow.window?.screen?.name;
-            Launch.close();
-            Settings.showPage("general", "Keep clipboard history", screenName);
         }
     }
 

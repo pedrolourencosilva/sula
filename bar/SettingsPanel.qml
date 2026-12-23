@@ -49,9 +49,6 @@ Scope {
     }
     Connections {   // the other shape was chosen, in the settings themselves: they change at once
         target: Settings
-        function onShowRequested(screenName) {
-            if (host.window.screen?.name === screenName) host.show();
-        }
         function onWindowedChanged() {
             if (Settings.windowed && host.open) { host.close(); Settings.open = true; }
             else if (!Settings.windowed && Settings.open && Hyprland.focusedMonitor === Hyprland.monitorFor(host.window.screen)) {

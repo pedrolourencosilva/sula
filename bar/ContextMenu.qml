@@ -30,7 +30,7 @@ PopupWindow {
     function symbolOf(command) {
         const known = {
             "New window": Icons.addBox, "Pin": Icons.pin, "Unpin": Icons.pin, "Close": Icons.close, "Close all": Icons.close,
-            "Dock settings": Icons.tune, "Quit": Icons.quit, "Force Quit": Icons.warning, "Disconnect": Icons.offline,
+            "Quit": Icons.quit, "Force Quit": Icons.warning, "Disconnect": Icons.offline,
             "Forget This Network": Icons.clear, "Forget This Device": Icons.clear, "Delete": Icons.clear,
             "Edit desktop": Icons.tune, "Change wallpaper": Icons.image, "Remove": Icons.close
         };
