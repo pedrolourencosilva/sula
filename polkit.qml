@@ -113,7 +113,7 @@ ShellRoot {
             implicitHeight: content.implicitHeight + margin + glass.offset
             exclusionMode: overFullscreen || loose ? ExclusionMode.Ignore : ExclusionMode.Normal   // no zone set: that would make it Normal
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
+            WlrLayershell.namespace: "sula-prompt"   // a flat plate (MenuGlass): its blur is Hyprland's, by a rule of its own in Blur
             WlrLayershell.keyboardFocus: root.asking ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             mask: Region { item: area }
 

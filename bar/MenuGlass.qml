@@ -29,7 +29,10 @@ Item {
     property bool windows: BarTone.flows       // shows the windows behind
     property string wallpaper: WallpaperFile.path   // of its screen, when that may have its own
 
-    readonly property bool settled: !Options.liquid || (liquid.item?.settled ?? true)   // see GlassReady
+    // Drawn by the CPU (the password prompt) there are no shaders: a flat plate, with Hyprland's blur behind
+    readonly property bool fluid: Options.liquid && GraphicsInfo.api !== GraphicsInfo.Software
+
+    readonly property bool settled: !fluid || (liquid.item?.settled ?? true)   // see GlassReady
 
     visible: b > 0   // with no height, its outline would still be a line
 
@@ -58,7 +61,7 @@ Item {
             property size size: Qt.size(width, height)
             property size glass: Qt.size(root.r - root.l, root.b)
             // With the liquid glass it goes by what is behind, in the picture the glass has of it.
-            readonly property Item source: Options.liquid ? liquid.item?.screenshot ?? null : null
+            readonly property Item source: root.fluid ? liquid.item?.screenshot ?? null : null
             readonly property real follows: source ? liquid.item.shown : 0
             readonly property vector4d view: root.screen === null ? Qt.vector4d(0, 0, 0, 0)
                 : Place.picture(root.side, root.across + x, root.down + y, root.screen.width, root.screen.height, Qt.point(0, 0), Qt.point(1 / root.screen.width, 1 / root.screen.height))
@@ -74,8 +77,8 @@ Item {
             y: root.offset
             width: root.r - root.l + 2 * root.c
             height: Math.min(canvas.height - y, root.b + 1)
-            active: (Options.liquid || root.keepsPicture) && root.screen !== null
-            visible: Options.liquid
+            active: (root.fluid || root.keepsPicture) && root.screen !== null
+            visible: root.fluid
             sourceComponent: HangGlass {
                 side: root.side
                 screen: root.screen
@@ -92,7 +95,7 @@ Item {
             }
         }
         Shape {
-            visible: !Options.liquid && !root.detached
+            visible: !root.fluid && !root.detached
             anchors.fill: parent
             // Hard edges on purpose: Hyprland's blur is all or nothing per pixel, so a
             // soft edge would leave bright dots along the corners. The outline hides it.
@@ -117,7 +120,7 @@ Item {
         }
 
         Shape {
-            visible: !Options.liquid && !root.detached
+            visible: !root.fluid && !root.detached
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
 
@@ -136,7 +139,7 @@ Item {
             }
         }
         Rectangle {
-            visible: root.detached && !Options.liquid
+            visible: root.detached && !root.fluid
             x: root.l
             y: root.offset
             width: Math.max(0, root.r - root.l)
