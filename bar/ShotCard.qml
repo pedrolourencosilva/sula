@@ -39,9 +39,10 @@ Item {
         Image {
             id: picture
             readonly property real fit: Math.min(1, card.width / card.region.width, card.height / card.region.height)
+            function fill(length, whole) { return whole - length < 2 ? whole : length; }   // the card is in whole points: no line of the plate at an edge
             anchors.centerIn: parent
-            width: card.region.width * fit
-            height: card.region.height * fit
+            width: fill(card.region.width * fit, card.width)
+            height: fill(card.region.height * fit, card.height)
             source: Shot.url
             sourceSize.width: Math.ceil(card.region.width * Math.min(1, card.fit * card.detail) * card.ratio)   // no more than it shows
             asynchronous: true
