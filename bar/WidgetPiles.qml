@@ -122,7 +122,7 @@ Item {
                                     border { width: 1; color: Theme.outline }
                                 }
                             }
-                            Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x, piles.line + Theme.barHeight, 0, 0); scale: 1 + 0.05 * lit.value }
+                            Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x + piles.edit.inset.x, piles.line + piles.edit.inset.y, 0, 0); scale: 1 + 0.05 * lit.value }
                         }
                         Label {
                             anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
@@ -205,7 +205,7 @@ Item {
                             height: small.height + 2 * around
                             layer.enabled: true
                             layer.smooth: true
-                            Mini { id: small; x: parent.around; y: parent.around; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX, one.toY + Theme.barHeight, 0, 0) }
+                            Mini { id: small; x: parent.around; y: parent.around; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX + piles.edit.inset.x, one.toY + piles.edit.inset.y, 0, 0) }
                         }
                         RectangularShadow {   // the name may fall on the wallpaper, on a small screen
                             anchors.fill: called

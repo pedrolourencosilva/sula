@@ -3,11 +3,11 @@ import QtQuick.Effects
 import qs.common
 
 // What is behind the desktop while it is edited: its wallpaper, soft and dark. The part of the screen from
-// `down`, for the bar to go on with the same.
+// `from`, for the bar to go on with the same.
 Item {
     id: backdrop
     required property var screen
-    property real down: 0
+    property point from
     clip: true
 
     // Blurred and darkened small, once, and kept as a picture: the effect alone put the blur together again at the size
@@ -16,7 +16,8 @@ Item {
         readonly property real times: backdrop.screen.width / width
         width: 320
         height: width * backdrop.screen.height / backdrop.screen.width
-        y: -backdrop.down
+        x: -backdrop.from.x
+        y: -backdrop.from.y
         scale: times
         transformOrigin: Item.TopLeft
         layer.enabled: true

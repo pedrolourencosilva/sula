@@ -20,7 +20,7 @@ Item {
     onSizeChanged: { row.measure(key, size); if (carried) Qt.callLater(picture); }
     onCarriedChanged: if (carried) Qt.callLater(picture)
 
-    function centre() { return mapToItem(null, leadX + (width - leadX) / 2, leadY + (height - leadY) / 2); }   // in the window of the bar
+    function centre() { return row.onScreen(mapToItem(null, leadX + (width - leadX) / 2, leadY + (height - leadY) / 2)); }
 
     // What is carried shows this. Taken on every lift, also from the box of what is off, where the
     // module has only just been loaded.
@@ -82,10 +82,10 @@ Item {
         acceptedButtons: Qt.LeftButton
         cursorShape: module.carried ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property point start
-        onPressed: e => start = mapToItem(null, e.x, e.y)
+        onPressed: e => start = module.row.onScreen(mapToItem(null, e.x, e.y))
         onPositionChanged: e => {
             if (!pressed) return;
-            const p = mapToItem(null, e.x, e.y);
+            const p = module.row.onScreen(mapToItem(null, e.x, e.y));
             if (!module.carried) {
                 if (Math.abs(Place.alongOf(Place.bar, p.x - start.x, p.y - start.y)) < 4 && module.row.away(p) < Theme.barHeight) return;
                 const centre = module.centre();

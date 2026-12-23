@@ -212,12 +212,13 @@ Scope {
             ShaderEffect {   // one mesh, bent: nothing else is drawn again while it moves
                 anchors.fill: parent
                 visible: layer.warm || genie.covering && genie.flown < 0.999
-                mesh: GridMesh { resolution: Qt.size(16, 48) }
+                mesh: GridMesh { resolution: Place.upright ? Qt.size(48, 16) : Qt.size(16, 48) }
                 readonly property Item source: shot
                 readonly property real t: genie.flown
                 readonly property real bar: Theme.barHeight
                 readonly property real neck: 90
-                readonly property real aim: width / 2
+                readonly property real aim: (Place.upright ? height : width) / 2
+                readonly property vector4d room: Qt.vector4d(width, height, ["top", "bottom", "left", "right"].indexOf(Place.bar), 0)
                 readonly property vector4d home: layer.warm ? Qt.vector4d(0, -20, 8, 8)
                     : Qt.vector4d(genie.at.x, genie.at.y, genie.at.width, genie.at.height)
                 readonly property size size: Qt.size(genie.at.width, genie.at.height)

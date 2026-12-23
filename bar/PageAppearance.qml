@@ -20,20 +20,24 @@ Column {
             anchors.centerIn: parent
             width: 84; height: 50; radius: 6
             color: Theme.settingsTileColor
-            Rectangle {
-                visible: sample.plate
-                x: 4; y: 3; width: parent.width - 8; height: 6; radius: 3
-                color: Qt.alpha(Theme.text, 0.35)
-            }
-            Row {
-                x: parent.width - width - 9; y: 4.5
-                spacing: 3
-                Repeater {
-                    model: 3
-                    Rectangle { width: 3; height: 3; radius: 1.5; color: Qt.alpha(Theme.text, sample.plate ? 0.6 : 0.35) }
+            Turned {
+                id: drawn
+                readonly property bool upright: Place.upright
+                Rectangle {
+                    visible: sample.plate
+                    x: 4; y: 3; width: parent.width - 8; height: 6; radius: 3
+                    color: Qt.alpha(Theme.text, 0.35)
                 }
+                Row {
+                    x: parent.width - width - 9; y: 4.5
+                    spacing: 3
+                    Repeater {
+                        model: 3
+                        Rectangle { width: 3; height: 3; radius: 1.5; color: Qt.alpha(Theme.text, sample.plate ? 0.6 : 0.35) }
+                    }
+                }
+                Rectangle { x: drawn.upright ? 10 : 18; y: 13; width: drawn.upright ? 30 : 48; height: drawn.upright ? 35 : 26; radius: 5; color: Theme.text }
             }
-            Rectangle { x: 18; y: 13; width: 48; height: 26; radius: 5; color: Theme.text }
         }
     }
 

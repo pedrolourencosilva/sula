@@ -43,7 +43,24 @@ Column {
         SettingFound { view: page.view; name: "Edit desktop" }
     }
     SettingSection {
+        title: "Bar"
+        SideChoice {
+            width: parent.width
+            shows: "bar"
+            value: Options.barSide
+            onChosen: side => Options.set("barSide", side)
+            SettingFound { view: page.view; name: "Bar position" }
+        }
+    }
+    SettingSection {
         title: "Dock"
+        SideChoice {
+            width: parent.width
+            shows: "dock"
+            value: Options.dockSide
+            onChosen: side => Options.set("dockSide", side)
+            SettingFound { view: page.view; name: "Dock position" }
+        }
         AppBackground {
             width: parent.width
             pictureHeight: Theme.settingsChoice
@@ -69,7 +86,7 @@ Column {
                     width: parent.width - x
                     view: page.view
                     text: "Reserve screen space"
-                    note: "Keep tiled and maximised windows above the Dock."
+                    note: "Keep tiled and maximised windows clear of the Dock."
                     icon: Icons.makeRoom
                     on: Options.dockMakeRoom
                     onToggled: value => Options.set("dockMakeRoom", value)

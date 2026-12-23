@@ -14,6 +14,7 @@ import Quickshell
 // drew the whole screen again on every frame while the menu came, half of all that opening one cost (measured 2026-12-23).
 // A layer with nothing to blur has no `xray` either: one layer with it, on any screen, and Hyprland blurs the wallpaper of every
 // screen again at each change of it, with nobody to show it (measured 2026-12-23: 3.1 to 1.4 ms a frame on an empty 1080p screen).
+// The bar changes size when it goes to another side: Hyprland's stretch of that is off while it does.
 // No `order` in a rule for the menus: it also stacks them, under the catcher, which then takes their clicks.
 Singleton {
     readonly property bool off: !Options.blur || Options.transparency <= 0
@@ -21,6 +22,7 @@ Singleton {
     readonly property bool floatingBar: Options.floatingBar
     readonly property bool liquid: Options.liquid   // the menus blur by themselves, and the dock is clear
     readonly property bool plates: dockGlass && !liquid   // a flat dock is blurred as the bar, with only the wallpaper
+    readonly property bool turning: Place.turning
     readonly property string script: `
             for _, old in ipairs({ "sula_app_backdrop", "sula_dock_clear", "sula_dock_glass", "sula_sharp", "sula_dock", "sula_floating_bar", "sula_sharp_layers" }) do if _G[old] then _G[old]:set_enabled(false) end end
             sula_dock_own = sula_dock_own or hl.layer_rule({ name = "sula-dock-own", match = { namespace = "^sula-dock-plate$" }, no_anim = true, blur_popups = true, ignore_alpha = 0.05 })
@@ -35,6 +37,8 @@ Singleton {
             sula_liquid_glass:set_enabled(${liquid})
             sula_bar_floats = sula_bar_floats or hl.layer_rule({ name = "sula-bar-floats", match = { namespace = "^sula-bar$" }, blur = false, blur_popups = false, xray = false })
             sula_bar_floats:set_enabled(${floatingBar})
+            sula_bar_turns = sula_bar_turns or hl.layer_rule({ name = "sula-bar-turns", match = { namespace = "^sula-bar$" }, no_anim = true })
+            sula_bar_turns:set_enabled(${turning})
             sula_no_blur = sula_no_blur or hl.layer_rule({ name = "sula-no-blur", match = { namespace = "^sula-(bar|menu|dock-plate)$" }, blur = false, blur_popups = false, xray = false })
             sula_no_blur:set_enabled(${off})
             sula_sharp_window = sula_sharp_window or hl.window_rule({ name = "sula-sharp-window", match = { class = "^(org\\\\.quickshell)$" }, no_blur = true })

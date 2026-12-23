@@ -176,11 +176,11 @@ Singleton {
 
     function span(cells) { return cells * Theme.widgetCell + (cells - 1) * Theme.widgetGap; }
 
-    function topOf(screen) { return (Menus.bars.some(bar => bar.screen?.name === screen.name) ? Theme.barHeight : 0) + 2 * Theme.widgetGap; }
+    function edgeOf(screen, side) { return (Place.bar === side ? Place.edge(screen) : 0) + 2 * Theme.widgetGap; }   // free at each side of the screen, past the bar
     function lastCell(cells, screen) {   // the farthest from its corner that so many can be
-        const edge = 2 * Theme.widgetGap;
         const most = (room, count) => Math.max(0, Math.floor((room + Theme.widgetGap) / (Theme.widgetCell + Theme.widgetGap)) - count);
-        return { column: most(screen.width - 2 * edge, cells[0]), row: most(screen.height - topOf(screen) - edge, cells[1]) };
+        return { column: most(screen.width - edgeOf(screen, "left") - edgeOf(screen, "right"), cells[0]),
+                 row: most(screen.height - edgeOf(screen, "top") - edgeOf(screen, "bottom"), cells[1]) };
     }
 
     // The free place nearest to a point, for the top left corner of so many cells. Counted from the corner of the
@@ -188,14 +188,14 @@ Singleton {
     function nearest(cells, at, taken, screen) {
         const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
         const own = (at.y + height / 2 < screen.height / 2 ? "top-" : "bottom-") + (at.x + width / 2 < screen.width / 2 ? "left" : "right");
-        const step = Theme.widgetCell + Theme.widgetGap, edge = 2 * Theme.widgetGap, first = topOf(screen);   // as in box(), read once: this runs while dragging
+        const step = Theme.widgetCell + Theme.widgetGap, [first, low, start, end] = ["top", "bottom", "left", "right"].map(side => edgeOf(screen, side));   // as in box(), read once: this runs while dragging
         for (const corners of [[own], ["top-left", "top-right", "bottom-left", "bottom-right"]]) {
             let best = null, least = Infinity;
             for (const corner of corners)
                 for (let column = 0; column <= last.column; column++)
                     for (let row = 0; row <= last.row; row++) {
-                        const x = corner.endsWith("left") ? edge + step * column : screen.width - edge - step * column - width;
-                        const y = corner.startsWith("top") ? first + step * row : screen.height - edge - step * row - height;
+                        const x = corner.endsWith("left") ? start + step * column : screen.width - end - step * column - width;
+                        const y = corner.startsWith("top") ? first + step * row : screen.height - low - step * row - height;
                         const far = Math.hypot(x - at.x, y - at.y);
                         if (far < least && free({ x, y, width, height }, taken)) { least = far; best = { corner, column, row }; }
                     }
@@ -246,13 +246,13 @@ Singleton {
         return file.save({ screens: Object.assign({}, screens, { [id]: [...widgets, ...strange] }) });
     }
 
-    // Where a plate goes on its screen, under the bar. Always whole: a small screen brings it in.
+    // Where a plate goes on its screen, clear of the bar. Always whole: a small screen brings it in.
     function box(plate, screen) {
-        const step = Theme.widgetCell + Theme.widgetGap, edge = 2 * Theme.widgetGap;
+        const step = Theme.widgetCell + Theme.widgetGap;
         const width = span(plate.columns), height = span(plate.rows), last = lastCell([plate.columns, plate.rows], screen);
-        const x = edge + step * Math.min(plate.column, last.column), y = step * Math.min(plate.row, last.row);
-        return Qt.rect(plate.corner.endsWith("left") ? x : screen.width - x - width,
-                       plate.corner.startsWith("top") ? topOf(screen) + y : screen.height - edge - y - height, width, height);
+        const x = step * Math.min(plate.column, last.column), y = step * Math.min(plate.row, last.row);
+        return Qt.rect(plate.corner.endsWith("left") ? edgeOf(screen, "left") + x : screen.width - edgeOf(screen, "right") - x - width,
+                       plate.corner.startsWith("top") ? edgeOf(screen, "top") + y : screen.height - edgeOf(screen, "bottom") - y - height, width, height);
     }
     function place(widget, screen) {   // of one alone
         const [columns, rows] = sizes[widget.size];

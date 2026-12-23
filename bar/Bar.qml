@@ -96,7 +96,7 @@ PanelWindow {
             anchors.fill: parent
             active: strip.shaded > 0 || Options.floatingBar && (edit.near || edit.editing)
             opacity: Math.max(0.0015, edit.veil)   // as EditDesktop: drawn before it is asked for
-            sourceComponent: EditBackdrop { screen: bar.modelData }
+            sourceComponent: EditBackdrop { screen: bar.modelData; from: Qt.point(Place.bar === "right" ? bar.modelData.width - Theme.barHeight : 0, Place.bar === "bottom" ? bar.modelData.height - Theme.barHeight : 0) }
         }
 
         BarLift { id: lift; monitor: bar.monitor; kept: Arrange.editing || launcher.open || menuHost.open }

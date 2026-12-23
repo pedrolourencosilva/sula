@@ -15,6 +15,7 @@ Item {
     required property real shown      // 0 as it is, 1 edited
     required property real band       // what the boxes under the bar take
     required property bool editing
+    readonly property point inset: Place.inset(screen, width, height)   // where this starts on the screen
     readonly property bool loaded: paper.status !== Image.Loading || late
     // Made as it is offered (Arrange.near), and drawn once out of sight before it moves: the first frame of all of it took 65 to 130 ms (measured 2026-12-22)
     readonly property bool ready: drawn > 1 && complete
@@ -90,7 +91,7 @@ Item {
         }
     }
     Around { anchors.fill: parent; piece: Item {
-        EditBackdrop { anchors.fill: parent; screen: edit.screen; down: Theme.barHeight }
+        EditBackdrop { anchors.fill: parent; screen: edit.screen; from: edit.inset }
         RectangularShadow {
             x: desktop.x
             y: desktop.y
@@ -237,8 +238,9 @@ Item {
         height: edit.screen.height
         transformOrigin: Item.TopLeft
         scale: edit.size
-        x: edit.gone < 1 ? width * (1 - edit.size) / 2 : edit.whole(width * (1 - edit.size) / 2)
-        y: edit.gone < 1 ? middle * edit.gone - Theme.barHeight * (1 - edit.gone) : edit.whole(middle)
+        x: edit.gone < 1 ? centre * edit.gone - edit.inset.x * (1 - edit.gone) : edit.whole(centre)
+        y: edit.gone < 1 ? middle * edit.gone - edit.inset.y * (1 - edit.gone) : edit.whole(middle)
+        readonly property real centre: (edit.width - edit.fit * width) / 2
         readonly property real middle: top.value + (edit.height - top.value - edit.below - edit.fit * height) / 2
 
         // The wallpaper and the plates at rest are one picture, drawn again only when something in it changes: moving

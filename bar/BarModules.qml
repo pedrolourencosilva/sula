@@ -28,10 +28,12 @@ Item {
     function total(list) { return list.reduce((sum, key) => sum + (sizes[key] ?? 0), 0); }
 
     readonly property real length: Place.upright ? height : width
-    function away(at) {   // how far from the edge of the screen a point of the bar's window is
+    // A point of the bar's window, on the screen; and how far one there is from the edge of the bar
+    function onScreen(at) {
         const window = modules.Window;
-        return Place.awayOf(Place.bar, at.x, at.y, window.width, window.height);
+        return Qt.point(at.x + (Place.bar === "right" ? Screen.width - window.width : 0), at.y + (Place.bar === "bottom" ? Screen.height - window.height : 0));
     }
+    function away(at) { return Place.awayOf(Place.bar, at.x, at.y, Screen.width, Screen.height); }
     // An upright bar is short: what does not fit steps out, names first, and comes back when there is room.
     readonly property var dropped: {
         const out = {};
@@ -83,6 +85,8 @@ Item {
         }, 0);
     }
     function room(zone, order, cut) {
+        if (Place.upright)   // the centre gives way there: what counts is the whole bar
+            return length - 6 - 8 - 2 * 8 - ["left", "centre", "right"].reduce((sum, other) => sum + (other === zone ? 0 : need(order[other], cut)), 0);
         if (zone === "centre") return length - 2 * Math.max(need(order.left, cut) + 6, need(order.right, cut) + 8) - 32;
         return (length - need(order.centre, cut)) / 2 - 24;
     }

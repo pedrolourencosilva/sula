@@ -66,6 +66,8 @@ Item {
         add("accessibility", "Effects", "Reduce transparency", Icons.eye, "solid glass");
         add("accessibility", "Effects", "Increase contrast", Icons.brightness, "text edges");
         add("bar-dock", "", "Edit desktop", Icons.tune, "bar modules pieces move widgets clock calendar music system stats add remove join");
+        add("bar-dock", "Bar", "Bar position", Icons.tune, "side top bottom left right vertical edge panel");
+        add("bar-dock", "Dock", "Dock position", Icons.tune, "side top bottom left right vertical edge");
         add("bar-dock", "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
         add("bar-dock", "Dock", "Keep Dock visible", Icons.pin, "dock show hide auto keep");
         add("bar-dock", "Dock", "Reserve screen space", Icons.makeRoom, "dock space reserve push");

@@ -110,6 +110,18 @@ Scope {
         }
     }
 
+    // The bar goes to another side: back into it first, and out of it again there, on the same page.
+    property bool following: false
+    Connections {
+        target: Place
+        function onTurningChanged() {
+            if (Place.turning && host.open) { host.following = true; Place.held = true; host.close(); }
+            else if (!Place.turning && host.following) { host.following = false; host.show(); }
+        }
+    }
+    readonly property bool gone: reveal.value < 0.02
+    onGoneChanged: if (gone && following) Place.held = false
+
     Spring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     LazyLoader {

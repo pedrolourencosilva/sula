@@ -14,9 +14,11 @@ Singleton {
     readonly property real barOut: Math.max(0, Math.min(1, barMove.value))     // 0 in its place, 1 out of the screen
     readonly property real dockOut: Math.max(0, Math.min(1, dockMove.value))
     Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); dockIn.snap(); }
+    property bool held: false      // the settings, open as a menu, go back into the bar before it goes
+    readonly property bool turning: Options.barSide !== bar || barOut > 0.02
     Spring {
         id: barMove
-        target: Options.barSide !== place.bar ? 1 : 0
+        target: Options.barSide !== place.bar && !place.held ? 1 : 0
         onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turnBar)
     }
     Spring {
@@ -37,6 +39,14 @@ Singleton {
 
     // Where the bar ends on a screen, from its edge: 0 with no bar there
     function edge(screen) { return Menus.bars.some(one => one.screen?.name === screen?.name) ? Theme.barHeight : 0; }
+
+    // How far from the left and top of the screen a window over all the room that is left starts: the bar may take some
+    // of it, and a dock that makes room too
+    function inset(screen, width, height) {
+        const x = upright ? edge(screen) : 0, y = upright ? 0 : edge(screen);
+        return Qt.point((bar === "left" ? x : 0) + (dock === "left" ? screen.width - width - x : 0),
+                        (bar === "top" ? y : 0) + (dock === "top" ? screen.height - height - y : 0));
+    }
 
     // A box in a window (or a screen) of this size that touches the edge of `side`
     function box(side, along, away, length, depth, width, height) {

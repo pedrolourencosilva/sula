@@ -5,15 +5,16 @@ import Quickshell
 import Quickshell.Wayland
 import qs.common
 
-// While the desktop is edited: a smaller one over the rest of the screen (EditDesktop), the modules taken out just under the
-// bar, "Done", and what is being carried. Nothing exists otherwise.
+// While the desktop is edited: a smaller one over the rest of the screen (EditDesktop), the modules taken out at its
+// top, "Done", and what is being carried. Nothing exists otherwise.
 Scope {
     id: host
     required property var screen
     required property var row          // the bar's BarModules
     readonly property bool editing: Arrange.screen === screen.name
     readonly property bool near: Arrange.near === screen.name   // made, unseen, before it is asked for
-    property real room: screen.width   // the width there is for the boxes
+    readonly property point inset: desk.item ? Place.inset(screen, desk.item.width, desk.item.height) : Qt.point(0, 0)   // where these windows start
+    property real room: screen.width - (Place.upright ? Place.edge(screen) : 0)   // the width there is for the boxes
     // The settings come back over the dark, which goes once they are there: with every frame of it the whole
     // screen is drawn again, and both at once lost half the frames (measured 2026-12-22).
     property bool held: false
@@ -199,7 +200,7 @@ Scope {
                             y = place.y;
                             // Where it is (without the slide), for what lands on it
                             Arrange.slots = Object.assign({}, Arrange.slots, { [modelData]:
-                                Qt.point(x + width / 2, tray.edge + y + height / 2 + Theme.barHeight) });
+                                Qt.point(x + width / 2 + host.inset.x, tray.edge + y + height / 2 + host.inset.y) });
                         }
                         component Slide: Spring {
                             function go(by) { if (by === 0) return; value += by; span = Math.abs(value); start(); }
@@ -215,12 +216,12 @@ Scope {
                             cursorShape: Qt.OpenHandCursor
                             onPositionChanged: e => {
                                 if (!pressed) return;
-                                const p = mapToItem(null, e.x, e.y), at = Qt.point(p.x, p.y + Theme.barHeight);
+                                const p = mapToItem(null, e.x, e.y), at = Qt.point(p.x + host.inset.x, p.y + host.inset.y);
                                 if (Arrange.held !== chip.modelData) {
                                     const c = chip.mapToItem(null, chip.width / 2, chip.height / 2);
                                     if (!(chip.modelData in Arrange.shots))   // until its picture comes, the real one stays unseen
                                         Arrange.shots = Object.assign({}, Arrange.shots, { [chip.modelData]: null });
-                                    Arrange.lift(chip.modelData, Qt.point(c.x, c.y + Theme.barHeight), at);
+                                    Arrange.lift(chip.modelData, Qt.point(c.x + host.inset.x, c.y + host.inset.y), at);
                                 }
                                 host.row.carry(chip.modelData, at);
                             }
@@ -282,13 +283,13 @@ Scope {
                 readonly property var shot: Arrange.shots[key] ?? null
                 readonly property bool held: Arrange.held === key
                 readonly property bool out: Arrange.layout.removed.includes(key)
-                readonly property bool below: held ? Arrange.pointer.y >= Theme.barHeight + 8 : out
+                readonly property bool below: held ? host.row.away(Arrange.pointer) >= Theme.barHeight + 8 : out
                 readonly property real inBar: Math.max(28, (host.row.sizes[key] || host.row.full[key] || 60) - host.row.leadOf(key))
                 readonly property real asBox: name.implicitWidth + 28
                 readonly property point home: {   // where it goes when let go
                     if (out) return Arrange.slots[key] ?? Arrange.pointer;
-                    const x = host.row.positions[key] ?? 0;
-                    return Qt.point(x + host.row.leadOf(key) + inBar / 2, Theme.barHeight / 2 + 2 * plate.value);
+                    const at = Place.box(Place.bar, (host.row.positions[key] ?? 0) + host.row.leadOf(key) + inBar / 2, Theme.barHeight / 2, 0, 0, host.screen.width, host.screen.height);
+                    return Qt.point(at.x, at.y + 2 * plate.value);
                 }
                 readonly property point to: held ? Qt.point(Arrange.pointer.x + Arrange.grab.x, Arrange.pointer.y + Arrange.grab.y) : home
                 Spring { id: cx; target: ghost.to.x; onTargetChanged: if (ghost.held) snap() }
@@ -312,8 +313,10 @@ Scope {
                 }
                 x: cx.value - width / 2 + shake.value
                 y: cy.value - height / 2
-                width: inBar + (asBox - inBar) * morph.value
-                height: 24 + 8 * morph.value
+                readonly property real wide: Place.upright ? 24 : inBar
+                readonly property real tall: Place.upright ? inBar : 24
+                width: wide + (asBox - wide) * morph.value
+                height: tall + (32 - tall) * morph.value
                 radius: 7 + 2 * morph.value
                 scale: 1 + 0.06 * up.value
                 // From the plate of a piece of the bar to the faded, dashed box of what is off.
@@ -338,8 +341,8 @@ Scope {
                 Off { anchors.fill: parent; opacity: ghost.gone }
                 Image {
                     anchors.centerIn: parent
-                    width: ghost.shot ? ghost.inBar : 0
-                    height: Theme.barHeight
+                    width: !ghost.shot ? 0 : Place.upright ? Theme.barHeight : ghost.inBar
+                    height: Place.upright ? ghost.inBar : Theme.barHeight
                     fillMode: Image.PreserveAspectFit
                     source: ghost.shot?.url ?? ""
                     opacity: 1 - ghost.gone
