@@ -16,6 +16,20 @@ ShellRoot {
     id: root
     settings.watchFiles: false   // editing sula does not blink the desktop
 
+    // Only sula knows what a right click offers (DesktopMenu). Connected at the first one, and again when sula started anew.
+    Socket {
+        id: line
+        property string waiting: ""
+        path: Quickshell.env("SULA_DESKTOP_SOCKET") || Quickshell.env("XDG_RUNTIME_DIR") + "/sula-desktop.sock"
+        onConnectedChanged: if (connected && waiting !== "") { write(waiting); flush(); waiting = ""; }
+    }
+    function tell(what, screen, at) {
+        const text = [what, at.x, at.y, screen.name].join(" ") + "\n";
+        if (line.connected) { line.write(text); line.flush(); }
+        else if (what === "press") { line.waiting = text; line.connected = true; }
+        else if (what === "click") Quickshell.execDetached(["qs", "ipc", "-c", "sula", "call", "desktop", "menu", screen.name, String(at.x), String(at.y)]);
+    }
+
     property var windows: []
     // The pictures in use: one, or one for each screen ("One per screen").
     readonly property var paths: [...new Set(windows.map(w => w.path).filter(path => path))].sort()
@@ -64,12 +78,14 @@ ShellRoot {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "sula-wallpaper"
             color: "black"
-            // Only sula knows what to offer. A process for each click, so nothing waits meanwhile
             ClickGuard {}
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.RightButton
-                onClicked: e => Quickshell.execDetached(["qs", "ipc", "-c", "sula", "call", "desktop", "menu", win.screen.name, String(e.x), String(e.y)])
+                onPressed: e => root.tell("press", win.screen, e)
+                onReleased: if (!containsMouse) root.tell("leave", win.screen, Qt.point(0, 0))
+                onCanceled: root.tell("leave", win.screen, Qt.point(0, 0))
+                onClicked: e => root.tell("click", win.screen, e)
             }
 
             readonly property size outputSize: Qt.size(Math.round(screen.width * screen.devicePixelRatio),

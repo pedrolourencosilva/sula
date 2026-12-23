@@ -24,6 +24,7 @@ PopupWindow {
     property bool up: false   // opens upwards
     property bool centred: false   // over the pointer, not at its right
     property bool open: false
+    property bool coming: false   // made and unseen, from the press to when the button is let go
     property real fade: 1   // of the menu it belongs to, when there is one: they go together
     signal chosen(string command)
 
@@ -38,20 +39,25 @@ PopupWindow {
     }
 
     property point at
-    function show(x, y) {
-        Cove.tap();
+    function put(x, y) {
         at = Qt.point(Math.round(x), Math.round(y));
         const corner = area.mapToItem(null, at.x, at.y);
         cursor = Qt.point(origin.x + corner.x, origin.y + corner.y);
         waited = false;
+    }
+    function prepare(x, y) { put(x, y); coming = true; }
+    function show(x, y) {
+        Cove.tap();
+        if (!coming) put(x, y);
         open = true;
+        coming = false;
     }
     property point cursor      // where it opens, on the screen
     property bool waited: false
     readonly property bool liquid: Options.liquid
     readonly property bool apple: ["regular4", "regular4soft", "light", "dark", "tinted"].includes(Options.liquidOptic)   // trial optic (thick.frag)
     readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
-    Timer { running: menu.open && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
+    Timer { running: (menu.open || menu.coming) && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
 
     Spring { id: reveal; target: menu.open && menu.ready ? 1 : 0 }
 
@@ -65,7 +71,8 @@ PopupWindow {
     readonly property point place: Qt.point(Math.max(pad, Math.min(cursor.x - lead, (screen?.width ?? 0) - boxWidth - pad)),
         Math.max(pad, Math.min(up ? cursor.y - boxHeight : cursor.y, (screen?.height ?? 0) - boxHeight - pad)))
 
-    visible: open || reveal.value > 0.005
+    visible: open || coming || reveal.value > 0.005
+    readonly property bool shown: open || reveal.value > 0.005
     color: "transparent"
     anchor.item: area
     anchor.rect { x: menu.at.x - menu.lead - menu.pad; y: menu.at.y + (menu.up ? menu.pad : -menu.pad); width: 1; height: 1 }
@@ -74,14 +81,14 @@ PopupWindow {
     anchor.adjustment: PopupAdjustment.Slide
     implicitWidth: boxWidth + 2 * pad
     implicitHeight: boxHeight + 2 * pad
-    mask: Region { x: menu.pad; y: menu.pad; width: menu.boxWidth; height: menu.boxHeight }   // not `item`: it kept the first, small size
+    mask: Region { x: menu.pad; y: menu.pad; width: menu.shown ? menu.boxWidth : 0; height: menu.shown ? menu.boxHeight : 0 }   // not `item`: it kept the first, small size
     // Hyprland blurs popups wherever something is drawn, the shadow too: a hard cut around the box. Asked
     // for only under it (as it grows), which is all that the matte plate needs.
     BackgroundEffect.blurRegion: Region {
         x: menu.pad + (menu.centred ? Math.round(menu.boxWidth * (1 - menu.grown) / 2) : 0)
         y: menu.pad + (menu.up ? Math.round(menu.boxHeight * (1 - menu.grown)) : 0)
-        width: Math.round(menu.boxWidth * menu.grown)
-        height: Math.round(menu.boxHeight * menu.grown)
+        width: menu.shown ? Math.round(menu.boxWidth * menu.grown) : 0
+        height: menu.shown ? Math.round(menu.boxHeight * menu.grown) : 0
         radius: Theme.contextRadius
     }
     readonly property real grown: Math.min(1, 0.7 + 0.3 * reveal.value)
@@ -126,7 +133,7 @@ PopupWindow {
         x: menu.pad; y: menu.pad
         width: menu.boxWidth
         height: menu.boxHeight
-        opacity: Math.max(0, Math.min(1, reveal.value)) * menu.fade
+        opacity: Math.max(menu.coming ? 0.0015 : 0, Math.min(1, reveal.value)) * menu.fade   // as GlassReady.unseen
         scale: 0.7 + 0.3 * reveal.value
         transformOrigin: menu.centred ? (menu.up ? Item.Bottom : Item.Top) : menu.up ? Item.BottomLeft : Item.TopLeft
 

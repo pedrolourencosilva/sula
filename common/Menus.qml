@@ -18,6 +18,7 @@ Singleton {
 
     // A right click on the desktop, or on one of its widgets (else null). See DesktopMenu
     signal desktop(var screen, var at, var widget)
+    signal desktopPressed(var screen, var at, var widget)   // it is only made
 
     function opened(by) {
         if (host && host !== by) host.close();

@@ -29,12 +29,18 @@ Item {
         anchors { fill: parent; leftMargin: toLeft ? -more : 0; rightMargin: toRight ? -more : 0; topMargin: toTop ? -more : 0; bottomMargin: toBottom ? -more : 0 }
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onPressed: e => { if (member.opens && e.button === Qt.LeftButton) menus.prepare(press, member.menu); }
+        function spot(e) {   // on the screen
+            const p = mapToItem(member.window.contentItem, e.x, e.y);
+            return Qt.point(member.window.place.x + p.x - member.window.pad, member.window.place.y + p.y - member.window.pad);
+        }
+        onPressed: e => {
+            if (e.button === Qt.RightButton) Menus.desktopPressed(member.window.screen, spot(e), member.widget);
+            else if (member.opens) menus.prepare(press, member.menu);
+        }
         onReleased: if (!containsMouse) Menus.abandon()
         onCanceled: Menus.abandon()
         onClicked: e => {
-            const p = mapToItem(member.window.contentItem, e.x, e.y);
-            if (e.button === Qt.RightButton) Menus.desktop(member.window.screen, Qt.point(member.window.place.x + p.x - member.window.pad, member.window.place.y + p.y - member.window.pad), member.widget);
+            if (e.button === Qt.RightButton) Menus.desktop(member.window.screen, spot(e), member.widget);
             else if (member.opens) menus.toggle(press, member.menu);
         }
     }
