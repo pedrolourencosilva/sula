@@ -13,8 +13,6 @@ Item {
     property string text: ""
     // What the bar does not show already, and never only the name of the item: else none (Pedro, 2026-12-23)
     property string tooltip: ""
-    property string told: ""   // the last one: it is what goes away when there is none any more
-    onTooltipChanged: if (tooltip !== "") told = tooltip; else { tooltipDelay.stop(); tooltipLoader.wanted = false; }
     property int count: -1   // the number in both that turns as it changes (Counted)
     readonly property color ink: parent?.barInk ?? Theme.text
     readonly property color dimmedInk: Qt.alpha(ink, Theme.dimmed.a)
@@ -224,21 +222,14 @@ Item {
 
         onPressed: e => {
             if (e.button !== Qt.LeftButton) return;
-            tooltipDelay.stop();
-            if (tooltipLoader.active) { tooltipLoader.empty = true; cleared.start(); }
-            else item.leftPressed();
+            tip.press(() => item.leftPressed());
         }
         onReleased: e => { if (e.button === Qt.LeftButton && !containsMouse) letGo(); }
         onCanceled: letGo()
-        function letGo() { cleared.stop(); tooltipLoader.active = false; Menus.abandon(); }
+        function letGo() { tip.drop(); Menus.abandon(); }
         onClicked: e => {
-            tooltipDelay.stop();
-            tooltipLoader.wanted = false;
-            if (e.button === Qt.LeftButton) {
-                if (cleared.running) cleared.clicked = true;   // it opens as soon as the label is gone
-                else item.leftClicked();
-            }
-            else item.middleClicked();
+            const left = e.button === Qt.LeftButton;
+            tip.then(() => { if (left) item.leftClicked(); else item.middleClicked(); });
         }
         // Touchpads send many small steps; only react every 120.
         onWheel: e => {
@@ -248,83 +239,8 @@ Item {
                 accumulated = 0;
             }
         }
-        onContainsMouseChanged: {
-            if (containsMouse && item.tooltip !== "" && !item.active) {
-                if (tooltipLoader.active && !tooltipLoader.empty) tooltipLoader.wanted = true;   // still going: it turns back
-                else tooltipDelay.restart();
-            }
-            else { tooltipDelay.stop(); tooltipLoader.wanted = false; }
-        }
+        onContainsMouseChanged: tip.hover(containsMouse && !item.active)
     }
 
-    // The menu's glass takes a picture of the screen as it is made: the label has to be off it first. Hyprland
-    // fades a closed popup out for longer than a click may wait, so it is emptied, and closed once that is drawn.
-    Timer {
-        id: cleared
-        property bool clicked: false
-        interval: 40
-        onRunningChanged: if (running) clicked = false
-        onTriggered: { tooltipLoader.active = false; item.leftPressed(); if (clicked) item.leftClicked(); }
-    }
-    Timer { id: tooltipDelay; interval: 500; onTriggered: { tooltipLoader.empty = false; tooltipLoader.wanted = true; tooltipLoader.active = true; } }
-
-    function putAway() { if (!tooltipLoader.wanted) tooltipLoader.active = false; }
-    LazyLoader {
-        id: tooltipLoader
-        property bool empty: false
-        property bool wanted: false   // false: it goes back into the piece, and is closed there
-        PopupWindow {
-            visible: true
-            color: "transparent"
-            anchor.item: item
-            // On the inner side of the bar
-            readonly property int inwards: ({ bottom: Edges.Top, left: Edges.Right, right: Edges.Left })[Place.bar] ?? Edges.Bottom
-            anchor.edges: inwards
-            anchor.gravity: inwards
-            // As wide as it may get: the box changes inside it
-            implicitWidth: Math.ceil(Math.max(box.width, widest.advanceWidth + 20)) + (Place.upright ? 6 : 0)
-            implicitHeight: box.height + (Place.upright ? 0 : 6)
-            TextMetrics { id: widest; font: tooltipText.font; text: item.count < 0 ? "" : item.told.replace(String(item.count), "100") }
-            Spring {
-                id: out
-                property bool begun: false   // a spring is made where its target is: this one has to come out
-                target: begun && tooltipLoader.wanted && (box.ready || late.done) ? 1 : 0
-                onRunningChanged: if (!running) Qt.callLater(item.putAway)
-            }
-            Component.onCompleted: Qt.callLater(() => out.begun = true)
-            Timer { id: late; property bool done: false; interval: 120; running: true; onTriggered: done = true }   // no picture came
-            Connections {   // it was let go before it had begun to come out
-                target: tooltipLoader
-                function onWantedChanged() { if (!out.running && out.value === 0) Qt.callLater(item.putAway); }
-            }
-
-            ClickGuard {}
-            PopupGlass {
-                id: box
-                visible: !tooltipLoader.empty
-                readonly property rect spot: Place.box(Place.bar, ((Place.upright ? parent.height : parent.width) - (Place.upright ? height : width)) / 2, 6,
-                    Place.upright ? height : width, Place.upright ? width : height, parent.width, parent.height)
-                x: spot.x
-                y: spot.y
-                opacity: Math.max(0, Math.min(1, out.value))
-                transformOrigin: ({ bottom: Item.Bottom, left: Item.Left, right: Item.Right })[Place.bar] ?? Item.Top
-                scale: 0.7 + 0.3 * out.value   // as the right click menus
-                width: tooltipText.implicitWidth + 20
-                height: tooltipText.implicitHeight + 12
-                radius: 9
-                tint: BarTone.panel
-                // The bar's window is along an edge of its screen: from where the item is in it, where it is on the screen
-                screen: item.QsWindow.window?.screen ?? null
-                place: {
-                    const at = item.mapToItem(null, item.width / 2, item.height / 2), window = item.QsWindow.window;
-                    if (!window || !screen) return Qt.point(-1, -1);
-                    const along = Place.alongOf(Place.bar, at.x, at.y) - (Place.upright ? height : width) / 2;
-                    const spot = Place.box(Place.bar, along, Place.awayOf(Place.bar, at.x, at.y, window.width, window.height) + (Place.upright ? item.width : item.height) / 2 + 6,
-                        Place.upright ? height : width, Place.upright ? width : height, screen.width, screen.height);
-                    return Qt.point(spot.x, spot.y);
-                }
-                Counted { id: tooltipText; anchors.centerIn: parent; text: item.told; count: item.count }
-            }
-        }
-    }
+    Tip { id: tip; item: self; text: item.tooltip; count: item.count }
 }

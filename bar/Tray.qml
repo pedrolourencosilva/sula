@@ -83,8 +83,12 @@ Grid {   // one line, or one column on an upright bar
                 anchors.fill: parent
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onClicked: e => icon.ask(e.button === Qt.MiddleButton)
+                onPressed: tip.press(null)
+                onClicked: e => { const app = e.button === Qt.MiddleButton; tip.then(() => icon.ask(app)); }
+                onContainsMouseChanged: tip.hover(containsMouse && tray.menus.openItem !== icon)
             }
+            // The app it is of. Some (Electron) have nothing but a made up id, which tells nothing
+            Tip { id: tip; item: icon; text: icon.modelData.tooltipTitle || AppNames.of(icon.modelData.title || (/status_icon/.test(icon.modelData.id) ? "" : icon.modelData.id)) }
         }
     }
 }

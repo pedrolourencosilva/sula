@@ -290,13 +290,13 @@ Scope {
                     y: Theme.contextPadding
                     spacing: 2
                     enabled: win.open && !Sketch.saving
-                    Tool { path: Icons.crop; name: "crop" }
+                    Tool { path: Icons.crop; name: "crop"; label: "Crop" }
                     Gap {}
-                    Tool { path: Icons.arrow; name: "arrow" }
-                    Tool { path: Icons.box; name: "box" }
-                    Tool { path: Icons.pen; name: "pen" }
-                    Tool { path: Icons.textTool; name: "text" }
-                    Tool { path: Icons.blur; name: "blur" }
+                    Tool { path: Icons.arrow; name: "arrow"; label: "Arrow" }
+                    Tool { path: Icons.box; name: "box"; label: "Box" }
+                    Tool { path: Icons.pen; name: "pen"; label: "Pen" }
+                    Tool { path: Icons.textTool; name: "text"; label: "Text" }
+                    Tool { path: Icons.blur; name: "blur"; label: "Blur" }
                     Gap {}
                     Repeater {
                         model: Theme.shotColors
@@ -328,10 +328,10 @@ Scope {
                         }
                     }
                     Gap {}
-                    Tool { path: Icons.undo; usable: Sketch.canUndo; onPicked: Sketch.undo() }
-                    Tool { path: Icons.redo; usable: Sketch.canRedo; onPicked: Sketch.redo() }
+                    Tool { path: Icons.undo; label: "Undo"; usable: Sketch.canUndo; onPicked: Sketch.undo() }
+                    Tool { path: Icons.redo; label: "Redo"; usable: Sketch.canRedo; onPicked: Sketch.redo() }
                     Gap {}
-                    Tool { path: Icons.close; onPicked: Sketch.cancel() }
+                    Tool { path: Icons.close; label: "Cancel"; onPicked: Sketch.cancel() }
                     Item { width: 4; height: 1 }
                     Rectangle {
                         id: button
@@ -359,6 +359,7 @@ Scope {
         id: tool
         property string path: ""
         property string name: ""   // of the ones that stay chosen
+        property string label: ""
         property bool usable: true
         readonly property bool chosen: name !== "" && Sketch.tool === name
         signal picked()
@@ -382,12 +383,22 @@ Scope {
             id: point
             anchors.fill: parent
             hoverEnabled: true
+            onContainsMouseChanged: tip.hover(containsMouse)
+            onPressed: tip.press(null)
             onClicked: {
+                tip.hover(false);
                 if (!tool.usable) return;
                 Cove.tap();
                 if (tool.name !== "") Sketch.tool = tool.name;
                 tool.picked();
             }
+        }
+        Tip {   // under the tools, or over them with no room there
+            id: tip
+            item: tool
+            text: tool.label
+            gap: 6 + Theme.contextPadding   // from the plate they are on
+            side: tool.Window.height - plate.y - plate.height < 50 ? "bottom" : "top"
         }
     }
 }
