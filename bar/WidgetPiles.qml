@@ -61,71 +61,84 @@ Item {
         onCanceled: letGo()
     }
 
-    Repeater {
-        model: Widgets.catalog
-        Item {
-            id: pile
-            required property var modelData
-            required property int index
-            readonly property bool open: Arrange.pile === modelData.kind
-            x: Math.round((piles.width - piles.count * piles.face - (piles.count - 1) * piles.gap) / 2 + index * (piles.face + piles.gap))
-            y: piles.line + 20 * (1 - piles.shown)
-            width: piles.face
-            height: piles.face
-            Spring { id: dim; target: Arrange.pile === "" || pile.open ? 1 : Theme.disabled.a }
+    // One picture, drawn before it is asked for (never quite unseen) and again only when something in it changes: put
+    // together as they came in, their glass and text stopped the first frame of the move for 40 ms (measured 2026-12-23).
+    Item {
+        id: strip
+        readonly property real from: piles.edit.whole(piles.line - 60)   // whole pixels, or the picture is soft
+        readonly property real above: piles.line - from
+        width: piles.width
+        height: piles.edit.whole(piles.height - from)
+        y: piles.shown < 1 ? from + 20 * (1 - piles.shown) : from
+        opacity: piles.edit.ready ? Math.max(0.0015, piles.shown) : 1
+        layer.enabled: true
+        layer.smooth: true
+        Repeater {
+            model: Widgets.catalog
+            Item {
+                id: pile
+                required property var modelData
+                required property int index
+                readonly property bool open: Arrange.pile === modelData.kind
+                x: Math.round((piles.width - piles.count * piles.face - (piles.count - 1) * piles.gap) / 2 + index * (piles.face + piles.gap))
+                y: strip.above
+                width: piles.face
+                height: piles.face
+                Spring { id: dim; target: Arrange.pile === "" || pile.open ? 1 : Theme.disabled.a }
 
-            Item {   // as one when it fades: no plate through another
-                readonly property int around: 2 * Theme.widgetGap   // for what is outside the plate
-                x: -around
-                y: -around
-                width: parent.width + 2 * around
-                height: parent.height + 2 * around
-                opacity: piles.edit.ready ? piles.shown * dim.value : 1   // drawn once before it moves, with the desktop
-                layer.enabled: dim.value < 0.99
-                Item {
-                    anchors { fill: parent; margins: parent.around }
+                Item {   // as one when it fades: no plate through another
+                    readonly property int around: 2 * Theme.widgetGap   // for what is outside the plate
+                    x: -around
+                    y: -around
+                    width: parent.width + 2 * around
+                    height: parent.height + 2 * around
+                    opacity: dim.value
+                    layer.enabled: dim.value < 0.99
                     Item {
-                        anchors.fill: parent
-                        scale: push.factor
-                        PressSpring { id: push; held: over.pressed && !over.taken; contentSize: piles.face }
-                        Repeater {   // the edges of the other versions
-                            model: 2
+                        anchors { fill: parent; margins: parent.around }
+                        Item {
+                            anchors.fill: parent
+                            scale: push.factor
+                            PressSpring { id: push; held: over.pressed && !over.taken; contentSize: piles.face }
+                            Repeater {   // the edges of the other versions
+                                model: 2
+                                Rectangle {
+                                    required property int index
+                                    readonly property int step: 2 - index   // the farthest first
+                                    width: parent.width
+                                    height: parent.height
+                                    x: step * piles.peek
+                                    y: -x
+                                    scale: 1 - 0.04 * step
+                                    radius: Theme.menuRadius * piles.k
+                                    color: Qt.tint(Options.light ? Theme.paperPopup : Theme.darkPopup, Qt.alpha(Options.light ? Theme.dark : Theme.paperPopup, 0.1 * step))
+                                    border { width: 1; color: Theme.outline }
+                                }
+                            }
+                            Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x, piles.line + Theme.barHeight, 0, 0) }
                             Rectangle {
-                                required property int index
-                                readonly property int step: 2 - index   // the farthest first
-                                width: parent.width
-                                height: parent.height
-                                x: step * piles.peek
-                                y: -x
-                                scale: 1 - 0.04 * step
+                                anchors.fill: parent
                                 radius: Theme.menuRadius * piles.k
-                                color: Qt.tint(Options.light ? Theme.paperPopup : Theme.darkPopup, Qt.alpha(Options.light ? Theme.dark : Theme.paperPopup, 0.1 * step))
-                                border { width: 1; color: Theme.outline }
+                                color: Theme.highlight
+                                opacity: lit.value
+                                Spring { id: lit; target: over.containsMouse && !over.taken ? 1 : 0 }
                             }
                         }
-                        Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x, piles.line + Theme.barHeight, 0, 0) }
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Theme.menuRadius * piles.k
-                            color: Theme.highlight
-                            opacity: lit.value
-                            Spring { id: lit; target: over.containsMouse && !over.taken ? 1 : 0 }
+                        Label {
+                            anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
+                            text: pile.modelData.name
+                            color: piles.light(Theme.text)
                         }
                     }
-                    Label {
-                        anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
-                        text: pile.modelData.name
-                        color: piles.light(Theme.text)
-                    }
                 }
-            }
-            Hand {
-                id: over
-                anchors.fill: parent
-                mini: front
-                home: front
-                onContainsMouseChanged: if (containsMouse) piles.pointed = pile.modelData.kind; else if (piles.pointed === pile.modelData.kind) piles.pointed = ""
-                onClicked: { Cove.tap(); Arrange.pile = pile.open ? "" : pile.modelData.kind; }
+                Hand {
+                    id: over
+                    anchors.fill: parent
+                    mini: front
+                    home: front
+                    onContainsMouseChanged: if (containsMouse) piles.pointed = pile.modelData.kind; else if (piles.pointed === pile.modelData.kind) piles.pointed = ""
+                    onClicked: { Cove.tap(); Arrange.pile = pile.open ? "" : pile.modelData.kind; }
+                }
             }
         }
     }
@@ -200,7 +213,7 @@ Item {
                             enabled: loader.open || taken
                             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                             mini: small
-                            home: piles.children[loader.index]
+                            home: strip.children[loader.index]
                             onTakenChanged: loader.busy = taken
                         }
                     }

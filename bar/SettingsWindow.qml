@@ -20,7 +20,7 @@ LazyLoader {
             implicitHeight: Theme.settingsWindowHeight
             onClosed: Settings.open = false   // closed by Hyprland or from the dock
 
-            Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) Settings.open = false }
+            Shortcut { sequence: "Escape"; onActivated: if (Arrange.editing) Arrange.back(); else if (!pages.dismiss()) Settings.open = false }   // it is there until Edit has come
             ClickGuard {}
             Rectangle {
                 anchors.fill: parent

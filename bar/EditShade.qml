@@ -23,7 +23,11 @@ Scope {
     readonly property real veil: desk.item?.veil ?? 0
     // Told once it has arrived: every widget looks again at what covers it, and that fell on the first frames
     onShownChanged: if (shown === 1 && hides) Arrange.over = screen.name
-    onHidesChanged: if (!hides && Arrange.over === screen.name) Arrange.over = ""
+    onHidesChanged: {
+        if (hides) Arrange.veiled = screen.name;
+        else if (Arrange.veiled === screen.name) Arrange.veiled = "";
+        if (!hides && Arrange.over === screen.name) Arrange.over = "";
+    }
     property int rows: 1               // of boxes
     Spring { id: tools; target: host.editing ? 1 : 0 }   // the boxes and "Done", which go at once
     readonly property real offered: Math.max(0, Math.min(1, tools.value))

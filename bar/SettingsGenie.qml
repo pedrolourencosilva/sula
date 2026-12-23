@@ -35,13 +35,17 @@ Scope {
     Spring {
         id: go
         target: genie.up ? 1 : 0
-        onValueChanged: if (genie.leaving && value < 0.002) {
-            genie.leaving = false;
-            snap();
-            genie.shade = false;
-            genie.window.visible = true;
-            settle.restart();
-        }
+        // Once arrived: it is out of sight under the desktop, and Hyprland does so much as a window goes that it
+        // stopped the way up for 40 to 60 ms (measured 2026-12-23).
+        onRunningChanged: if (!running && genie.up) genie.window.visible = false
+        onValueChanged: if (genie.leaving && value < 0.002) genie.landed()
+    }
+    function landed() {
+        leaving = false;
+        go.snap();
+        shade = false;
+        window.visible = true;
+        settle.restart();
     }
     readonly property real flown: Math.max(0, Math.min(1, go.value))
 
@@ -80,8 +84,16 @@ Scope {
             if (!loader.item || genie.at.width <= 0 || !loader.item.take()) { genie.still(false); Arrange.start(genie.target); }
         }
     }
-    Timer { id: hide; interval: 24; onTriggered: { genie.window.visible = false; rise.restart(); } }
-    Timer { id: rise; interval: 8; onTriggered: { genie.up = true; Arrange.start(genie.target, true); } }
+    // The desktop comes over the windows first, under the picture, which waits for it: with three layers of the whole
+    // screen over all that and its blur, the first six frames of the way up took 15 to 36 ms (measured 2026-12-23).
+    property bool waiting: false
+    Timer { id: rise; interval: 150; onTriggered: genie.lift() }   // no bar on that screen
+    function lift() {
+        if (!waiting) return;
+        waiting = false;
+        rise.stop();
+        up = true;
+    }
     Timer {
         id: settle
         interval: 120
@@ -99,10 +111,15 @@ Scope {
     Connections {
         target: Arrange
         function onEditingChanged() {
-            if (Arrange.editing || !genie.up) return;
+            if (Arrange.editing) return;
+            genie.lift();
+            if (!genie.up) return;
             genie.leaving = true;
             genie.up = false;
+            if (go.value < 0.002) genie.landed();   // it had not left
+            else genie.window.visible = false;      // back half way: only the picture shows
         }
+        function onVeiledChanged() { if (Arrange.veiled === genie.target) genie.lift(); }
     }
 
     Process {
@@ -153,7 +170,9 @@ Scope {
                 shot.scheduleUpdate();
                 genie.shade = true;
                 genie.covering = true;
-                hide.restart();
+                genie.waiting = true;
+                rise.restart();
+                Arrange.start(genie.target, true);
                 return true;
             }
             property bool warm: true   // the mesh is drawn once, out of sight, as it is made

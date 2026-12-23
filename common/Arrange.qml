@@ -13,6 +13,7 @@ Singleton {
     readonly property bool editing: screen !== ""
     property string pile: ""          // the kind of widget whose versions are spread out
     property string over: ""          // the screen whose real desktop is out of sight, under the one being edited
+    property string veiled: ""        // the screen whose windows are out of sight under it: sooner than `over`
     // The screen where "Edit desktop" is offered: Edit is made there, unseen, so that the click only has to move it.
     // Made after the click, it took 280 to 530 ms to start (measured 2026-12-23).
     property string near: ""
@@ -114,6 +115,7 @@ Singleton {
             const here = name => Quickshell.screens.some(one => one.name === name);
             if (arrange.editing && !here(arrange.screen)) arrange.stop();
             if (arrange.over !== "" && !here(arrange.over)) arrange.over = "";
+            if (arrange.veiled !== "" && !here(arrange.veiled)) arrange.veiled = "";
         }
     }
     Connections {
