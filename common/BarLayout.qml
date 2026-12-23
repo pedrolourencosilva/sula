@@ -8,7 +8,7 @@ Singleton {
         left: ["mark", "workspaces", "appName", "tray", "media"],
         centre: ["clock"],
         right: ["inUse", "stats", "layout", "network", "bluetooth", "sound", "battery", "notices", "control"],
-        removed: []
+        removed: ["weather"]   // it asks the network: only for who puts it in the bar
     })
     readonly property var zones: Object.keys(defaults)
     readonly property var layout: normalized(file.current)
@@ -29,7 +29,7 @@ Singleton {
     // return to their home zone without disturbing the saved relative order.
     function normalized(data) {
         const result = {};
-        const missing = defaults.left.concat(defaults.centre, defaults.right);
+        const missing = defaults.left.concat(defaults.centre, defaults.right, defaults.removed);
         for (const zone of zones) {
             result[zone] = [];
             if (!Array.isArray(data[zone])) continue;

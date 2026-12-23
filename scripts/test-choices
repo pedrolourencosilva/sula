@@ -513,7 +513,7 @@ cat "$HOME/families"
         break;
     case 1:
         if (BarLayout.saving) return;
-        check(!BarLayout.error && BarLayout.removed.join() === "clock,network");
+        check(!BarLayout.error && BarLayout.removed.join() === "weather,clock,network");
         break;
     """)
     saved = json.loads(layout.read_text())
@@ -526,7 +526,7 @@ cat "$HOME/families"
         break;
     case 1:
         if (BarLayout.saving) return;
-        check(BarLayout.isPlaced("network") && BarLayout.removed.join() === "clock");
+        check(BarLayout.isPlaced("network") && BarLayout.removed.join() === "weather,clock");
         break;
     """)
     assert json.loads(layout.read_text())["left"][1] == "network"
@@ -564,7 +564,7 @@ cat "$HOME/families"
         const all = BarLayout.zones.reduce((a, z) => a.concat(BarLayout.layout[z]), []);
         const every = BarLayout.zones.reduce((a, z) => a.concat(BarLayout.defaults[z]), []);
         check(all.length === every.length && new Set(all).size === every.length && !all.includes("unknown"));
-        check(BarLayout.left[0] === "mark" && BarLayout.removed.join() === "clock");
+        check(BarLayout.left[0] === "mark" && BarLayout.removed.join() === "clock,weather");
         check(BarLayout.reset());
         break;
     }

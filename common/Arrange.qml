@@ -37,7 +37,7 @@ Singleton {
     signal refusal()
 
     readonly property var names: ({
-        mark: AppNames.settingsName, workspaces: "Workspaces", appName: "Active app", tray: "Tray", media: "Music", clock: "Clock",
+        mark: AppNames.settingsName, workspaces: "Workspaces", appName: "Active app", tray: "Tray", media: "Music", clock: "Clock", weather: "Weather",
         inUse: "Privacy indicator", stats: "System stats", layout: "Keyboard layout", network: "Network", bluetooth: "Bluetooth", sound: "Sound", battery: "Battery",
         notices: "Notifications", control: "Control centre"
     })

@@ -112,7 +112,7 @@ Item {
     // --- the pieces ---
 
     readonly property var pieces: ({
-        mark: mark, workspaces: workspaces, appName: appName, tray: tray, media: media, clock: clock,
+        mark: mark, workspaces: workspaces, appName: appName, tray: tray, media: media, clock: clock, weather: weather,
         inUse: inUse, stats: stats, layout: layout, network: network, bluetooth: bluetooth, sound: sound, battery: battery,
         notices: notices, control: control
     })
@@ -164,6 +164,7 @@ Item {
     Component { id: tray; Tray { menus: modules.menus } }
     Component { id: media; Media { menus: modules.menus; tight: !!Arrange.tight[Arrange.zoneOf("media")] } }
     Component { id: clock; Clock { menus: modules.menus } }
+    Component { id: weather; WeatherItem { menus: modules.menus } }
     Component { id: inUse; InUseItem { menus: modules.menus } }
     Component { id: stats; SystemStats { menus: modules.menus } }
     Component { id: layout; LayoutItem { menus: modules.menus } }

@@ -11,6 +11,7 @@ Singleton {
     readonly property bool showArtist: MediaOptions.showArtist
     readonly property bool showDate: choice("showDate")
     readonly property bool twelveHour: choice("twelveHour")
+    readonly property bool fahrenheit: choice("fahrenheit")   // the weather only
     readonly property bool showWifiName: choice("showWifiName")
     readonly property bool showVolumeNumber: choice("showVolumeNumber")
     readonly property bool showBatteryPercentage: choice("showBatteryPercentage")
@@ -65,6 +66,7 @@ Singleton {
     readonly property var defaults: Object.freeze({
         showDate: true,
         twelveHour: false,
+        fahrenheit: Qt.locale().measurementSystem === Locale.ImperialUSSystem,   // as the region of the system
         showWifiName: false,
         showVolumeNumber: false,
         showBatteryPercentage: true,

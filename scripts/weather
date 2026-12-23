@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Ask Open-Meteo for a forecast, or for the cities with a name. One JSON request on stdin, one answer.
+
+{"action": "forecast", "place": {"name", "latitude", "longitude"} or null}   null: the city of the time zone
+{"action": "search", "name": "...", "language": "en"}
+
+What leaves the computer: coordinates rounded to 0.1 degrees (about 11 km), and the name searched for.
+"""
+import importlib.machinery
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+LOCALTIME = Path("/etc/localtime")
+ZONEINFO = Path("/usr/share/zoneinfo")
+LIMIT = 1024 * 1024
+HOURS = "temperature_2m,weather_code,is_day"
+DAYS = "weather_code,temperature_2m_max,temperature_2m_min"
+
+
+def solar():
+    path = str(Path(__file__).resolve().with_name("night-light-solar"))
+    loader = importlib.machinery.SourceFileLoader("night_light_solar", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(module)
+    return module
+
+
+def zone_city(localtime=LOCALTIME, zoneinfo=ZONEINFO):
+    """The city that names the time zone. zone.tab has more of them than zone1970.tab."""
+    try:
+        zone = str(localtime.resolve(strict=True).relative_to(zoneinfo.resolve()))
+        for line in (zoneinfo / "zone.tab").read_text(encoding="utf-8").splitlines():
+            fields = line.split("\t")
+            if not line.startswith("#") and len(fields) >= 3 and fields[2] == zone:
+                latitude, longitude = solar().coordinates(fields[1])
+                return {"name": zone.rsplit("/", 1)[-1].replace("_", " "),
+                        "latitude": latitude, "longitude": longitude}
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def ask(host, path, **query):
+    address = f"https://{host}{path}?{urllib.parse.urlencode(query)}"
+    with urllib.request.urlopen(address, timeout=10) as response:
+        body = response.read(LIMIT + 1)
+    if len(body) > LIMIT:
+        raise ValueError("Too large")
+    return json.loads(body)
+
+
+def forecast(place):
+    place = place or zone_city()
+    if place is None:
+        return {"error": "place"}
+    data = ask("api.open-meteo.com", "/v1/forecast",
+               latitude=round(place["latitude"], 1), longitude=round(place["longitude"], 1),
+               current="temperature_2m,apparent_temperature,weather_code,is_day",
+               hourly=HOURS, daily=DAYS, timezone="auto", timeformat="unixtime", forecast_days=7)
+    now, hours, days = data["current"], data["hourly"], data["daily"]
+    return {
+        "name": place["name"],
+        "offset": data["utc_offset_seconds"],
+        "current": {"temperature": now["temperature_2m"], "feels": now["apparent_temperature"],
+                    "code": now["weather_code"], "day": now["is_day"] == 1},
+        "hours": [dict(at=at, temperature=temperature, code=code, day=day == 1) for at, temperature, code, day
+                  in zip(hours["time"], hours["temperature_2m"], hours["weather_code"], hours["is_day"])
+                  if temperature is not None and code is not None],
+        "days": [dict(at=at, code=code, high=high, low=low) for at, code, high, low
+                 in zip(days["time"], days["weather_code"], days["temperature_2m_max"], days["temperature_2m_min"])
+                 if None not in (code, high, low)],
+    }
+
+
+def search(name, language):
+    found = ask("geocoding-api.open-meteo.com", "/v1/search", name=name, count=5, language=language)
+    places = []
+    for one in found.get("results", []):
+        # Of two places with the same name and country, the region tells them apart.
+        place = {"name": one["name"], "region": one.get("admin1", ""), "country": one.get("country", ""),
+                 "latitude": round(one["latitude"], 1), "longitude": round(one["longitude"], 1)}
+        if place not in places:
+            places.append(place)
+    return {"places": places}
+
+
+def main():
+    request = json.loads(sys.stdin.readline())
+    try:
+        if request["action"] == "forecast":
+            return forecast(request["place"])
+        return search(request["name"], request["language"])
+    except (OSError, urllib.error.URLError):   # never the address in what is told: it has the place
+        return {"error": "network"}
+    except (KeyError, TypeError, ValueError):
+        return {"error": "answer"}
+
+
+if __name__ == "__main__":
+    print(json.dumps(main()))

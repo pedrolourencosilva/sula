@@ -19,6 +19,7 @@ Item {
     readonly property var all: ({
         media: [[Icons.text, "Artist with the song", "showArtist"]],
         clock: [[Icons.calculate, "Date", "showDate"], [Icons.sleep, "12-hour clock", "twelveHour"]],
+        weather: [[Icons.temperature, "Fahrenheit", "fahrenheit"]],
         stats: [[Icons.widgets, "Memory", "showMemory"], [Icons.cpu, "CPU", "showCpu"],
             ...(ModuleOptions.statsAvailable.showGpu ? [[Icons.gpu, "GPU", "showGpu"]] : []),
             ...(ModuleOptions.statsAvailable.showTemperature ? [[Icons.temperature, "Temperature", "showTemperature"]] : [])],
