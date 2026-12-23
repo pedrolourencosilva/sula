@@ -8,7 +8,7 @@ TextInput {
     property bool hidden: true   // false: what is asked may be seen, and shows as text
     readonly property int pitch: Math.round(Theme.passwordDot * 1.6)
 
-    clip: true
+    clip: length > 0   // empty, the cursor stands just before it (as TextCursor)
     echoMode: hidden ? TextInput.Password : TextInput.Normal
     passwordCharacter: "•"
     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
@@ -69,7 +69,7 @@ TextInput {
         width: 1.5
         visible: input.cursorVisible
         opacity: Math.max(0, Math.min(1, pulse.value))
-        Rectangle { x: input.cursorShift; width: parent.width; height: parent.height; color: Theme.text }
+        Rectangle { x: input.cursorShift + (input.length === 0 ? -2 : 0); width: parent.width; height: parent.height; color: Theme.text }
         Spring { id: pulse; target: cursor.lit ? 1 : 0 }
         Timer {   // as in the launcher
             id: beat

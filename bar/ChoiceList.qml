@@ -46,7 +46,7 @@ Item {
                 bottom: parent.bottom
             }
             verticalAlignment: TextInput.AlignVCenter
-            clip: true
+            clip: text !== ""
             color: Theme.text
             renderType: TextInput.CurveRendering
             font.family: Theme.fontFamily

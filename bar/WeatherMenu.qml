@@ -110,7 +110,7 @@ Item {
                 TextInput {
                     id: input
                     anchors { left: parent.left; right: wheel.left; leftMargin: 8; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                    clip: true
+                    clip: text !== ""
                     enabled: menu.choosing
                     focus: menu.choosing
                     onFocusChanged: if (focus) forceActiveFocus()
@@ -132,7 +132,7 @@ Item {
                 }
                 Label {
                     visible: input.text === ""
-                    anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }   // where what is written will be
                     text: "Search for a city"
                     color: Theme.dimmed
                 }

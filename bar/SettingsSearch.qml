@@ -75,7 +75,7 @@ Item {
         TextInput {
             id: input
             anchors { left: lens.right; right: parent.right; leftMargin: 8; rightMargin: 12; verticalCenter: parent.verticalCenter }
-            clip: true
+            clip: text !== ""
             color: Theme.text
             selectionColor: Theme.settingsSelection(Theme.highlight)
             selectedTextColor: Theme.text
@@ -103,8 +103,7 @@ Item {
                 else e.accepted = false;
             }
             Label {
-                visible: input.text === ""
-                x: 4
+                visible: input.text === ""   // where what is written will be
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Search"
                 color: Theme.dimmed

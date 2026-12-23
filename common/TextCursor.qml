@@ -12,6 +12,7 @@ Item {
     function stay() { lit = true; if (beat.running) beat.restart(); }
 
     Rectangle {
+        x: cursor.field.text === "" ? -2 : 0   // off the first letter of the hint. The field must not clip while it is empty
         width: parent.width
         height: parent.height
         radius: 1
