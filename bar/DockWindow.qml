@@ -57,6 +57,11 @@ PanelWindow {
     Timer { id: rest; interval: 250; onTriggered: panel.grown = false }
     Spring { id: grow; target: panel.grown ? 1 : 0 }
     Spring { id: extent; target: panel.length }
+    // For what comes out of a bar on the same side.
+    readonly property bool inSight: grown && keys.length > 0
+    readonly property string screenName: modelData.name   // kept: the screen may be gone first
+    onInSightChanged: Dock.setOut(screenName, inSight)
+    Component.onDestruction: Dock.setOut(screenName, false)
 
     // The icons grow near the pointer, and make room: the point under the pointer stays where it is.
     readonly property bool zooms: Theme.dockZoom > 1

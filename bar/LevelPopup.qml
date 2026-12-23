@@ -25,7 +25,7 @@ Scope {
     }
 
     // Where the glass meets the bar, for the bar's bottom line.
-    readonly property bool joined: loader.item !== null
+    readonly property bool joined: loader.item !== null && !loader.item.pastDock
     readonly property bool upright: Place.upright
     readonly property real joinLeft: ((upright ? screen.height : screen.width) - Theme.levelWidth) / 2
     readonly property real joinRight: joinLeft + Theme.levelWidth
@@ -52,19 +52,24 @@ Scope {
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
             // Over a full screen window the bar is not there: it comes out of the edge.
             property bool overFullscreen: false
-            Component.onCompleted: overFullscreen = (ToplevelManager.activeToplevel?.fullscreen ?? false)
-                && (Hyprland.monitorFor(popup.screen)?.activeWorkspace?.hasFullscreen ?? false)
+            // With the dock in sight on the bar's side it shows inside of it, apart (Pedro, 2026-12-23). Settled when it opens.
+            property bool pastDock: false
+            Component.onCompleted: {
+                overFullscreen = (ToplevelManager.activeToplevel?.fullscreen ?? false)
+                    && (Hyprland.monitorFor(popup.screen)?.activeWorkspace?.hasFullscreen ?? false);
+                pastDock = !overFullscreen && Place.together && (Dock.out[popup.screen.name] ?? false);
+            }
 
             visible: true
             color: "transparent"
             screen: popup.screen
             anchors { top: Place.bar === "top"; bottom: Place.bar === "bottom"; left: Place.bar === "left"; right: Place.bar === "right" }
-            readonly property real from: overFullscreen ? 0 : Place.edge(screen)
+            readonly property real from: overFullscreen ? 0 : pastDock ? Place.dockInset + Theme.dockFloat + Theme.dockHeight : Place.edge(screen)
             margins { top: from; bottom: from; left: from; right: from }   // only the one of its edge counts
             readonly property real length: Theme.levelWidth + 2 * margin
             readonly property real reach: Theme.levelHeight + margin + glass.offset   // also room for the spring, and see Bar
             implicitWidth: popup.upright ? reach : length
-            readonly property bool detached: Options.detachedMenus && !panel.overFullscreen
+            readonly property bool detached: (Options.detachedMenus || pastDock) && !panel.overFullscreen
             implicitHeight: popup.upright ? length : reach
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -74,6 +79,7 @@ Scope {
             MenuGlass {
                 id: glass
                 detached: panel.detached
+                offset: panel.pastDock ? Theme.contextPadding : detached ? Options.menuOffset : 0
                 anchors.fill: parent
                 screen: panel.screen
                 across: popup.joinLeft - panel.margin
