@@ -43,7 +43,9 @@ Scope {
             readonly property real from: loose ? Math.max(0, Math.round((screen.height - full) / 2) - margin) : strip.launcher.floating ? 0 : Place.edge(screen)
             readonly property real aside: loose ? Place.edge(screen) : 0
             anchors { top: strip.launcher.side === "top"; bottom: strip.launcher.side === "bottom"; left: true; right: true }
-            margins { top: from; bottom: from; left: Place.bar === "left" ? aside : 0; right: Place.bar === "right" ? aside : 0 }
+            margins { top: from; bottom: from }
+            readonly property real leftGap: loose ? Theme.menuRadius + (Place.bar === "left" ? aside : 0) : 0
+            readonly property real rightGap: loose ? Theme.menuRadius + (Place.bar === "right" ? aside : 0) : 0
             readonly property bool detached: loose || Options.detachedMenus && !strip.launcher.floating
             implicitHeight: full + Theme.shadowReach + Theme.shadowDrop + glass.offset
             exclusionMode: ExclusionMode.Ignore
@@ -145,10 +147,9 @@ Scope {
                 high: true
                 anchors.fill: parent
                 screen: panel.screen
-                across: Place.bar === "left" ? panel.aside : 0
                 down: panel.from
-                l: detached ? 0 : -2   // the joined strip has its sides out of the screen
-                r: detached ? panel.width : panel.width + 2
+                l: detached ? panel.leftGap : -2   // the joined strip has its sides out of the screen
+                r: detached ? panel.width - panel.rightGap : panel.width + 2
                 b: panel.glassHeight
                 c: detached ? Math.min(Theme.menuRadius, b / 2) : 0
             }
@@ -156,13 +157,15 @@ Scope {
             Item {
                 id: area
                 y: strip.launcher.side === "bottom" ? parent.height - glass.offset - height : glass.offset
-                width: parent.width
+                x: panel.leftGap
+                width: parent.width - panel.leftGap - panel.rightGap
                 height: panel.glassHeight
                 clip: true
 
                 Item {
                     y: strip.launcher.side === "bottom" ? 0 : parent.height - height   // comes out with the glass
-                    width: parent.width
+                    x: -panel.leftGap
+                    width: panel.width
                     height: panel.full
 
                     Repeater {

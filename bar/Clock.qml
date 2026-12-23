@@ -12,8 +12,28 @@ BarItem {
     readonly property string month: Qt.locale().monthName(now.getMonth(), Locale.ShortFormat).slice(0, 3)
 
     fontWeight: Theme.strongWeight
-    text: (ModuleOptions.showDate ? day + " " + Qt.formatDate(now, "dd") + " " + month + "   " : "")
-        + Qt.formatTime(now, ModuleOptions.twelveHour ? "h:mm AP" : "HH:mm")
+    readonly property string date: ModuleOptions.showDate ? day + " " + Qt.formatDate(now, "dd") + " " + month : ""
+    readonly property string time: Qt.formatTime(now, ModuleOptions.twelveHour ? "h:mm AP" : "HH:mm")
+    text: upright ? "" : (date !== "" ? date + "   " : "") + time
+    lead: upright ? standing : null
+    Component {   // on an upright bar: the date turned, and the hours over the minutes
+        id: standing
+        Column {
+            Standing { visible: self.date !== ""; text: self.date; color: self.color; fontWeight: self.fontWeight }
+            Item { visible: self.date !== ""; width: 1; height: 5 }
+            Repeater {
+                model: self.time.split(/[: ]/)
+                Label {
+                    required property string modelData
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    lineHeight: 0.9
+                    text: modelData
+                    color: self.color
+                    font.weight: self.fontWeight
+                }
+            }
+        }
+    }
     active: menus.openItem === item
     onLeftPressed: menus.prepare(item, calendar)
     onLeftClicked: menus.toggle(item, calendar)

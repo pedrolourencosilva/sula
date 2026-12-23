@@ -27,12 +27,18 @@ Item {
 
     property bool shown: true   // false leaves the bar
 
+    // On an upright bar it is a column: the symbol, and under it the number with no %, or a name, turned.
+    readonly property bool upright: Place.upright
+    readonly property Item self: item   // inside a Loader, `item` is not this one
+    property bool named: false       // the text is a name
+    property real limit: 1000        // and this long at most, upright
+
     // While the bar is edited, what its options change comes and goes: the width slides and a text of
     // another length fades into the new one. Otherwise everything is in place at once.
     property bool settled: false
     property bool slides: false   // always comes and goes sliding, not only while the bar is edited
     readonly property bool morphs: settled && (Arrange.editing || slides)
-    readonly property real full: Math.ceil(content.implicitWidth) + 16
+    readonly property real full: upright ? Math.ceil(standing.item?.implicitHeight ?? 0) + 12 : Math.ceil(content.implicitWidth) + 16
     property string seen: ""     // the text on screen
     property string former: ""   // the one fading out
     property bool counted: false
@@ -66,11 +72,12 @@ Item {
     visible: (text !== "" || icon !== "" || iconSource !== "" || lead !== null) && (shown || wide.value > 0.5)
     opacity: Math.max(0, Math.min(1, 2 * presence.value - 1))
     clip: wide.running || turn.running
-    implicitWidth: Math.ceil(wide.value)
-    implicitHeight: Theme.barHeight
+    implicitWidth: upright ? Theme.barHeight : Math.ceil(wide.value)
+    implicitHeight: upright ? Math.ceil(wide.value) : Theme.barHeight
 
     Rectangle {
-        anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
+        readonly property int across: item.upright ? 4 : 0
+        anchors { fill: parent; topMargin: 4 - across; bottomMargin: 4 - across; leftMargin: across; rightMargin: across }
         radius: 7
         color: Theme.highlight
         opacity: highlight.value
@@ -80,11 +87,56 @@ Item {
     PressSpring {
         id: push
         held: mouse.pressed
-        contentSize: content.implicitWidth
+        contentSize: item.upright ? standing.item?.implicitHeight ?? 0 : content.implicitWidth
         symbol: item.icon
+    }
+    Loader {
+        id: standing
+        active: item.upright
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 6 }
+        scale: push.factor
+        sourceComponent: Column {
+            spacing: 1
+            Icon {
+                visible: self.icon !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                path: self.icon
+                color: self.color
+            }
+            Loader {
+                active: self.iconSource !== ""
+                visible: active
+                anchors.horizontalCenter: parent.horizontalCenter
+                sourceComponent: MonoIcon { source: self.iconSource }
+            }
+            Loader {
+                active: self.lead !== null
+                visible: active
+                anchors.horizontalCenter: parent.horizontalCenter
+                sourceComponent: self.lead
+            }
+            Item { visible: self.named && self.text !== "" && (self.icon !== "" || self.lead !== null); width: 1; height: 4 }
+            Standing {
+                visible: self.named && self.text !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: self.text
+                color: self.color
+                fontWeight: self.fontWeight
+                limit: self.limit
+            }
+            Counted {
+                visible: !self.named && self.text !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: self.text.replace("%", "").trim()
+                count: self.count
+                color: self.color
+                fontWeight: self.fontWeight
+            }
+        }
     }
     Row {
         id: content
+        visible: !item.upright
         scale: push.factor
         readonly property string image: item.iconSource   // inside a Loader, `item` is not this one
         x: 8
@@ -105,7 +157,7 @@ Item {
             sourceComponent: MonoIcon { source: content.image }
         }
         Loader {
-            active: item.lead !== null
+            active: item.lead !== null && !item.upright
             visible: active
             height: parent.height
             sourceComponent: item.lead

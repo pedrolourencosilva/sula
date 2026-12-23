@@ -7,7 +7,7 @@ import Quickshell.Io
 // (Options.tone) and how much shows through it (Options.transparency: 0 is solid, 1 the most that
 // stays readable). The glass gets denser over a light wallpaper, so that dimmed text keeps 4.5:1
 // against the brightest part behind the bar, and everywhere without blur. The wallpaper is
-// read once, from a small decode of the top of the image: nothing runs at rest.
+// read once, from a small decode of the edges of the image: nothing runs at rest.
 Singleton {
     id: tone
 
@@ -80,7 +80,8 @@ Singleton {
         }
         return 1;
     }
-    property var cells: []   // the top of the wallpaper, along the bar
+    property var edges: ({})   // each edge of the wallpaper, in 16 cells
+    readonly property var cells: edges[Place.bar] ?? []   // the one along the bar
     property var all: []     // and all of it
     property string measured: ""   // the wallpaper they are of
     // How light all of it is, from 0 to 100 as the eye sees it (CIE L*)
@@ -97,11 +98,14 @@ Singleton {
     Process {
         id: sample
         property string of: ""
-        // The image as the screens crop it (16:9): its top, in 16 cells along the bar, then all of it, in 8 by 5.
+        // The image as the screens crop it (16:9): each edge, in 16 cells, then all of it, in 8 by 5.
         command: ["sh", "-c", `
             command -v magick >/dev/null || exit 0
             exec nice -n 15 magick -define jpeg:size=480x270 "$1" -resize 480x270^ -gravity center -extent 480x270 -write mpr:all +delete \\
-                '(' mpr:all -gravity north -crop 100%x5%+0+0 +repage -scale '16x1!' ')' '(' mpr:all -scale '8x5!' ')' -depth 8 txt:-
+                '(' mpr:all -gravity north -crop 100%x5%+0+0 +repage -scale '16x1!' ')' \\
+                '(' mpr:all -gravity south -crop 100%x5%+0+0 +repage -scale '16x1!' ')' \\
+                '(' mpr:all -gravity west -crop 3%x100%+0+0 +repage -scale '1x16!' ')' \\
+                '(' mpr:all -gravity east -crop 3%x100%+0+0 +repage -scale '1x16!' ')' '(' mpr:all -scale '8x5!' ')' -depth 8 txt:-
         `, "sh", of]
         onExited: if (of !== tone.wallpaper) Qt.callLater(tone.look)   // changed meanwhile
         stdout: StdioCollector {
@@ -133,8 +137,9 @@ Singleton {
         const found = held;
         held = null;
         if (found.of !== wallpaper) return;   // another is being measured
-        cells = found.cells.slice(0, 16);
-        all = found.cells.slice(16);
+        const strip = n => found.cells.slice(16 * n, 16 * n + 16);
+        edges = { top: strip(0), bottom: strip(1), left: strip(2), right: strip(3) };
+        all = found.cells.slice(64);
         measured = found.of;
     }
     Timer { id: late; interval: 4000; onTriggered: tone.rest() }   // nobody said it: a screen that is off, or no such process

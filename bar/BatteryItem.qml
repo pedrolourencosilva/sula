@@ -29,14 +29,14 @@ Component { id: batteryMenu; BatteryMenu {} }
     Component {
         id: glyphIcon
         Label {
-            height: Theme.barHeight
+            height: cell.upright ? implicitHeight : Theme.barHeight
             text: cell.glyph
             color: cell.color
-            rightPadding: cell.text !== "" ? gap.advanceWidth - 5 : 0   // two spaces from the number
+            rightPadding: cell.text !== "" && !cell.upright ? gap.advanceWidth - 5 : 0   // two spaces from the number
         }
     }
     Component {
         id: chargingIcon
-        ChargingBattery { charge: cell.charge; color: cell.color; height: Theme.barHeight }
+        ChargingBattery { charge: cell.charge; color: cell.color; height: cell.upright ? Theme.iconSize : Theme.barHeight }
     }
 }

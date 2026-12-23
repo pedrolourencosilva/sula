@@ -3,7 +3,8 @@ import Quickshell
 import qs.common
 
 // RAM usage and CPU temperature. Both open the same menu.
-Row {
+Grid {   // one line, or one column on an upright bar
+    columns: Place.upright ? 1 : 1000
     id: stats
     required property MenuHost menus
     readonly property color barInk: parent?.barInk ?? Theme.text
@@ -26,7 +27,10 @@ Row {
     BarItem {
         id: memory
         shown: ModuleOptions.statsShown.showMemory
-        text: "􀫦  " + Math.floor(100 * Sensors.usedGib / Math.max(1, Sensors.totalGib)) + "%"
+        readonly property string part: Math.floor(100 * Sensors.usedGib / Math.max(1, Sensors.totalGib)) + "%"
+        text: upright ? part : "􀫦  " + part
+        lead: upright ? chip : null
+        Component { id: chip; Label { text: "􀫦"; color: memory.color } }
         tooltip: Sensors.usedGib.toFixed(1) + " of " + Sensors.totalGib.toFixed(1) + " GiB"
         color: dimmedInk
         active: stats.menus.openItem === memory

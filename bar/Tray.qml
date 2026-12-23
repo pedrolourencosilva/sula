@@ -5,7 +5,8 @@ import Quickshell.Services.SystemTray
 import qs.common
 
 // The tray. A click opens the menu; a middle click opens the app.
-Row {
+Grid {   // one line, or one column on an upright bar
+    columns: Place.upright ? 1 : 1000
     id: tray
     required property MenuHost menus
 
@@ -41,11 +42,12 @@ Row {
         Item {
             id: icon
             required property var modelData
-            width: 26
-            height: Theme.barHeight
+            width: Place.upright ? Theme.barHeight : 26
+            height: Place.upright ? 26 : Theme.barHeight
 
             Rectangle {
-                anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
+                readonly property int across: Place.upright ? 4 : 0
+                anchors { fill: parent; topMargin: 4 - across; bottomMargin: 4 - across; leftMargin: across; rightMargin: across }
                 radius: 7
                 color: Theme.highlight
                 opacity: highlight.value

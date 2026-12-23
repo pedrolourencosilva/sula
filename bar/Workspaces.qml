@@ -3,7 +3,8 @@ import Quickshell.Hyprland
 import qs.common
 
 // One dot per workspace on this screen; the active one stretches into a pill.
-Row {
+Grid {   // one line, or one column on an upright bar
+    columns: Place.upright ? 1 : 1000
     id: row
     required property var monitor   // this screen's HyprlandMonitor
 
@@ -19,17 +20,17 @@ Row {
             id: dot
             required property var modelData
             required property int index
-            width: shape.width + 6
-            height: Theme.barHeight
+            width: Place.upright ? Theme.barHeight : stretch.value + 6
+            height: Place.upright ? stretch.value + 6 : Theme.barHeight
 
             Rectangle {
                 id: shape
                 anchors.centerIn: parent
-                width: stretch.value
-                height: 8
+                width: Place.upright ? 8 : stretch.value
+                height: Place.upright ? stretch.value : 8
                 radius: 4
                 scale: (1 + pulse.value) * push.factor
-                PressSpring { id: push; held: mouse.pressed; contentSize: shape.width }
+                PressSpring { id: push; held: mouse.pressed; contentSize: stretch.value }
                 color: dot.modelData.urgent ? Theme.alert
                      : Qt.alpha(row.ink, strength.value)
 
@@ -50,7 +51,9 @@ Row {
             MouseArea {
                 id: mouse
                 // The dots touch, so only the first and the last can be wider to click: outwards.
-                anchors { fill: parent; leftMargin: dot.index === 0 ? -6 : 0; rightMargin: dot.index === repeater.count - 1 ? -6 : 0 }
+                readonly property int before: dot.index === 0 ? -6 : 0
+                readonly property int after: dot.index === repeater.count - 1 ? -6 : 0
+                anchors { fill: parent; leftMargin: Place.upright ? 0 : before; rightMargin: Place.upright ? 0 : after; topMargin: Place.upright ? before : 0; bottomMargin: Place.upright ? after : 0 }
                 hoverEnabled: true
                 onClicked: { Cove.tap(); dot.modelData.activate(); }
             }

@@ -27,16 +27,38 @@ Item {
     }
     function total(list) { return list.reduce((sum, key) => sum + (sizes[key] ?? 0), 0); }
 
+    readonly property real length: Place.upright ? height : width
+    function away(at) {   // how far from the edge of the screen a point of the bar's window is
+        const window = modules.Window;
+        return Place.awayOf(Place.bar, at.x, at.y, window.width, window.height);
+    }
+    // An upright bar is short: what does not fit steps out, names first, and comes back when there is room.
+    readonly property var dropped: {
+        const out = {};
+        if (!Place.upright || Arrange.editing) return out;
+        const layout = Arrange.layout;
+        let over = 6 + 8 + 2 * 8 + [layout.left, layout.centre, layout.right].reduce((sum, list) => sum + total(list), 0) - length;
+        for (const key of ["media", "appName", "weather", "tray", "stats", "layout"]) {
+            if (over <= 0) break;
+            if (!(sizes[key] > 0) || !layout.left.concat(layout.centre, layout.right).includes(key)) continue;
+            out[key] = true;
+            over -= sizes[key];
+        }
+        return out;
+    }
+    function taken(list) { return list.reduce((sum, key) => sum + (dropped[key] ? 0 : sizes[key] ?? 0), 0); }
     readonly property var positions: {
         const layout = Arrange.layout, found = {};
-        const place = (list, from) => { for (const key of list) { found[key] = from; from += sizes[key] ?? 0; } };
+        const place = (list, from) => { for (const key of list) { found[key] = from; from += dropped[key] ? 0 : sizes[key] ?? 0; } };
         place(layout.left, 6);
-        place(layout.centre, (width - total(layout.centre)) / 2);
-        place(layout.right, width - 8 - total(layout.right));
+        const middle = (length - taken(layout.centre)) / 2;
+        // On an upright bar the centre gives way to what is longer at one end
+        place(layout.centre, Place.upright ? Math.max(leftEnd + 8, Math.min(rightStart - 8 - taken(layout.centre), middle)) : middle);
+        place(layout.right, length - 8 - taken(layout.right));
         return found;
     }
-    readonly property real leftEnd: 6 + total(Arrange.layout.left)
-    readonly property real rightStart: width - 8 - total(Arrange.layout.right)
+    readonly property real leftEnd: 6 + taken(Arrange.layout.left)
+    readonly property real rightStart: length - 8 - taken(Arrange.layout.right)
 
     // Set as the widths come, not bound to them: a width hangs on its lead, which hangs on these.
     property bool appShown: false
@@ -61,20 +83,21 @@ Item {
         }, 0);
     }
     function room(zone, order, cut) {
-        if (zone === "centre") return width - 2 * Math.max(need(order.left, cut) + 6, need(order.right, cut) + 8) - 32;
-        return (width - need(order.centre, cut)) / 2 - 24;
+        if (zone === "centre") return length - 2 * Math.max(need(order.left, cut) + 6, need(order.right, cut) + 8) - 32;
+        return (length - need(order.centre, cut)) / 2 - 24;
     }
     function carry(key, at) {
         if (Arrange.held !== key) return;
         Arrange.pointer = at;
         let zone = "";
-        if (at.y < Theme.barHeight + 6) zone = at.x < width * 0.38 ? "left" : at.x > width * 0.62 ? "right" : "centre";
-        else if (at.y > Theme.barHeight + 12 && key !== "mark") zone = "removed";
+        const along = Place.alongOf(Place.bar, at.x, at.y), far = away(at);
+        if (far < Theme.barHeight + 6) zone = along < length * 0.38 ? "left" : along > length * 0.62 ? "right" : "centre";
+        else if (far > Theme.barHeight + 12 && key !== "mark") zone = "removed";
         if (zone === "") return;
         const next = {};
         for (const name of BarLayout.zones) next[name] = Arrange.order[name].filter(other => other !== key);
         let index = next[zone].length;
-        if (zone !== "removed") index = next[zone].filter(other => at.x > (positions[other] ?? 0) + (sizes[other] ?? 0) / 2).length;
+        if (zone !== "removed") index = next[zone].filter(other => along > (positions[other] ?? 0) + (sizes[other] ?? 0) / 2).length;
         next[zone].splice(index, 0, key);
         Arrange.refused = zone !== "removed" && Arrange.zoneOf(key, BarLayout.layout) !== zone
             && need(next[zone], true) > room(zone, next, true);
@@ -103,7 +126,7 @@ Item {
         menus.close();
         if (!module) { Arrange.remove(key); return; }
         module.grab(() => {
-            Arrange.pointer = module.mapToItem(null, module.lead + (module.width - module.lead) / 2, module.height / 2);
+            Arrange.pointer = module.centre();
             Arrange.ghost = key;
             Qt.callLater(() => Arrange.remove(key));
         });
@@ -129,9 +152,10 @@ Item {
             piece: modules.pieces[modelData]
             lead: modules.leadOf(modelData)
             at: modules.positions[modelData] ?? at
-            enabled: zone !== "centre" || !modules.field.writing
+            readonly property bool out: !!modules.dropped[modelData]   // not `visible`: its size would go with it
+            enabled: !out && (zone !== "centre" || !modules.field.writing)
             // What is carried is drawn elsewhere; it stays here, unseen, or it would lose the pointer.
-            opacity: editable && Arrange.ghost === key && Arrange.shots[key] !== undefined ? 0 : under ? centreFade : 1
+            opacity: out ? 0 : editable && Arrange.ghost === key && Arrange.shots[key] !== undefined ? 0 : under ? centreFade : 1
         }
     }
 
@@ -156,9 +180,7 @@ Item {
         id: appName
         AppName {
             monitor: modules.monitor
-            width: Math.min(implicitWidth, Arrange.tight[Arrange.zoneOf("appName")] ? modules.cuts.appName - 16 : 320)
-            height: Theme.barHeight
-            verticalAlignment: Text.AlignVCenter
+            limit: Place.upright || Arrange.tight[Arrange.zoneOf("appName")] ? modules.cuts.appName - 16 : 320
         }
     }
     Component { id: tray; Tray { menus: modules.menus } }

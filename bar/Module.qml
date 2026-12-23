@@ -15,9 +15,12 @@ Item {
     readonly property bool carried: Arrange.held === key
     readonly property bool editable: Arrange.screen === row.screenName
     readonly property string zone: Arrange.zoneOf(key)
-    readonly property real size: item && item.visible && item.width > 0 ? Math.ceil(item.width) + lead : 0
+    readonly property real size: item && item.visible && extent > 0 ? Math.ceil(extent) + lead : 0   // along the bar
+    readonly property real extent: (Place.upright ? item?.height : item?.width) ?? 0
     onSizeChanged: { row.measure(key, size); if (carried) Qt.callLater(picture); }
     onCarriedChanged: if (carried) Qt.callLater(picture)
+
+    function centre() { return mapToItem(null, leadX + (width - leadX) / 2, leadY + (height - leadY) / 2); }   // in the window of the bar
 
     // What is carried shows this. Taken on every lift, also from the box of what is off, where the
     // module has only just been loaded.
@@ -29,20 +32,24 @@ Item {
         }, Qt.size(Math.ceil(holder.width * Screen.devicePixelRatio), Math.ceil(holder.height * Screen.devicePixelRatio)));
     }
 
-    x: across.value
+    readonly property bool upright: Place.upright
+    readonly property int leadX: upright ? 0 : lead
+    readonly property int leadY: upright ? lead : 0
+    x: upright ? 0 : across.value
+    y: upright ? across.value : 0
     z: carried ? 3 : 1
-    width: size
-    height: Theme.barHeight
+    width: upright ? Theme.barHeight : size
+    height: upright ? size : Theme.barHeight
 
     // Slides only while the bar is edited: otherwise it is where it has to be at once.
     Spring { id: across; target: module.at; onTargetChanged: if (!module.editable || Arrange.resizing > 0) snap() }
     Spring { id: lift; target: module.editable && (module.carried || mouse.containsMouse) ? 1 : 0 }
 
     Rectangle {
-        x: module.lead
-        y: 4 + 2 * lift.value
-        width: parent.width - module.lead
-        height: parent.height - 8
+        x: module.leadX + (module.upright ? 4 : 0)
+        y: module.leadY + (module.upright ? 0 : 4) + 2 * lift.value
+        width: parent.width - module.leadX - (module.upright ? 8 : 0)
+        height: parent.height - module.leadY - (module.upright ? 0 : 8)
         radius: 7
         color: module.row.plate
         border { width: 1; color: Theme.outline }
@@ -51,10 +58,10 @@ Item {
     }
     Item {
         id: holder
-        x: module.lead
-        y: 2 * lift.value
-        width: parent.width - module.lead
-        height: parent.height
+        x: module.leadX
+        y: module.leadY + 2 * lift.value
+        width: parent.width - module.leadX
+        height: parent.height - module.leadY
         Loader {
             id: loader
             readonly property color barInk: module.row.ink
@@ -64,7 +71,7 @@ Item {
     }
     MouseArea {
         id: mouse
-        anchors { fill: parent; leftMargin: module.lead }
+        anchors { fill: parent; leftMargin: module.leadX; topMargin: module.leadY }
         enabled: module.editable
         visible: enabled
         hoverEnabled: true
@@ -80,8 +87,8 @@ Item {
             if (!pressed) return;
             const p = mapToItem(null, e.x, e.y);
             if (!module.carried) {
-                if (Math.abs(p.x - start.x) < 4 && p.y < Theme.barHeight) return;
-                const centre = module.mapToItem(null, module.lead + (module.width - module.lead) / 2, module.height / 2);
+                if (Math.abs(Place.alongOf(Place.bar, p.x - start.x, p.y - start.y)) < 4 && module.row.away(p) < Theme.barHeight) return;
+                const centre = module.centre();
                 Arrange.lift(module.key, centre, start);
             }
             module.row.carry(module.key, p);

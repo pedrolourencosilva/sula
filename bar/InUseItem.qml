@@ -2,7 +2,8 @@ import QtQuick
 import qs.common
 
 // A symbol for each of the microphone, the camera and the screen, only while an app uses it (InUse).
-Row {
+Grid {   // one line, or one column on an upright bar
+    columns: Place.upright ? 1 : 1000
     id: row
     required property MenuHost menus
     readonly property color barInk: parent?.barInk ?? Theme.text

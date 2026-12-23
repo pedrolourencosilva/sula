@@ -21,6 +21,8 @@ BarItem {
     color: playing ? dimmedInk : Qt.alpha(ink, Theme.disabled.a)
     visible: title !== ""
     icon: Icons.music
+    named: true
+    limit: 130
     text: line
     tooltip: [title, player?.trackArtist ?? ""].filter(t => t !== "").join("\n")
     active: menus.openItem === media
