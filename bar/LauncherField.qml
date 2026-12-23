@@ -20,7 +20,7 @@ Item {
     readonly property real total: input.contentWidth + (rest.text === "" ? 0 : rest.implicitWidth + 2)
     Spring {
         id: place
-        target: Math.max(field.edge, (field.width - Math.max(field.prompt.implicitWidth, field.total)) / 2)
+        target: Math.max(field.edge, (field.width - Math.max(field.prompt.implicitWidth, field.total)) / 2 - Theme.launcherNudge)
         onTargetChanged: if (input.text === "") snap()
     }
 
@@ -85,7 +85,7 @@ Item {
     Label {
         id: hint
         visible: input.text === ""
-        anchors.centerIn: parent
+        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(field.swapped, field.turned)))
         text: "Search"
         color: field.dimmedInk
@@ -94,7 +94,7 @@ Item {
     Label {
         id: clipboardHint
         visible: input.text === ""
-        anchors.centerIn: parent
+        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 2 * (field.swapped - field.turned) - 1))
         text: "Clipboard"
         color: field.dimmedInk
@@ -103,7 +103,7 @@ Item {
     Label {
         id: wallpaperHint
         visible: input.text === ""
-        anchors.centerIn: parent
+        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
         opacity: Math.max(0, Math.min(1, 2 * field.turned - 1))
         text: "Wallpapers"
         color: field.dimmedInk
