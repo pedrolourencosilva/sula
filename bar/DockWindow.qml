@@ -366,6 +366,7 @@ PanelWindow {
         }
         onChosen: command => Dock.run(key, command)
     }
+    Connections { target: Menus; function onLeft(screenName) { if (screenName === panel.screen?.name) menu.open = false; } }
     HyprlandFocusGrab {
         active: menu.open
         windows: [panel, menu]

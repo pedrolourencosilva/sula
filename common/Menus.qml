@@ -1,5 +1,7 @@
 pragma Singleton
+import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 
 // One menu open at a time, whatever the screen.
 Singleton {
@@ -19,6 +21,19 @@ Singleton {
     // A right click on the desktop, or on one of its widgets (else null). See DesktopMenu
     signal desktop(var screen, var at, var widget)
     signal desktopPressed(var screen, var at, var widget)   // it is only made
+
+    // Another workspace is on this screen: what was opened over the last one closes (Pedro, 2026-12-23)
+    signal left(string screenName)
+    Variants {
+        model: Hyprland.monitors.values
+        QtObject {
+            required property var modelData
+            readonly property int shown: modelData.activeWorkspace?.id ?? 0
+            property int before: 0
+            onShownChanged: { if (before !== 0 && shown !== 0) Menus.left(modelData.name); if (shown !== 0) before = shown; }
+            Component.onCompleted: before = shown
+        }
+    }
 
     function opened(by) {
         if (host && host !== by) host.close();

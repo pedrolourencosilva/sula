@@ -79,6 +79,10 @@ Scope {
         toggle(item, component);
     }
 
+    Connections {   // one that came by itself waits for its answer
+        target: Menus
+        function onLeft(screenName) { if (host.open && !host.passive && screenName === host.window.screen?.name) host.close(); }
+    }
     Connections {   // the item may leave the bar with its menu open
         target: host.openItem
         function onVisibleChanged() { if (!host.openItem.visible) host.close(); }

@@ -59,6 +59,7 @@ Scope {
     Connections {
         target: Menus
         function onDesktop(screen, at, widget) { host.ask(screen, at, widget); }
+        function onLeft(screenName) { if (screenName === host.screen?.name) host.close(); }
         function onDesktopPressed(screen, at, widget) { host.prepare(screen, at, widget); }
     }
     // The wallpaper says what the right button does over it: "press" or "click" with a screen and a point, or "leave".

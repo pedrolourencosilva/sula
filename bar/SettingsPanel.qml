@@ -58,6 +58,7 @@ Scope {
         }
     }
     function close() { open = false; }
+    Connections { target: Menus; function onLeft(screenName) { if (host.open && screenName === host.window.screen?.name) host.close(); } }
 
     Connections {   // the launcher and the wallpaper picker take the bar's place
         target: Launch
