@@ -87,40 +87,22 @@ Item {
         color: Qt.alpha(field.ink, Theme.disabled.a)
         font.weight: Theme.strongWeight
     }
-    Label {
-        id: hint
+    component Prompt: Label {   // that this is written in: the magnifier and what it searches (Pedro, 2026-12-24). What is written starts where the word does
+        property real shown: 1
         visible: input.text === ""
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
-        opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(field.swapped, field.picked, field.turned)))
-        text: "Search"
+        opacity: Math.max(0, Math.min(1, shown))
         color: field.dimmedInk
         font.weight: Theme.strongWeight
+        Icon {
+            anchors { right: parent.left; rightMargin: 7; verticalCenter: parent.verticalCenter }
+            path: Icons.search
+            size: Theme.smallIconSize
+            color: field.dimmedInk
+        }
     }
-    Label {
-        id: clipboardHint
-        visible: input.text === ""
-        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
-        opacity: Math.max(0, Math.min(1, 2 * (field.swapped - field.picked - field.turned) - 1))
-        text: "Clipboard"
-        color: field.dimmedInk
-        font.weight: Theme.strongWeight
-    }
-    Label {
-        id: emojiHint
-        visible: input.text === ""
-        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
-        opacity: Math.max(0, Math.min(1, 2 * (field.picked - field.turned) - 1))
-        text: "Emoji"
-        color: field.dimmedInk
-        font.weight: Theme.strongWeight
-    }
-    Label {
-        id: wallpaperHint
-        visible: input.text === ""
-        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
-        opacity: Math.max(0, Math.min(1, 2 * field.turned - 1))
-        text: "Wallpapers"
-        color: field.dimmedInk
-        font.weight: Theme.strongWeight
-    }
+    Prompt { id: hint; text: "Search"; shown: 1 - 2 * Math.max(field.swapped, field.picked, field.turned) }
+    Prompt { id: clipboardHint; text: "Search clipboard"; shown: 2 * (field.swapped - field.picked - field.turned) - 1 }
+    Prompt { id: emojiHint; text: "Search emoji"; shown: 2 * (field.picked - field.turned) - 1 }
+    Prompt { id: wallpaperHint; text: "Search wallpapers"; shown: 2 * field.turned - 1 }
 }
