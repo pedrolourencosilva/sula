@@ -54,7 +54,7 @@ Item {
         width: parent.width - 32
         spacing: 0
 
-        GridLayout {   // switches
+        GridLayout {   // switches, in pairs: connections, being left alone, the screen
             Layout.fillWidth: true
             columns: 2
             rowSpacing: 8
@@ -75,17 +75,23 @@ Item {
                 onChosen: menu.adapter.enabled = !menu.adapter.enabled
             }
             Tile {
-                text: "Keep awake"
-                icon: Icons.coffee
-                on: Awake.on
-                onChosen: Awake.set(!Awake.on)
-            }
-            Tile {
                 text: "Airplane mode"
                 icon: Icons.airplane
                 enabled: menu.hasWifi || menu.adapter !== null
                 on: Airplane.on
                 onChosen: Airplane.set(!Airplane.on)
+            }
+            Tile {
+                text: "Do not disturb"
+                icon: Icons.bellOff
+                on: Notices.quiet
+                onChosen: Notices.setQuiet(!Notices.quiet)
+            }
+            Tile {
+                text: "Keep awake"
+                icon: Icons.coffee
+                on: Awake.on
+                onChosen: Awake.set(!Awake.on)
             }
             Tile {
                 text: "Night light"
@@ -94,12 +100,6 @@ Item {
                 on: NightLight.warm
                 onChosen: NightLight.toggle()
                 Component.onCompleted: if (!NightLight.available) NightLight.refresh()
-            }
-            Tile {
-                text: "Do not disturb"
-                icon: Icons.bellOff
-                on: Notices.quiet
-                onChosen: Notices.setQuiet(!Notices.quiet)
             }
         }
 
