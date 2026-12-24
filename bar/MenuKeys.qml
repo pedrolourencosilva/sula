@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 
 // The keyboard in a menu, over the shortcuts of its window. What can be chosen says so with `takesKeys`, and has `picked` and `press()`;
-// some also `step(by)` (a slider), `offer()` (a right click menu), `turned` (a line that unfolds) or `inner` (more to choose in it). They are found when a key
+// some also `step(by)` (a slider), `offer()` (a right click menu; with `more`, the right arrow opens it too), `turned` (a line that unfolds) or `inner` (more to choose in it). They are found when a key
 // is pressed, in the order they are drawn: nothing is kept up to date meanwhile.
 Item {
     id: keys
@@ -71,6 +71,7 @@ Item {
         const all = stops(root), next = all[all.indexOf(picked) + by];
         if (next && together(next, picked)) { pick(next); return true; }
         if (picked.arrow === true && picked.turned === (by < 0)) { picked.press(); return true; }
+        if (by > 0 && picked.more === true) { picked.offer(); return true; }
         if (by < 0) { const line = opener(picked, all); if (line) { line.press(); pick(line); return true; } }
         return false;
     }

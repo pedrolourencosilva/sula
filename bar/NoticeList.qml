@@ -45,6 +45,7 @@ ColumnLayout {
                     status: app.mine.length
                     arrow: true
                     turned: lines.open
+                    more: true
                     active: !lines.open && app.mine.length > 1 && list.asked === app.mine[0]
                     onChosen: list.unfolded = lines.open ? "" : app.modelData
                     onRightClicked: (x, y) => {
@@ -119,12 +120,13 @@ ColumnLayout {
         // For the arrows (MenuKeys)
         property bool picked: false
         readonly property bool takesKeys: !closing
+        readonly property bool more: true
         function press() {
             Cove.tap();
             list.chosen();   // first: opening takes the line away
             modelData.open();
         }
-        function offer(x = Theme.menuIndent, y = height) {
+        function offer(x = dots.mapToItem(line, dots.width / 2, 0).x, y = height) {
             const p = mapToItem(list, x, y);
             list.rightClicked(modelData, p.x, p.y, () => line && swipe.throwOut());
         }
@@ -172,15 +174,22 @@ ColumnLayout {
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
-                    Item {   // the time, or the cross under the pointer
-                        implicitWidth: Math.max(time.implicitWidth, Theme.iconSize)
+                    Item {   // the time, or "more" and the cross under the pointer
+                        implicitWidth: Math.max(time.implicitWidth, 2 * Theme.iconSize + 13)
                         implicitHeight: time.implicitHeight
                         Label {
                             id: time
                             anchors.right: parent.right
-                            opacity: 1 - cross.opacity
+                            opacity: 1 - dots.opacity
                             text: line.today ? Qt.formatTime(line.modelData.time, "HH:mm") : Qt.formatDate(line.modelData.time, "dd/MM")
                             color: BarTone.lit(glow.value)
+                        }
+                        MoreButton {
+                            id: dots
+                            anchors { right: parent.right; rightMargin: aside.value * (Theme.iconSize + 8); verticalCenter: parent.verticalCenter }
+                            Spring { id: aside; moves: true; target: line.picked && !cross.shown ? 0 : 1 }   // with the keys there is no cross
+                            shown: (hover.inside && !Menus.keyed || line.picked || line.asked) && !swipe.out
+                            onClicked: line.offer()
                         }
                         CloseButton {
                             id: cross

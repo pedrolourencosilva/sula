@@ -511,24 +511,46 @@ Item {
                             onCanceled: { piece.drop(); Menus.abandon(); }
                             onContainsMouseChanged: if (containsMouse) edit.hovered = piece.modelData; else if (edit.hovered === piece.modelData) edit.hovered = ""
                         }
-                        Rectangle {   // the cross, on the corner, as large as if nothing was smaller
+                        // On the corner, as large as if nothing was smaller: "more", with the menu of the right button, and the cross.
+                        // Joined, clear of the grip.
+                        readonly property bool pointed: edit.editing && !held && edit.riding === "" && known !== null && (hand.containsMouse || cross.pointed || dots.pointed)
+                        Corner {
                             id: cross
+                            path: Icons.close
+                            onClicked: { Cove.tap(); edit.remove([piece.modelData]); }
+                        }
+                        Corner {
+                            id: dots
+                            path: Icons.more
+                            aside: (width + 6) / edit.size
+                            onClicked: {
+                                Arrange.pile = "";
+                                const p = mapToItem(edit, width / 2, height + 8);
+                                Menus.desktop(edit.screen, Qt.point(p.x + edit.inset.x, p.y + edit.inset.y), piece.known);
+                            }
+                        }
+                        component Corner: Rectangle {
+                            id: corner
+                            property string path: ""
+                            property real aside: 0   // to the left of the corner
+                            readonly property bool pointed: cornerMouse.containsMouse
+                            signal clicked()
                             width: 26
                             height: 26
                             radius: 13
-                            anchors { horizontalCenter: parent.right; verticalCenter: parent.top; horizontalCenterOffset: -6 - 18 * melt.value; verticalCenterOffset: 6 + 20 * melt.value }   // joined, clear of the grip
+                            anchors { horizontalCenter: parent.right; verticalCenter: parent.top; horizontalCenterOffset: -6 - 18 * melt.value - aside; verticalCenterOffset: 6 + 20 * melt.value }
                             scale: push.factor / edit.size * (0.7 + 0.3 * near.still(1))
                             opacity: near.value
                             visible: opacity > 0
                             color: edit.mark
-                            Spring { id: near; target: edit.editing && !piece.held && edit.riding === "" && piece.known !== null && (hand.containsMouse || crossMouse.containsMouse) ? 1 : 0 }
-                            PressSpring { id: push; held: crossMouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
-                            Icon { anchors.centerIn: parent; size: Theme.smallIconSize; path: Icons.close; color: Options.light ? Theme.paperPopup : Theme.dark }
+                            Spring { id: near; target: piece.pointed ? 1 : 0 }
+                            PressSpring { id: push; held: cornerMouse.pressed; contentSize: Theme.smallIconSize; symbol: corner.path }
+                            Icon { anchors.centerIn: parent; size: Theme.smallIconSize; path: corner.path; color: Options.light ? Theme.paperPopup : Theme.dark }
                             MouseArea {
-                                id: crossMouse
+                                id: cornerMouse
                                 anchors { fill: parent; margins: -4 }
                                 hoverEnabled: true
-                                onClicked: { Cove.tap(); edit.remove([piece.modelData]); }
+                                onClicked: corner.clicked()
                             }
                         }
                     }

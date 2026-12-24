@@ -1,10 +1,11 @@
 import QtQuick
 import qs.common
 
-// The small cross that closes something. Easier to hit than it looks.
+// The small cross that closes something, or another symbol (MoreButton). Easier to hit than it looks.
 Item {
     id: button
     property bool shown: false   // the pointer is over what it closes
+    property string symbol: Icons.close
     signal clicked()
 
     implicitWidth: Theme.iconSize
@@ -19,12 +20,12 @@ Item {
         opacity: lit.value
         Spring { id: lit; target: mouse.containsMouse ? 1 : 0 }
     }
-    PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
+    PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: button.symbol }
     Icon {
         scale: push.factor
         anchors.centerIn: parent
         size: Theme.smallIconSize
-        path: Icons.close
+        path: button.symbol
         color: BarTone.lit(lit.value)
     }
     MouseArea {

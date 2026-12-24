@@ -23,6 +23,7 @@ Item {
     property bool arrow: false
     property bool turned: false
     property bool active: false   // its right-click menu is open
+    property bool more: false     // it has one: "more" says so under the pointer, in the place of what is at the end
     property bool clickable: enabled   // only then it lights up under the pointer
 
     property bool tapSound: true   // off for switches and rows with only a right-click action
@@ -41,7 +42,10 @@ Item {
         if (tapSound) Cove.tap();
         chosen();
     }
-    function offer() { rightClicked(Theme.menuIndent, height); }
+    function offer() {
+        if (more) rightClicked(dots.x + dots.width / 2, height);   // against the button
+        else rightClicked(Theme.menuIndent, height);
+    }
 
     Layout.fillWidth: true
     implicitHeight: Theme.menuRowHeight
@@ -103,10 +107,12 @@ Item {
             opacity: 1 - question.opacity
             elide: Text.ElideRight
             Layout.fillWidth: true
+            Layout.rightMargin: row.more && row.status === "" && row.trail === null ? Theme.iconSize : 0   // where "more" shows
         }
         StatusText {
             text: row.status
             color: row.dimmedInk
+            opacity: 1 - dots.opacity
             Layout.preferredWidth: implicitWidth
             Layout.maximumWidth: row.width * 0.6
         }
@@ -120,15 +126,23 @@ Item {
         Loader {
             active: row.trail !== null
             visible: active
+            opacity: 1 - dots.opacity
             sourceComponent: row.trail
         }
         Label {
+            id: arrow
             visible: row.arrow
             text: "›"
             color: row.dimmedInk
             rotation: turn.value
             Spring { id: turn; moves: true; target: row.turned ? 90 : 0 }
         }
+    }
+    MoreButton {
+        id: dots
+        anchors { right: parent.right; rightMargin: 2 + (row.arrow ? arrow.implicitWidth + 10 : 0); verticalCenter: parent.verticalCenter }
+        shown: row.more && (row.pointed || row.active)
+        onClicked: row.offer()
     }
     Label {
         id: question

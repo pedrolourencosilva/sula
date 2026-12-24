@@ -119,6 +119,7 @@ Item {
                 color: menu.current ? Theme.text : Theme.dimmed
                 arrow: true
                 turned: menu.choosing
+                more: menu.current?.known ?? false
                 active: menu.clicked !== null && menu.clicked === menu.current
                 onChosen: menu.choosing = !menu.choosing
                 onRightClicked: (x, y) => menu.offer(menu.current, currentRow, x, y)
@@ -315,6 +316,7 @@ Item {
                     ink: nameRow.dimmedInk
                 }
             }
+            more: (entry.network?.known ?? false) && status === ""   // what it is doing stays in sight
             active: menu.clicked !== null && menu.clicked === entry.network
             onChosen: {
                 entry.problem = "";

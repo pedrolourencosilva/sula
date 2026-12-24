@@ -261,7 +261,7 @@ Item {
         onWheel: contextMenu.open = false
     }
 
-    // Left click connects or disconnects, right click has the rest.
+    // Left click connects or disconnects, right click or "more" has the rest.
     component DeviceRow: MenuRow {
         id: entry
         required property var modelData
@@ -284,6 +284,8 @@ Item {
             : !device.connected ? ""
             : /^phone/.test(device.icon) ? "Connected"   // its battery comes in steps of about 20 %: 100 for a phone that is not full
             : device.batteryAvailable ? Math.round(device.battery * 100) + "%" : inUse
+        more: !!device && (device.paired || device.connected) && !menu.busy(device) && BluetoothLink.failed !== device   // what it is doing stays in sight
+            && (device.state === BluetoothDeviceState.Connected || device.state === BluetoothDeviceState.Disconnected)
         active: menu.clicked !== null && menu.clicked === device
         onChosen: {
             if (!device.connected) BluetoothLink.open(device);

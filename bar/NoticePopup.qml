@@ -166,6 +166,10 @@ Scope {
                 Connections { target: row.modelData; function onLeavingChanged() { row.checkGone(); } }
                 Binding { target: row.modelData; property: "held"; value: panel.hovered || popup.blocked || commands.open }
 
+                function offer(x, y) {
+                    Menus.opened(closer);
+                    commands.offer(row.notice, x, y, () => row && swipe.throwOut());
+                }
                 HoverHandler { id: pointed; onHoveredChanged: if (hovered) row.opened = true }
                 // All fold together, when the pointer leaves the glass: nothing moves under it.
                 Connections { target: panel; function onDesertedChanged() { if (panel.deserted) row.opened = false; } }
@@ -192,8 +196,7 @@ Scope {
                             if (e.button === Qt.MiddleButton) { swipe.throwOut(); return; }
                             if (e.button === Qt.RightButton) {
                                 const p = mapToItem(null, e.x, e.y);
-                                Menus.opened(closer);
-                                commands.offer(row.notice, p.x, p.y, () => row && swipe.throwOut());
+                                row.offer(p.x, p.y);
                                 return;
                             }
                             Cove.tap();
@@ -244,6 +247,10 @@ Scope {
                                         visible: count > 1
                                         text: count
                                         color: BarTone.lit(glow.value)
+                                    }
+                                    MoreButton {
+                                        shown: (pointed.hovered || commands.open && commands.notice === row.notice) && !swipe.out
+                                        onClicked: { const p = mapToItem(null, width / 2, popup.side === "bottom" ? -8 : height + 8); row.offer(p.x, p.y); }
                                     }
                                     CloseButton {
                                         Layout.rightMargin: 5   // the circle ends 12 px inside the hover shade, as in the list
