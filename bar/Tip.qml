@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.common
 
-// The label of something under the pointer: it comes out of it after a moment, and goes back into it. Only for what is not
+// The label of something under the pointer: it comes out of it after a moment (at once after another one: Tips), and goes back into it. Only for what is not
 // on the screen already (Pedro, 2026-12-23); a name counts when the symbol is not enough to tell: an app, a tool.
 Scope {
     id: tip
@@ -17,16 +17,20 @@ Scope {
 
     function hover(on) {
         if (on && text !== "") {
-            if (loader.active && !loader.empty) loader.wanted = true;   // still going: it turns back
+            if (loader.active && !loader.empty) { loader.wanted = true; Tips.came(tip); }   // still going: it turns back
+            else if (Tips.warm()) { delay.stop(); show(); }
             else delay.restart();
         }
-        else { delay.stop(); loader.wanted = false; }
+        else { delay.stop(); loader.wanted = false; Tips.went(tip); }
     }
+    function show() { loader.empty = false; loader.wanted = true; loader.active = true; Tips.came(tip); }
+    Component.onDestruction: Tips.went(tip)
     // Pressed. The glass of a menu takes a picture of the screen as it is made: the label has to be off it first. Hyprland
     // fades a closed popup out for longer than a click may wait, so it is emptied, and closed once that is drawn: then `job`.
     property var jobs: []
     function press(job) {
         delay.stop();
+        Tips.forget();
         if (!loader.active) { job?.(); return; }
         loader.empty = true;
         jobs = job ? [job] : [];
@@ -42,7 +46,7 @@ Scope {
         interval: 40
         onTriggered: { loader.active = false; const now = tip.jobs; tip.jobs = []; for (const job of now) job(); }
     }
-    Timer { id: delay; interval: 500; onTriggered: { loader.empty = false; loader.wanted = true; loader.active = true; } }
+    Timer { id: delay; interval: 500; onTriggered: tip.show() }
 
     function putAway() { if (!loader.wanted) loader.active = false; }
     LazyLoader {
