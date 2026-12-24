@@ -190,10 +190,11 @@ Item {
                 hoverEnabled: true
                 preventStealing: true   // the page does not scroll with it
                 property point from
+                readonly property bool movable: !!monitor.box && !monitor.box.aside && map.boxes.filter(b => !b.aside).length > 1
+                cursorShape: !movable ? Qt.ArrowCursor : monitor.held ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 onPressed: mouse => from = mapToItem(map, mouse.x, mouse.y)
                 onPositionChanged: mouse => {
-                    if (!pressed || !monitor.box || monitor.box.aside || map.boxes.filter(b => !b.aside).length < 2
-                            || Displays.busy || Displays.layoutBusy) return;
+                    if (!pressed || !movable || Displays.busy || Displays.layoutBusy) return;
                     const p = mapToItem(map, mouse.x, mouse.y);
                     const dx = p.x - from.x, dy = p.y - from.y;
                     if (!monitor.held && Math.hypot(dx, dy) < 6) return;

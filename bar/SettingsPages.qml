@@ -476,7 +476,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        z: 10
+        z: -1   // under all: over them it would give its arrow to everything, and no hand or text cursor showed
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
         onPressed: mouse => {
             const back = mouse.button === Qt.BackButton;
