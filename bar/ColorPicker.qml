@@ -13,6 +13,17 @@ Scope {
         if (!sampling) open = !open;
     }
 
+    signal zoomed(int steps)   // with the keys: the screen under the pointer may not be the one that has the keyboard
+
+    // That the wheel zooms is told until it is used once, and each time only for a moment (Pedro, 2026-12-24).
+    property bool telling: false
+    onOpenChanged: telling = open && !Options.zoomKnown
+    Timer { interval: 4000; running: picker.telling; onTriggered: picker.telling = false }
+    function used() {
+        telling = false;
+        if (!Options.zoomKnown) Options.set("zoomKnown", true);
+    }
+
     function pick(name, x, y) {
         if (sampling) return;
         sampling = true;
@@ -68,7 +79,7 @@ Scope {
                 // Clear the eyedropper before freezing this output, once per zoom session.
                 Timer {
                     interval: 100
-                    running: aim.level > 0 && !picture.active && !picker.sampling
+                    running: aim.level > 0 && !picture.active && !picker.sampling && hint.opacity === 0
                     onTriggered: picture.active = true
                 }
                 Timer {
@@ -89,11 +100,14 @@ Scope {
                     readonly property bool waiting: level > 0 && !ready
                     onLevelChanged: if (!level && !zoom.value) picture.active = false
                     onExited: if (!picker.sampling) level = 0
-                    onWheel: wheel => {
-                        if (picker.sampling) return;
-                        const steps = wheel.angleDelta.y / 120;
-                        level = Math.max(0, Math.min(4, level + steps));
+                    onWheel: wheel => zoomBy(wheel.angleDelta.y / 120)
+                    function zoomBy(steps) {
+                        if (picker.sampling || steps === 0) return;
+                        const to = Math.max(0, Math.min(4, level + steps));
+                        if (to !== level) picker.used();   // turned the other way it does nothing: not learnt yet
+                        level = to;
                     }
+                    Connections { target: picker; function onZoomed(steps) { if (aim.containsMouse) aim.zoomBy(steps); } }
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.BlankCursor
@@ -107,6 +121,10 @@ Scope {
                 Item {
                     focus: true
                     Keys.onEscapePressed: picker.toggle()
+                    Keys.onPressed: e => {
+                        if (e.text === "+" || e.key === Qt.Key_Equal) picker.zoomed(1);
+                        else if (e.text === "-") picker.zoomed(-1);
+                    }
                 }
 
                 Loader {
@@ -158,6 +176,23 @@ Scope {
                             }
                         }
                     }
+                }
+
+                PopupGlass {   // beside the eyedropper, on the side of the lens; off before the picture of the zoom is taken
+                    id: hint
+                    readonly property bool wanted: picker.telling && aim.containsMouse && !picker.sampling && aim.level === 0
+                    width: words.implicitWidth + 20
+                    height: words.implicitHeight + 12
+                    radius: 9
+                    tint: BarTone.panel
+                    screen: overlay.modelData
+                    place: Qt.point(x, y)
+                    x: aim.mouseX + 2 * Theme.iconSize + width <= parent.width ? aim.mouseX + 2 * Theme.iconSize : aim.mouseX - width - Theme.iconSize
+                    y: Math.max(0, Math.min(parent.height - height, aim.mouseY - height / 2))
+                    visible: picker.telling || opacity > 0
+                    opacity: come.value < 0.01 ? 0 : Math.min(1, come.value)
+                    QuickSpring { id: come; quick: aim.level > 0 || picker.sampling; target: hint.wanted && hint.ready ? 1 : 0 }
+                    Label { id: words; anchors.centerIn: parent; text: "Scroll to zoom" }
                 }
 
                 Item {

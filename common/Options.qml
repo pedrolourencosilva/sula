@@ -60,6 +60,7 @@ Singleton {
     readonly property real soundVolume: choice("soundVolume")
     // Recording follows the last successful read or write, never a preview or a pending save.
     readonly property bool clipboardRecording: file.document.clipboardRecording !== false
+    readonly property bool zoomKnown: file.document.zoomKnown === true   // the zoom of the colour picker was used once: it is not told any more
     readonly property bool updateNotices: file.document.updateNotices === true
 
     readonly property string screenshotFolder: valid("screenshotFolder", file.document.screenshotFolder)
@@ -74,7 +75,7 @@ Singleton {
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "", welcome: false,
+        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "", welcome: false, zoomKnown: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         lidActions: ["sleep", "sleep"],
@@ -158,6 +159,7 @@ Singleton {
         case "screenshotSave":
         case "updateNotices":
         case "welcome":
+        case "zoomKnown":
         case "noticeHideText":
         case "noticeQuietWhileSharing":
         case "reduceMotion":
