@@ -309,25 +309,10 @@ Item {
             color: Theme.dimmed
             status: entry.network?.state === ConnectionState.Connecting ? "Connecting…" : entry.problem
             trail: Component {
-                Row {
-                    spacing: 6
-                    Icon {   // it will ask for a password
-                        visible: entry.network !== null && !entry.network.known && !menu.isOpen(entry.network)
-                        path: Icons.lock
-                        size: Theme.smallIconSize
-                        color: nameRow.dimmedInk
-                    }
-                    Icon {   // the whole symbol, faint, and what there is of it
-                        readonly property real strength: entry.network?.signalStrength ?? 0
-                        path: Icons.wifi
-                        size: Theme.smallIconSize
-                        color: Theme.disabled
-                        Icon {
-                            path: parent.strength >= 0.67 ? Icons.wifi : parent.strength >= 0.34 ? Icons.wifiFair : Icons.wifiWeak
-                            size: Theme.smallIconSize
-                            color: nameRow.dimmedInk
-                        }
-                    }
+                NetworkMarks {
+                    locked: entry.network !== null && !entry.network.known && !menu.isOpen(entry.network)
+                    strength: entry.network?.signalStrength ?? 0
+                    ink: nameRow.dimmedInk
                 }
             }
             active: menu.clicked !== null && menu.clicked === entry.network

@@ -22,6 +22,12 @@ Item {
     ]
 
     property bool choosingLimit: false
+    property var others: []   // the line says which is in use, and the list only what to change to (Pedro, 2026-12-24)
+    Binding on others {   // as it folds it stays as it was
+        when: menu.choosingLimit
+        value: menu.limits.filter(limit => limit.percent !== ChargeLimit.percent)
+        restoreMode: Binding.RestoreNone
+    }
 
     implicitWidth: 280
     implicitHeight: column.implicitHeight + 20
@@ -72,18 +78,15 @@ Item {
                 width: parent.width - x - 8
                 spacing: 0
                 Repeater {
-                    model: menu.limits
+                    model: menu.others
                     MenuRow {
                         required property var modelData
                         text: modelData.percent + "%"
                         status: modelData.note
-                        readonly property bool current: modelData.percent === ChargeLimit.percent
-                        color: current ? Theme.text : Theme.dimmed
-                        mark: current ? Icons.check : ""
-                        marks: true
+                        color: Theme.dimmed
                         onChosen: {
+                            menu.choosingLimit = false;   // first, or the list would change as it folds
                             ChargeLimit.set(modelData.percent);
-                            menu.choosingLimit = false;
                         }
                     }
                 }

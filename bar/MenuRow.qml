@@ -13,7 +13,6 @@ Item {
     property string iconSource: ""   // or an app's icon
     property Component lead: null    // or something else in its place
     property string mark: ""         // an icon at the end
-    property bool marks: false       // others of its list may have one: the room for it is kept
     property Component trail: null   // or something else at the end
     property string question: ""     // takes the place of the text while `asking`
     property bool asking: false
@@ -111,7 +110,7 @@ Item {
         }
         Loader {
             active: row.mark !== ""
-            visible: active || row.marks
+            visible: active
             Layout.preferredWidth: Theme.iconSize
             Layout.preferredHeight: Theme.iconSize
             sourceComponent: Icon { path: row.mark; color: row.ink }
