@@ -79,7 +79,13 @@ Scope {
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.value)
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
             function rowTop(index) { return index * Theme.launcherRow + (Launch.unfolded >= 0 && Launch.unfolded < index ? actionsHeight(Launch.unfolded) : 0); }
-            function actionsHeight(index) { return index < 0 ? 0 : (Launch.results[index]?.actions?.length ?? 0) * Theme.menuRowHeight; }
+            // The lines of an app's menu, and the room after them, which tells where it ends.
+            readonly property int lineHeight: Theme.menuRowHeight
+            readonly property int lineGap: gap
+            function actionsHeight(index) {
+                const lines = index < 0 ? 0 : Launch.results[index]?.actions?.length ?? 0;
+                return lines === 0 ? 0 : lines * lineHeight + lineGap;
+            }
 
             Spring {
                 id: heightSpring
@@ -199,14 +205,14 @@ Scope {
                                     // Keep the spring in viewport coordinates as the rows scroll past.
                                     target: (mouse.following && mouse.hoverRow?.index === Launch.selected
                                         ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
-                                        + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * Theme.menuRowHeight : 0)
+                                        + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * panel.lineHeight : 0)
                                         - rows.contentY
                                     // The row already moves with the wheel. Attach to it instead of chasing it.
                                     onTargetChanged: if (mouse.wheeling) snap()
                                 }
                                 Spring {
                                     id: tall
-                                    target: Launch.action >= 0 ? Theme.menuRowHeight : Theme.launcherRow
+                                    target: Launch.action >= 0 ? panel.lineHeight : Theme.launcherRow
                                 }
                             }
                             // Only the rows in sight exist. The rest are reached by scrolling or with the keyboard.
@@ -231,8 +237,8 @@ Scope {
                             let start = panel.rowTop(Launch.selected);
                             let end = start + Theme.launcherRow + (Launch.unfolded === Launch.selected ? panel.actionsHeight(Launch.selected) : 0);
                             if (Launch.action >= 0) {
-                                start += Theme.launcherRow + Launch.action * Theme.menuRowHeight;
-                                end = start + Theme.menuRowHeight;
+                                start += Theme.launcherRow + Launch.action * panel.lineHeight;
+                                end = start + panel.lineHeight;
                             }
                             start -= edges.depth;
                             end += edges.depth;
@@ -253,6 +259,7 @@ Scope {
                             function onActionChanged() { apps.reveal(); }
                             function onUnfoldedChanged() { apps.reveal(); }
                             function onResultsChanged() {
+                                if (Launch.refreshing) return;
                                 mouse.following = false;
                                 mouse.wheeling = false;
                                 mouse.hoverRow = null;
@@ -282,7 +289,7 @@ Scope {
                                 hoverRow = row;
                                 onArrow = below < 0 && point.x > rows.width - panel.arrowWidth - 8 && Launch.canUnfold(row.result);
                                 Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
-                                    : Math.min(Math.floor(below / Theme.menuRowHeight), row.result.actions.length - 1));
+                                    : Math.min(Math.floor(below / panel.lineHeight), row.result.actions.length - 1));
                                 apps.byMouse = false;
                                 return true;
                             }
@@ -398,7 +405,7 @@ Scope {
                 Label {
                     id: title
                     x: Theme.launcherIndent - panel.gap
-                    width: Math.min(implicitWidth, row.width - x - 8 - (detail.visible ? 12 + Math.min(detail.implicitWidth, row.width * 0.4) : 0) - (arrow.visible ? 20 : 0))
+                    width: Math.min(implicitWidth, row.width - x - 8 - (toggle.active ? toggle.width + 12 : 0) - (detail.visible ? 12 + Math.min(detail.implicitWidth, row.width * 0.4) : 0) - (arrow.visible ? 20 : 0))
                     height: Theme.launcherRow
                     text: row.result?.title ?? ""
                     color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
@@ -407,12 +414,19 @@ Scope {
                 Label {
                     id: detail
                     visible: text !== ""
-                    anchors { left: title.right; leftMargin: 12; right: parent.right; rightMargin: 8 }
+                    anchors { left: title.right; leftMargin: 12; right: parent.right; rightMargin: 8 + (toggle.active ? toggle.width + 12 : 0) }
                     height: Theme.launcherRow
                     horizontalAlignment: Text.AlignRight
                     text: row.result?.detail ?? ""
                     color: Theme.dimmed
                     elide: row.result?.kind === "file" ? Text.ElideMiddle : Text.ElideRight
+                }
+                Loader {   // a setting that is on or off
+                    id: toggle
+                    active: !!row.result?.toggle
+                    anchors { right: parent.right; rightMargin: 10 }
+                    y: (Theme.launcherRow - height) / 2
+                    sourceComponent: Switch { on: row.result?.toggle?.on() ?? false; activeColor: Theme.settingsAccent() }
                 }
                 Item {   // it has actions: clicked, they come out, as in the clipboard history
                     id: arrow
@@ -446,11 +460,11 @@ Scope {
                         required property var modelData
                         required property int index
                         // How much of its line is uncovered: it comes in with the room for it, never cut in half.
-                        readonly property real out: Math.max(0, Math.min(1, fold.value / Theme.menuRowHeight - index))
+                        readonly property real out: Math.max(0, Math.min(1, fold.value / panel.lineHeight - index))
                         x: title.x
-                        y: Theme.launcherRow + (index - 0.5 * (1 - out)) * Theme.menuRowHeight
+                        y: Theme.launcherRow + (index - 0.5 * (1 - out)) * panel.lineHeight
                         width: row.width - x - 8
-                        height: Theme.menuRowHeight
+                        height: panel.lineHeight
                         opacity: out * out
                         text: modelData.name
                         elide: Text.ElideRight
