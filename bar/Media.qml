@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// The track playing. While paused it stays, faded, until the app closes.
+// The track playing. While paused it stays, until the app closes.
 BarItem {
     id: media
     required property MenuHost menus
@@ -18,7 +18,7 @@ BarItem {
 
     Component { id: mediaMenu; MediaMenu { player: media.player } }
 
-    color: playing ? dimmedInk : Qt.alpha(ink, Theme.disabled.a)
+    color: dimmedInk
     visible: title !== ""
     icon: Icons.music
     named: true
