@@ -37,6 +37,9 @@ Scope {
     // Moves only once the window can follow, as the menus do (GlassReady).
     Spring { id: reveal; target: launcher.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
+    // The second click of a double click comes as it closes: it stays here, and not on the window behind.
+    Timer { id: second; interval: Application.styleHints.mouseDoubleClickInterval }
+
     // From the launcher (0) to the clipboard history (1).
     readonly property real swapped: swap.value
     Spring {
@@ -65,7 +68,7 @@ Scope {
 
     LazyLoader {
         id: loader
-        active: launcher.open || reveal.value > 0.005
+        active: launcher.open || reveal.value > 0.005 || second.running
 
         PanelWindow {
             id: panel
@@ -117,7 +120,14 @@ Scope {
             WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
             // Only after the first frame, as the menus (see MenuHost).
             WlrLayershell.keyboardFocus: launcher.open && launcher.floating && ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-            mask: Region { item: area }
+            mask: Region { item: second.running ? whole : area }
+            Item {   // the glass as it was when open
+                id: whole
+                x: area.x
+                y: launcher.side === "bottom" ? parent.height - glass.offset - height : glass.offset
+                width: area.width
+                height: panel.fieldHeight + panel.listHeight
+            }
 
             HyprlandFocusGrab {
                 id: grab
@@ -333,7 +343,11 @@ Scope {
                             }
                             onClicked: e => {
                                 if (!pick(e.x, e.y)) return;
-                                if (e.button === Qt.LeftButton && !onArrow) { Launch.choose((e.modifiers & Qt.ShiftModifier) !== 0, true); return; }
+                                if (e.button === Qt.LeftButton && !onArrow) {
+                                    Launch.choose((e.modifiers & Qt.ShiftModifier) !== 0, true);
+                                    if (!Launch.open) second.restart();
+                                    return;
+                                }
                                 if (Launch.canUnfold(Launch.current)) Cove.tap();
                                 if (Launch.unfolded === Launch.selected) Launch.fold();
                                 else Launch.unfold(true);

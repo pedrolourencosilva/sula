@@ -301,13 +301,15 @@ Singleton {
         }
         Cove.tap();
         const line = action >= 0 ? result.lines?.[action] : null;
-        if (result.windows > 0 && !line && (!shift || !result.entry.command?.length)) {
+        if (shift && result.kind === "app" && !line && canUnfold(result)) {   // its menu
             if (unfolded === selected) fold();
             else unfold(byMouse);
             return;
         }
         if (line?.kind === "window") {
             going = line.window;
+        } else if (result.windows > 0 && !line) {
+            going = result.lines[0].window;   // the last used
         } else if (result.kind === "app") {
             openApp(result.entry, line?.action ?? null);
         } else if (result.kind === "file") {

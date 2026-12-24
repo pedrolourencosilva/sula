@@ -159,7 +159,7 @@ Opens with a shortcut of Hyprland, in Lua:
 hl.bind("SUPER + X", hl.dsp.global("sula:launcher"))
 ```
 
-It opens apps, goes to their open windows, works out sums and converts units ("10 km", "10 km in miles"). Start with `>` for sula's settings, with `/` to search files (faster with `fd` installed), with `?` to search the web and with `:` for emoji and symbols. The right arrow shows the windows and actions of an app, Shift+Enter opens another window, and Tab completes its name.
+It opens apps, goes to their open windows, works out sums and converts units ("10 km", "10 km in miles"). Start with `>` for sula's settings, with `/` to search files (faster with `fd` installed), with `?` to search the web and with `:` for emoji and symbols. Enter on an open app goes to its last used window. The right arrow or Shift+Enter shows its windows and actions, and Tab completes its name.
 
 The emoji can have a shortcut of their own. They need a colour emoji font, such as Noto Color Emoji. Enter copies, Shift+Enter also pastes, and a right click chooses the skin tone:
 
