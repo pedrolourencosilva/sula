@@ -356,7 +356,7 @@ Rectangle {
                     border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.12) }
                 }
             }
-            // The person. With more than one it changes to the next on a click (or Up/Down).
+            // The person. With more than one it changes to the next on a click (or Up/Down), and an arrow beside it says so.
             T {
                 id: name
                 x: corner.textX
@@ -370,10 +370,24 @@ Rectangle {
                     id: pick
                     anchors.fill: parent
                     anchors.margins: -root.px(8)
+                    anchors.rightMargin: -root.px(8 + 6 + 17)   // the arrow too
                     enabled: people.count > 1
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.next(1)
+                }
+                Shape {
+                    visible: people.count > 1
+                    anchors { left: parent.right; leftMargin: root.px(6); verticalCenter: parent.verticalCenter }
+                    width: root.px(17)
+                    height: width
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        fillColor: name.color
+                        strokeWidth: -1
+                        scale: Qt.size(root.px(17) / 24, root.px(17) / 24)
+                        PathSvg { path: "M7.41 8.29 12 12.88l4.59-4.59L18 9.71l-6 6-6-6z" }   // Icons.chevronRight, turned
+                    }
                 }
             }
         }
