@@ -2,14 +2,16 @@ import QtQuick
 import Quickshell.Widgets
 import qs.common
 
-// The answers of a choice from a long or open list: a tick on the current one, a field to filter
-// them when there are many, the rest scrolls.
+// The answers of a choice from a long or open list: the current one stronger than the others (Pedro, 2026-12-24: no tick),
+// a field to filter them when there are many, the rest scrolls.
 Item {
     id: list
     property var options: []        // { value, name, icon: of an app }
     property var current: undefined
     property bool searchable: true   // a field to filter a long list; not for numbers
     signal chosen(var value)
+    property Item lit: null   // the one the arrows are on
+    function choose(value) { Cove.tap(); chosen(value); }
 
     readonly property bool long_: searchable && options.length > 7
     readonly property var shown: options.filter(o => o.name.toLowerCase().includes(typed.text.toLowerCase()))
@@ -22,6 +24,12 @@ Item {
     height: implicitHeight
 
     Rectangle {
+        id: filter
+        // For the arrows (MenuKeys)
+        property bool picked: false
+        readonly property bool takesKeys: true
+        readonly property Item field: typed
+        function press() { typed.forceActiveFocus(); }
         visible: list.long_
         width: parent.width
         height: Theme.menuRowHeight
@@ -53,6 +61,10 @@ Item {
             font.pixelSize: Theme.fontSize
             font.weight: Theme.normalWeight
             cursorDelegate: TextCursor { field: typed }
+            onAccepted: {
+                const first = list.lit?.modelData ?? (text !== "" ? list.shown[0] : null);
+                if (first) list.choose(first.value);
+            }
         }
     }
     ListView {
@@ -73,6 +85,14 @@ Item {
             required property var modelData
             width: ListView.view.width
             height: list.row
+            readonly property bool current: list.current === modelData.value
+            // For the arrows (MenuKeys)
+            property bool picked: false
+            onPickedChanged: if (picked) list.lit = option; else if (list.lit === option) list.lit = null
+            readonly property bool takesKeys: true
+            readonly property bool pointed: pointer.containsMouse && !Menus.keyed || picked
+            readonly property Item field: list.long_ ? typed : null   // what is typed still filters
+            function press() { list.choose(modelData.value); }
             Rectangle {
                 id: highlight
                 anchors.fill: parent
@@ -80,7 +100,7 @@ Item {
                 color: Theme.highlight
                 opacity: glow.value
                 transform: Scale { origin.y: highlight.height / 2; yScale: push.factor }
-                Spring { id: glow; target: pointer.containsMouse || pointer.pressed ? 1 : 0 }
+                QuickSpring { id: glow; target: option.pointed || pointer.pressed ? 1 : 0; onTargetChanged: quick = Menus.keyed }
                 PressSpring { id: push; held: pointer.pressed; heldScale: Theme.menuPressScale }
             }
             IconImage {
@@ -96,26 +116,21 @@ Item {
                 anchors {
                     left: parent.left
                     leftMargin: Theme.settingsTileGap + (list.pictured ? art.width + Theme.settingsLinePad : 0)
-                    right: tick.left
-                    rightMargin: Theme.settingsLinePad
+                    right: parent.right
+                    rightMargin: Theme.settingsTileGap
                 }
                 height: parent.height
                 text: option.modelData.name
+                font.weight: option.current ? Theme.strongWeight : Theme.normalWeight
+                color: option.current ? Theme.text : BarTone.lit(glow.value)
                 horizontalAlignment: Text.AlignLeft
                 elide: Text.ElideRight
-            }
-            Icon {
-                id: tick
-                visible: list.current === option.modelData.value
-                anchors { right: parent.right; rightMargin: Theme.settingsTileGap; verticalCenter: parent.verticalCenter }
-                path: Icons.check
-                size: Theme.smallIconSize
             }
             MouseArea {
                 id: pointer
                 anchors.fill: parent
                 hoverEnabled: true
-                onClicked: { Cove.tap(); list.chosen(option.modelData.value); }
+                onClicked: option.press()
             }
         }
     }

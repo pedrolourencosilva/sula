@@ -17,6 +17,7 @@ Item {
     property string question: ""     // takes the place of the text while `asking`
     property bool asking: false
     property color color: Theme.text
+    property int weight: Theme.normalWeight
     readonly property color ink: BarTone.raise(color, highlight.value)       // under the pointer
     readonly property color dimmedInk: BarTone.lit(highlight.value)
     property bool arrow: false
@@ -98,6 +99,7 @@ Item {
             id: words
             text: row.text
             color: row.ink
+            font.weight: row.weight
             opacity: 1 - question.opacity
             elide: Text.ElideRight
             Layout.fillWidth: true

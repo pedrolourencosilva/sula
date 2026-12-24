@@ -42,7 +42,8 @@ Item {
                     }
                 }
                 text: KeyLayout.nameOf(index)
-                mark: current ? Icons.check : ""
+                color: current ? Theme.text : Theme.dimmed
+                weight: current ? Theme.strongWeight : Theme.normalWeight
                 onChosen: { KeyLayout.choose(index); menu.chosen(); }
             }
         }

@@ -14,12 +14,6 @@ ColumnLayout {
 
     property bool available: false
     property bool choosing: false
-    property var others: []   // the line says which is in use, and the list only what to change to (Pedro, 2026-12-24)
-    Binding on others {   // as it folds it stays as it was
-        when: mode.choosing
-        value: mode.modes.filter(m => m.profile !== PowerProfiles.profile)
-        restoreMode: Binding.RestoreNone
-    }
     readonly property real offset: list.offset   // for what is below to follow
 
     readonly property var modes: [
@@ -54,14 +48,16 @@ ColumnLayout {
             width: parent.width - x - 8
             spacing: 0
             Repeater {
-                model: mode.others
+                model: mode.modes
                 MenuRow {
                     required property var modelData
                     text: modelData.name
-                    color: Theme.dimmed
+                    readonly property bool current: modelData.profile === PowerProfiles.profile   // all are there, the one in use stronger (Pedro, 2026-12-24)
+                    color: current ? Theme.text : Theme.dimmed
+                    weight: current ? Theme.strongWeight : Theme.normalWeight
                     onChosen: {
-                        mode.choosing = false;   // first, or the list would change as it folds
                         PowerProfiles.profile = modelData.profile;
+                        mode.choosing = false;
                     }
                 }
             }
