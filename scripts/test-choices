@@ -11,6 +11,11 @@ import threading
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def changed(args):
+    """What a new wallpaper starts: the colours of the apps and the copy for the login."""
+    return len(args) > 4 and ("matugen image" in args[2] or "login-wallpaper" in args[2])
+
+
 def run(body, actions=(), fixtures=""):
     (home / "shell.qml").write_text("""
 import QtQuick
@@ -846,7 +851,7 @@ Singleton { function tap() {} }
         lambda: (z.touch(), wake()),
     ), fixtures="    property int ticks: 0")
     assert selection.read_text().strip() == str(z)
-    assert [args[4] for args in effects if len(args) == 5] == [str(a), str(a), str(z), str(z)]
+    assert [args[4] for args in effects if changed(args)] == [str(a), str(a), str(z), str(z)]
     assert all(args[0] != "rm" for args in effects)
 
     launch.write_text(launch.read_text().replace("clock: 1000000000", "clock: 1003600000"))
@@ -864,7 +869,7 @@ Singleton { function tap() {} }
         if (++ticks < 10) return;
         break;
     """, fixtures="    property int ticks: 0\n    readonly property var wallpapers: Wallpapers")
-    assert [args[4] for args in effects if len(args) == 5] == [str(a), str(a)]
+    assert [args[4] for args in effects if changed(args)] == [str(a), str(a)]
     print("Wallpaper rotation passed")
 
     (home / "common/Displays.qml").write_text("""
@@ -901,7 +906,7 @@ Singleton {
         if (++ticks < 10) return;
         break;
     """, fixtures="    property int ticks: 0")
-    assert [args[4] for args in effects if len(args) == 5] == [str(z), str(z)]
+    assert [args[4] for args in effects if changed(args)] == [str(z), str(z)]
     assert selection.read_text() == str(z) + "\n"
     stamp = selection.stat().st_mtime_ns
     effects = run("""
