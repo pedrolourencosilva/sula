@@ -485,11 +485,12 @@ Item {
                             id: hand
                             property point grab
                             anchors.fill: parent
-                            enabled: piece.known !== null && !piece.isNew && !piece.turning
+                            visible: piece.known !== null && !piece.turning
+                            enabled: !piece.isNew   // turned off it still gives its cursor: the pile that holds a new one is no longer under the pointer
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             function spot(e) { const p = mapToItem(edit, e.x, e.y); return Qt.point(p.x + edit.inset.x, p.y + edit.inset.y); }   // on the screen
                             hoverEnabled: true
-                            cursorShape: pressedButtons & Qt.LeftButton ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            cursorShape: piece.held || pressedButtons & Qt.LeftButton ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                             onPressed: e => {
                                 if (e.button === Qt.RightButton) { if (!piece.held) Menus.desktopPressed(edit.screen, spot(e), piece.known); return; }
                                 grab = Qt.point(e.x, e.y);

@@ -186,7 +186,7 @@ Item {
                     y: fan.box.y
                     width: fan.wide
                     height: fan.high
-                    enabled: loader.open
+                    visible: loader.open   // not `enabled`: a MouseArea turned off still gives its cursor, over the piles before it
                 }
                 Repeater {
                     model: fan.versions
@@ -229,7 +229,7 @@ Item {
                         Hand {
                             id: hand
                             anchors.fill: parent
-                            enabled: loader.open || taken
+                            visible: loader.open || taken
                             mini: small
                             home: strip.children[loader.index]
                             onTakenChanged: loader.busy = taken
