@@ -29,14 +29,16 @@ Singleton {
         }
         return found;
     }
-    readonly property var fixed: pinned.filter(key => entries[key] || running[key])   // not the uninstalled ones
+    // Not an app: it opens the launcher. Pinned as they are, so it moves and goes as they do; there on a new installation (Pedro, 2026-12-24)
+    readonly property string finder: "sula:search"
+    readonly property var fixed: pinned.filter(key => key === finder || entries[key] || running[key])   // not the uninstalled ones
     readonly property var keys: [...fixed, ...Object.keys(running).filter(key => !fixed.includes(key))]
 
     function entryOf(appId) { return AppNames.entryOf(appId); }
     function entry(key) { return running[key]?.entry ?? entries[key] ?? null; }
     function windows(key) { return running[key]?.windows ?? []; }
-    function name(key) { return AppNames.of(key); }
-    function icon(key) { return key === AppNames.own ? Qt.resolvedUrl("settings.svg") : Launch.iconOf(entry(key)?.icon || key); }
+    function name(key) { return key === finder ? "Search" : AppNames.of(key); }
+    function icon(key) { return key === finder ? Qt.resolvedUrl("search.svg") : key === AppNames.own ? Qt.resolvedUrl("settings.svg") : Launch.iconOf(entry(key)?.icon || key); }
 
     // Opening and going to windows
 
@@ -125,6 +127,7 @@ Singleton {
     // What the menu of an app offers
     function commands(key) {
         if (key === AppNames.own) return ["Close"];   // not an app to start or to pin
+        if (key === finder) return ["Remove"];
         const own = windows(key);
         const actions = (entry(key)?.actions ?? []).map(a => a.name);
         const sections = [
@@ -138,13 +141,15 @@ Singleton {
         const action = entry(key)?.actions?.find(a => a.name === command);
         if (action) Launch.openApp(entry(key), action);
         else if (command === "New window") launch(key);
+        else if (command === "Remove") pin(key, false);
         else if (command === "Pin" || command === "Unpin") pin(key, command === "Pin");
         else if (command === "Quit") quit(key);
         else close(key);
     }
 
-    function pin(key, on) {
-        pinned = on ? [...pinned.filter(k => k !== key), key] : pinned.filter(k => k !== key);
+    function pin(key, on, first) {
+        const others = pinned.filter(k => k !== key);
+        pinned = !on ? others : first ? [key, ...others] : [...others, key];
         save();
     }
 
@@ -163,7 +168,8 @@ Singleton {
         printErrors: false
     }
     Component.onCompleted: {
-        pinned = saved.text().split("\n").map(line => line.trim()).filter((key, i, all) => key && all.indexOf(key) === i);
+        if (FirstUse.fresh) { pin(finder, true); }
+        else pinned = saved.text().split("\n").map(line => line.trim()).filter((key, i, all) => key && all.indexOf(key) === i);
         remember();
         Hyprland.refreshToplevels();
     }

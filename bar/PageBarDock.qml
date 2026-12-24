@@ -71,6 +71,13 @@ Column {
                     }
                     SettingRows {
                         SettingToggle {
+                            view: page.view
+                            text: "Show Search in the Dock"
+                            icon: Icons.search
+                            on: Dock.pinned.includes(Dock.finder)
+                            onToggled: value => Dock.pin(Dock.finder, value, true)
+                        }
+                        SettingToggle {
                             id: alwaysOpen
                             view: page.view
                             text: "Always show the Dock"

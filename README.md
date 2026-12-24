@@ -135,6 +135,8 @@ hl.bind("SUPER + SHIFT + Tab", hl.dsp.global("sula:switcher-back"))
 
 ## Launcher
 
+The magnifier in the bar opens it too, and so does Search in the right click menu of the bar and of the desktop. Without a prefix it finds the apps, what sula does (screenshots, the colour picker, the clipboard history, the menus of the bar) and the settings.
+
 Opens with a shortcut of Hyprland, in Lua:
 
 ```lua
@@ -164,6 +166,7 @@ It keeps the last 200 entries in `~/.local/state/sula`. What a password manager 
 ## Dock
 
 A line of marks at the bottom of the screen, one per app: it grows into icons with the pointer there, or when no window covers it. It reserves no space.
+On a new installation it stays open until you turn off Always show the Dock in Settings, Bar & Dock, and starts with Search, which opens the launcher. A right click takes Search out, and the settings bring it back.
 
 Click an app to open it or go to its windows; middle click opens another window. A right click pins it, and dragging reorders. The pinned apps are in `~/.config/sula/dock`, one desktop id per line. With none, it shows the open apps.
 

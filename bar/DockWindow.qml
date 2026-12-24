@@ -50,7 +50,7 @@ PanelWindow {
     }
     BarTone.Tint { id: lineInk; to: marks.over(!panel.free) }   // of the line between the apps, level with the icons
     readonly property bool opensFree: free && Options.dockOpenOnFreeScreen
-    readonly property bool wanted: opensFree || Options.dockAlwaysOpen || hover.hovered || menu.open || dragged !== ""
+    readonly property bool wanted: opensFree || Options.dockAlwaysOpen || inside || menu.open || dragged !== ""
     property bool grown: false
     property string dragged: ""   // the app in the hand
     property string pointed: ""   // and the one under the pointer
@@ -58,7 +58,7 @@ PanelWindow {
     onWantedChanged: {
         Dock.look();
         if (wanted) {
-            if (!grown && hover.hovered && !opensFree) Cove.toggle(true);
+            if (!grown && inside && !opensFree) Cove.toggle(true);
             rest.stop();
             grown = true;
         }
@@ -112,10 +112,24 @@ PanelWindow {
     WlrLayershell.namespace: "sula-dock-plate"
     WlrLayershell.keyboardFocus: menu.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None   // its grab gives it the keys; Exclusive ends the grab
     MenuShortcuts { on: menu.open; onPressed: name => menu.take(name) }
-    mask: Region { item: area }
+    // Folded, the room at each side of the marks feels the pointer come along the edge, and they grow (Pedro, 2026-12-24). Only
+    // over the wallpaper: a window that reaches the edge keeps its clicks.
+    readonly property bool feels: !grown && !marks.covered
+    mask: Region { item: area; Region { item: panel.feels ? sides : null } }
+    Item {
+        id: sides
+        readonly property rect at: panel.box(0, 0, panel.windowLength, Theme.dockEdge)
+        x: at.x; y: at.y; width: at.width; height: at.height
+        MouseArea { anchors.fill: parent; enabled: panel.feels; acceptedButtons: Qt.RightButton
+            onClicked: e => { const at = mapToItem(panel.contentItem, e.x, e.y); Menus.again(panel.screen, Qt.point(panel.origin.x + at.x, panel.origin.y + at.y)); } }
+    }
+    property bool inside: false   // over the dock itself. Not a binding: it unfolds the dock, on which it depends
+    function feel() { inside = hover.hovered && (!feels || Math.abs(on(hover.point.position)) <= area.length / 2); }
+    onFeelsChanged: feel()
+    Spring { id: notice; moves: true; target: panel.feels && hover.hovered ? 1 : 0 }
     ClickGuard {}
     FreeUploads { inside: area; running: true }
-    HoverHandler { id: hover; onPointChanged: if (hovered && panel.zooms) panel.pointer = panel.on(point.position) }   // of the whole window, but the mask leaves only the area
+    HoverHandler { id: hover; onHoveredChanged: panel.feel(); onPointChanged: { panel.feel(); if (hovered && panel.zooms) panel.pointer = panel.on(point.position); } }   // of the whole window, but the mask leaves only the area
 
     // The apps that show, with the closed ones on their way out. Only ever added to at the end: where
     // each one goes is worked out apart, so that none is made again when the order changes.
@@ -261,9 +275,10 @@ PanelWindow {
             }
             Rectangle {   // the mark
                 id: mark
-                readonly property rect at: app.box((Theme.dockEdge - 3) / 2 + panel.raised, Theme.dockMark * Math.max(0, size.grown()), 3)
+                readonly property real thick: 3 + 2 * Math.max(0, notice.value) * (1 - Math.max(0, Math.min(1, panel.spread)))
+                readonly property rect at: app.box((Theme.dockEdge - thick) / 2 + panel.raised, (Theme.dockMark + 1.5 * (thick - 3)) * Math.max(0, size.grown()), thick)
                 x: at.x; y: at.y; width: at.width; height: at.height
-                radius: 1.5
+                radius: thick / 2
                 color: Qt.alpha(marks.now, Math.max(0, strength.value))
                 // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
                 readonly property bool starting: Dock.isStarting(app.key)
@@ -322,7 +337,8 @@ PanelWindow {
                     if (e.button !== Qt.RightButton) Cove.tap();
                     const opens = e.button === Qt.MiddleButton || (e.button === Qt.LeftButton && app.windows.length === 0);
                     if (opens) { knock.velocity = -Theme.dockKnock; knock.start(); }
-                    if (e.button === Qt.LeftButton) Dock.press(app.key);
+                    if (app.key === Dock.finder) { if (e.button === Qt.RightButton) panel.offer(app.key, panel.middle + app.first + app.length / 2); else Launch.toggle(panel.screen.name); }
+                    else if (e.button === Qt.LeftButton) Dock.press(app.key);
                     else if (e.button === Qt.MiddleButton) Dock.launch(app.key);
                     else panel.offer(app.key, panel.middle + app.first + app.length / 2);
                 }
