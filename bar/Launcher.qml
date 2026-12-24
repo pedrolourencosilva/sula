@@ -446,7 +446,9 @@ Scope {
                                 contextMenu.entry = entry;
                                 contextMenu.title = entry.name;
                                 contextMenu.letters = letters;
-                                contextMenu.commands = entry.tone ? ["Paste", "", ...Object.keys(Emoji.tones)] : ["Paste"];
+                                contextMenu.commands = ["Paste"];
+                                contextMenu.strip = entry.tone ? Object.keys(Emoji.tones) : [];
+                                contextMenu.marked = Emoji.toneOf(entry);
                                 contextMenu.show(x + panel.margin + panel.gap, y + emoji.y + emoji.parent.y + area.y);
                             })
                         }
@@ -464,6 +466,7 @@ Scope {
                                 contextMenu.entry = entry;
                                 contextMenu.title = "";
                                 contextMenu.letters = {};
+                                contextMenu.strip = [];
                                 contextMenu.commands = ["Paste", entry.pinned ? "Unpin" : "Pin", "Delete"];
                                 contextMenu.show(x + panel.margin + panel.gap, y + clips.y + clips.parent.y + area.y);
                             })

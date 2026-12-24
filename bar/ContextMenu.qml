@@ -16,6 +16,8 @@ PopupWindow {
     property point origin      // where its window is on the screen, for the picture of what is behind
     property string text: ""
     property var commands: [text]   // when there is more than one; an empty one is a gap
+    property var strip: []          // commands shown side by side at the bottom, each only its character from `letters`
+    property string marked: ""      // the one of them in use
     property string title: ""       // whose menu it is; none with no name
     property string appIcon: ""     // its own icon, or
     property string symbol: ""      // one of sula's
@@ -48,10 +50,14 @@ PopupWindow {
     property int picked: -1
     onOpenChanged: if (open) pick(-1)
     function pick(index) { if (index >= 0) Menus.keyed = true; picked = index; }
-    function take(name) {
-        if (name === "escape" || name === "left") open = false;
-        else if (name === "enter") { if (picked >= 0) run(commands[picked]); }
-        else if (name === "up" || name === "down") {
+    function take(name) {   // the ones of the strip are numbered after the commands
+        const first = commands.length, last = first + strip.length - 1;
+        if (picked >= first && (name === "left" || name === "right")) pick(Math.max(first, Math.min(last, picked + (name === "left" ? -1 : 1))));
+        else if (picked >= first && name === "up") pick(first - 1);
+        else if (strip.length && (name === "down" && picked === first - 1 || name === "up" && picked < 0)) pick(first + Math.max(0, strip.indexOf(marked)));
+        else if (name === "escape" || name === "left") open = false;
+        else if (name === "enter") { if (picked >= 0) run(commands[picked] ?? strip[picked - first]); }
+        else if ((name === "up" || name === "down") && picked < first) {
             const by = name === "up" ? -1 : 1;
             let to = picked < 0 ? (by > 0 ? 0 : commands.length - 1) : picked + by;
             while (commands[to] === "") to += by;
@@ -358,6 +364,54 @@ PopupWindow {
                             last = Qt.point(e.x, e.y);
                         }
                         onClicked: menu.run(line.modelData)
+                    }
+                }
+            }
+            Item {
+                visible: menu.strip.length > 0
+                Layout.fillWidth: true
+                implicitHeight: Theme.contextGap
+                Rectangle { x: 10; width: parent.width - 20; height: 1; anchors.verticalCenter: parent.verticalCenter; color: Theme.outline }
+            }
+            RowLayout {
+                visible: menu.strip.length > 0
+                Layout.fillWidth: true
+                spacing: 0
+                Repeater {
+                    model: menu.strip
+                    Item {
+                        id: piece
+                        required property string modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        implicitWidth: Theme.launcherRow
+                        implicitHeight: Theme.launcherRow
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.contextRowRadius
+                            color: Theme.highlight
+                            opacity: Math.max(lit.value, menu.marked === piece.modelData ? 0.5 : 0)
+                            QuickSpring { id: lit; target: spot.containsMouse && !Menus.keyed || menu.picked === menu.commands.length + piece.index ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+                        }
+                        Label {
+                            anchors.centerIn: parent
+                            text: menu.letters[piece.modelData] ?? ""
+                            font.pixelSize: Theme.largeIconSize
+                            scale: tap.factor
+                            PressSpring { id: tap; held: spot.pressed }
+                        }
+                        MouseArea {
+                            id: spot
+                            anchors.fill: parent
+                            enabled: menu.open
+                            hoverEnabled: true
+                            property point last: Qt.point(-1, -1)
+                            onPositionChanged: e => {
+                                if (menu.picked >= 0 && last.x >= 0 && (e.x !== last.x || e.y !== last.y)) { menu.picked = -1; Menus.keyed = false; }
+                                last = Qt.point(e.x, e.y);
+                            }
+                            onClicked: menu.run(piece.modelData)
+                        }
                     }
                 }
             }

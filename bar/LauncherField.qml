@@ -62,7 +62,7 @@ Item {
         Keys.onPressed: e => {
             const end = cursorPosition === text.length && selectedText === "";
             e.accepted = true;
-            const name = ({ [Qt.Key_Escape]: "escape", [Qt.Key_Up]: "up", [Qt.Key_Down]: "down", [Qt.Key_Left]: "left", [Qt.Key_Return]: "enter", [Qt.Key_Enter]: "enter" })[e.key];
+            const name = ({ [Qt.Key_Escape]: "escape", [Qt.Key_Up]: "up", [Qt.Key_Down]: "down", [Qt.Key_Left]: "left", [Qt.Key_Right]: "right", [Qt.Key_Return]: "enter", [Qt.Key_Enter]: "enter" })[e.key];
             if (Launch.menu?.open && name) Launch.menu.take(name);
             else if (e.key === Qt.Key_Menu || e.key === Qt.Key_F10 && (e.modifiers & Qt.ShiftModifier)) field.source.offer?.();
             else if (e.key === Qt.Key_Escape) Launch.close();

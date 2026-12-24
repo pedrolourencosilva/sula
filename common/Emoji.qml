@@ -135,6 +135,7 @@ Singleton {
         return item.text.replace(/^(.)\uFE0F?/u, (whole, first) => first + tone);
     }
     function shown(item) { return toned(item, saved.tones[item.text] ?? ""); }
+    function toneOf(item) { return Object.keys(tones).find(name => tones[name] === (saved.tones[item.text] ?? "")) ?? "Default"; }
     function setTone(item, name) {
         const now = Object.assign({}, saved.tones);
         if (tones[name]) now[item.text] = tones[name];
