@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts sula's shell: Hyprland's autostart and scripts/restart call this.
+# Starts sula's shell, and starts it again if it crashes: Hyprland's autostart and scripts/restart call this.
 # MALLOC_CONF tunes jemalloc, which Quickshell is built with: 2 arenas instead of 4 per CPU, no cache for
 # each of its ~60 threads, and memory freed for 1 s goes back to the system, through a thread of its own,
 # as otherwise that waits for the next allocation. It must be set before the process starts, so it cannot
@@ -15,4 +15,23 @@ fi
 if [ "$1" = --restart ]; then shift; fi
 export MALLOC_CONF="${MALLOC_CONF:-narenas:2,tcache:false,dirty_decay_ms:1000,muzzy_decay_ms:0,background_thread:true}"
 export QML_IMPORT_PATH="$here/../native/build${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-exec "$here/no-hugepages" qs -c sula "$@"
+# Quickshell 0.3.2 has a way of its own to come back, but loses the path of the config and stays down (measured on
+# 2026-12-24). It is off here, or some day there would be two bars. The system still keeps the crash: coredumpctl.
+export QS_DISABLE_CRASH_HANDLER=1
+falls=0
+while :; do
+    began=$(date +%s)
+    "$here/no-hugepages" qs -c sula "$@"
+    status=$?
+    # Only what a crash leaves. It ended by itself, or was told to (HUP, INT, TERM): that is all.
+    # scripts/restart ends this script before the shell.
+    case $status in 129 | 130 | 143) exit $status ;; esac
+    [ "$status" -gt 128 ] || exit $status
+    hyprctl version >/dev/null 2>&1 || exit $status   # Hyprland is gone too
+    if [ $(($(date +%s) - began)) -lt 60 ]; then falls=$((falls + 1)); else falls=1; fi
+    if [ "$falls" -ge 3 ]; then   # one that falls as it starts would go on for ever
+        hyprctl notify 3 20000 0 "Sula keeps closing unexpectedly. To start it again, run $here/restart" >/dev/null
+        exit $status
+    fi
+    sleep 0.5
+done

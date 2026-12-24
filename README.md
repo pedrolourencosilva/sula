@@ -32,7 +32,7 @@ ln -s "$PWD" ~/.config/quickshell/sula
 
 `scripts/start` tunes jemalloc (about 12 MB less) and turns transparent huge pages off for sula
 (`scripts/no-hugepages`: with THP `always`, it measured 287 MB of anonymous memory against 154); plain
-`qs -c sula` works too. Start it the same way from Hyprland, and restart it with `scripts/restart`:
+It also starts sula again if it crashes, up to three times in a row. `qs -c sula` works too, without any of that. Start it the same way from Hyprland, and restart it with `scripts/restart`:
 
 ```lua
 hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/sula/scripts/start") end)

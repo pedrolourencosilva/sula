@@ -440,7 +440,7 @@ Singleton {
         run(entry.runInTerminal ? DefaultApps.terminalCommand(command) : command, entry.workingDirectory);
     }
     function run(command, folder) {
-        const clean = ["env", "-u", "MALLOC_CONF", ...command];   // scripts/start's, for sula alone
+        const clean = ["env", "-u", "MALLOC_CONF", "-u", "QS_DISABLE_CRASH_HANDLER", ...command];   // scripts/start's, for sula alone
         Quickshell.execDetached(folder ? { command: clean, workingDirectory: folder } : { command: clean });
     }
     // How much each app is used, and each setting (">" before its id) and action ("!") from here: { id: { count, time } }

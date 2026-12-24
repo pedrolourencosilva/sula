@@ -17,7 +17,12 @@ for i in json.load(sys.stdin):
 ' "$shell"
 }
 
-for pid in $(pids); do kill -KILL "$pid"; done
+for pid in $(pids); do
+    # First what would start it again (scripts/start)
+    parent=$(sed 's/.*) . \([0-9]*\) .*/\1/' "/proc/$pid/stat" 2>/dev/null)
+    case $(tr '\0' ' ' 2>/dev/null <"/proc/${parent:-0}/cmdline") in *"scripts/start "*) kill -KILL "$parent" ;; esac
+    kill -KILL "$pid"
+done
 
 tries=0
 while [ -n "$(pids)" ]; do
