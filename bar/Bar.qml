@@ -195,27 +195,34 @@ PanelWindow {
         Item {
             id: cover
             anchors.fill: parent
-            // The right button: the menu of the module there, or of the bar. An icon of the tray has the menu of its app.
+            // The right button: the menu of the module there, or of the bar.
             MouseArea {
                 id: right
                 property string module
                 property point at
-                function find(x, y) {   // false: an icon of the tray
+                property var tip: null   // the label that was out: off the screen before the glass of the menu takes its picture
+                function find(x, y) {
                     const spot = mapToItem(modules, x, y), found = modules.moduleAt(spot.x, spot.y);
                     module = found?.key ?? "";
                     at = found ? found.centre() : modules.onScreen(mapToItem(null, x, y));   // out of the module, as its own menu
-                    return module !== "tray";
                 }
                 anchors.fill: parent
                 enabled: Arrange.screen !== bar.modelData.name && !launcher.open
                 acceptedButtons: Qt.RightButton
                 onPressed: e => {
-                    e.accepted = find(e.x, e.y);
-                    if (e.accepted) Menus.barPressed(bar.screen, at, module);
+                    find(e.x, e.y);
+                    tip = Tips.shown;
+                    const job = () => Menus.barPressed(bar.screen, at, module);
+                    if (tip) tip.press(job); else job();
                 }
-                onReleased: if (!containsMouse) Menus.abandon()
-                onCanceled: Menus.abandon()
-                onClicked: Menus.bar(bar.screen, at, module)
+                onReleased: if (!containsMouse) letGo()
+                onCanceled: letGo()
+                function letGo() { tip?.drop(); tip = null; Menus.abandon(); }
+                onClicked: {
+                    const job = () => Menus.bar(bar.screen, at, module);
+                    if (tip) tip.then(job); else job();
+                    tip = null;
+                }
                 Connections {   // the click was on what holds them for another menu
                     target: Menus
                     function onOverBar(ask) {
@@ -223,9 +230,8 @@ PanelWindow {
                         const spot = right.mapFromItem(null, ask.at.x - (Place.bar === "right" ? bar.screen.width - bar.width : 0), ask.at.y - (Place.bar === "bottom" ? bar.screen.height - bar.height : 0));
                         if (!right.contains(spot)) return;
                         ask.taken = true;
-                        if (right.find(spot.x, spot.y)) { Menus.bar(bar.screen, right.at, right.module); return; }
-                        const tray = modules.moduleOf("tray").item, on = tray.mapFromItem(right, spot.x, spot.y);
-                        tray.press(on.x, on.y);
+                        right.find(spot.x, spot.y);
+                        Menus.bar(bar.screen, right.at, right.module);
                     }
                 }
             }

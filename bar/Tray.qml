@@ -4,18 +4,13 @@ import Quickshell.Io
 import Quickshell.Services.SystemTray
 import qs.common
 
-// The tray. A click opens the menu; a middle click opens the app.
+// The tray. A click opens the menu; a middle click opens the app. The right button is the bar's (Bar), as on every module.
 Grid {   // one line, or one column on an upright bar
     columns: Place.upright ? 1 : 1000
     id: tray
     required property MenuHost menus
 
     visible: SystemTray.items.values.length > 0
-
-    function press(x, y) {   // on one of them, with the right button
-        const icon = childAt(x, y);
-        icon?.ask?.(false);
-    }
 
     property var shown: null   // tray item whose menu was last opened
 
@@ -82,7 +77,7 @@ Grid {   // one line, or one column on an upright bar
                 id: mouse
                 anchors.fill: parent
                 hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                 onPressed: tip.press(null)
                 onClicked: e => { const app = e.button === Qt.MiddleButton; tip.then(() => icon.ask(app)); }
                 onContainsMouseChanged: tip.hover(containsMouse && tray.menus.openItem !== icon)
