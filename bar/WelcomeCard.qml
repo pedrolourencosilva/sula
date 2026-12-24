@@ -22,7 +22,9 @@ Item {
     readonly property var lines: [
         { name: "Search", icon: Icons.search, keys: Shortcuts.keysOf("launcher"), run: () => Launch.toggle(card.screen.name) },
         ...["clipboard", "screenshot", "edit", "settings"].map(id => Actions.usable.find(action => action.id === id)).filter(action => action).map(action => ({
-            name: ({ clipboard: "Clipboard history", settings: "Settings" })[action.id] ?? action.name, icon: action.icon, keys: Actions.keysOf(action), run: action.run }))
+            name: ({ clipboard: "Clipboard history", settings: "Settings" })[action.id] ?? action.name, icon: action.icon, keys: Actions.keysOf(action), run: action.run })),
+        ...(Shortcuts.readable ? [{ name: "Keyboard shortcuts", icon: Icons.keyboard, keys: "",
+            run: () => Settings.show({ page: "input", card: "Keyboard shortcuts", id: "Keyboard shortcuts", genericName: "Keyboard" }) }] : [])
     ]
 
     Column {
