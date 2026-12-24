@@ -21,6 +21,7 @@ PopupWindow {
     property string symbol: ""      // one of sula's
     property string note: ""        // at the right of the name
     property var symbols: ({})      // of commands not known below
+    property var letters: ({})      // a character in place of the symbol, by command; "" is the title's
     property string side: "top"    // of the screen it comes from: it opens away from it
     readonly property bool up: side === "bottom"
     readonly property bool back: side === "right"
@@ -253,6 +254,7 @@ PopupWindow {
                     source: menu.appIcon
                 }
                 Icon { visible: menu.appIcon === "" && menu.symbol !== ""; x: 10; y: (Theme.menuRowHeight - height) / 2; path: menu.symbol; size: Theme.smallIconSize }
+                Label { visible: text !== ""; x: 10; width: Theme.smallIconSize; height: Theme.menuRowHeight; horizontalAlignment: Text.AlignHCenter; text: menu.letters[""] ?? ""; font.pixelSize: Theme.smallIconSize }
                 Label {
                     id: name
                     x: 8 + Theme.menuIndent
@@ -294,8 +296,15 @@ PopupWindow {
                         PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
                         Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
                     }
+                    Label {
+                        visible: text !== ""
+                        x: 10; width: Theme.smallIconSize; height: parent.height
+                        horizontalAlignment: Text.AlignHCenter
+                        text: line.modelData ? menu.letters[line.modelData] ?? "" : ""
+                        font.pixelSize: Theme.smallIconSize
+                    }
                     Icon {
-                        visible: line.modelData !== ""
+                        visible: line.modelData !== "" && !(line.modelData in menu.letters)
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         path: menu.symbolOf(line.modelData)
                         size: Theme.smallIconSize

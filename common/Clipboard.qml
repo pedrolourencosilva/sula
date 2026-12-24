@@ -164,6 +164,7 @@ Singleton {
         property bool paste: false
         onExited: code => { if (paste && code === 0) paster.restart(); }
     }
+    function paste() { paster.restart(); }   // what was just copied: also for the emoji
     Timer {   // once the window has the keyboard back
         id: paster
         interval: 150

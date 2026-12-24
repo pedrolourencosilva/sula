@@ -169,6 +169,7 @@ PanelWindow {
             opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
             sourceComponent: LauncherField {
                 swapped: launcher.swapped
+                picked: launcher.picked
                 turned: launcher.turned
                 ink: BarTone.barInk
             }

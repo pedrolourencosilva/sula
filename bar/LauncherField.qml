@@ -6,11 +6,12 @@ import qs.common
 Item {
     id: field
     property real swapped: 0   // from the launcher (0) to the clipboard history (1)
+    property real picked: 0    // to the emoji
     property color ink: Theme.text
     readonly property color dimmedInk: Qt.alpha(ink, Theme.dimmed.a)
     property real turned: 0    // and from either to the wallpaper picker
     readonly property var source: Launch.source
-    readonly property var prompt: ({ apps: hint, clipboard: clipboardHint, wallpapers: wallpaperHint })[Launch.mode]
+    readonly property var prompt: ({ apps: hint, clipboard: clipboardHint, emoji: emojiHint, wallpapers: wallpaperHint })[Launch.mode]
     clip: true
 
     Component.onCompleted: input.forceActiveFocus()
@@ -63,6 +64,8 @@ Item {
             e.accepted = true;
             if (e.key === Qt.Key_Escape) Launch.close();
             else if (field.source === Wallpapers && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) Wallpapers.move(e.key === Qt.Key_Right ? 1 : -1);
+            else if (field.source === Emoji && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) Emoji.across(e.key === Qt.Key_Right ? 1 : -1);
+            else if (field.source === Emoji && e.key === Qt.Key_Backspace && text === "" && Emoji.typed) Launch.back();
             else if (e.key === Qt.Key_Down) field.source.move(1);
             else if (e.key === Qt.Key_Up) field.source.move(-1);
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) field.source.choose((e.modifiers & Qt.ShiftModifier) !== 0);
@@ -86,7 +89,7 @@ Item {
         id: hint
         visible: input.text === ""
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
-        opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(field.swapped, field.turned)))
+        opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(field.swapped, field.picked, field.turned)))
         text: "Search"
         color: field.dimmedInk
         font.weight: Theme.strongWeight
@@ -95,8 +98,17 @@ Item {
         id: clipboardHint
         visible: input.text === ""
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
-        opacity: Math.max(0, Math.min(1, 2 * (field.swapped - field.turned) - 1))
+        opacity: Math.max(0, Math.min(1, 2 * (field.swapped - field.picked - field.turned) - 1))
         text: "Clipboard"
+        color: field.dimmedInk
+        font.weight: Theme.strongWeight
+    }
+    Label {
+        id: emojiHint
+        visible: input.text === ""
+        anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
+        opacity: Math.max(0, Math.min(1, 2 * (field.picked - field.turned) - 1))
+        text: "Emoji"
         color: field.dimmedInk
         font.weight: Theme.strongWeight
     }

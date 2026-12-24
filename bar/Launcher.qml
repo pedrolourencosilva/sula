@@ -45,6 +45,14 @@ Scope {
         onTargetChanged: if (reveal.value < 0.005) snap()
     }
 
+    // And to the emoji.
+    readonly property real picked: pick.value
+    Spring {
+        id: pick
+        target: Launch.mode === "emoji" ? 1 : 0
+        onTargetChanged: if (reveal.value < 0.005) snap()
+    }
+
     // And from either to the wallpaper picker, which has a strip of its own under the bar.
     readonly property var strip: wallpaperStrip
     readonly property real turned: turn.value
@@ -73,7 +81,8 @@ Scope {
             // The rows of the apps: all of them, and as many in sight as fit (with the actions unfolded).
             readonly property real fullHeight: Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded)
             readonly property real viewHeight: Math.min(fullHeight, Theme.launcherAppRows * Theme.launcherRow + actionsHeight(Launch.unfolded))
-            readonly property real listHeight: Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
+            readonly property real listHeight: Launch.mode === "emoji" ? (emoji.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
+                : Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
                 : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
                 : viewHeight + gap + (launcher.floating ? 0 : gap)
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.value)
@@ -173,13 +182,13 @@ Scope {
                         active: launcher.floating
                         width: parent.width
                         height: Theme.launcherField
-                        sourceComponent: LauncherField { swapped: launcher.swapped; turned: launcher.turned }
+                        sourceComponent: LauncherField { swapped: launcher.swapped; picked: launcher.picked; turned: launcher.turned }
                     }
 
                     Item {
                         id: apps
                         anchors.fill: parent
-                        opacity: Math.max(0, Math.min(1, 1 - 2 * launcher.swapped))
+                        opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(launcher.swapped, launcher.picked)))
                         visible: opacity > 0
 
                         Item {
@@ -331,6 +340,26 @@ Scope {
                     }
 
                     Loader {
+                        id: emoji
+                        active: Launch.mode === "emoji" || launcher.picked > 0.005
+                        x: panel.gap
+                        y: launcher.floating ? panel.fieldHeight : panel.gap
+                        width: parent.width - 2 * panel.gap
+                        opacity: Math.max(0, Math.min(1, 2 * launcher.picked - 1))
+                        sourceComponent: EmojiGrid {
+                            onMenuWanted: (entry, x, y) => contextMenu.next(() => {
+                                const letters = { "": entry.text };
+                                for (const name in Emoji.tones) letters[name] = Emoji.toned(entry, Emoji.tones[name]);
+                                contextMenu.entry = entry;
+                                contextMenu.title = entry.name;
+                                contextMenu.letters = letters;
+                                contextMenu.commands = Object.keys(Emoji.tones);
+                                contextMenu.show(x + panel.margin + panel.gap, y + emoji.y + emoji.parent.y + area.y);
+                            })
+                        }
+                    }
+
+                    Loader {
                         id: clips
                         active: Launch.mode === "clipboard" || launcher.swapped > 0.005
                         x: panel.gap
@@ -340,6 +369,8 @@ Scope {
                         sourceComponent: ClipboardList {
                             onMenuWanted: (entry, x, y) => contextMenu.next(() => {
                                 contextMenu.entry = entry;
+                                contextMenu.title = "";
+                                contextMenu.letters = {};
                                 contextMenu.commands = [entry.pinned ? "Unpin" : "Pin", "Delete"];
                                 contextMenu.show(x + panel.margin + panel.gap, y + clips.y + clips.parent.y + area.y);
                             })
@@ -348,13 +379,14 @@ Scope {
                 }
             }
 
-            ContextMenu {   // of an entry of the clipboard history
+            ContextMenu {   // of an entry of the clipboard history, or the skin tones of an emoji
                 id: contextMenu
                 property var entry: null
                 area: backdrop
                 origin: Qt.point((panel.screen.width - panel.width) / 2, launcher.side === "bottom" ? panel.screen.height - panel.from - panel.height : panel.from)
                 onChosen: command => {
-                    if (command === "Delete") Clipboard.remove(entry);
+                    if (Launch.mode === "emoji") Emoji.setTone(entry, command);
+                    else if (command === "Delete") Clipboard.remove(entry);
                     else Clipboard.pin(entry);
                 }
             }
@@ -456,7 +488,8 @@ Scope {
                     }
                 }
                 Repeater {
-                    model: fold.value > 0.5 || row.unfolded ? row.result?.lines ?? [] : []
+                    model: opened ? row.result?.lines ?? [] : []
+                    readonly property bool opened: fold.value > 0.5 || row.unfolded
                     Item {
                         id: line
                         required property var modelData

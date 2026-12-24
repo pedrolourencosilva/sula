@@ -10,15 +10,15 @@ import "units.js" as Units
 import "search.js" as Find
 
 // The launcher: where it is open, what it found and what is selected. It searches the apps;
-// ">" first searches the settings, "/" files and "?" the web, and a sum or a measure ("10 km") shows its result. The clipboard history
+// ">" first searches the settings, "/" files, "?" the web and ":" the emoji (Emoji), and a sum or a measure ("10 km") shows its result. The clipboard history
 // (Clipboard) opens in the same place, with the same field.
 Singleton {
     id: launch
 
     property string screenName: ""   // "" = closed
     readonly property bool open: screenName !== ""
-    property string mode: "apps"     // or "clipboard" or "wallpapers"
-    readonly property var source: mode === "clipboard" ? Clipboard : mode === "wallpapers" ? Wallpapers : launch   // what the field searches
+    property string mode: "apps"     // or "clipboard", "emoji" or "wallpapers"
+    readonly property var source: mode === "clipboard" ? Clipboard : mode === "emoji" ? Emoji : mode === "wallpapers" ? Wallpapers : launch   // what the field searches
 
     property string query: ""
     property var results: []
@@ -69,8 +69,17 @@ Singleton {
     onAppsChanged: if (open && !/^[>\/?]/.test(query)) update()   // installed or removed meanwhile
     function type(text) {
         if (text === query) return;
+        if (text.startsWith(":")) {   // what follows is searched there
+            Emoji.begin(text.slice(1), true);
+            return;
+        }
         query = text;
         update();
+    }
+    function back() {   // from the emoji to where the ":" was written
+        query = "";
+        update();
+        show("apps");
     }
     function update() {
         pause.stop();

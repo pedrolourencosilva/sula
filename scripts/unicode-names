@@ -97,9 +97,17 @@ def main(folder):
             continue
         text = "".join(chr(int(code, 16)) for code in found[1].split())
         if tones.search(text):
-            toned.add(tones.sub("", text).replace("\ufe0f", ""))
+            toned.add(text.replace("\ufe0f", ""))
         else:
             groups.setdefault(group, []).append((text, found[4]))
+
+    def tone(text):
+        """Where a skin tone goes in it: 1, after the first character; 2, after both people; 0, it takes none."""
+        bare, dark = text.replace("\ufe0f", ""), "\U0001F3FF"
+        people = re.sub("([\U0001F468\U0001F469\U0001F9D1])", r"\1" + dark, bare)
+        if len(re.findall(dark, people)) == 2 and people in toned:
+            return 2
+        return 1 if bare[0] + dark + bare[1:] in toned else 0
 
     def annotation(language, text):
         bare = text.replace("\ufe0f", "")
@@ -120,7 +128,7 @@ def main(folder):
     for name, items in groups.items():
         out["groups"].append({"name": name, "items": []})
         for text, label in items:
-            out["groups"][-1]["items"].append([text, label] + ([1] if text.replace("\ufe0f", "") in toned else []))
+            out["groups"][-1]["items"].append([text, label] + ([tone(text)] if tone(text) else []))
             order.append((text, plain(label)))
     for name, texts in SYMBOLS.items():
         out["groups"].append({"name": name, "symbols": True, "items": []})

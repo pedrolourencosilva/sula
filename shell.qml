@@ -54,6 +54,7 @@ ShellRoot {
     }
     GlobalShortcut { appid: "sula"; name: "launcher"; onPressed: Launch.toggle() }
     GlobalShortcut { appid: "sula"; name: "clipboard"; onPressed: Clipboard.toggle() }
+    GlobalShortcut { appid: "sula"; name: "emoji"; onPressed: Emoji.toggle() }
     GlobalShortcut { appid: "sula"; name: "wallpapers"; onPressed: Wallpapers.toggle() }
     // The menus of the bar, on the focused screen.
     MenuShortcut { name: "control" }
