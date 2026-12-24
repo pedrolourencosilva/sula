@@ -9,15 +9,19 @@ import qs.common
 // It also keeps the wheel to the list: at its end, the rest of the same scroll does not go on to the page it is in
 // (Pedro, 2026-12-24). That one scrolls after a pause, or with the pointer off the list, as in browsers.
 // And it draws where the list is (ScrollLine). Where something over the list takes the pointer, `over` is that.
-// Only fade the edges that have more content beyond them. Keep the layer until
-// the last spring settles when a list becomes short enough to fit.
+// Only fade the edges that have more content beyond them, and only as much as there is left to scroll: on a spring of its
+// own, it was still leaving after the list had stopped at its end (Pedro, 2026-12-24).
 Rectangle {
     id: mask
     required property Flickable viewport
     property Item over: viewport
     property int out: 0   // how far the glass goes on past the list: the line is by its side, off the rows
     signal taken()   // the line is dragged
-    readonly property bool active: viewport.contentHeight > viewport.height || above.running || below.running
+    readonly property bool active: viewport.contentHeight > viewport.height
+    readonly property real before: viewport.contentY - viewport.originY
+    readonly property real above: fade(before)
+    readonly property real below: fade(viewport.contentHeight - viewport.height - before)
+    function fade(left) { return active ? Math.max(0, Math.min(1, left / depth)) : 0; }
     readonly property int depth: Theme.settingsMargin   // what is selected with the keyboard stops this far from an edge
     readonly property real reach: Math.min(0.5, depth / Math.max(1, height))
     readonly property Component effect: MultiEffect {
@@ -50,12 +54,10 @@ Rectangle {
     width: viewport.width
     height: viewport.height
     layer.enabled: active
-    Spring { id: above; target: mask.viewport.atYBeginning ? 0 : 1 }
-    Spring { id: below; target: mask.viewport.atYEnd ? 0 : 1 }
     gradient: Gradient {
-        GradientStop { position: 0; color: Qt.alpha("white", 1 - Math.max(0, Math.min(1, above.value))) }
+        GradientStop { position: 0; color: Qt.alpha("white", 1 - mask.above) }
         GradientStop { position: mask.reach; color: "white" }
         GradientStop { position: 1 - mask.reach; color: "white" }
-        GradientStop { position: 1; color: Qt.alpha("white", 1 - Math.max(0, Math.min(1, below.value))) }
+        GradientStop { position: 1; color: Qt.alpha("white", 1 - mask.below) }
     }
 }
