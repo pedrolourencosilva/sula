@@ -30,6 +30,7 @@ BarGroup {
     Load {
         id: cpu
         icon: Icons.cpu
+        iconTrim: 1.5
         shown: ModuleOptions.statsShown.showCpu && percent >= 0   // comes in whole, with its number
         percent: Sensors.cpuPercent
     }

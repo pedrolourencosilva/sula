@@ -18,7 +18,7 @@ BarGroup {
         shown: apps.length > 0 || (Arrange.editing && InUse.available && kind === "microphone" && InUse.uses.length === 0)
         color: apps.length > 0 || !Arrange.editing ? ink : dimmedInk
     }
-    Use { kind: "microphone"; icon: Icons.microphone }
-    Use { kind: "camera"; icon: Icons.camera }
-    Use { kind: "screen"; icon: Icons.screenShare }
+    Use { kind: "microphone"; icon: Icons.microphone; iconTrim: 3.5 }
+    Use { kind: "camera"; icon: Icons.camera; iconTrim: 1.5 }
+    Use { kind: "screen"; icon: Icons.screenShare; iconTrim: 1 }
 }

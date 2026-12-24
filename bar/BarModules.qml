@@ -64,13 +64,12 @@ Item {
     // Set as the widths come, not bound to them: a width hangs on its lead, which hangs on these.
     property var present: ({})
     // The same space between any two, whatever the order: what the margins of both leave to fill.
-    readonly property var margins: ({ workspaces: 3, appName: 0, tray: 5 })   // the others have 8
+    readonly property var margins: ({ workspaces: 2, appName: 0, tray: 5 })   // the others have 8
     function leadOf(key) {
         const list = Arrange.layout[Arrange.zoneOf(key)] ?? [];
         const before = list.slice(0, Math.max(0, list.indexOf(key))).filter(other => present[other]).pop();
         if (before === undefined) return 0;
-        const space = before === "workspaces" ? 19 : 16;   // the pill looks closer than it is
-        return Math.max(0, space - (margins[before] ?? 8) - (margins[key] ?? 8));
+        return Math.max(0, 16 - (margins[before] ?? 8) - (margins[key] ?? 8));
     }
 
     // --- dragging ---

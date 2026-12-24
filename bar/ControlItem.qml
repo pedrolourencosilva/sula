@@ -8,6 +8,7 @@ BarItem {
     // Not `item.menus` inside it: in there, names are those of the Loader that shows the menu.
     Component { id: controlMenu; ControlMenu { onChosen: menus.close() } }
     icon: Icons.widgets
+    iconTrim: 2.2
     active: item.menus.openItem === item
     onLeftPressed: item.menus.prepare(item, controlMenu)
     onLeftClicked: item.menus.toggle(item, controlMenu)

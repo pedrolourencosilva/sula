@@ -15,6 +15,7 @@ Component { id: soundMenu; SoundMenu {} }
 
     visible: AudioDevices.present
     icon: Icons.volume(audio?.volume ?? 0, audio?.muted ?? true)
+    iconTrim: 1.5   // the same for all: the bar does not move with the volume
     text: ModuleOptions.showVolumeNumber ? volume + "%" : ""
     count: volume
     tooltip: ModuleOptions.showVolumeNumber ? "" : "Volume " + volume + "%"

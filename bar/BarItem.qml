@@ -8,7 +8,10 @@ Item {
 
     property string icon: ""   // a path from Icons
     property string iconSource: ""   // or an image, drawn in one colour
-    property real iconTrim: 0   // see Icon.trim
+    // The empty part of the symbol's box beyond 1 px at each side (see Icon.trim): the space between two
+    // modules is what is seen, not what the boxes leave. Another symbol slides to its own.
+    property real iconTrim: 0
+    Spring { id: trimmed; moves: true; target: item.iconTrim; onTargetChanged: if (!item.settled) snap() }
     property Component lead: null   // or something else, before the text
     property string text: ""
     // What the bar does not show already, and never only the name of the item: else none (Pedro, 2026-12-23)
@@ -149,7 +152,7 @@ Item {
             visible: item.icon !== ""
             anchors.verticalCenter: parent.verticalCenter
             path: item.icon
-            trim: item.iconTrim
+            trim: trimmed.value
             color: item.color
         }
         Loader {
