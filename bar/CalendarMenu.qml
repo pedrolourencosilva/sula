@@ -144,7 +144,7 @@ Item {
             visible: Agenda.configured
             Layout.fillWidth: true
             Layout.topMargin: Theme.sectionGap - 8
-            implicitHeight: 28
+            implicitHeight: Math.max(28, nextLine.visible ? nextLine.implicitHeight + 10 : 0)
 
             Rectangle {
                 anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
@@ -154,6 +154,8 @@ Item {
                 Spring { id: rowGlow; target: nextMouse.containsMouse && menu.next ? 1 : 0 }
             }
             EventLine {
+                id: nextLine
+                stacks: true
                 visible: menu.next !== null
                 anchors { left: parent.left; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 when: menu.next ? Days.when(menu.next, menu.now) : ""

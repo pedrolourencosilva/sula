@@ -37,7 +37,7 @@ Item {
         }
     }
 
-    implicitWidth: 320
+    implicitWidth: Math.round(320 * Theme.grow)   // the names of the tiles fit with larger text
     implicitHeight: column.implicitHeight + 26
 
     function run(...command) {
@@ -134,7 +134,7 @@ Item {
         MenuRow {
             transform: Translate { y: powerMode.offset }
             icon: Icons.sleep
-            text: "Suspend"
+            text: "Sleep"
             visible: menu.canSuspend
             onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
         }
