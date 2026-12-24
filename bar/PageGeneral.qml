@@ -21,6 +21,7 @@ Column {
             SettingGroup {
                 view: page.view
                 text: "Startup apps"
+                note: "Apps that open when you log in."
                 icon: Icons.launch
                 content: CardStartup { view: page.view }
             }

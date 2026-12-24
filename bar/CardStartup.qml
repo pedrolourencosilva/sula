@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.common
 
 // The apps that start with the session.
@@ -9,20 +10,30 @@ Column {
 
     CardList {
         Repeater {
-            model: StartupApps.entries
-            SettingLine {
+            model: ScriptModel { values: StartupApps.entries.map(app => app.id) }
+            SettingLine {   // a switch; those added here can also go
                 id: entry
-                required property var modelData
+                required property string modelData
+                readonly property var app: StartupApps.entries.find(app => app.id === modelData) ?? null
                 view: card.view
-                key: "Startup " + modelData.id
-                text: modelData.name
-                note: modelData.enabled ? "" : "Off"
+                key: "Startup " + modelData
+                text: app?.name ?? ""
                 icon: Icons.apps
-                image: modelData.icon ? Launch.iconOf(modelData.icon) : ""
-                clickable: false
+                image: app?.icon ? Launch.iconOf(app.icon) : ""
+                onChosen: {
+                    if (!app) return;
+                    Cove.toggle(!app.enabled);
+                    StartupApps.setOn(modelData, !app.enabled);
+                }
                 CardCross {
-                    visible: entry.modelData.managed
-                    onClicked: StartupApps.remove(entry.modelData.id)
+                    anchors.verticalCenter: parent?.verticalCenter
+                    visible: entry.app?.managed ?? false
+                    onClicked: StartupApps.remove(entry.modelData)
+                }
+                Switch {
+                    anchors.verticalCenter: parent?.verticalCenter
+                    on: entry.app?.enabled ?? false
+                    activeColor: Theme.settingsAccent()
                 }
             }
         }

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Read XDG autostart and manage entries created by sula."""
+"""Read XDG autostart, turn its apps on and off, and add others."""
 import configparser
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -32,19 +33,25 @@ def read_entry(path):
         return {}, b""
 
 
-def enabled(entry):
+def here(entry):
+    """An app that this session can start, whether or not it is turned off."""
     desktops = set(os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")) - {""}
     only = set(entry.get("OnlyShowIn", "").split(";")) - {""}
     excluded = set(entry.get("NotShowIn", "").split(";"))
     try_exec = entry.get("TryExec")
     return (entry.get("Type") == "Application" and bool(entry.get("Exec"))
-            and entry.get("Hidden") != "true" and entry.get("X-systemd-skip") != "true"
+            and entry.get("X-systemd-skip") != "true"
             and "X-GNOME-Autostart-Phase" not in entry
             and ("OnlyShowIn" not in entry or bool(desktops & only))
             and not desktops & excluded and (not try_exec or shutil.which(try_exec) is not None))
 
 
+def enabled(entry):
+    return here(entry) and entry.get("Hidden") != "true"
+
+
 def autostart_entries(directories):
+    """The file that counts for each id, with what it starts: one that only says Hidden turns off the one it covers."""
     entries = {}
     for folder in directories:
         try:
@@ -54,9 +61,12 @@ def autostart_entries(directories):
         for path in files:
             if not valid_id(path.name) or (not path.is_file() and not path.is_symlink()):
                 continue
+            entry, _ = read_entry(path)
             if path.name not in entries:
-                entry, _ = read_entry(path)
                 entries[path.name] = (path, entry)
+            elif not entries[path.name][1].get("Exec"):
+                first, own = entries[path.name]
+                entries[path.name] = (first, {**entry, **own})
     return entries
 
 
@@ -95,8 +105,48 @@ def install(path, content):
     return ""
 
 
+def shown(entry):
+    """Not the parts of a desktop, which are no app and mostly not for this session."""
+    return here(entry) and entry.get("NoDisplay") != "true"
+
+
 def managed(path, entry, user_dir):
     return path.parent == user_dir and not path.is_symlink() and entry.get(OWNER) == "true"
+
+
+def publish(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+        temp.write(content)
+    os.chmod(temp.name, 0o644)
+    os.replace(temp.name, path)
+
+
+def switch(on, path, entry, user_dir):
+    """As the desktops do: Hidden in the person's folder, never a change to a file of the system."""
+    if not here(entry):
+        return "unsupported"
+    if enabled(entry) == on:
+        return ""
+    target = user_dir / path.name
+    if path != target:
+        publish(target, "[Desktop Entry]\nType=Application\nName={}\nHidden=true\n".format(entry.get("Name", "")).encode())
+        return ""
+    own, content = read_entry(path)
+    if on and not own.get("Exec"):
+        path.unlink()   # it was only there to turn it off
+        return ""
+    lines, group = [], b""
+    for line in content.splitlines(keepends=True):
+        if line.strip().startswith(b"["):
+            group = line.strip()
+        if group == b"[Desktop Entry]" and re.match(rb"\s*Hidden\s*=", line):
+            continue
+        lines.append(line)
+        if not on and line.strip() == b"[Desktop Entry]":
+            lines.append(b"Hidden=true\n")
+    publish(path, b"".join(lines))
+    return ""
 
 
 def sync():
@@ -113,7 +163,7 @@ def change(action, app_id, entries, user_dir):
         return ""
     if action == "sync":
         return sync()
-    if action not in ("add", "remove") or not valid_id(app_id):
+    if action not in ("add", "remove", "on", "off") or not valid_id(app_id):
         return "invalid"
 
     current = entries.get(app_id)
@@ -121,8 +171,14 @@ def change(action, app_id, entries, user_dir):
         if current is None or not managed(*current, user_dir):
             return "protected"
         current[0].unlink()
+    elif action in ("on", "off"):
+        if current is None:
+            return "invalid"
+        error = switch(action == "on", *current, user_dir)
+        if error:
+            return error
     else:
-        if current is not None:
+        if current is not None and (shown(current[1]) or current[0].parent == user_dir):
             return "exists"
         entry, content = application_entry(app_id)
         if not enabled(entry) or entry.get("NoDisplay") == "true" or OWNER in entry:
@@ -156,7 +212,7 @@ def main():
         error = "write"
 
     try:
-        if action in ("add", "remove"):
+        if action != "list":
             entries = autostart_entries(folders)
     except OSError:
         return {"error": "read"}
@@ -164,7 +220,7 @@ def main():
     return {"error": error, "entries": [
         {"id": app_id, "enabled": enabled(entry), "managed": managed(path, entry, user_dir),
          "name": entry.get("Name", "")}
-        for app_id, (path, entry) in entries.items()
+        for app_id, (path, entry) in entries.items() if shown(entry)
     ]}
 
 
