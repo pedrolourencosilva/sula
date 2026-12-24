@@ -11,6 +11,7 @@ Singleton {
 
     property string screen: ""        // the one being edited, "" when none is
     readonly property bool editing: screen !== ""
+    property var desk: null           // its EditDesktop
     property string pile: ""          // the kind of widget whose versions are spread out
     property string over: ""          // the screen whose real desktop is out of sight, under the one being edited
     property string veiled: ""        // the screen whose windows are out of sight under it: sooner than `over`
@@ -72,18 +73,25 @@ Singleton {
     function unaim() { genie?.drop(); }      // and let go elsewhere
     // `piece`: the module whose menu opens once it is there
     function ask(on, piece) {
-        if (!editing) wanted = piece ?? "";
+        if (screen !== on) wanted = piece ?? "";
         if (genie && Settings.open) genie.leave(on);
         else start(on);
     }
     // `carried`: the window is the genie's to hide and bring back.
     function start(on, carried) {
-        if (editing || !on) return;
+        if (!on || on === screen) return;
+        if (editing) {   // from one screen to another: what waits for the end goes on waiting
+            release();
+            ghost = "";
+            pile = "";
+            screen = on;
+            return;
+        }
         window = Settings.open && !carried;
         if (window) Settings.open = false;
         screen = on;
     }
-    function back() { if (pile !== "") pile = ""; else stop(); }   // Escape, or a click on nothing
+    function back() { if (Menus.host?.overEdit && Menus.host.open) Menus.host.close(); else if (pile !== "") pile = ""; else stop(); }   // Escape, or a click on nothing
     function stop() {
         if (!editing) return;
         release();

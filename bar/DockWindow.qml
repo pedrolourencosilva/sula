@@ -435,7 +435,7 @@ PanelWindow {
     Connections {
         target: Menus
         function onOverDock(ask) {   // the click did not get here
-            if (ask.screen !== panel.screen) return;
+            if (ask.screen !== panel.screen || Arrange.screen === panel.screen.name) return;   // or under the desktop being edited
             const at = Qt.point(ask.at.x - panel.origin.x, ask.at.y - panel.origin.y);
             if (at.x < area.x || at.x >= area.x + area.width || at.y < area.y || at.y >= area.y + area.height) return;
             ask.taken = true;

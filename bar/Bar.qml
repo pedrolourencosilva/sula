@@ -207,7 +207,7 @@ PanelWindow {
                     return module !== "tray";
                 }
                 anchors.fill: parent
-                enabled: !Arrange.editing && !launcher.open
+                enabled: Arrange.screen !== bar.modelData.name && !launcher.open
                 acceptedButtons: Qt.RightButton
                 onPressed: e => {
                     e.accepted = find(e.x, e.y);
@@ -233,7 +233,7 @@ PanelWindow {
                 acceptedButtons: right.enabled ? Qt.LeftButton | Qt.MiddleButton : Qt.AllButtons
                 property point pressed
                 onActiveChanged: {
-                    if (Arrange.editing) return;
+                    if (Arrange.screen === bar.modelData.name) return;
                     if (active) { pressed = point.pressPosition; return; }
                     // A menu of another screen stays: only clicks on its own screen close it.
                     const host = Menus.host;

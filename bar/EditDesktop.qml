@@ -125,8 +125,9 @@ Item {
         queue = all.filter(key => !keys.includes(key));
         if (editing) finish();
     }
-    Component.onCompleted: { read(); if (editing) finish(); }
-    onEditingChanged: if (editing) { if (shown === 0) read(); finish(); }   // made before it was asked for: they may have changed since
+    Component.onCompleted: { read(); if (editing) { finish(); Arrange.desk = edit; } }
+    Component.onDestruction: if (Arrange.desk === edit) Arrange.desk = null
+    onEditingChanged: if (editing) { Arrange.desk = edit; if (shown === 0) read(); finish(); }   // made before it was asked for: they may have changed since
     onShownChanged: if (shown === 0 && !editing) { first = ""; read(); }   // it may stay, for another time
     function save() { Widgets.put(screen.name, keys.filter(key => key !== fresh).map(key => widgets[key]).filter(Boolean)); }
     function remove(gone) {   // keys, from the file; their plates go on until they are gone
@@ -135,6 +136,24 @@ Item {
         gone.forEach(key => delete left[key]);
         widgets = left;
         save();
+    }
+    // --- their right click menu (DesktopMenu) ---
+    function placed() { return keys.filter(key => key !== fresh && widgets[key]); }
+    function list() { return placed().map(key => widgets[key]); }
+    function keyOf(widget) { return placed().find(key => Widgets.same(widgets[key], widget)) ?? ""; }
+    function change(widget, all) {   // `all`: the list with it in another version
+        const key = keyOf(widget), known = placed(), next = Object.assign({}, widgets);
+        if (key === "" || known.length !== all.length) return;
+        if (pieces[key]) pieces[key].turning = true;   // before: it stays as it is until it is out of sight
+        known.forEach((other, i) => next[other] = all[i]);
+        widgets = next;
+        save();
+    }
+    function discard(widget) { const key = keyOf(widget); if (key !== "") remove([key]); }
+    function widgetAt(at) {   // at a point of the screen
+        const p = edit.mapToItem(desktop, at.x - inset.x, at.y - inset.y);
+        const key = placed().find(key => { const r = seats[key]?.rect; return r && p.x >= r.x && p.x < r.x + r.width && p.y >= r.y && p.y < r.y + r.height; });
+        return key === undefined ? null : widgets[key];
     }
     // --- the plates they make ---
     property var plates: {
@@ -276,7 +295,7 @@ Item {
                         readonly property bool rides: edit.riding === modelData
                         // Those taken out of it, for good: let go before it had drawn back, one counted again, and it grew over both
                         property var gone: []
-                        readonly property string leaving: known ? "" : (plate?.keys ?? []).filter(key => !edit.seats[key] || edit.pieces[key]?.held).join(" ")
+                        readonly property string leaving: known ? "" : (plate?.keys ?? []).filter(key => !edit.seats[key] || edit.pieces[key]?.held || edit.pieces[key]?.turning).join(" ")
                         onLeavingChanged: if (leaving !== "") gone = [...new Set([...gone, ...leaving.split(" ")])]
                         readonly property var stay: (plate?.keys ?? []).filter(key => edit.seats[key] && !edit.pieces[key]?.held && !gone.includes(key))
                         property rect goal
@@ -380,7 +399,15 @@ Item {
                         required property string modelData
                         property var widget: null   // the last known: it still shows as it goes
                         readonly property var known: edit.widgets[modelData] ?? null
-                        onKnownChanged: if (known) widget = known
+                        onKnownChanged: if (known && !turning) widget = known
+                        property bool turning: false   // into another version: it goes, and comes back as that one
+                        function turned() {
+                            if (!turning || !known) return;
+                            widget = known;
+                            if (seat) cell = seat.rect;
+                            for (const spring of [goLeft, goTop, melt]) spring.snap();
+                            turning = false;
+                        }
                         Component.onCompleted: {
                             widget = known;
                             cell = seat ? seat.rect : Widgets.place(widget, edit.screen);
@@ -395,7 +422,7 @@ Item {
                         property bool back: false         // new, and let go outside: into its pile
                         readonly property var seat: edit.seats[modelData] ?? null
                         property rect cell   // the last one: it goes from there
-                        onSeatChanged: if (seat) cell = seat.rect
+                        onSeatChanged: if (seat && !turning) cell = seat.rect
                         readonly property bool joined: seat !== null && seat.plate.members.length > 1
                         readonly property bool rides: joined && edit.riding === seat.plate.group
                         Spring { id: melt; target: piece.joined ? 1 : 0 }   // its own plate gives way to the common one
@@ -411,7 +438,7 @@ Item {
                         Spring { id: goLeft; target: piece.held ? piece.at.x : piece.rides ? edit.rideAt.x + piece.seat.inside.x : piece.home.x; onTargetChanged: if (piece.held || piece.rides) snap() }
                         Spring { id: goTop; target: piece.held ? piece.at.y : piece.rides ? edit.rideAt.y + piece.seat.inside.y : piece.home.y; onTargetChanged: if (piece.held || piece.rides) snap() }
                         Spring { id: up; target: piece.held || piece.rides ? 1 : 0 }
-                        Spring { id: leaving; target: piece.known === null || piece.back ? 1 : piece.out && !piece.isNew || piece.rides && edit.rideOut ? 0.4 : 0; onValueChanged: if (value > 0.99) { if (piece.back) Qt.callLater(edit.forget, piece.modelData); else if (piece.known === null) edit.keys = edit.keys.filter(key => key !== piece.modelData); } }
+                        Spring { id: leaving; target: piece.known === null || piece.back || piece.turning ? 1 : piece.out && !piece.isNew || piece.rides && edit.rideOut ? 0.4 : 0; onValueChanged: if (value > 0.99) { if (piece.back) Qt.callLater(edit.forget, piece.modelData); else if (piece.known !== null) { if (piece.turning) Qt.callLater(piece.turned); } else edit.keys = edit.keys.filter(key => key !== piece.modelData); } }
 
                         function lift(on) {   // from a pile, as small as there
                             grow.value = edit.from.height / height;
@@ -458,19 +485,26 @@ Item {
                             id: hand
                             property point grab
                             anchors.fill: parent
-                            enabled: piece.known !== null && !piece.isNew
+                            enabled: piece.known !== null && !piece.isNew && !piece.turning
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            function spot(e) { const p = mapToItem(edit, e.x, e.y); return Qt.point(p.x + edit.inset.x, p.y + edit.inset.y); }   // on the screen
                             hoverEnabled: true
-                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                            onPressed: e => { grab = Qt.point(e.x, e.y); Arrange.pile = ""; }
+                            cursorShape: pressedButtons & Qt.LeftButton ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            onPressed: e => {
+                                if (e.button === Qt.RightButton) { if (!piece.held) Menus.desktopPressed(edit.screen, spot(e), piece.known); return; }
+                                grab = Qt.point(e.x, e.y);
+                                Arrange.pile = "";
+                            }
+                            onClicked: e => { if (e.button === Qt.RightButton && !piece.held) { Arrange.pile = ""; Menus.desktop(edit.screen, spot(e), piece.known); } }
                             onPositionChanged: e => {
-                                if (!pressed) return;
+                                if (!(pressedButtons & Qt.LeftButton)) return;
                                 const p = mapToItem(desktop, e.x, e.y);
                                 if (!piece.held && Math.hypot(e.x - grab.x, e.y - grab.y) < 6) return;
                                 if (!piece.held) piece.part = Qt.point(grab.x / width, grab.y / height);
                                 piece.carry(p);
                             }
-                            onReleased: piece.drop()
-                            onCanceled: piece.drop()
+                            onReleased: e => { if (e.button === Qt.LeftButton) piece.drop(); else if (!containsMouse) Menus.abandon(); }
+                            onCanceled: { piece.drop(); Menus.abandon(); }
                             onContainsMouseChanged: if (containsMouse) edit.hovered = piece.modelData; else if (edit.hovered === piece.modelData) edit.hovered = ""
                         }
                         Rectangle {   // the cross, on the corner, as large as if nothing was smaller

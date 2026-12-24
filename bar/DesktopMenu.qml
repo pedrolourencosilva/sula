@@ -5,12 +5,15 @@ import Quickshell.Wayland
 import qs.common
 
 // The right click menu of the desktop: of a widget (its other versions, "Remove"), of the bar or one of its modules, or
-// of the wallpaper, which is another process and asks from there. Nothing exists while closed.
+// of the wallpaper, which is another process and asks from there. On the screen being edited, only of its widgets, as they
+// are there (EditDesktop). Nothing exists while closed.
 Scope {
     id: host
     property var screen: null
     property point at
     property var widget: null
+    property var desk: null       // the EditDesktop it is on
+    readonly property bool overEdit: desk !== null   // over its boxes and "Done", as in MenuHost
     property var module: null     // of the bar: its key, "" for the bar itself; null when it is not there
     property bool open: false
     readonly property string holds: (open || showing) && module !== null ? screen?.name ?? "" : ""
@@ -43,9 +46,10 @@ Scope {
     }
     function abandon() { coming = false; }
     function find(screen, at, widget, module) {   // what there is to offer
-        if (Arrange.editing) return false;
+        const desk = Arrange.screen === screen.name ? Arrange.desk : null;
+        if (Arrange.screen === screen.name && !(desk && widget)) return false;
         const kind = widget ? Widgets.catalog.find(kind => kind.kind === widget.kind) : null, found = {};
-        const list = Widgets.shown(screen), index = list.findIndex(other => Widgets.same(other, widget));
+        const list = desk ? desk.list() : Widgets.shown(screen), index = list.findIndex(other => Widgets.same(other, widget));
         if (widget && index < 0) return false;
         for (const one of kind?.versions ?? []) {
             const next = Widgets.isLook(widget, one) ? null : Widgets.turned(list, index, one, screen);
@@ -54,6 +58,7 @@ Scope {
         host.screen = screen;
         host.at = at;
         host.widget = widget;
+        host.desk = desk;
         host.module = module;
         without = widget ? Widgets.loosen(list, index).filter((other, i) => i !== index) : [];
         turns = found;
@@ -61,7 +66,11 @@ Scope {
     }
     function close() { open = false; }
     function choose(command) {
-        if (turns[command]) Widgets.put(screen.name, turns[command]);
+        if (desk) {
+            if (turns[command]) desk.change(widget, turns[command]);
+            else if (command === "Remove") desk.discard(widget);
+        }
+        else if (turns[command]) Widgets.put(screen.name, turns[command]);
         else if (command === "Remove" && module) Arrange.takeAway(module);
         else if (command === "Remove") Widgets.put(screen.name, without);
         else if (command === "Change wallpaper") Wallpapers.toggle();
@@ -75,6 +84,11 @@ Scope {
         function onBarPressed(screen, at, module) { host.prepare(screen, at, null, module); }
         function onOverDesktop(ask) {   // the click did not get there: which of the widgets it was on, or none
             const at = Qt.rect(ask.at.x, ask.at.y, 1, 1), screen = ask.screen;
+            if (Arrange.screen === screen.name) {
+                const widget = Arrange.desk?.widgetAt(ask.at) ?? null;
+                if (widget) host.ask(screen, ask.at, widget);
+                return;
+            }
             const holds = box => at.x >= box.x && at.x < box.x + box.width && at.y >= box.y && at.y < box.y + box.height;
             if (Dock.over(screen, at) || Place.edge(screen) > 0 && holds(Place.box(Place.bar, 0, 0, Place.upright ? screen.height : screen.width, Theme.barHeight, screen.width, screen.height))) return;
             for (const plate of Widgets.plates(Widgets.shown(screen))) {
@@ -107,6 +121,7 @@ Scope {
             }
         }
     }
+    Connections { target: Arrange; function onScreenChanged() { if (host.desk || host.screen?.name === Arrange.screen) host.close(); } }   // the desktop it is on comes or goes
     Connections { target: Quickshell; function onScreensChanged() { if (host.open && !Quickshell.screens.includes(host.screen)) host.close(); } }   // unplugged
     IpcHandler {
         target: "desktop"
@@ -124,7 +139,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.layer: host.overEdit ? WlrLayer.Overlay : WlrLayer.Top
             WlrLayershell.namespace: "sula-catcher"
             mask: Region { item: host.open ? area : null }
             onBackingWindowVisibleChanged: follow()
@@ -157,7 +172,7 @@ Scope {
                     return all;
                 }
                 commands: {
-                    const edit = Menus.bars.some(bar => bar.screen?.name === host.screen?.name) ? ["Edit desktop"] : [];   // it is done from the bar
+                    const edit = !host.desk && Menus.bars.some(bar => bar.screen?.name === host.screen?.name) ? ["Edit desktop"] : [];   // it is done from the bar
                     if (host.module !== null) return host.module && host.module !== "mark" ? [...edit, "Remove"] : edit;
                     if (!host.widget) return [...edit, "Change wallpaper"];
                     const versions = Object.keys(host.turns);
