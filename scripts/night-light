@@ -35,7 +35,10 @@ case ${1:-} in
         flock -w 2 9 || exit 12
         check_external
         # Verbose mode emits the socket-ready line consumed by NightLight.
-        exec hyprsunset --config /dev/null --identity --verbose
+        # With an empty config of its own: the times of the person's would fight sula's. Not `--config`, which 0.4.0 refuses.
+        mkdir -p -- "$directory/hypr"
+        : > "$directory/hypr/hyprsunset.conf"
+        XDG_CONFIG_HOME="$directory" exec hyprsunset --identity --verbose
         ;;
     *) exit 11 ;;
 esac

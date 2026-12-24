@@ -121,7 +121,8 @@ cat > "$fixture/bin/hyprsunset" <<'STUB'
 #!/usr/bin/env bash
 set -eu
 [[ $HYPRLAND_INSTANCE_SIGNATURE == sula_nightlight ]]
-[[ "$*" == "--config /dev/null --identity --verbose" ]]
+[[ "$*" == "--identity --verbose" ]]
+[[ -f $XDG_CONFIG_HOME/hypr/hyprsunset.conf && ! -s $XDG_CONFIG_HOME/hypr/hyprsunset.conf ]]
 cd "$SULA_NIGHT_LIGHT_FIXTURE"
 printf 'start\n' >> effects
 if [[ $SULA_SCENARIO == daemon ]]; then exit 1; fi
