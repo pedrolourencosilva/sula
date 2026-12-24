@@ -54,7 +54,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Hide notification previews"
-                note: "Show only the app name in popups."
+                note: "Only the app name appears."
                 icon: Icons.eyeOff
                 on: Notices.popupHideText
                 onToggled: value => Notices.setPopupHideText(value)
@@ -67,7 +67,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Do not disturb"
-                note: "Only urgent notifications appear as popups."
+                note: "Only urgent notifications pop up."
                 icon: Icons.bellOff
                 on: Notices.quiet
                 onToggled: value => Notices.setQuiet(value)
@@ -76,7 +76,6 @@ Column {
                 view: page.view
                 visible: Notices.sharingAvailable   // hidden where it cannot be told
                 text: "Do not disturb while screen sharing"
-                note: "Silence non-urgent popups while an app captures your screen."
                 icon: Icons.screenShare
                 on: Notices.quietWhileSharing
                 onToggled: value => Notices.setQuietWhileSharing(value)
@@ -124,7 +123,6 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Update notifications"
-                note: "Show a notification when a new version is available."
                 icon: Icons.update
                 on: Updates.enabled
                 onToggled: value => Updates.setEnabled(value)

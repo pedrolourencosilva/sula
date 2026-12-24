@@ -78,7 +78,6 @@ Column {
                 view: page.view
                 visible: page.offers(text)
                 text: "Mirror built-in display"
-                note: "Show the same content on both displays."
                 icon: Icons.devices
                 usable: page.live
                 on: !!page.output?.mirrorOf

@@ -77,7 +77,7 @@ Column {
                         SettingToggle {
                             view: page.view
                             text: "Match wallpaper brightness"
-                            note: "Use Light for bright wallpapers and Dark for dark ones."
+                            note: "Switch between Light and Dark automatically."
                             icon: Icons.brightness
                             on: Automatic.on
                             onToggled: value => Automatic.set(value)
@@ -119,7 +119,6 @@ Column {
                                     onToggled: value => Wallpapers.themes.save({ [modelData]: value })
                                 }
                             }
-                            CardNote { text: "Turn off an app or group to restore its original theme." }
                         }
                     }
                 }
@@ -167,7 +166,6 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Blur"
-                note: "Blur the wallpaper behind the bar and menus."
                 icon: Icons.apps
                 visible: page.view.support.available("Blur")
                 on: Options.blurChosen

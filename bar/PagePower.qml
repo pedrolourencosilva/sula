@@ -74,7 +74,6 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "Charge limit"
-                note: "Charging stops at this level to help protect the battery."
                 icon: Icons.batteryLimit
                 options: ["60%", "80%", "100%"]
                 usable: ChargeLimit.percent > 0

@@ -57,15 +57,6 @@ SettingSection {
                     on: WallpaperFile.perDisplay
                     onToggled: value => WallpaperFile.setPerDisplay(value)
                 }
-                SettingToggle {
-                    view: page.view
-                    visible: page.view.support.colors
-                    text: "Wallpaper colours in apps"
-                    note: "Only apps configured to follow your wallpaper change colour."
-                    icon: Icons.palette
-                    on: WallpaperFile.colors
-                    onToggled: value => WallpaperFile.setOption("colors", value)
-                }
             }
         }
     }

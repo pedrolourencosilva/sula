@@ -32,9 +32,9 @@ Scope {
     // sula's own that this machine has, then those of the person's provider, which lists them in the file.
     // Keep the model stable when a switch changes.
     readonly property var ownThemes: ({
-        gtk: { name: "GTK apps", note: "Files, Text Editor and other GNOME apps." },
-        qt: { name: "Qt and KDE apps", note: "Dolphin, Kate and other KDE apps. Reopen them to see the change." },
-        zathura: { name: "Zathura", note: "The document keeps its original colours." }
+        gtk: { name: "GTK apps", note: "Includes Files and Text Editor." },
+        qt: { name: "Qt and KDE apps", note: "Reopen apps such as Dolphin and Kate." },
+        zathura: { name: "Zathura", note: "Document colours stay the same." }
     })
     readonly property string themeKeys: JSON.stringify(Object.keys(ownThemes).filter(key => tools.includes("theme:" + key))
         .concat(tools.includes("app-theme") ? Object.keys(Wallpapers.themes.document).filter(key =>
@@ -44,7 +44,6 @@ Scope {
         return ownThemes[key]?.name ?? (key === "kitty" ? "Kitty" : key === "code" ? "VS Code" : key);
     }
     function themeNote(key) { return Wallpapers.themes.document.notes?.[key] ?? ownThemes[key]?.note ?? ""; }
-    readonly property bool colors: tools.includes("colors")
     readonly property bool themesKnown: tools.includes("themes")   // which apps there are has been read
     readonly property bool hypridle: tools.includes("hypridle")
     readonly property bool idle: hypridle && IdleOptions.available
@@ -58,7 +57,6 @@ Scope {
             test -x "$HOME/.config/sula/app-theme" && echo app-theme
             python3 "$0" --list 2>/dev/null | sed 's/^/theme:/'
             echo themes
-            command -v matugen >/dev/null && test -r "\${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml" && echo colors
             command -v grim >/dev/null && command -v wl-copy >/dev/null && echo screenshots
             command -v wl-paste >/dev/null && command -v wl-copy >/dev/null && command -v cliphist >/dev/null && echo history
             systemctl --user is-active --quiet xdg-desktop-autostart.target && echo startup
@@ -105,7 +103,6 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Screenshots folder": return screenshots && Options.screenshotSave;
         case "Clipboard history": case "Clear clipboard history": case "Clear history": return history;
         case "Wallpaper folder": return folder;
-        case "Wallpaper colours in apps": return colors;
         case "Pointer size": return Accessibility.pointerAvailable;
         case "Glass clarity": return Options.usesGlassClarity;
         case "Transparency": return !Options.usesGlassClarity;

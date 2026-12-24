@@ -43,7 +43,6 @@ Column {
                 SettingToggle {
                     view: page.view
                     text: "Show the Dock"
-                    note: "Open pinned apps and switch between running apps."
                     icon: Icons.apps
                     on: Options.dockEnabled
                     onToggled: value => Options.set("dockEnabled", value)
@@ -75,7 +74,7 @@ Column {
                             id: alwaysOpen
                             view: page.view
                             text: "Always show the Dock"
-                            note: "Turn off to hide the Dock when a window overlaps it."
+                            note: "When off, the Dock hides if a window covers it."
                             icon: Icons.pin
                             on: Options.dockAlwaysOpen
                             onToggled: value => Options.setDockAlwaysOpen(value)
@@ -87,7 +86,7 @@ Column {
                                 width: parent.width - x
                                 view: page.view
                                 text: "Make room for the Dock"
-                                note: "Tiled and maximised windows stay clear of the Dock."
+                                note: "Applies to tiled and maximised windows."
                                 icon: Icons.makeRoom
                                 on: Options.dockMakeRoom
                                 onToggled: value => Options.set("dockMakeRoom", value)

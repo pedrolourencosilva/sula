@@ -95,7 +95,6 @@ Scope {
         add("appearance", "", "Match wallpaper brightness", Icons.brightness, "automatic light dark mode theme");
         add("appearance", "", "App appearance", Icons.apps, "applications material theme colours");
         add("appearance", "App appearance", "Theme", Icons.palette, "apps applications light dark wallpaper follow", "App theme", "App appearance");
-        add("appearance", "Wallpaper", "Wallpaper colours in apps", Icons.palette, "colors matugen theme follow", "Wallpaper colours in apps", "Wallpaper options");
         add("notifications", "", "Popup position", Icons.bell, "position left right centre popup");
         add("notifications", "Popups", "Show popups on", Icons.computer, "display screen monitor");
         add("notifications", "Popups", "Hide popups after", Icons.clock, "duration time seconds");
@@ -154,7 +153,6 @@ Scope {
         "Notification sound": { on: () => Cove.notificationSounds, set: value => Cove.setNotificationSounds(value) },
         "Fade between wallpapers": { on: () => WallpaperFile.transition !== "none", set: value => WallpaperFile.setOption("transition", value ? "fade" : "none") },
         "Separate wallpaper for each display": { on: () => WallpaperFile.perDisplay, set: value => WallpaperFile.setPerDisplay(value) },
-        "Wallpaper colours in apps": { on: () => WallpaperFile.colors, set: value => WallpaperFile.setOption("colors", value) },
         // Its page has three choices: on is the one it had last, or at night
         "Night light": { on: () => NightLight.mode !== "off", set: value => {
             if (!value) index.nightMode = NightLight.mode;

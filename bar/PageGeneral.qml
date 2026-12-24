@@ -21,7 +21,6 @@ Column {
             SettingGroup {
                 view: page.view
                 text: "Startup apps"
-                note: "Choose which apps open when you log in."
                 icon: Icons.launch
                 content: CardStartup { view: page.view }
             }
@@ -56,7 +55,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Save screenshots"
-                note: "Turn off to copy screenshots without saving a file."
+                note: "When off, screenshots go only to the clipboard."
                 icon: Icons.save
                 on: Options.screenshotSave
                 onToggled: value => Options.set("screenshotSave", value)
@@ -83,7 +82,6 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Clipboard history"
-                note: "Save copied items to paste later."
                 icon: Icons.file
                 on: Options.clipboardRecording
                 onToggled: value => Clipboard.setRecording(value)
