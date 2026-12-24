@@ -29,10 +29,12 @@ Singleton {
         }
         return found;
     }
-    // Not an app: it opens the launcher. Pinned as they are, so it moves and goes as they do; there on a new installation (Pedro, 2026-12-24)
+    // Not an app: it opens the launcher. Saved with the pinned ones, but always first, in a section of its own; there on a new
+    // installation (Pedro, 2026-12-24)
     readonly property string finder: "sula:search"
-    readonly property var fixed: pinned.filter(key => key === finder || entries[key] || running[key])   // not the uninstalled ones
-    readonly property var keys: [...fixed, ...Object.keys(running).filter(key => !fixed.includes(key))]
+    readonly property bool finding: pinned.includes(finder)
+    readonly property var fixed: pinned.filter(key => key !== finder && (entries[key] || running[key]))   // not the uninstalled ones
+    readonly property var keys: [...(finding ? [finder] : []), ...fixed, ...Object.keys(running).filter(key => !fixed.includes(key))]
 
     function entryOf(appId) { return AppNames.entryOf(appId); }
     function entry(key) { return running[key]?.entry ?? entries[key] ?? null; }

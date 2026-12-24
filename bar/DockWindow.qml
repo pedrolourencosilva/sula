@@ -32,8 +32,12 @@ PanelWindow {
 
     readonly property var keys: Dock.keys
     readonly property int fixed: Dock.fixed.length
-    readonly property real length: keys.length * Theme.dockSlot + (fixed > 0 && keys.length > fixed ? Theme.dockGap : 0)
-    function offset(index) { return (index + 0.5) * Theme.dockSlot + (fixed > 0 && index >= fixed ? Theme.dockGap : 0); }
+    // Three sections, with a gap between those there are: Search, the pinned apps, the others
+    readonly property int ahead: Dock.finding ? 1 : 0
+    function gaps(index) { return ((ahead > 0 && index >= ahead ? 1 : 0) + (fixed > 0 && index >= ahead + fixed ? 1 : 0)) * Theme.dockGap; }
+    readonly property real head: ahead * (Theme.dockSlot + Theme.dockGap)   // where the pinned ones begin
+    readonly property real length: keys.length * Theme.dockSlot + gaps(keys.length - 1)
+    function offset(index) { return (index + 0.5) * Theme.dockSlot + gaps(index); }
 
     readonly property int reach: Theme.dockFloat + Theme.dockHeight   // how high it gets
     readonly property bool free: !Dock.over(screen, Place.box(side, (screenLength - length) / 2 - Theme.dockPadding, 0, length + 2 * Theme.dockPadding, reach, screen.width, screen.height))
@@ -183,11 +187,14 @@ PanelWindow {
         x: at.x; y: at.y; width: at.width; height: at.height
     }
 
-    Rectangle {   // the line between the pinned apps and the others, in the middle of the gap
+    Divider { wanted: panel.ahead > 0 && panel.keys.length > panel.ahead; spot: panel.head - Theme.dockGap / 2 }
+    Divider { wanted: panel.fixed > 0 && panel.keys.length > panel.ahead + panel.fixed; spot: panel.head + panel.fixed * Theme.dockSlot + Theme.dockGap / 2 }
+    component Divider: Rectangle {   // the line between two sections, in the middle of the gap
         id: divider
-        readonly property bool wanted: panel.fixed > 0 && panel.keys.length > panel.fixed
+        property bool wanted: false
+        property real spot: 0   // from the start of the dock
         Spring { id: dividerSize; moves: true; target: divider.wanted ? 1 : 0 }
-        Spring { id: dividerSpot; moves: true; target: panel.fixed * Theme.dockSlot + Theme.dockGap / 2 - panel.length / 2 }
+        Spring { id: dividerSpot; moves: true; target: divider.spot - panel.length / 2 }
         readonly property real depth: Theme.dockDivider * Math.max(0, dividerSize.value)
         readonly property rect at: panel.box(panel.middle + panel.moved(dividerSpot.value * panel.squeeze) - 0.5,
             panel.raised + Theme.dockEdge + Theme.dockIcon / 2 - depth / 2, 1, depth)   // level with the icons
@@ -313,7 +320,7 @@ PanelWindow {
                     if (e.button === Qt.RightButton) panel.quiet();
                 }
                 onPositionChanged: e => {
-                    if (!(pressedButtons & Qt.LeftButton) || menu.open) return;
+                    if (!(pressedButtons & Qt.LeftButton) || menu.open || app.key === Dock.finder) return;   // that one keeps its place
                     const now = panel.on(mapToItem(panel.contentItem, e.x, e.y));
                     if (!moved && Math.abs(now - from) < 8) return;
                     if (!moved) { moved = true; from -= spot.value; panel.dragged = app.key; }
@@ -354,7 +361,7 @@ PanelWindow {
 
     // The app in the hand goes where it is, among the pinned ones. Another is pinned there.
     function drag(key, hand) {
-        const at = hand + length / 2;
+        const at = hand + length / 2 - head;
         const was = Dock.fixed.indexOf(key);
         if (was < 0 && (!Dock.entry(key) || at > fixed * Theme.dockSlot)) return;
         Dock.place(key, Math.max(0, Math.min(was < 0 ? fixed : fixed - 1, Math.floor(at / Theme.dockSlot))));
