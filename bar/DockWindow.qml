@@ -360,7 +360,7 @@ PanelWindow {
 
         PopupGlass {
             id: tip
-            readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.shown && menu.waiting === null && !panel.asking && panel.dragged === ""
+            readonly property bool wanted: panel.pointed !== "" && panel.grown && !menu.shown && menu.waiting === null && !panel.asking && !panel.leaving && panel.dragged === ""
             property string key: ""
             readonly property real goal: panel.offset(Math.max(0, panel.keys.indexOf(key))) - panel.length / 2
             function whole(v) { return Math.round(v * names.devicePixelRatio) / names.devicePixelRatio; }   // sharp edges
@@ -369,12 +369,14 @@ PanelWindow {
                 function onPointedChanged() {
                     if (panel.pointed === "") return;
                     panel.asking = false;   // whatever became of the last press
+                    slide.quick = true;
                     tip.key = panel.pointed;
                     if (fade.value < 0.05) slide.snap();
                 }
             }
-            Spring { id: fade; target: tip.wanted ? 1 : 0 }
-            Spring { id: slide; target: tip.goal }
+            QuickSpring { id: fade; quick: panel.leaving; target: tip.wanted ? 1 : 0; onValueChanged: if (panel.leaving && value < 0.05) panel.empty() }
+            // To the next icon as fast as the bar's labels follow each other; with the dock, as it grows or shrinks
+            QuickSpring { id: slide; target: tip.goal; onRunningChanged: if (!running) quick = false }
             opacity: Math.max(0, Math.min(1, fade.value))
             transformOrigin: ({ top: Item.Top, left: Item.Left, right: Item.Right })[panel.side] ?? Item.Bottom
             scale: 0.7 + 0.3 * fade.value   // out of the icon, as the bar's tooltips
@@ -391,16 +393,22 @@ PanelWindow {
         }
     }
 
-    // The menu's glass is a picture of the screen, and the name would be a stain in it: the name goes at once, as the button
-    // goes down, and the menu waits for that to be drawn.
+    // The menu's glass is a picture of the screen, and the name would be a stain in it: the name leaves in about 50 ms, as the
+    // button goes down, and the menu waits for that to be drawn.
     property bool asking: false
+    property bool leaving: false
     property int clearing: 0       // frames of the name's window still to draw, empty
     property var afterwards: null
     function quiet() {
-        if (fade.value > 0.005) clearing = 2;   // one may be on its way already
         asking = true;
+        if (leaving || clearing > 0) return;
+        if (fade.value >= 0.05) leaving = true; else if (fade.value > 0.005) empty();
+    }
+    function empty() {
+        leaving = false;
         fade.snap();
-        if (clearing > 0) tip.Window.window?.update();
+        clearing = 2;   // one may be on its way already
+        tip.Window.window?.update();
     }
     Connections {
         target: tip.Window.window
@@ -419,7 +427,7 @@ PanelWindow {
             asking = false;
         };
         quiet();
-        if (clearing > 0) afterwards = go;
+        if (leaving || clearing > 0) afterwards = go;
         else go();
     }
     function offerAt(at) {   // of the icon at a point of this window, if there is one

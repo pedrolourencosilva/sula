@@ -18,6 +18,7 @@ Scope {
 
     function hover(on) {
         if (on && text !== "") {
+            if (loader.leaving) return;
             if (loader.active && !loader.empty) { loader.wanted = true; Tips.came(tip); }   // still going: it turns back
             else {
                 following = Tips.warm();
@@ -26,39 +27,43 @@ Scope {
         }
         else { delay.stop(); loader.wanted = false; Tips.went(tip); }
     }
-    function show() { loader.empty = false; loader.wanted = true; loader.active = true; Tips.came(tip); }
+    function show() { loader.empty = loader.leaving = false; loader.wanted = true; loader.active = true; Tips.came(tip); }
     Component.onDestruction: Tips.went(tip)
     // Pressed. The glass of a menu takes a picture of the screen as it is made: the label has to be off it first. Hyprland
-    // fades a closed popup out for longer than a click may wait, so it is emptied, and closed once that is drawn: then `job`.
+    // fades a closed popup out for longer than a click may wait, so it leaves in about 50 ms, is emptied, and closed once that is drawn: then `job`.
     property var jobs: []
     function press(job) {
         delay.stop();
         Tips.forget();
         if (!loader.active) { job?.(); return; }
-        loader.empty = true;
         jobs = job ? [job] : [];
-        cleared.start();
+        if (loader.leaving) return;
+        loader.leaving = true;
+        if (loader.item) loader.item.check(); else empty();
     }
+    function empty() { loader.empty = true; cleared.restart(); }
     function then(job) {   // the click: after what `press` still waits for
         hover(false);
-        if (cleared.running) jobs = [...jobs, job]; else job();
+        if (loader.leaving) jobs = [...jobs, job]; else job();
     }
-    function drop() { cleared.stop(); jobs = []; loader.active = false; }   // let go elsewhere
+    function drop() { jobs = []; if (!loader.leaving) loader.active = false; }   // let go elsewhere
     Timer {
         id: cleared
         interval: 40
-        onTriggered: { loader.active = false; const now = tip.jobs; tip.jobs = []; for (const job of now) job(); }
+        onTriggered: { loader.active = loader.leaving = false; const now = tip.jobs; tip.jobs = []; for (const job of now) job(); }
     }
     Timer { id: delay; interval: 500; onTriggered: tip.show() }
 
-    function putAway() { if (!loader.wanted) loader.active = false; }
+    function putAway() { if (!loader.wanted && !loader.leaving) loader.active = false; }
     LazyLoader {
         id: loader
         property bool empty: false
+        property bool leaving: false   // pressed: `cleared` closes it
         property bool wanted: false   // false: it goes back into the item, and is closed there
         PopupWindow {
             visible: true
             color: "transparent"
+            function check() { if (loader.leaving && !loader.empty && out.value < 0.05) tip.empty(); }
             anchor.item: tip.item
             readonly property int inwards: ({ bottom: Edges.Top, left: Edges.Right, right: Edges.Left })[tip.side] ?? Edges.Bottom
             anchor.edges: inwards
@@ -69,9 +74,10 @@ Scope {
             TextMetrics { id: widest; font: words.font; text: tip.count < 0 ? "" : tip.told.replace(String(tip.count), "100") }
             QuickSpring {
                 id: out
-                quick: tip.following && loader.wanted || !loader.wanted && Tips.shown !== null   // and it makes way for the next as fast
+                quick: loader.leaving || tip.following && loader.wanted || !loader.wanted && Tips.shown !== null   // and it makes way for the next as fast
                 property bool begun: false   // a spring is made where its target is: this one has to come out
-                target: begun && loader.wanted && (box.ready || late.done) ? 1 : 0
+                target: begun && loader.wanted && !loader.leaving && (box.ready || late.done) ? 1 : 0
+                onValueChanged: check()
                 onRunningChanged: if (!running) Qt.callLater(tip.putAway)
             }
             Component.onCompleted: Qt.callLater(() => out.begun = true)
