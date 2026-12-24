@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 import qs.common
 
 // What is playing, the controls, and the lyrics on request.
@@ -84,36 +83,24 @@ Item {
             spacing: 12
             Layout.fillWidth: true
 
-            ClippingRectangle {
+            Cover {
                 implicitWidth: 64
                 implicitHeight: 64
                 radius: 10
-                color: Theme.highlight
-
-                Icon { anchors.centerIn: parent; path: Icons.music; size: Theme.largeIconSize; color: Theme.dimmed }
-                Image {
-                    anchors.fill: parent
-                    source: menu.player?.trackArtUrl ?? ""
-                    sourceSize { width: 128; height: 128 }
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    opacity: shown.value
-                    Spring { id: shown; target: parent.status === Image.Ready ? 1 : 0 }
-                }
+                address: menu.player?.trackArtUrl ?? ""
+                symbolSize: Theme.largeIconSize
             }
             ColumnLayout {
                 spacing: 3
-                Label {
+                FadeText {
                     text: menu.player?.trackTitle ?? ""
                     font.weight: Theme.strongWeight
-                    elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
-                Label {
+                FadeText {
                     text: menu.player?.trackArtist ?? ""
                     visible: text !== ""
                     color: Theme.dimmed
-                    elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
             }

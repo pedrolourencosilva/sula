@@ -34,7 +34,7 @@ Item {
         id: cover
         Item {
             Spring { id: inset; target: music.joined ? 1 : 0 }
-            Cover {
+            Art {
                 anchors { fill: parent; margins: Theme.widgetGap * inset.value }
                 radius: Theme.menuRadius + (Theme.tileRadius - Theme.menuRadius) * inset.value
                 color: "transparent"
@@ -44,7 +44,7 @@ Item {
     Component {
         id: wide
         Item {
-            Cover { id: art; x: Theme.widgetGap; y: x; width: height; height: parent.height - 2 * y }
+            Art { id: art; x: Theme.widgetGap; y: x; width: height; height: parent.height - 2 * y }
             Item {
                 anchors { left: art.right; right: parent.right; top: art.top; bottom: art.bottom; leftMargin: Theme.widgetGap; rightMargin: Theme.widgetGap }
                 Names { y: (controls.y - height) / 2; width: parent.width; lines: 2 }
@@ -55,7 +55,7 @@ Item {
     Component {
         id: tall
         Item {
-            Cover {
+            Art {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.widgetGap }
                 width: height
                 height: foot.y - 2 * Theme.widgetGap
@@ -72,6 +72,10 @@ Item {
         }
     }
 
+    component Art: Cover {
+        address: music.any ? music.track.art : ""
+        symbolColor: music.any ? Theme.dimmed : Theme.disabled
+    }
     component Names: Column {
         property int lines: 1
         spacing: Theme.widgetGap / 8
@@ -101,42 +105,5 @@ Item {
             onClicked: music.player?.togglePlaying()
         }
         IconButton { path: Icons.next; enabled: music.track.next; onClicked: music.player?.next() }
-    }
-
-    component Picture: Image {
-        property string address: ""
-        anchors.fill: parent
-        source: address
-        sourceSize { width: Math.ceil(width * Screen.devicePixelRatio); height: Math.ceil(height * Screen.devicePixelRatio) }
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-    }
-    // The next cover comes in over the one before, once it has loaded.
-    component Cover: ClippingRectangle {
-        id: art
-        readonly property string wanted: music.any ? music.track.art : ""
-        property bool second: false   // which of the two is in front
-        readonly property Picture front: second ? over : under
-        readonly property Picture back: second ? under : over
-        radius: Theme.tileRadius
-        color: Theme.highlight
-        onWantedChanged: load()
-        Component.onCompleted: load()
-        function load() { if (wanted !== "" && front.address !== wanted) back.address = wanted; turn(); }
-        function turn() { if (wanted !== "" && back.address === wanted && back.status === Image.Ready) second = !second; }
-
-        Icon { anchors.centerIn: parent; path: Icons.music; size: Theme.extraLargeIconSize; color: music.any ? Theme.dimmed : Theme.disabled }
-        Item {
-            anchors.fill: parent
-            opacity: shown.value
-            Spring {
-                id: shown
-                target: art.wanted !== "" && art.front.status === Image.Ready
-                    && !(art.back.address === art.wanted && art.back.status === Image.Error) ? 1 : 0
-            }
-            Picture { id: under; onStatusChanged: art.turn() }
-            Picture { id: over; onStatusChanged: art.turn(); opacity: crossing.value }
-            Spring { id: crossing; target: art.second ? 1 : 0 }
-        }
     }
 }
