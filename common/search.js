@@ -24,8 +24,28 @@ function score(app, text) {
     if (text.length > 1 && app.initials.startsWith(text)) return 70;
     if (text.length > 1 && app.name.includes(text)) return 50;
     const parts = text.split(" ").filter(p => p);
-    if (text.length > 1 && parts.every(p => app.name.includes(p) || app.others.some(w => w.startsWith(p)))) return 30;
+    const among = p => app.others.some(w => w.startsWith(p));
+    if (text.length > 1 && parts.every(p => {
+        if (app.name.includes(p) || among(p)) return true;
+        const pieces = p.split(/[^a-z0-9+]+/).filter(w => w);   // "24-hour"
+        return pieces.length > 1 && pieces.every(among);
+    })) return 30;
     return 0;
+}
+
+// What sula itself does, by any of its names: `phrases` are prepared (plain). A little under an app that matches as well.
+function scoreNames(phrases, text) {
+    if (phrases.includes(text)) return 100;
+    if (phrases.some(p => p.startsWith(text))) return text.length > 3 ? 85 : 62;
+    if (phrases.some(p => p.includes(" " + text))) return 55;
+    return 0;
+}
+
+// A setting among the apps: only the words it is known by, for a text long enough to mean them.
+function scoreSetting(setting, text) {
+    const points = score(setting, text);
+    if (points === 70) return setting.initials === text ? 48 : 0;
+    return points >= 50 ? Math.min(points - 22, text.length > 3 ? 100 : 45) : points === 30 && (text.length > 3 || setting.others.includes(text)) ? 18 : 0;
 }
 
 // Each opening counts as 1 and loses half of it every two weeks.
@@ -46,7 +66,8 @@ function shortTitle(title, name) {
 }
 
 // `titles`, of the open windows by the id of the app, find it too: after the names, before the other words.
-function find(apps, text, used, now, titles) {
+function find(apps, text, used, now, titles) { return rank(apps, text, used, now, titles).map(m => m.app.entry); }
+function rank(apps, text, used, now, titles) {   // with their points
     const wanted = plain(text.trim());
     return apps
         .map(app => {
@@ -55,8 +76,7 @@ function find(apps, text, used, now, titles) {
             return { app: app, points: match > 0 ? match + (wanted ? Math.min(20, 6 * Math.log2(1 + use)) : 0) : 0 };
         })
         .filter(m => m.points > 0)
-        .sort((a, b) => b.points - a.points || a.app.name.localeCompare(b.app.name))
-        .map(m => m.app.entry);
+        .sort((a, b) => b.points - a.points || a.app.name.localeCompare(b.app.name));
 }
 
 // Files, the best first: the name starts with the text, then the shortest path.

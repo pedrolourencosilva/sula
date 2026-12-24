@@ -9,8 +9,8 @@ import "calc.js" as Calc
 import "units.js" as Units
 import "search.js" as Find
 
-// The launcher: where it is open, what it found and what is selected. It searches the apps;
-// ">" first searches the settings, "/" files, "?" the web and ":" the emoji (Emoji), and a sum or a measure ("10 km") shows its result. The clipboard history
+// The launcher: where it is open, what it found and what is selected. It searches the apps, what sula itself does (Actions) and,
+// a little, the settings; ">" first searches the settings, "/" files, "?" the web and ":" the emoji (Emoji), and a sum or a measure ("10 km") shows its result. The clipboard history
 // (Clipboard) opens in the same place, with the same field.
 Singleton {
     id: launch
@@ -37,6 +37,7 @@ Singleton {
     function toggle() {
         if (open && mode === "apps") { close(); return; }
         query = "";
+        Actions.look();
         update();
         show("apps");
     }
@@ -61,6 +62,7 @@ Singleton {
         pause.stop();
         finder.running = false;
         settings.wanted = false;
+        matched = [];
     }
     Connections {   // the screen was unplugged
         target: Quickshell
@@ -88,8 +90,10 @@ Singleton {
     function update() {
         pause.stop();
         const rest = query.slice(1).trim();
+        if (query.trim()) settings.wanted = true;   // from the first letter, to be there by the third
+        if (settings.item) settings.item.searching = query.startsWith(">");
+        if (!query.startsWith(">")) matched = [];
         if (query.startsWith(">")) {
-            settings.wanted = true;
             list(findSettings(rest));
         } else if (query.startsWith("/")) {
             if (rest.length > 1) pause.restart();   // what was there stays until the files come
@@ -161,7 +165,9 @@ Singleton {
     function findApps() {
         const titles = {};
         if (query.trim()) for (const key in Dock.running) titles[key] = windowsOf(key).map(w => Find.plain(w.title));
-        const list = (query.trim() ? Find.find([...apps, ...unlisted()], query, used, Date.now(), titles) : suggested()).map(appResult);
+        const text = Find.plain(query.trim());
+        const list = text ? [...Find.rank([...apps, ...unlisted()], query, used, Date.now(), titles).map(m => ({ points: m.points, make: () => appResult(m.app.entry) })), ...findOwn(text)]
+            .sort((a, b) => b.points - a.points).map(m => m.make()) : suggested().map(appResult);
         const sum = Calc.calculate(query);
         if (sum !== null) {
             const text = String(sum).replace(".", query.includes(",") ? "," : ".");
@@ -170,33 +176,68 @@ Singleton {
         const measures = Units.looksLike(query) ? Units.find(query, units()) : null;
         if (measures) return [...measures.map(m => ({ kind: "sum", title: m.text, detail: m.asked ? "Copy" : m.name, glyph: Icons.calculate, text: m.text })), ...list];
         if (list.length === 0 && query.trim())
-            return [{ kind: "none", title: "No apps", detail: prefixes.map(p => p.key + " " + p.name.toLowerCase()).join("    "), glyph: Icons.search }];
+            return [{ kind: "none", title: "No results", detail: prefixes.map(p => p.key + " " + p.name.toLowerCase()).join("    "), glyph: Icons.search }];
         return list;
     }
 
-    // The settings, as their own search finds them. Made with the first ">", and gone when the launcher closes.
+    // What sula does and what can be set in it, by the same points as the apps. Few of each: the apps come first, and ">" has all.
+    property var matched: []   // the settings with these words, that this machine may not have
+    function findOwn(text) {
+        if (text.length < 2 || /^[>\/?]/.test(text)) return [];
+        const now = Date.now();
+        const worth = (points, id) => points + Math.min(10, 3 * Math.log2(1 + Find.weight(used[id], now)));
+        const best = (all, count) => all.filter(m => m.points > 0).sort((a, b) => b.points - a.points).slice(0, count);
+        const actions = best(Actions.usable.map((action, i) => ({ action: action, points: Math.max(0, Find.scoreNames(action.phrases, text) - i / 100) })), 4).map(m => ({
+            points: worth(m.points, "!" + m.action.id) - 5, action: m.action,
+            make: () => ({ kind: "tool", title: m.action.name, action: m.action, glyph: m.action.icon, detail: Actions.keysOf(m.action) }) }));
+        if (text.length < 3 || !settings.item) { matched = []; return actions; }
+        const found = best(all.map((one, i) => ({ entry: one.entry, points: one.entry.id.startsWith("Shortcut ") ? 0   // their card is enough here
+            : Math.max(0, Find.scoreSetting(one, text) - i / 1000) })), 12);
+        settings.item.want(found.map(m => m.entry));
+        matched = found.map(m => m.entry);
+        const shown = found.map(m => ({ points: worth(m.points, ">" + m.entry.id), entry: settings.item.fit(m.entry) }))
+            .filter(m => m.entry && !actions.some(a => a.action.instead?.includes(m.entry.id)) && !found.some(other => other.entry.id === m.entry.card)).slice(0, 4);
+        return [...actions, ...shown.map(m => ({ points: m.points, make: () => ({
+            kind: "setting", title: m.entry.name, entry: m.entry, glyph: m.entry.icon,
+            detail: m.entry.open || shown.some(other => other !== m && other.entry.name === m.entry.name) ? m.entry.genericName
+                : m.entry.category ? "Settings · " + m.entry.category : "Settings" }) }))];
+    }
+    // What this machine has of them comes a little after, from the system
+    readonly property string fitting: matched.map(entry => settings.item?.fit(entry) ? entry.id : "").join("\n") + "\n" + Actions.usable.map(action => action.id).join("\n")
+    onFittingChanged: if (!query.startsWith(">")) Qt.callLater(refresh)
+
+    // The settings, as their own search finds them. Made with the first letter, and gone when the launcher closes.
     LazyLoader {
         id: settings
         property bool wanted: false
         active: wanted
         source: Qt.resolvedUrl("../bar/SettingsIndex.qml")
-        onItemChanged: if (item) { item.searching = true; launch.refresh(); }
+        onItemChanged: {
+            if (!item) return;
+            item.support.pages = false;
+            item.searching = launch.query.startsWith(">");
+            launch.refresh();
+        }
     }
+    readonly property var all: (settings.item?.rows ?? []).map(Find.prepare)
     readonly property var found: (settings.item?.findable ?? []).map(Find.prepare)
     readonly property string foundIds: found.map(f => f.entry.id).join("\n")
-    onFoundIdsChanged: refresh()   // the system answers little by little what it has
+    onFoundIdsChanged: if (query.startsWith(">")) refresh()   // the system answers little by little what it has
     // The same search again, with what was selected still selected and nothing scrolled.
     property bool refreshing: false
     function refresh() {
-        if (!open || !query.startsWith(">")) return;
-        const id = current?.entry?.id;
+        if (!open || mode !== "apps" || !query.trim() || /^[\/?]/.test(query)) return;
+        const same = result => result.kind + (result.entry?.id ?? result.action?.id ?? result.title);
+        const id = current ? same(current) : "", out = unfolded === selected, line = action;
+        const now = query.startsWith(">") ? findSettings(query.slice(1).trim()) : findApps();
+        if (now.map(same).join("\n") === results.map(same).join("\n")) return;
+        const at = now.findIndex(result => same(result) === id);
         refreshing = true;
-        const now = findSettings(query.slice(1).trim());
-        const at = now.findIndex(result => result.entry?.id === id);
         unfolded = -1;
         action = -1;
         results = now;
         selected = Math.max(0, at);
+        if (out && at >= 0) { unfolded = at; action = line; }
         refreshing = false;
     }
     function findSettings(text) {
@@ -303,6 +344,13 @@ Singleton {
             }
         }
         Cove.tap();
+        if (result.kind === "tool") {
+            remember("!" + result.action.id);
+            if (!result.action.stays) close();   // the others turn the launcher into what they show
+            if (result.action.late) waiting = result.action.run;
+            else result.action.run();
+            return;
+        }
         const line = action >= 0 ? result.lines?.[action] : null;
         if (shift && result.kind === "app" && !line && canUnfold(result)) {   // its menu
             if (unfolded === selected) fold();
@@ -325,6 +373,14 @@ Singleton {
         close();
         if (going) late.restart();
         if (result.kind === "setting") Settings.show(result.entry);
+    }
+    // What shows or reads the screen starts once the launcher has left it (Launcher).
+    property var waiting: null
+    onOpenChanged: if (open) waiting = null
+    function left() {
+        const run = waiting;
+        waiting = null;
+        run?.();
     }
     // The window to go to, once the field has let go of the keyboard: Hyprland then gives it back to the
     // window that had it, and would undo a focus asked for before.
@@ -377,7 +433,7 @@ Singleton {
         const clean = ["env", "-u", "MALLOC_CONF", ...command];   // scripts/start's, for sula alone
         Quickshell.execDetached(folder ? { command: clean, workingDirectory: folder } : { command: clean });
     }
-    // How much each app is used, and each setting from here (">" before its id): { id: { count, time } }
+    // How much each app is used, and each setting (">" before its id) and action ("!") from here: { id: { count, time } }
     property var used: ({})
     function remember(id) {
         const now = Date.now();

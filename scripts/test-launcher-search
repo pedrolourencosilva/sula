@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""What the launcher finds without a prefix: the order of apps, actions and settings, and what a machine lacks is not there."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+APPS = {"shot": "Screenshot Tool", "discord": "Discord", "steam": "Steam", "volume": "Volume Control", "notes": "Notes"}
+
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    # Programs that only have to be there: nothing here captures a screen or reads a clipboard
+    tools = home / "bin"
+    tools.mkdir()
+    for name in ("grim", "jq", "wl-copy"):
+        (tools / name).write_text("#!/bin/sh\nexit 1\n")
+        (tools / name).chmod(0o755)
+    for name in ("sh", "env", "timeout", "cat", "sed", "python3"):
+        (tools / name).symlink_to(shutil.which(name))
+    env = dict(HOME=tmp, PATH=str(tools), QT_QPA_PLATFORM="offscreen", LANG="C.UTF-8",
+               XDG_RUNTIME_DIR=tmp, DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent", XDG_DATA_DIRS=str(home / "system"))
+    for key in ("CONFIG", "CACHE", "DATA", "STATE"):
+        env["XDG_" + key + "_HOME"] = str(home / key.lower())
+    apps = home / "data" / "applications"
+    apps.mkdir(parents=True)
+    for id, name in APPS.items():
+        (apps / (id + ".desktop")).write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
+    for directory in ("bar", "common", "scripts", "lock"):
+        shutil.copytree(root / directory, home / directory)
+    (home / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+import qs.bar
+import qs.common
+
+ShellRoot {
+    Timer {
+        property int step: 0
+        property var steps: [
+            ["scr", found => found[0] === "Screenshot Tool" && found[1] === "Take a screenshot"],
+            ["capture the", found => found[0] === "Capture the entire screen"],
+            ["color picker", found => found[0] === "Pick a colour"],
+            ["colour picker", found => found[0] === "Pick a colour"],
+            ["volume", found => found[0] === "Volume Control" && found.includes("Sound effects volume") === !!Cove.allowed],
+            ["dis", found => found[0] === "Discord" && found.includes("Do not disturb")],
+            ["dnd", found => found[0] === "Do not disturb"],
+            ["do", found => !found.includes("Do not disturb")],                 // too short to mean a setting
+            ["clipboard history", found => !found.includes("Open clipboard history")],   // no cliphist here
+            ["weather", found => !found.includes("Weather")],                   // and no bar
+            ["shut down", found => found.join() === "No results"],
+            ["zzzz", found => found.join() === "No results"]
+        ]
+        interval: 250
+        running: true
+        repeat: true
+        onTriggered: {
+            try {
+                if (step === 0) { Launch.screenName = "test"; Actions.look(); }
+                if (step > 0) {
+                    const [text, right] = steps[step - 1], found = Launch.results.map(result => result.title);
+                    if (!right(found)) throw new Error(text + ": " + found.join(", "));
+                    if (new Set(Launch.results.map(result => result.title + result.detail)).size !== found.length) throw new Error("Twice for " + text);
+                    if (Launch.results.some(result => result.toggle)) throw new Error("A setting would change from " + text);
+                }
+                if (step === steps.length) {
+                    Launch.close();
+                    if (Launch.all.length > 0) throw new Error("The settings are still loaded");
+                    console.log("Launcher search passed");
+                    Qt.quit();
+                    return;
+                }
+                Launch.type(steps[step++][0]);
+            } catch (error) { console.error(error); Qt.quit(); }
+        }
+    }
+}
+""")
+    result = subprocess.run([shutil.which("qs"), "-p", str(home / "shell.qml")], env=env, text=True,
+                            capture_output=True, timeout=20)
+    log = result.stdout + result.stderr
+    assert not result.returncode and "Launcher search passed" in log and "WARN scene" not in log, log
+    print("Launcher search passed")

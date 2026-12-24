@@ -37,6 +37,9 @@ Scope {
     // Moves only once the window can follow, as the menus do (GlassReady).
     Spring { id: reveal; target: launcher.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
+    readonly property bool away: !open && loader.item === null && reveal.value <= 0.005
+    onAwayChanged: if (away) Launch.left()
+
     // The second click of a double click comes as it closes: it stays here, and not on the window behind.
     Timer { id: second; interval: Application.styleHints.mouseDoubleClickInterval }
 

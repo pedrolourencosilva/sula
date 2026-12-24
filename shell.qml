@@ -1,3 +1,4 @@
+import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.bar
@@ -80,6 +81,10 @@ ShellRoot {
     ShotEditor {}    // and drawing on it
     GlobalShortcut { appid: "sula"; name: "color-picker"; onPressed: if (!Screenshot.shown && !Sketch.open) colorPicker.toggle() }
     ColorPicker { id: colorPicker }
+    Connections {
+        target: Actions
+        function onPickColour() { if (!Screenshot.shown && !Sketch.open) colorPicker.toggle(); }
+    }
     component MenuShortcut: GlobalShortcut {
         appid: "sula"
         onPressed: Menus.asked(name)
