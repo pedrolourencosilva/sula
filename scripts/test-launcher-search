@@ -61,7 +61,12 @@ ShellRoot {
                     const [text, right] = steps[step - 1], found = Launch.results.map(result => result.title);
                     if (!right(found)) throw new Error(text + ": " + found.join(", "));
                     if (new Set(Launch.results.map(result => result.title + result.detail)).size !== found.length) throw new Error("Twice for " + text);
-                    if (Launch.results.some(result => result.toggle)) throw new Error("A setting would change from " + text);
+                    if (text === "dnd") {   // a switch turns there, and the launcher stays
+                        const was = Notices.quiet;
+                        Launch.choose(false);
+                        if (Notices.quiet === was || !Launch.open || Launch.results[0].toggle.on() === was) throw new Error("The switch did not turn");
+                        Launch.choose(false);
+                    }
                 }
                 if (step === steps.length) {
                     Launch.close();

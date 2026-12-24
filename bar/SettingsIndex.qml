@@ -191,6 +191,6 @@ Scope {
         const app = /^app-theme-(.+)$/.exec(id)?.[1];
         const option = /^option (.+)$/.exec(id)?.[1];
         return app ? { on: () => Wallpapers.themes.current[app] === true, set: value => Wallpapers.themes.save({ [app]: value }) }
-            : option ? { on: () => ModuleOptions.isOn(option), set: value => ModuleOptions.set(option, value) } : switches[id] ?? null;
+            : option ? { on: () => ModuleOptions.isOn(option), set: value => { Arrange.tune(); return ModuleOptions.set(option, value); } } : switches[id] ?? null;
     }
 }

@@ -199,7 +199,7 @@ Singleton {
         const shown = found.map(m => ({ points: worth(m.points, ">" + m.entry.id), entry: settings.item.fit(m.entry) }))
             .filter(m => m.entry && !actions.some(a => a.action.instead?.includes(m.entry.id)) && !found.some(other => other.entry.id === m.entry.card)).slice(0, 4);
         return [...actions, ...shown.map(m => ({ points: m.points, make: () => ({
-            kind: "setting", title: m.entry.name, entry: m.entry, glyph: m.entry.icon,
+            kind: "setting", title: m.entry.name, entry: m.entry, glyph: m.entry.icon, toggle: settings.item.switchOf(m.entry.id),
             detail: m.entry.open || shown.some(other => other !== m && other.entry.name === m.entry.name) ? m.entry.genericName
                 : m.entry.category ? "Settings · " + m.entry.category : "Settings" }) }))];
     }
@@ -337,7 +337,7 @@ Singleton {
         if (!result || result.kind === "none") return;
         if (result.kind === "setting") {
             remember(">" + result.entry.id);
-            if (result.toggle) {   // and it stays open
+            if (result.toggle && !shift) {   // and it stays open. With Shift, where it is
                 const on = !result.toggle.on();
                 Cove.toggle(on);
                 result.toggle.set(on);
