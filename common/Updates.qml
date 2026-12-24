@@ -49,15 +49,44 @@ Scope {
     // The button: bring in what the check found (only if it goes straight on top of this copy and
     // touches nothing of yours), then start the shell again. Nothing is asked and nothing is forced.
     property bool installing: false
-    property string installError: ""
+    property string installError: ""   // "merge", or "quickshell": the one installed is older than `needed`
+    property string needed: ""
     function install(): bool {
         if (!found || installing || error === "local")
             return false;
         installing = true;
         installError = "";
         if (phase === "")   // else as it ends looking: see finish()
-            merge.running = true;
+            needs.running = true;
         return true;
+    }
+
+    // What the new version asks for (its `requirements`), against the Quickshell on the disk, which is the one the restart takes.
+    // What cannot be read stops nothing.
+    Process {
+        id: needs
+        command: ["timeout", "--kill-after=1s", "5s", "sh", "-c", `
+            git --git-dir "$1" show origin/main:requirements 2>/dev/null | sed -n 's/^quickshell \\([0-9][0-9.]*\\)$/needs \\1/p'
+            qs --version 2>/dev/null | sed -n 's/^Quickshell \\([0-9][0-9.]*\\).*/has \\1/p'
+        `, "sh", Quickshell.shellPath(".git")]
+        stdout: StdioCollector { id: asked }
+        stderr: StdioCollector {}
+        onExited: {
+            const wants = /^needs (.+)$/m.exec(asked.text)?.[1] ?? "", has = /^has (.+)$/m.exec(asked.text)?.[1] ?? "";
+            if (wants !== "" && has !== "" && root.older(has, wants)) {
+                root.needed = wants;
+                root.installing = false;
+                root.installError = "quickshell";
+                return;
+            }
+            merge.running = true;
+        }
+    }
+    function older(one, other) {   // by numbers: 0.10 comes after 0.9
+        const a = one.split(".").map(Number), b = other.split(".").map(Number);
+        for (let i = 0; i < Math.max(a.length, b.length); i++)
+            if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+        return false;
     }
 
     Process {
@@ -131,7 +160,7 @@ Scope {
         if (!installing)
             return;
         if (found && reason !== "local")
-            merge.running = true;
+            needs.running = true;
         else
             installing = false;
     }

@@ -26,7 +26,8 @@ Column {
             visible: Updates.installError !== ""
             width: parent.width
             bottomPadding: Theme.settingsGap
-            text: "Could not install the update. Check for changes to local Sula files and try again."
+            text: Updates.installError === "quickshell" ? "This update needs Quickshell " + Updates.needed + " or later. Update Quickshell, then try again."
+                : "Could not install the update. Check for changes to local Sula files and try again."
             horizontalAlignment: Text.AlignHCenter
             color: Theme.dimmed
             wrapMode: Text.Wrap

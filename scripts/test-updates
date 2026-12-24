@@ -34,6 +34,8 @@ case "$*" in
         case $mode in offline) exit 128 ;; slow) echo started > "$SULA_UPDATES_FIXTURE/slow"; exec sleep 30 ;; esac ;;
     --work-tree*' merge --ff-only --quiet origin/main')
         echo merge >> "$SULA_UPDATES_FIXTURE/calls" ;;
+    'show origin/main:requirements')
+        cat "$SULA_UPDATES_FIXTURE/requirements" ;;
     'describe --tags --abbrev=0 origin/main')
         echo describe >> "$SULA_UPDATES_FIXTURE/calls"
         echo v0.2.0 ;;
@@ -52,7 +54,13 @@ cat > "$fixture/bin/notify-send" <<'NOTIFY'
 #!/usr/bin/env bash
 echo notify >> "$SULA_UPDATES_FIXTURE/calls"
 NOTIFY
-chmod +x "$fixture/bin/"{git,notify-send} "$fixture/scripts/restart"
+cat > "$fixture/bin/qs" <<'QS'
+#!/usr/bin/env bash
+echo "Quickshell 0.9.2 (revision , distributed by Arch Linux)"
+QS
+runner=$(command -v qs)
+echo 'quickshell 0.10' > "$fixture/requirements"
+chmod +x "$fixture/bin/"{git,notify-send,qs} "$fixture/scripts/restart"
 export PATH="$fixture/bin:$PATH"
 
 cat > "$fixture/shell.qml" <<'QML'
@@ -87,6 +95,12 @@ Scope {
         blockLoading: true
         printErrors: false
     }
+    FileView {
+        id: requirements
+        path: Quickshell.shellPath("requirements")
+        printErrors: false
+        onSaved: test.check(Updates.install(), "Could not try again")
+    }
     function modeForManual() { manual = true; refresh("manual"); }
     function refresh(mode) {
         nextMode.setText(mode);
@@ -113,9 +127,16 @@ Scope {
             case 1:
                 if (Updates.state !== "available") return;
                 test.check(Updates.count === 3 && Updates.version === "0.2.0" && Updates.checkedAt instanceof Date, "Wrong update count or version");
+                test.check(!Updates.older("0.3.2", "0.3") && !Updates.older("0.3", "0.3.0") && Updates.older("0.3.2", "0.4"), "Wrong order of versions");
                 test.check(Updates.install(), "Could not install what was found");
                 break;
             case 2:
+                if (Updates.installError === "quickshell") {   // the first time: too old, and nothing was touched
+                    restarted.reload();
+                    test.check(!Updates.installing && Updates.needed === "0.10" && !restarted.text().includes("merge"), "Installed over an old Quickshell");
+                    requirements.setText("# a comment\nquickshell 0.9\n");
+                    return;
+                }
                 test.check(Updates.installing, "It must say so until the shell starts again");
                 restarted.reload();
                 if (!restarted.text().includes("restart")) return;
@@ -173,7 +194,7 @@ Scope {
 QML
 
 echo ahead > "$fixture/mode"
-timeout 8s qs -p "$fixture/shell.qml" --no-color 2>&1 | tee "$fixture/log"
+timeout 8s "$runner" -p "$fixture/shell.qml" --no-color 2>&1 | tee "$fixture/log"
 rg -q 'Update checks passed' "$fixture/log"
 if rg 'WARN|ERROR' "$fixture/log" |
     rg -v 'Quickshell was built against Qt|quickshell.ipc: Failed to start IPC server'; then
