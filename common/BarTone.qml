@@ -56,11 +56,15 @@ Singleton {
     function linear(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
     function luminance(r, g, b) { return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b); }
     // The ink of the floating bar: one for the whole bar (Pedro, 2026-12-22), never a mix of colours.
-    // Chosen by the average light of the wallpaper along the bar, as macOS does.
+    // Chosen by the average light of the wallpaper along the bar, as macOS does. But dark only where it can be read all along:
+    // else white with a shadow, as light behind dark text looked like a glow (Pedro, 2026-12-24).
     // From one to the other on the spring, as the text of the Material (Pedro, 2026-12-23).
     readonly property color barInk: Options.floatingBar && cells.length > 0 ? barInked.now : Theme.text
     Tint { id: barInked; to: tone.barInkAtRest }
-    readonly property color barInkAtRest: inkOver(cells)
+    readonly property color barInkAtRest: {
+        const ink = inkOver(cells);
+        return ink.hslLightness > 0.5 || cells.every(cell => contrast(ink, Theme.dimmedAtRest.a, cell) >= 4.5) ? ink : Theme.paperPopup;
+    }
     function inkOver(cells) {   // white or dark, by the average light of these cells
         if (cells.length === 0) return Theme.paperPopup;
         const light = Theme.paperPopup, dark = Theme.dark;
@@ -73,6 +77,35 @@ Singleton {
     function part(side, from, to) {   // the cells of an edge of the wallpaper, from 0 to 1 along it
         const all = edges[side] ?? [];
         return all.slice(Math.max(0, Math.floor(from * all.length)), Math.max(1, Math.ceil(to * all.length)));
+    }
+    // The shadow behind the text of the floating bar (Pedro, 2026-12-24): one ink cannot be readable all along a wallpaper with
+    // light and dark parts. In each of the 16 parts as dense as the dimmed text needs, so it may be nowhere.
+    readonly property var shadeAtRest: Options.floatingBar ? cells.map(cell => shadeOver(cell)) : []
+    property var shadeFrom: []
+    property var shadeTo: []
+    onShadeAtRestChanged: {   // from where it is, on the spring, with the ink
+        shadeFrom = shadeAtRest.map((_, i) => shadeAt(i));
+        shadeTo = shadeAtRest;
+        shading.stop(); shading.velocity = 0; shading.value = 0; shading.start();
+    }
+    Spring { id: shading; target: 1 }
+    function shadeAt(i) {
+        const from = shadeFrom[i] ?? 0, to = shadeTo[i] ?? 0;
+        return Math.max(0, Math.min(1, from + (to - from) * shading.value));
+    }
+    readonly property bool shaded: shadeTo.some(a => a > 0) || shading.running && shadeFrom.some(a => a > 0)
+    readonly property matrix4x4 shade: {
+        const n = Array.from({ length: 16 }, (_, i) => shadeAt(i));
+        return Qt.matrix4x4(n[0], n[4], n[8], n[12], n[1], n[5], n[9], n[13], n[2], n[6], n[10], n[14], n[3], n[7], n[11], n[15]);   // by rows; the shader reads columns
+    }
+    function shadeOver(cell) {
+        const ink = barInkAtRest, halo = Theme.dark;
+        if (ink.hslLightness < 0.5) return 0;   // dark is chosen only where it needs none
+        for (let a = 0; a < 1; a += 0.02) {
+            const under = cell.map((c, i) => [halo.r, halo.g, halo.b][i] * a + c * (1 - a));
+            if (contrast(ink, Theme.dimmedAtRest.a, under) >= 4.5) return a;
+        }
+        return 1;
     }
     function contrast(ink, alpha, under) {
         const over = under.map((c, i) => [ink.r, ink.g, ink.b][i] * alpha + c * (1 - alpha));

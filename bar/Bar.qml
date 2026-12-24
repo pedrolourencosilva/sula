@@ -175,6 +175,7 @@ PanelWindow {
             }
         }
 
+        BarHalo { x: modules.x; y: modules.y; width: modules.width; height: modules.height; of: modules; strength: modules.opacity * (1 - strip.shaded) }
         BarModules {   // every piece of the bar, placed by BarLayout
             id: modules
             shaded: strip.shaded
