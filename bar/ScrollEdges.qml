@@ -17,11 +17,17 @@ Rectangle {
     property Item over: viewport
     property int out: 0   // how far the glass goes on past the list: the line is by its side, off the rows
     signal taken()   // the line is dragged
-    readonly property bool active: viewport.contentHeight > viewport.height
+    // What does not fit gets the layer and the line. They go a step later, never while the list changes size: Qt was still
+    // telling its size to what they had just taken away, and the shell fell with them (2026-12-24).
+    readonly property bool long: viewport.contentHeight > viewport.height
+    property bool active: false
+    onLongChanged: if (long) active = true; else Qt.callLater(settle)
+    Component.onCompleted: settle()
+    function settle() { active = long; }
     readonly property real before: viewport.contentY - viewport.originY
     readonly property real above: fade(before)
     readonly property real below: fade(viewport.contentHeight - viewport.height - before)
-    function fade(left) { return active ? Math.max(0, Math.min(1, left / depth)) : 0; }
+    function fade(left) { return long ? Math.max(0, Math.min(1, left / depth)) : 0; }
     readonly property int depth: Theme.settingsMargin   // what is selected with the keyboard stops this far from an edge
     readonly property real reach: Math.min(0.5, depth / Math.max(1, height))
     readonly property Component effect: MultiEffect {
@@ -45,7 +51,7 @@ Rectangle {
         parent: mask.over
         anchors.fill: parent
         z: 1
-        active: mask.viewport.interactive && mask.viewport.contentHeight > mask.viewport.height + 1
+        active: mask.active
         sourceComponent: ScrollLine { viewport: mask.viewport; over: mask.over; out: mask.out; onTaken: mask.taken() }
     }
 

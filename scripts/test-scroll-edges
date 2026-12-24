@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""A list that grows and shrinks keeps its fade and its line, and never takes the shell down: what they make goes away a step
+after the size changes (ScrollEdges). Freed memory is filled with rubbish, so that a use of it falls every time."""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+runner = next((p for p in ("/usr/lib/qt6/bin/qmltestrunner", shutil.which("qmltestrunner6"), shutil.which("qmltestrunner")) if p and Path(p).exists()), None)
+assert runner, "qmltestrunner is missing"
+FILES = {
+    "qs/qmldir": """singleton Theme 1.0 Theme.qml
+singleton BarTone 1.0 BarTone.qml
+singleton ScrollLines 1.0 ScrollLines.qml
+Spring 1.0 Spring.qml
+""",
+    "qs/Theme.qml": """pragma Singleton
+import QtQml
+QtObject { property int settingsMargin: 20; property int scrollLine: 3; property int scrollLineHeld: 7; property int scrollLineGap: 3; property int scrollLineLeast: 28 }
+""",
+    "qs/BarTone.qml": """pragma Singleton
+import QtQml
+QtObject { function lit(t) { return "white" } }
+""",
+    "qs/Spring.qml": """import QtQuick
+QtObject { property real target; property real value: target; property bool running: false; property bool moves }
+""",
+    "tst_edge.qml": """import QtQuick
+import QtTest
+Item { id: root; width: 500; height: 400
+    property int count: 10     // as Launch.results
+    property int cap: 6
+    Item { id: apps; width: 480; height: 300
+        Item { id: viewport; x: 8; y: 8; width: 464; height: Math.min(root.count, root.cap) * 40; clip: true
+            layer.enabled: edges.active; layer.effect: edges.effect
+            ScrollEdges { id: edges; parent: viewport.parent; viewport: rows; over: mouse; out: 8 }
+            ListView { id: rows; anchors.fill: parent; model: root.count; cacheBuffer: 0; delegate: Rectangle { width: 464; height: 40 } } }
+        MouseArea { id: mouse; anchors.fill: viewport; hoverEnabled: true } }
+    Item { y: 310; width: 100; height: 80   // a list that itself grows and shrinks, as CardList
+        Flickable { id: card; width: 100; height: Math.min(root.count * 10, 60); contentHeight: root.count * 10; interactive: contentHeight > height
+            layer.enabled: more.active; layer.effect: more.effect; ScrollEdges { id: more; viewport: card } } }
+    TestCase { name: "Edges"; when: windowShown
+        function test_shrink() {
+            for (let i = 0; i < 150; i++) { root.count = [10, 3, 12, 0, 9, 1, 40, 6][i % 8]; if (i % 3 === 0) wait(5); }
+            root.count = 3; wait(30); verify(!edges.active, "no layer when it fits"); compare(edges.below, 0);
+            root.count = 20; wait(30); verify(edges.active); compare(edges.below, 1); compare(edges.above, 0);
+        } } }
+""",
+}
+
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    (home / "qs").mkdir()
+    for name, text in FILES.items():
+        (home / name).write_text(text)
+    for name in ("ScrollEdges", "ScrollLine"):
+        (home / (name + ".qml")).write_text((root / "bar" / (name + ".qml")).read_text().replace("import qs.common", 'import "qs"'))
+    text = (root / "common" / "ScrollLines.qml").read_text()
+    (home / "qs" / "ScrollLines.qml").write_text(text.replace("import Quickshell\n", "").replace("\nSingleton {", "\nQtObject {"))
+    env = dict(os.environ, MALLOC_PERTURB_="165", QT_QPA_PLATFORM="offscreen")
+    for _ in range(3):
+        result = subprocess.run([runner, "-input", str(home / "tst_edge.qml")], env=env, text=True, capture_output=True, timeout=60)
+        log = result.stdout + result.stderr
+        assert result.returncode == 0 and "TypeError" not in log, log
+print("Scroll edges passed")
