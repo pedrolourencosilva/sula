@@ -32,7 +32,7 @@ Column {
             SettingGroup {
                 view: page.view
                 text: "Keyboard shortcuts"
-                visible: Shortcuts.identifiable
+                visible: Shortcuts.readable
                 icon: Icons.keyboard
                 content: CardShortcuts { view: page.view }
             }

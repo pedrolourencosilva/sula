@@ -40,8 +40,15 @@ QML
 cat > "$fixture/bin/hyprctl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-[[ "$#" == 2 && "$1" == -j && "$2" == binds ]]
 cd "$SULA_SHORTCUTS_FIXTURE"
+if [[ "$1" == eval ]]; then   # a config in Lua, run for real against a made up registry
+    [[ -f lua ]] || exit 1
+    { printf 'local held = {[7]="sula:emoji", [8]="PRIVATE words", [9]="obs:PRIVATE"}\nlocal reg = {}\nfor ref, target in pairs(held) do reg[ref] = function() return target end end\ndebug.getregistry = function() return reg end\n'
+      printf '%s\n' "$2"; } | lua - 2>&1 | sed 's/^lua: /error: /' || :
+    exit
+fi
+[[ "$#" == 2 && "$1" == -j && "$2" == binds ]]
+if [[ -f lua ]]; then cat lua; exit; fi
 count=0
 [[ ! -f calls ]] || read -r count < calls
 printf '%s\n' "$((count + 1))" > calls
@@ -72,6 +79,7 @@ sed 's/sula:launcher/sula:clipboard/' "$fixture/initial.json" > "$fixture/change
 cat > "$fixture/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "common"
 
 Scope {
@@ -120,6 +128,25 @@ Scope {
         function onApplyErrorChanged() {
             if (test.step !== 15 || Shortcuts.applyError !== "unsupported") return;
             test.check(!Shortcuts.overrideScript, "duplicate blocked");
+            test.step = 16;
+            maker.running = true;
+        }
+    }
+
+    // Then a config in Lua, whose global shortcuts only have a number
+    Process {
+        id: maker
+        command: ["sh", "-c", `printf '[%s]' "$(for ref in 7 8 9; do printf '%s{"key":"PERIOD","modmask":64,"keycode":0,"submap":"","dispatcher":"HL.Dispatcher(global)","arg":"%s"}' "$([ $ref = 7 ] || echo ,)" $ref; done)" > "$SULA_SHORTCUTS_FIXTURE/lua"`]
+        onExited: { Shortcuts.refresh(); luaWait.start(); }
+    }
+    Timer {
+        id: luaWait
+        interval: 800
+        onTriggered: {
+            test.check(Shortcuts.readable && Shortcuts.bindings.length === 3, "Lua bindings");
+            test.check(Shortcuts.keysOf("emoji") === "Super + .", "Lua target: " + Shortcuts.keysOf("emoji"));
+            test.check(!Shortcuts.identifiable && Shortcuts.unsure("launcher") && !Shortcuts.unsure("emoji"), "one cannot be told");
+            test.check(!Shortcuts.bindings[2].opaque && !JSON.stringify(Shortcuts.bindings).includes("PRIVATE"), "another program's");
             console.log("Shortcuts fixture passed");
             Qt.quit();
         }

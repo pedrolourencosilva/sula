@@ -144,7 +144,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Charge limit": return ChargeLimit.percent > 0;
         case "Lock screen after": case "Turn off display after": case "Sleep after": return idle;
         case "Keyboard layouts": case "Add a layout": return layouts;
-        case "Keyboard shortcuts": return Shortcuts.identifiable;
+        case "Keyboard shortcuts": return Shortcuts.readable;
         case "Mouse natural scrolling": return MouseOptions.available;
         case "Natural scrolling": return TouchpadOptions.available("naturalScroll");
         case "Tap to click": return TouchpadOptions.available("tapToClick");

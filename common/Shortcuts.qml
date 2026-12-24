@@ -10,8 +10,25 @@ Singleton {
     readonly property var actions: [
         "volume", "microphone", "brightness", "capslock", "launcher", "clipboard",
         "wallpapers", "control", "network", "media", "calendar", "settings",
-        "switcher", "switcher-back", "screenshot", "color-picker"
+        "switcher", "switcher-back", "screenshot", "color-picker", "emoji"
     ]
+    // What the person sees of them. The others are keys of the keyboard's own (volume, brightness…).
+    readonly property var names: ({
+        launcher: "Launcher", clipboard: "Clipboard", emoji: "Emoji", wallpapers: "Wallpapers", control: "Control centre",
+        network: "Network", media: "Media", calendar: "Calendar", settings: "Settings",
+        switcher: "Next window", "switcher-back": "Previous window", screenshot: "Screenshot", "color-picker": "Colour picker"
+    })
+    readonly property var keyNames: ({ space: "Space", return: "Return", tab: "Tab", backspace: "Backspace", print: "Print",
+        left: "←", right: "→", up: "↑", down: "↓", prior: "Page up", next: "Page down", home: "Home", end: "End",
+        insert: "Insert", delete: "Delete", menu: "Menu", escape: "Esc", period: ".", comma: ",", slash: "/", minus: "-", equal: "=",
+        semicolon: ";", apostrophe: "'", grave: "`", backslash: "\\", bracketleft: "[", bracketright: "]" })
+    // The keys of an action, as the system has them now: "Super + X". "" when it has none, or when that cannot be told (`unsure`).
+    function keysOf(id) {
+        const bind = bindings.find(b => b.actionId === id && !b.inSubmap && b.key !== "");
+        return bind ? bind.modifiers.concat([keyNames[bind.key] ?? bind.key.toUpperCase()]).join(" + ") : "";
+    }
+    // No keys were found for it, but there are bindings that do not say what they do: one may be of this action.
+    function unsure(id) { return !identifiable && keysOf(id) === ""; }
     readonly property var assignments: Options.stored("shortcuts") || []
     readonly property string snapshot: JSON.stringify(assignments)
     readonly property var conflicts: state.conflicts
@@ -22,6 +39,7 @@ Singleton {
     // Lua can expose a global dispatcher without the target it invokes.
     // Never present an opaque binding as an unassigned shortcut.
     readonly property bool identifiable: ready && !error && !bindings.some(b => b.opaque)
+    readonly property bool readable: ready && !error
     readonly property bool ready: state.ready
     readonly property bool busy: state.reading || state.pending || Options.saving
     readonly property string error: state.error
@@ -273,6 +291,39 @@ Singleton {
             && (!proposal.nativeScanCode || bind.keycode === proposal.nativeScanCode));
     }
 
+    // With a config in Lua, `hyprctl binds` gives a number for what a global shortcut calls. Hyprland's Lua can tell the name:
+    // it is what the dispatcher holds. Only those of sula are read; of the others, that they have one. Nothing is changed.
+    // The answer comes as an error, the only text that `eval` returns.
+    function look(output, code) {
+        let refs = [];
+        try {
+            if (code === 0 && state.readingRevision === state.revision)
+                refs = JSON.parse(output).filter(row => row.dispatcher === "HL.Dispatcher(global)" && /^\d+$/.test(row.arg)).map(row => row.arg);
+        } catch (_) {}   // `finish` says so
+        if (refs.length === 0) { finish(output, code); return; }
+        resolver.found = output;
+        resolver.refs = refs;
+        resolver.command = ["timeout", "3s", "hyprctl", "eval", `
+            local out = {}
+            for i, ref in ipairs({${refs.join(",")}}) do
+                local call, target = debug.getregistry()[ref], nil
+                if type(call) == "function" then _, target = debug.getupvalue(call, 1) end
+                if type(target) ~= "string" then target = "" end
+                out[i] = target:match("^sula:[%w-]+$") or (target:match("^[^:%s]+:[^:%s]+$") and "other:other") or "?"
+            end
+            error("sula-globals " .. table.concat(out, " ") .. " end", 0)
+        `];
+        resolver.running = true;
+    }
+    function resolved(answer) {
+        const names = /sula-globals (.*) end/.exec(answer)?.[1].split(" ") ?? [];
+        if (names.length !== resolver.refs.length) return resolver.found;   // an older Hyprland: they stay unknown
+        const byRef = {};
+        resolver.refs.forEach((ref, i) => { if (names[i] !== "?") byRef[ref] = names[i]; });
+        return JSON.stringify(JSON.parse(resolver.found).map(row =>
+            row.dispatcher === "HL.Dispatcher(global)" && byRef[row.arg] ? Object.assign(row, { arg: byRef[row.arg] }) : row));
+    }
+
     function finish(output, code) {
         state.reading = false;
         if (state.readingRevision !== state.revision) {
@@ -331,6 +382,14 @@ Singleton {
         command: ["timeout", "3s", "hyprctl", "-j", "binds"]
         stdout: StdioCollector { id: output }
         stderr: StdioCollector {}
-        onExited: code => Qt.callLater(root.finish, output.text, code)
+        onExited: code => Qt.callLater(root.look, output.text, code)
+    }
+    Process {
+        id: resolver
+        property string found: ""
+        property var refs: []
+        stdout: StdioCollector { id: targets }
+        stderr: StdioCollector {}
+        onExited: Qt.callLater(() => root.finish(root.resolved(targets.text), 0))
     }
 }

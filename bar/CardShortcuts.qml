@@ -8,42 +8,27 @@ Column {
     required property var view
     Component.onCompleted: Shortcuts.refresh()
 
-    readonly property var names: ({
-        launcher: "Launcher", clipboard: "Clipboard", wallpapers: "Wallpapers", control: "Control centre",
-        network: "Network", media: "Media", calendar: "Calendar", settings: "Settings",
-        switcher: "Next window", "switcher-back": "Previous window", screenshot: "Screenshot", "color-picker": "Colour picker"
-    })
-    readonly property var keyNames: ({ space: "Space", return: "Return", tab: "Tab", backspace: "Backspace", print: "Print",
-        left: "←", right: "→", up: "↑", down: "↓", prior: "Page up", next: "Page down", home: "Home", end: "End",
-        insert: "Insert", delete: "Delete", menu: "Menu" })
-
-    function keysOf(id) {
-        const bind = Shortcuts.bindings.find(b => b.actionId === id && !b.inSubmap);
-        if (!bind) return "None";
-        const key = card.keyNames[bind.key] ?? bind.key.toUpperCase();
-        return bind.modifiers.concat([key]).join(" + ");
-    }
     function whose(collision) {
-        return collision?.actionId ? card.names[collision.actionId] ?? "another shortcut" : "your Hyprland config";
+        return collision?.actionId ? Shortcuts.names[collision.actionId] ?? "another shortcut" : "your Hyprland config";
     }
 
     CardList {
         Repeater {
-            model: Object.keys(card.names)
+            model: Object.keys(Shortcuts.names)
             SettingLine {
                 id: entry
                 required property string modelData
                 readonly property bool changed: Shortcuts.assignments.some(a => a.actionId === modelData)
                 view: card.view
                 key: "Shortcut " + modelData
-                text: card.names[modelData]
+                text: Shortcuts.names[modelData]
                 note: chip.note
                 icon: Icons.keyboard
                 clickable: false
                 KeyChip {
                     id: chip
                     actionId: entry.modelData
-                    value: card.keysOf(entry.modelData)
+                    value: Shortcuts.keysOf(entry.modelData) || (Shortcuts.unsure(entry.modelData) ? "Unknown" : "None")
                     ownerName: card.whose
                 }
                 CardCross { visible: entry.changed; onClicked: Shortcuts.reset(entry.modelData) }
