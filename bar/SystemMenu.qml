@@ -222,9 +222,9 @@ Item {
     ContextMenu {
         id: contextMenu
         area: menu
-        commands: ["Quit", "Force Quit"]
+        commands: ["Quit", "Force quit"]
         symbol: Icons.apps
-        onChosen: command => menu.end(menu.clicked, command === "Force Quit")
+        onChosen: command => menu.end(menu.clicked, command === "Force quit")
         onOpenChanged: if (!open) menu.clicked = null
     }
     MouseArea {   // while it is open, a press anywhere else closes it; the right button goes on, to what has a menu there

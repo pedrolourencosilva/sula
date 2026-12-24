@@ -35,8 +35,8 @@ PopupWindow {
     function symbolOf(command) {
         const known = {
             "New window": Icons.addBox, "Pin": Icons.pin, "Unpin": Icons.pin, "Close": Icons.close, "Close all": Icons.close,
-            "Quit": Icons.quit, "Force Quit": Icons.warning, "Disconnect": Icons.offline,
-            "Forget This Network": Icons.clear, "Forget This Device": Icons.clear, "Delete": Icons.clear,
+            "Quit": Icons.quit, "Force quit": Icons.warning, "Disconnect": Icons.offline,
+            "Forget this network": Icons.clear, "Forget this device": Icons.clear, "Delete": Icons.clear,
             "Edit desktop": Icons.tune, "Change wallpaper": Icons.image, "Remove": Icons.close
         };
         return symbols[command] ?? known[command] ?? (/private|incognito/i.test(command) ? Icons.eyeOff : /window/i.test(command) ? Icons.addBox : Icons.more);

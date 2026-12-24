@@ -104,7 +104,7 @@ Item {
     function offer(device, row, x, y) {
         const commands = [];
         if (device?.connected) commands.push("Disconnect");
-        if (device?.paired) commands.push("Forget This Device");
+        if (device?.paired) commands.push("Forget this device");
         if (commands.length === 0) return;
         const p = row.mapToItem(menu, x, y);
         contextMenu.next(() => {

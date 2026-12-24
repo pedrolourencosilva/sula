@@ -106,7 +106,7 @@ Singleton {
         line = null;
         if (phase !== "ask") return;
         if (kind === "show" && (asker?.paired ?? false)) settle(true, "");
-        else if (incoming) settle(false, Date.now() - since > 55000 ? "Timed out" : "Refused");
+        else if (incoming) settle(false, Date.now() - since > 55000 ? "No response" : "Pairing refused");
         else phase = "wait";   // the call to Pair says why
     }
     function settle(worked, why) {
@@ -123,11 +123,11 @@ Singleton {
         rest.restart();
     }
     Timer { id: rest; interval: Theme.authHold; onTriggered: link.phase = "" }
-    Timer { id: patience; interval: 40000; onTriggered: link.settle(false, "Timed out") }   // said yes, and nothing more came
+    Timer { id: patience; interval: 40000; onTriggered: link.settle(false, "No response") }   // said yes, and nothing more came
     Connections {   // the other side started it, so nothing here waits for an answer from BlueZ
         target: link.incoming && (link.phase === "wait" || link.phase === "ask" && link.kind === "show") ? link.asker : null
         function onPairedChanged() { if (link.asker?.paired) link.settle(true, ""); }
-        function onConnectedChanged() { if (!link.asker?.connected && !link.asker?.paired) link.settle(false, "Refused"); }
+        function onConnectedChanged() { if (!link.asker?.connected && !link.asker?.paired) link.settle(false, "Pairing refused"); }
     }
 
     // --- searching ---
@@ -143,7 +143,7 @@ Singleton {
         if (target.paired) target.connect();
         else pairing.running = true;
     }
-    function finish(worked, why = "Failed") {
+    function finish(worked, why = "Could not connect") {
         if (!worked) { failed = device; problem = why; }
         device = null;
     }
@@ -198,7 +198,7 @@ Singleton {
                 joining.running = true;
                 return;
             }
-            const why = /time(d )?out/i.test(complaint.text) ? "Timed out" : coded ? "Refused" : "Failed";
+            const why = /time(d )?out/i.test(complaint.text) ? "No response" : coded ? "Pairing refused" : "Could not pair";
             link.finish(false, why);
             if (coded) link.settle(false, why);
         }

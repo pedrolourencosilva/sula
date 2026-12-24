@@ -53,9 +53,9 @@ Item {
         function onValidated(result) {
             if (result.actionId !== chip.actionId) return;
             if (result.status === "free") {
-                if (Shortcuts.assign()) chip.stop(); else chip.refuse("That did not work");
+                if (Shortcuts.assign()) chip.stop(); else chip.refuse("Could not save it. Try again");
             } else if (result.status === "unavailable") {
-                chip.refuse("The shortcuts could not be read");
+                chip.refuse("Could not read the shortcuts");
             } else {
                 chip.refuse("Used by " + chip.ownerName(result.collisions[0]));
             }

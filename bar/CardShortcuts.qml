@@ -24,7 +24,7 @@ Column {
         return bind.modifiers.concat([key]).join(" + ");
     }
     function whose(collision) {
-        return collision?.actionId ? card.names[collision.actionId] ?? "another shortcut" : "something of yours";
+        return collision?.actionId ? card.names[collision.actionId] ?? "another shortcut" : "your Hyprland config";
     }
 
     CardList {
@@ -51,8 +51,8 @@ Column {
         }
     }
     CardNote {
-        text: Shortcuts.error !== "" ? "The shortcuts could not be read."
-            : Shortcuts.applyError !== "" ? "That did not work."
+        text: Shortcuts.error !== "" ? "Could not read the shortcuts."
+            : Shortcuts.applyError !== "" ? "Could not save the shortcut. Try again."
             : "Select a shortcut and press the new key combination. Select × to restore the default."
     }
 }

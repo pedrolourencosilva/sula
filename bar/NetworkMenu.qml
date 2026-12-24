@@ -55,7 +55,7 @@ Item {
             if (!network) return;   // gone meanwhile
             clicked = network;
             contextMenu.title = network.name;
-            contextMenu.commands = network.connected ? ["Disconnect", "Forget This Network"] : ["Forget This Network"];
+            contextMenu.commands = network.connected ? ["Disconnect", "Forget this network"] : ["Forget this network"];
             contextMenu.show(p.x, p.y);
         });
     }
@@ -193,7 +193,7 @@ Item {
                             text: modelData.name
                             color: modelData.active ? Theme.text : Theme.dimmed
                             status: Vpn.busy === modelData.uuid ? (modelData.active ? "Disconnecting…" : "Connecting…")
-                                : Vpn.failed === modelData.uuid ? "Failed"
+                                : Vpn.failed === modelData.uuid ? "Could not connect"
                                 : modelData.active ? "Connected" : ""
                             onChosen: Vpn.toggle(modelData)
                         }
@@ -277,7 +277,7 @@ Item {
                     if (menu.asking !== entry.network) entry.ask();
                     if (waited) entry.refuse();
                 } else {
-                    entry.problem = "Failed";
+                    entry.problem = "Could not connect";
                     if (menu.asking === entry.network) menu.asking = null;
                 }
             }
