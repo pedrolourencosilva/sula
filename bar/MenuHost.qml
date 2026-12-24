@@ -57,7 +57,6 @@ Scope {
     function toggle(item, component) {
         Cove.tap();
         if (openItem === item) { close(); return; }
-        if (open && content !== component) { appear.value = 0; appear.velocity = 0; appear.start(); }   // another menu: its content fades in
         passive = false;
         content = component;
         openItem = item;
@@ -100,7 +99,6 @@ Scope {
     // Moves only once the window can follow (GlassReady), as the settings do: else the first part
     // of the move passes while the window is made, and the glass starts part way down.
     Spring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
-    Spring { id: appear; target: 1 }
 
     LazyLoader {
         id: catcher
@@ -249,13 +247,13 @@ Scope {
                 x: at.x; y: at.y; width: at.width; height: at.height
                 clip: true
 
-                Loader {
+                Crossfade {   // another menu: from one to the other
                     id: body
                     // It stays where it will be, uncovered from the side of the bar
                     y: panel.above || host.side === "bottom" ? panel.menuHeight - heightSpring.value : 0
                     x: host.side === "right" ? panel.menuHeight - heightSpring.value : 0
-                    sourceComponent: host.content
-                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
+                    content: host.content
+                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
                 }
                 Item {   // above it, or a field that takes the press hides it
                     anchors.fill: parent

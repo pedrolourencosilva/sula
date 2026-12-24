@@ -22,6 +22,7 @@ Singleton {
     readonly property color popup: glass(mix(raised.now, light.now, through), Math.max(Theme.menuPopup.a, least))   // over a menu
 
     function glass(c, alpha) { return Qt.rgba(c.r, c.g, c.b, 1 - through * (1 - alpha)); }
+    function lit(t) { return Qt.alpha(Theme.text, Theme.dimmed.a + (Theme.text.a - Theme.dimmed.a) * Math.max(0, Math.min(1, t))); }   // from dimmed to the text, under the pointer
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
 
     // The colours: the base, what opens over it when solid and with glass, and the dark of the tooltips.

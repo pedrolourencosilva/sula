@@ -19,7 +19,6 @@ Item {
     property bool dayOpen: false
 
     readonly property date firstCell: Days.weekOf(month)
-    readonly property var monthEvents: Agenda.between(firstCell, Days.add(firstCell, 42))
     readonly property var dayEvents: Agenda.between(selected, Days.add(selected, 1))
     readonly property var next: Days.upcoming(now)[0] ?? null
 
@@ -29,8 +28,11 @@ Item {
         const wanted = new Date(year, monthIndex, 1);
         if (wanted.getTime() === month.getTime()) return;
         turn.direction = wanted > month ? 1 : -1;
+        turn.quick = turn.running;   // several in a row: each is there before the next
+        leaving = month;
         month = wanted;
         turn.value = 0;
+        turn.velocity = 0;
         turn.start();
     }
     function step(n) { show(month.getFullYear(), month.getMonth() + n); }
@@ -43,8 +45,9 @@ Item {
         if (opening && dayOpen) pill.jump();   // comes out of the clicked day, not from where it was
     }
 
-    // The new month slides in from the side it comes from.
-    Spring { id: turn; property int direction: 1; target: 1 }
+    // The new month slides in from the side it comes from, and the one before leaves by the other.
+    property var leaving: null
+    QuickSpring { id: turn; property int direction: 1; target: 1; onRunningChanged: if (!running) menu.leaving = null }
 
     ColumnLayout {
         id: column
@@ -88,8 +91,6 @@ Item {
           id: gridBox
           implicitWidth: grid.implicitWidth
           implicitHeight: grid.implicitHeight
-          opacity: Math.max(0, Math.min(1, turn.value))
-          transform: Translate { x: (1 - turn.value) * 24 * turn.direction }
 
           Rectangle {   // the chosen day: one circle that slides from day to day, and grows out of / shrinks into it
             id: pill
@@ -112,33 +113,18 @@ Item {
             Spring { id: grow; target: menu.dayOpen && pill.inView ? 1 : 0 }
           }
 
-          Grid {
+          Loader {
+            active: menu.leaving !== null
+            opacity: Math.max(0, 1 - 1.6 * turn.value)   // most of it goes first, as in Crossfade
+            enabled: false
+            sourceComponent: Month { month: menu.leaving ?? menu.month }
+            transform: Translate { x: -turn.value * 24 * turn.direction }
+          }
+          Month {
             id: grid
-            columns: 7
-
-            Repeater {
-                model: 42
-                DayCell {
-                    id: cell
-                    required property int index
-                    readonly property bool isSelected: menu.dayOpen && Days.same(day, menu.selected)
-                    day: Days.add(menu.firstCell, index)
-                    today: Days.same(day, menu.today)
-                    faint: day.getMonth() !== menu.month.getMonth()
-                    marked: Days.marked(menu.monthEvents, day)
-                    glow: hover.value
-                    Spring { id: hover; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
-
-                    // No last row when it is all next month.
-                    visible: index < 7 || Days.add(menu.firstCell, index - index % 7).getMonth() === menu.month.getMonth()
-                    MouseArea {
-                        id: cellMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: if (Agenda.configured) { Cove.tap(); menu.pick(cell.day); }
-                    }
-                }
-            }
+            month: menu.month
+            opacity: Math.max(0, Math.min(1, 1.6 * turn.value - 0.6))
+            transform: Translate { x: (1 - turn.value) * 24 * turn.direction }
             WheelHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 property int accumulated: 0
@@ -234,14 +220,45 @@ Item {
         }
     }
 
+    component Month: Grid {
+        id: sheet
+        required property date month
+        readonly property date first: Days.weekOf(month)
+        readonly property var events: Agenda.between(first, Days.add(first, 42))
+        columns: 7
+        Repeater {
+            model: 42
+            DayCell {
+                id: cell
+                required property int index
+                readonly property bool isSelected: menu.dayOpen && Days.same(day, menu.selected)
+                day: Days.add(sheet.first, index)
+                today: Days.same(day, menu.today)
+                faint: day.getMonth() !== sheet.month.getMonth()
+                marked: Days.marked(sheet.events, day)
+                glow: hover.value
+                Spring { id: hover; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
+
+                // No last row when it is all next month.
+                visible: index < 7 || Days.add(sheet.first, index - index % 7).getMonth() === sheet.month.getMonth()
+                MouseArea {
+                    id: cellMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: if (Agenda.configured) { Cove.tap(); menu.pick(cell.day); }
+                }
+            }
+        }
+    }
     component Arrow: Label {
         id: arrow
         signal clicked()
         font.pixelSize: Theme.largeFontSize
-        color: arrowMouse.containsMouse ? Theme.text : Theme.dimmed
+        color: BarTone.lit(lit.value)
         horizontalAlignment: Text.AlignHCenter
         Layout.preferredWidth: 28
         Layout.preferredHeight: 28
+        Spring { id: lit; target: arrowMouse.containsMouse ? 1 : 0 }
         MouseArea { id: arrowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { Cove.tap(); arrow.clicked(); } }
     }
 }

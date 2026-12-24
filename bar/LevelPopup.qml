@@ -20,7 +20,6 @@ Scope {
     Connections { target: Levels; function onKindChanged() { popup.update(); } }
     function update() {
         if (!asked || kind === Levels.kind) return;
-        if (reveal.value > 0.005) { appear.value = 0; appear.velocity = 0; appear.start(); }   // the new content fades in
         kind = Levels.kind;
     }
 
@@ -32,7 +31,6 @@ Scope {
     readonly property real joinCorner: loader.item?.corner ?? 0
 
     Spring { id: reveal; target: popup.open ? 1 : 0 }
-    Spring { id: appear; target: 1 }
 
     // Kept until the popup is gone, so that the number does not change on the way out.
     LazyLoader {
@@ -93,12 +91,13 @@ Scope {
                 x: at.x; y: at.y; width: at.width; height: at.height
                 clip: true
 
-                Loader {
+                Crossfade {
+                    fills: true
                     // Comes out with the glass.
                     readonly property rect at: Place.box(Place.bar, 16, area.depth - Theme.levelHeight, Theme.levelWidth - 32, Theme.levelHeight, area.width, area.height)
                     x: at.x; y: at.y; width: at.width; height: at.height
-                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, appear.value))
-                    sourceComponent: popup.kind === "microphone" ? microphone : popup.kind === "brightness" ? brightness
+                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
+                    content: popup.kind === "microphone" ? microphone : popup.kind === "brightness" ? brightness
                         : popup.kind === "capslock" ? capslock : popup.kind === "layout" ? layout : volume
                 }
             }
