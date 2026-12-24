@@ -22,6 +22,8 @@ PopupWindow {
     property string note: ""        // at the right of the name
     property var symbols: ({})      // of commands not known below
     property var letters: ({})      // a character in place of the symbol, by command; "" is the title's
+    property var switches: ({})     // of commands that turn something on and off: { on, set }. The menu stays
+    property var notes: ({})        // at the right of a command: its keys
     property string side: "top"    // of the screen it comes from: it opens away from it
     readonly property bool up: side === "bottom"
     readonly property bool back: side === "right"
@@ -37,7 +39,7 @@ PopupWindow {
             "New window": Icons.addBox, "Pin": Icons.pin, "Unpin": Icons.pin, "Close": Icons.close, "Close all": Icons.close,
             "Quit": Icons.quit, "Force quit": Icons.warning, "Disconnect": Icons.offline,
             "Forget this network": Icons.clear, "Forget this device": Icons.clear, "Delete": Icons.clear,
-            "Edit desktop": Icons.tune, "Change wallpaper": Icons.image, "Remove": Icons.close
+            "Edit desktop": Icons.tune, "Change wallpaper": Icons.image, "Search": Icons.search, "Remove": Icons.close
         };
         return symbols[command] ?? known[command] ?? (/private|incognito/i.test(command) ? Icons.eyeOff : /window/i.test(command) ? Icons.addBox : Icons.more);
     }
@@ -56,7 +58,17 @@ PopupWindow {
             if (to >= 0 && to < commands.length) pick(to);
         }
     }
-    function run(command) { Cove.tap(); chosen(command); open = false; }
+    function run(command) {
+        const toggle = switches[command];
+        if (toggle) {
+            const on = !toggle.on();
+            if (toggle.set(on)) Cove.toggle(on);
+            return;
+        }
+        Cove.tap();
+        chosen(command);
+        open = false;
+    }
 
     property point at
     function put(x, y) {
@@ -291,7 +303,8 @@ PopupWindow {
                     required property string modelData
                     required property int index
                     Layout.fillWidth: true
-                    implicitWidth: Theme.menuIndent + label.implicitWidth + 20
+                    readonly property var toggle: menu.switches[modelData] ?? null
+                    implicitWidth: Theme.menuIndent + label.implicitWidth + 20 + (toggle ? 30 + Theme.menuIndent : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
                     implicitHeight: modelData ? Theme.menuRowHeight : Theme.contextGap
 
                     Rectangle {
@@ -328,6 +341,12 @@ PopupWindow {
                         size: Theme.smallIconSize
                     }
                     Label { id: label; x: 8 + Theme.menuIndent; height: parent.height; text: line.modelData }
+                    Label { id: keys; anchors { right: parent.right; rightMargin: 10 } height: parent.height; text: menu.notes[line.modelData] ?? ""; color: BarTone.lit(glow.value) }
+                    Loader {
+                        active: line.toggle !== null
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        sourceComponent: Switch { on: line.toggle.on() }
+                    }
                     MouseArea {
                         id: mouse
                         anchors.fill: parent

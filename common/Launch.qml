@@ -34,19 +34,19 @@ Singleton {
     readonly property string completion: query !== "" && current?.kind === "app"
         && current.title.toLowerCase().startsWith(query.toLowerCase()) ? current.title.slice(query.length) : ""
 
-    function toggle() {
+    function toggle(on) {   // `on`: the screen where it was clicked; without it, the focused one
         if (open && mode === "apps") { close(); return; }
         query = "";
         Actions.look();
         update();
-        show("apps");
+        show("apps", on);
     }
-    function show(what) {   // opens it, or turns one into the other
+    function show(what, on) {   // opens it, or turns one into the other
         pause.stop();
         finder.running = false;
         mode = what;
         if (open) { Cove.tap(); return; }
-        const name = Hyprland.focusedMonitor?.name;
+        const name = on ?? Hyprland.focusedMonitor?.name;
         const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
         if (!screen) return;
         Cove.toggle(true);

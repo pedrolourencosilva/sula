@@ -24,6 +24,9 @@ Scope {
     property var turns: ({})   // by name: the widgets of the screen with it changed
     property var without: []   // and without it
 
+    // What the piece of the bar has to set, here too (Pedro, 2026-12-24)
+    readonly property var options: module ? ModuleOptions.items[module] ?? [] : []
+
     property var showNext: null   // the menu's own `next`, while there is one
     property bool turning: false  // that one is closing for another: the window stays
     function ask(screen, at, widget, module = null, now = false) {
@@ -74,6 +77,7 @@ Scope {
         else if (command === "Remove" && module) Arrange.takeAway(module);
         else if (command === "Remove") Widgets.put(screen.name, without);
         else if (command === "Change wallpaper") Wallpapers.toggle();
+        else if (command === "Search") Launch.toggle(screen.name);
         else Arrange.ask(screen.name, module ?? "");
     }
 
@@ -171,12 +175,20 @@ Scope {
                 symbols: {
                     const all = {};
                     for (const one of host.about?.versions ?? []) all[one.name] = ({ small: Icons.plateSmall, wide: Icons.plateWide, large: Icons.plateLarge })[one.size];
+                    for (const one of host.options) all[one.name] = one.icon;
                     return all;
                 }
+                switches: {
+                    const all = {};
+                    for (const one of host.options) all[one.name] = { on: () => ModuleOptions.isOn(one.option), set: on => ModuleOptions.set(one.option, on) };
+                    return all;
+                }
+                notes: ({ "Search": Shortcuts.keysOf("launcher") })
                 commands: {
                     const edit = !host.desk && Menus.bars.some(bar => bar.screen?.name === host.screen?.name) ? ["Edit desktop"] : [];   // it is done from the bar
-                    if (host.module !== null) return host.module && host.module !== "mark" ? [...edit, "Remove"] : edit;
-                    if (!host.widget) return [...edit, "Change wallpaper"];
+                    if (host.module !== null) return host.module && host.module !== "mark"
+                        ? [...host.options.map(one => one.name), ...(host.options.length ? [""] : []), ...edit, "Remove"] : ["Search", "", ...edit];
+                    if (!host.widget) return ["Search", "", ...edit, "Change wallpaper"];
                     const versions = Object.keys(host.turns);
                     return [...versions, ...(versions.length ? [""] : []), ...edit, "Remove"];
                 }
