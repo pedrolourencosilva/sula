@@ -74,7 +74,7 @@ Column {
                             id: alwaysOpen
                             view: page.view
                             text: "Always show the Dock"
-                            note: "Full-screen windows cover the Dock."
+                            note: "When off, the Dock hides if a window covers it."
                             icon: Icons.pin
                             on: Options.dockAlwaysOpen
                             onToggled: value => Options.setDockAlwaysOpen(value)
@@ -86,7 +86,6 @@ Column {
                                 width: parent.width - x
                                 view: page.view
                                 text: "Make room for the Dock"
-                                note: "Applies to tiled and maximised windows."
                                 icon: Icons.makeRoom
                                 on: Options.dockMakeRoom
                                 onToggled: value => Options.set("dockMakeRoom", value)
