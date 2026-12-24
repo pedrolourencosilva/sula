@@ -22,8 +22,8 @@ Singleton {
     property string query: ""
     property var results: []
     property int selected: 0
-    property int unfolded: -1   // the result whose actions show
-    property int action: -1     // the one selected, or the app itself
+    property int unfolded: -1   // the result whose lines show: the windows of an open app, and its actions
+    property int action: -1     // the line selected, or the app itself
     readonly property var current: results[selected] ?? null
     // The rest of the name, when the text is the start of it.
     readonly property string completion: query !== "" && current?.kind === "app"
@@ -84,6 +84,10 @@ Singleton {
             list([...named(), { kind: rest ? "web" : "none", title: "Search the web", detail: rest, glyph: Icons.globe, text: rest }]);
         } else {
             list(findApps());
+            // Found by the title of a window alone: its menu is out already, at it.
+            const text = Find.plain(query.trim());
+            if (current?.windows > 0 && Find.titleAt([Find.plain(current.lines[current.first].window.title)], text) === 0
+                && Find.score(Find.prepare(current.entry), text) < 50) unfold();
         }
     }
     function list(found) {
@@ -93,10 +97,38 @@ Singleton {
         results = found;
     }
     function appResult(entry) {
+        const own = windowsOf(entry.id);
+        const lines = own.map(window => ({ kind: "window", title: Find.shortTitle(window.title, entry.name) || entry.name, detail: placeOf(window), window: window }))
+            .concat((entry.actions ?? []).map(action => ({ kind: "action", title: action.name, action: action })));
+        // Every open app ends in a way to open another; many have their own.
+        if (own.length > 0 && entry.command?.length > 0 && !(entry.actions ?? []).some(a => /^new[-_ ]?(empty[-_ ]?)?window$/i.test(a.id) || /^new (empty )?window$/i.test(a.name)))
+            lines.push({ kind: "new", title: "New window" });
+        const text = Find.plain(query.trim());
         return {
-            kind: "app", title: entry.name, entry: entry, actions: entry.actions, glyph: Icons.apps,
-            icon: entry.icon ? iconOf(entry.icon) : ""
+            kind: "app", title: entry.name, entry: entry, lines: lines, windows: own.length, glyph: Icons.apps,
+            detail: own.length === 0 ? "" : own.length === 1 ? "1 window" : own.length + " windows",
+            first: Math.max(0, Find.titleAt(own.map(w => Find.plain(w.title)), text)),   // where its menu starts
+            icon: entry.running ? Dock.icon(entry.id) : entry.icon ? iconOf(entry.icon) : ""
         };
+    }
+    // The last used first
+    function windowsOf(id) {
+        const own = Dock.windows(id);
+        return own.length < 2 ? own : [...Dock.recent.filter(w => own.includes(w)), ...own.filter(w => !Dock.recent.includes(w))];
+    }
+    function placeOf(window) {
+        const workspace = Hyprland.toplevels.values.find(w => w.wayland === window)?.workspace;
+        if (!workspace) return "";
+        return workspace.name.startsWith("special") ? "Scratchpad" : /^\d+$/.test(workspace.name) ? "Workspace " + workspace.name : workspace.name;
+    }
+    // Open, with no entry in the menu of the apps: sula's settings, a program started by hand.
+    function unlisted() {
+        const listed = new Set(apps.map(app => app.entry.id));
+        return Object.keys(Dock.running).filter(key => !listed.has(key)).map(key => {
+            const entry = Dock.entry(key);
+            return Find.prepare({ id: key, name: Dock.name(key), running: true, actions: entry?.actions ?? [], command: entry?.command ?? [],
+                workingDirectory: entry?.workingDirectory ?? "", runInTerminal: entry?.runInTerminal ?? false });
+        });
     }
     function iconOf(name) { return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, true); }
     // The apps whose own name starts with "/" or "?", if any.
@@ -113,7 +145,9 @@ Singleton {
             .filter(entry => !ids.has(entry.id) && ids.add(entry.id));
     }
     function findApps() {
-        const list = (query.trim() ? Find.find(apps, query, used, Date.now()) : suggested()).map(appResult);
+        const titles = {};
+        if (query.trim()) for (const key in Dock.running) titles[key] = windowsOf(key).map(w => Find.plain(w.title));
+        const list = (query.trim() ? Find.find([...apps, ...unlisted()], query, used, Date.now(), titles) : suggested()).map(appResult);
         const sum = Calc.calculate(query);
         if (sum !== null) {
             const text = String(sum).replace(".", query.includes(",") ? "," : ".");
@@ -199,11 +233,11 @@ Singleton {
 
     // Choosing
 
-    function canUnfold(result) { return (result?.actions?.length ?? 0) > 0; }
+    function canUnfold(result) { return (result?.lines?.length ?? 0) > 0; }
     function unfold(byMouse) {
         if (!canUnfold(current)) return;
         unfolded = selected;
-        action = byMouse ? -1 : 0;   // the pointer is still on the app
+        action = byMouse ? -1 : current.first ?? 0;   // the pointer is still on the app
     }
     function fold() {
         unfolded = -1;
@@ -213,7 +247,7 @@ Singleton {
         const places = [];
         results.forEach((result, i) => {
             places.push([i, -1]);
-            if (i === unfolded) result.actions.forEach((a, j) => places.push([i, j]));
+            if (i === unfolded) result.lines.forEach((a, j) => places.push([i, j]));
         });
         if (places.length === 0) return;
         const now = places.findIndex(p => p[0] === selected && p[1] === action);
@@ -227,7 +261,8 @@ Singleton {
 
     // Opening what is selected
 
-    function choose() {
+    // An open app shows its menu; with Shift, or closed, it opens.
+    function choose(shift, byMouse) {
         const result = current;
         if (!result || result.kind === "none") return;
         if (result.kind === "setting") {
@@ -240,8 +275,16 @@ Singleton {
             }
         }
         Cove.tap();
-        if (result.kind === "app") {
-            openApp(result.entry, action >= 0 ? result.actions[action] : null);
+        const line = action >= 0 ? result.lines?.[action] : null;
+        if (result.windows > 0 && !line && (!shift || !result.entry.command?.length)) {
+            if (unfolded === selected) fold();
+            else unfold(byMouse);
+            return;
+        }
+        if (line?.kind === "window") {
+            going = line.window;
+        } else if (result.kind === "app") {
+            openApp(result.entry, line?.action ?? null);
         } else if (result.kind === "file") {
             run(["xdg-open", result.path], "");
         } else if (result.kind === "web") {
@@ -250,7 +293,19 @@ Singleton {
             Quickshell.clipboardText = result.text;
         }
         close();
+        if (going) late.restart();
         if (result.kind === "setting") Settings.show(result.entry);
+    }
+    // The window to go to, once the field has let go of the keyboard: Hyprland then gives it back to the
+    // window that had it, and would undo a focus asked for before.
+    property var going: null
+    onKeyboardLost: if (!open) go()
+    Timer { id: late; interval: 200; onTriggered: launch.go() }
+    function go() {
+        late.stop();
+        const window = going;
+        going = null;
+        if (window && !open) Dock.go(window);
     }
     Component {
         id: browserLookup

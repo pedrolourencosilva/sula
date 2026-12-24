@@ -83,7 +83,7 @@ Scope {
             readonly property int lineHeight: Theme.menuRowHeight
             readonly property int lineGap: gap
             function actionsHeight(index) {
-                const lines = index < 0 ? 0 : Launch.results[index]?.actions?.length ?? 0;
+                const lines = index < 0 ? 0 : Launch.results[index]?.lines?.length ?? 0;
                 return lines === 0 ? 0 : lines * lineHeight + lineGap;
             }
 
@@ -289,7 +289,7 @@ Scope {
                                 hoverRow = row;
                                 onArrow = below < 0 && point.x > rows.width - panel.arrowWidth - 8 && Launch.canUnfold(row.result);
                                 Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
-                                    : Math.min(Math.floor(below / panel.lineHeight), row.result.actions.length - 1));
+                                    : Math.min(Math.floor(below / panel.lineHeight), row.result.lines.length - 1));
                                 apps.byMouse = false;
                                 return true;
                             }
@@ -322,7 +322,7 @@ Scope {
                             }
                             onClicked: e => {
                                 if (!pick(e.x, e.y)) return;
-                                if (e.button === Qt.LeftButton && !onArrow) { Launch.choose(); return; }
+                                if (e.button === Qt.LeftButton && !onArrow) { Launch.choose((e.modifiers & Qt.ShiftModifier) !== 0, true); return; }
                                 if (Launch.canUnfold(Launch.current)) Cove.tap();
                                 if (Launch.unfolded === Launch.selected) Launch.fold();
                                 else Launch.unfold(true);
@@ -405,16 +405,17 @@ Scope {
                 Label {
                     id: title
                     x: Theme.launcherIndent - panel.gap
-                    width: Math.min(implicitWidth, row.width - x - 8 - (toggle.active ? toggle.width + 12 : 0) - (detail.visible ? 12 + Math.min(detail.implicitWidth, row.width * 0.4) : 0) - (arrow.visible ? 20 : 0))
+                    width: Math.min(implicitWidth, row.width - x - 8 - (toggle.active ? toggle.width + 12 : 0) - (detail.visible ? 12 + Math.min(detail.implicitWidth, row.width * 0.4) : 0) - (slide.value - 8))
                     height: Theme.launcherRow
                     text: row.result?.title ?? ""
                     color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
                     elide: Text.ElideRight
                 }
+                Spring { id: slide; target: 8 + (arrow.visible ? 24 : 0) }   // the arrow pushes the text beside it, which glides
                 Label {
                     id: detail
                     visible: text !== ""
-                    anchors { left: title.right; leftMargin: 12; right: parent.right; rightMargin: 8 + (toggle.active ? toggle.width + 12 : 0) }
+                    anchors { left: title.right; leftMargin: 12; right: parent.right; rightMargin: slide.value + (toggle.active ? toggle.width + 12 : 0) }
                     height: Theme.launcherRow
                     horizontalAlignment: Text.AlignRight
                     text: row.result?.detail ?? ""
@@ -455,8 +456,9 @@ Scope {
                     }
                 }
                 Repeater {
-                    model: fold.value > 0.5 || row.unfolded ? row.result?.actions ?? [] : []
-                    Label {
+                    model: fold.value > 0.5 || row.unfolded ? row.result?.lines ?? [] : []
+                    Item {
+                        id: line
                         required property var modelData
                         required property int index
                         // How much of its line is uncovered: it comes in with the room for it, never cut in half.
@@ -466,8 +468,21 @@ Scope {
                         width: row.width - x - 8
                         height: panel.lineHeight
                         opacity: out * out
-                        text: modelData.name
-                        elide: Text.ElideRight
+                        Label {
+                            width: parent.width - (where.text === "" ? 0 : where.width + 12)
+                            height: parent.height
+                            text: line.modelData.title
+                            elide: Text.ElideRight
+                        }
+                        Label {   // of a window
+                            id: where
+                            anchors.right: parent.right
+                            width: Math.min(implicitWidth, parent.width * 0.4)
+                            height: parent.height
+                            text: line.modelData.detail ?? ""
+                            color: Theme.dimmed
+                            elide: Text.ElideRight
+                        }
                     }
                 }
             }

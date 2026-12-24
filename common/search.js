@@ -33,12 +33,25 @@ function weight(use, now) {
     return use ? use.count * Math.pow(0.5, (now - use.time) / (14 * 24 * 3600e3)) : 0;
 }
 
-function find(apps, text, used, now) {
+// The first of an app's windows with the text in its title, or -1.
+function titleAt(titles, text) {
+    return text.length > 1 && titles ? titles.findIndex(title => title.includes(text)) : -1;
+}
+
+// A window's title without the app's name at its end: it is shown under the app.
+function shortTitle(title, name) {
+    const own = plain(name).split(" ")[0];
+    const parts = /^(.+) [-—–|] (.+?)$/.exec(title ?? "");
+    return parts && own && plain(parts[2]).includes(own) ? parts[1] : title ?? "";
+}
+
+// `titles`, of the open windows by the id of the app, find it too: after the names, before the other words.
+function find(apps, text, used, now, titles) {
     const wanted = plain(text.trim());
     return apps
         .map(app => {
             const use = weight(used[app.entry.id], now);
-            const match = wanted ? score(app, wanted) : use;
+            const match = !wanted ? use : score(app, wanted) >= 50 || titleAt(titles?.[app.entry.id], wanted) < 0 ? score(app, wanted) : 45;
             return { app: app, points: match > 0 ? match + (wanted ? Math.min(20, 6 * Math.log2(1 + use)) : 0) : 0 };
         })
         .filter(m => m.points > 0)
