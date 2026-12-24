@@ -245,11 +245,13 @@ PanelWindow {
             PointHandler {
                 acceptedButtons: right.enabled ? Qt.LeftButton | Qt.MiddleButton : Qt.AllButtons
                 property point pressed
+                property bool searching: false   // the launcher was open before this click: else it is the click that opened it
                 onActiveChanged: {
                     if (Arrange.screen === bar.modelData.name) return;
-                    if (active) { pressed = point.pressPosition; return; }
+                    if (active) { pressed = point.pressPosition; searching = Launch.open; return; }
                     // A menu of another screen stays: only clicks on its own screen close it.
                     const host = Menus.host;
+                    if (host === Launch && !searching) return;
                     if (host !== menuHost && host !== settings) { if (!("openItem" in (host ?? {})) || host.place && host.window.screen === bar.screen) host?.close(); return; }
                     if (!host.open || (host.passive ?? false)) return;
                     const p = host.openItem.mapFromItem(cover, pressed.x, pressed.y);
