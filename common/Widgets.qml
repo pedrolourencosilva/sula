@@ -184,24 +184,32 @@ Singleton {
     }
 
     // The free place nearest to a point, for the top left corner of so many cells. Counted from the corner of the
-    // screen that is closest, or from another when nothing is free there. null: the screen is full.
+    // screen that is closest, or from any other when that puts it in line with one that is there: the cells of two
+    // corners do not meet in the middle, and past it nothing could go right under another. null: the screen is full.
     function nearest(cells, at, taken, screen) {
         const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
         const own = (at.y + height / 2 < screen.height / 2 ? "top-" : "bottom-") + (at.x + width / 2 < screen.width / 2 ? "left" : "right");
         const step = Theme.widgetCell + Theme.widgetGap, [first, low, start, end] = ["top", "bottom", "left", "right"].map(side => edgeOf(screen, side));   // as in box(), read once: this runs while dragging
-        for (const corners of [[own], ["top-left", "top-right", "bottom-left", "bottom-right"]]) {
+        for (const anywhere of [false, true]) {
             let best = null, least = Infinity;
-            for (const corner of corners)
+            for (const corner of [own, ...["top-left", "top-right", "bottom-left", "bottom-right"].filter(corner => corner !== own)])
                 for (let column = 0; column <= last.column; column++)
                     for (let row = 0; row <= last.row; row++) {
                         const x = corner.endsWith("left") ? start + step * column : screen.width - end - step * column - width;
                         const y = corner.startsWith("top") ? first + step * row : screen.height - low - step * row - height;
-                        const far = Math.hypot(x - at.x, y - at.y);
-                        if (far < least && free({ x, y, width, height }, taken)) { least = far; best = { corner, column, row }; }
+                        const far = Math.hypot(x - at.x, y - at.y), p = { x, y, width, height };
+                        if (far < least && (anywhere || corner === own || far < 1 || beside(p, taken)) && free(p, taken)) { least = far; best = { corner, column, row }; }
                     }
             if (best) return best;
         }
         return null;
+    }
+    function beside(p, taken) {   // against another, with only the gap between them, and on its cells
+        const step = Theme.widgetCell + Theme.widgetGap, gap = Theme.widgetGap;
+        const next = (a, long, b, wide) => Math.abs(a + long + gap - b) < 1 || Math.abs(b + wide + gap - a) < 1;
+        const level = (a, long, b, wide) => a < b + wide && b < a + long && Math.abs((a - b) / step - Math.round((a - b) / step)) * step < 1;
+        return taken.some(t => next(p.x, p.width, t.x, t.width) && level(p.y, p.height, t.y, t.height)
+                            || next(p.y, p.height, t.y, t.height) && level(p.x, p.width, t.x, t.width));
     }
     function free(p, taken) {
         const gap = Theme.widgetGap - 1;
