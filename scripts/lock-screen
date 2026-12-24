@@ -20,6 +20,7 @@ DIMMED_HEX = "##ffffff99"
 TEXT_HEX = "##ffffffeb"
 DISABLED_HEX = "##ffffff59"
 ALERT = "rgba(255, 105, 97, 1.0)"
+BRIGHTNESS = "0.55"   # of the wallpaper; less, with the dimmed text at 0.75, over a very light one (see brighten())
 # The system's font, through fontconfig (Pedro, 2026-12-15). hyprlock's sizes are in device pixels, so a
 # rule of fontconfig by size (Pedro's fonts.conf: SF Pro Display from 15 pt) would see the scale: main()
 # asks for the families at sula's own sizes instead, text at 11 pt and the time at 100.
@@ -282,12 +283,21 @@ background {{
     color = rgb(12, 16, 18)
     blur_passes = 3
     blur_size = 10
-    brightness = 0.55
+    brightness = {BRIGHTNESS}
     vibrancy = 0.12
     noise = 0.01
 }}
 """
     return head + "".join(widgets(m, info) for m in monitors)
+
+
+def brighten():
+    """Darkens a very light wallpaper more, so that the text over it can be read (scripts/wallpaper-dim)."""
+    global BRIGHTNESS, DIMMED, DIMMED_HEX
+    told = subprocess.run([os.path.join(HERE, "wallpaper-dim"), os.path.join(CACHE, "lock-wallpaper")],
+                          capture_output=True, text=True, timeout=2).stdout.strip()
+    if 0.3 < float(told) < 0.55:
+        BRIGHTNESS, DIMMED, DIMMED_HEX = told, "rgba(255, 255, 255, 0.75)", "##ffffffbf"
 
 
 def tell_login(monitors):
@@ -334,6 +344,10 @@ def main():
         TIME = time_metrics()
     except Exception as e:
         print(f"lock-screen: measuring the time: {e}", file=sys.stderr)
+    try:
+        brighten()
+    except Exception as e:
+        print(f"lock-screen: the light of the wallpaper: {e}", file=sys.stderr)
     try:
         out = subprocess.run(["hyprctl", "monitors", "-j"], check=True, capture_output=True, text=True)
         monitors = [m for m in json.loads(out.stdout) if not m.get("disabled")]

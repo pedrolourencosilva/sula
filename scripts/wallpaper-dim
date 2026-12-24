@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# How much of a wallpaper's light the lock and login screens keep behind their text: 0.55, and less when the part with the
+# text is very light, so that it stays readable (Pedro, 2026-12-24). Prints one number; 0.55 when it cannot tell.
+# 0.368 is the lightest grey on which white at 0.75 keeps 4.5:1. The text is in the lower part, on both sides.
+magick -define jpeg:size=480x270 "$1" -resize '480x270^' -gravity center -extent 480x270 -gravity south \
+    -crop 100%x60%+0+0 +repage -scale '8x3!' -depth 8 txt:- 2>/dev/null | LC_ALL=C awk '
+    function linear(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ^ 2.4 }
+    function hex(s) { return (index("0123456789ABCDEF", substr(s, 1, 1)) - 1) * 16 + index("0123456789ABCDEF", substr(s, 2, 1)) - 1 }
+    match($0, /#[0-9A-F]+/) {   # a grey image has three channels here too
+        c = substr($0, RSTART + 1, 6)
+        y = 0.2126 * linear(hex(substr(c, 1, 2))) + 0.7152 * linear(hex(substr(c, 3, 2))) + 0.0722 * linear(hex(substr(c, 5, 2)))
+        if (y > most) most = y
+    }
+    END {
+        grey = most <= 0.0031308 ? most * 12.92 : 1.055 * most ^ (1 / 2.4) - 0.055
+        printf "%.2f\n", (grey * 0.55 > 0.368) ? 0.368 / grey : 0.55
+    }'

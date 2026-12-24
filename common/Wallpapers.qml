@@ -329,9 +329,10 @@ Singleton {
         onTriggered: Quickshell.execDetached(["sh", "-c", `
             dir="/var/lib/sula/$(id -un)"
             [ -d "$dir" ] && [ -O "$dir" ] && [ -w "$dir" ] || exit 0
-            nice -n 15 magick "$1" -resize 480x -blur 0x6 -modulate 55,112 -quality 85 "$dir/.login-wallpaper.jpg" &&
+            dim=$("$2" "$1" | tr -d .)   # 0.55, or less for a very light one
+            nice -n 15 magick "$1" -resize 480x -blur 0x6 -modulate "$((10#\${dim:-055})),112" -quality 85 "$dir/.login-wallpaper.jpg" &&
                 mv -f "$dir/.login-wallpaper.jpg" "$dir/login-wallpaper.jpg"
-        `, "sh", image])
+        `, "sh", image, Quickshell.shellDir + "/scripts/wallpaper-dim"])
     }
 
     // The process that draws it. With one already there, this does nothing: the real path, so that
