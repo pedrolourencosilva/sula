@@ -24,6 +24,7 @@ Singleton {
         { key: ">", name: "Settings" }, { key: "/", name: "Files" }, { key: "?", name: "Web" }, { key: ":", name: "Emoji" }
     ]
 
+    property var menu: null   // the right click menu that is open over it: the arrows are its own (LauncherField)
     property string query: ""
     property var results: []
     property int selected: 0
@@ -89,8 +90,20 @@ Singleton {
         update();
         show("apps");
     }
+    // Sums and measures need no prefix, so nothing shows that they are there: found by name, it shows some, and one chosen is
+    // written in the field (Pedro, 2026-12-24).
+    property bool exampling: false
+    function showExamples() {
+        const answer = text => {
+            const sum = Calc.calculate(text);
+            return sum !== null ? String(sum) : Units.find(text, units())?.[0]?.text ?? "";
+        };
+        list(["12 × 8 + 4", "80 + 20%", "10 km in miles"].map(text => ({ kind: "example", title: text, detail: answer(text), glyph: Icons.calculate })));
+        exampling = true;
+    }
     function update() {
         pause.stop();
+        exampling = false;
         const rest = query.slice(1).trim();
         if (query.trim()) settings.wanted = true;   // from the first letter, to be there by the third
         if (settings.item) settings.item.searching = query.startsWith(">");
@@ -229,7 +242,7 @@ Singleton {
     // The same search again, with what was selected still selected and nothing scrolled.
     property bool refreshing: false
     function refresh() {
-        if (!open || mode !== "apps" || !query.trim() || /^[\/?]/.test(query)) return;
+        if (!open || mode !== "apps" || exampling || !query.trim() || /^[\/?]/.test(query)) return;
         const same = result => result.kind + (result.entry?.id ?? result.action?.id ?? result.title);
         const id = current ? same(current) : "", out = unfolded === selected, line = action;
         const now = query.startsWith(">") ? findSettings(query.slice(1).trim()) : findApps();
@@ -302,6 +315,7 @@ Singleton {
 
     // Choosing
 
+    function offer() { if (unfolded === selected) fold(); else unfold(); }   // the Menu key
     function canUnfold(result) { return (result?.lines?.length ?? 0) > 0; }
     function unfold(byMouse) {
         if (!canUnfold(current)) return;
@@ -354,6 +368,7 @@ Singleton {
             else result.action.run();
             return;
         }
+        if (result.kind === "example") { type(result.title); return; }
         const line = action >= 0 ? result.lines?.[action] : null;
         if (shift && result.kind === "app" && !line && canUnfold(result)) {   // its menu
             if (unfolded === selected) fold();

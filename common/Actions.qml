@@ -44,6 +44,8 @@ Singleton {
             can: () => has("grim", "wl-copy", "jq"), late: true, run: () => Quickshell.execDetached([Quickshell.shellPath("scripts/screenshot"), "screen"]) },
         { id: "colour", name: "Pick a colour", icon: Icons.colorize, shortcut: "color-picker", words: ["colour picker", "color picker", "pick a color", "colour", "color", "eyedropper", "hex colour", "hex color", "dropper"],
             can: () => has("grim", "wl-copy"), late: true, run: () => pickColour() },
+        { id: "calculate", name: "Calculate and convert", icon: Icons.calculate, words: ["calculator", "calculation", "maths", "sums", "percentage", "convert units", "converter", "unit converter", "units", "measurements"],
+            stays: true, run: () => Launch.showExamples() },
         { id: "wallpapers", name: "Change wallpaper", icon: Icons.image, shortcut: "wallpapers", words: ["wallpaper", "wallpapers", "background", "desktop background"],
             instead: ["Change wallpaper"], stays: true, run: () => Wallpapers.toggle() },
         { id: "edit", name: "Edit desktop", icon: Icons.tune, words: ["widgets", "add widgets", "desktop widgets", "edit bar", "edit the bar", "customise bar", "customize bar", "customise desktop", "customize desktop", "bar modules", "add module", "remove module", "move icons", "rearrange"],

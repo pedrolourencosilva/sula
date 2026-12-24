@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
     apps.mkdir(parents=True)
     for id, name in APPS.items():
         (apps / (id + ".desktop")).write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
-    for directory in ("bar", "common", "scripts", "lock"):
+    for directory in ("bar", "common", "scripts", "lock", "names"):
         shutil.copytree(root / directory, home / directory)
     (home / "shell.qml").write_text("""
 import QtQuick
@@ -42,6 +42,8 @@ ShellRoot {
             ["capture the", found => found[0] === "Capture the entire screen"],
             ["color picker", found => found[0] === "Pick a colour"],
             ["colour picker", found => found[0] === "Pick a colour"],
+            ["calculator", found => found[0] === "Calculate and convert"],
+            ["convert", found => found[0] === "Calculate and convert"],
             ["volume", found => found[0] === "Volume Control" && found.includes("Sound effects volume") === !!Cove.allowed],
             ["dis", found => found[0] === "Discord" && found.includes("Do not disturb")],
             ["dnd", found => found[0] === "Do not disturb"],
@@ -66,6 +68,14 @@ ShellRoot {
                         Launch.choose(false);
                         if (Notices.quiet === was || !Launch.open || Launch.results[0].toggle.on() === was) throw new Error("The switch did not turn");
                         Launch.choose(false);
+                    }
+                    if (text === "convert") {   // it shows examples, and one chosen is written in the field
+                        Launch.choose(false);
+                        const shown = Launch.results.map(result => result.title + " = " + result.detail);
+                        if (!Launch.open || shown.length !== 3 || shown[0] !== "12 × 8 + 4 = 100" || shown.some(line => line.endsWith("= "))) throw new Error("Examples: " + shown.join(", "));
+                        Launch.move(2);
+                        Launch.choose(false);
+                        if (Launch.query !== "10 km in miles" || Launch.results.length !== 1) throw new Error("The example was not written: " + Launch.query);
                     }
                 }
                 if (step === steps.length) {
