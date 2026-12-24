@@ -138,10 +138,14 @@ Singleton {
         const action = entry(key)?.actions?.find(a => a.name === command);
         if (action) Launch.openApp(entry(key), action);
         else if (command === "New window") launch(key);
-        else if (command === "Pin") { pinned = [...pinned, key]; save(); }
-        else if (command === "Unpin") { pinned = pinned.filter(k => k !== key); save(); }
+        else if (command === "Pin" || command === "Unpin") pin(key, command === "Pin");
         else if (command === "Quit") quit(key);
         else close(key);
+    }
+
+    function pin(key, on) {
+        pinned = on ? [...pinned.filter(k => k !== key), key] : pinned.filter(k => k !== key);
+        save();
     }
 
     // Puts an app among the pinned ones. Saved apart, when it is let go.

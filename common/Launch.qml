@@ -118,6 +118,7 @@ Singleton {
         const own = windowsOf(entry.id);
         const lines = own.map(window => ({ kind: "window", title: Find.shortTitle(window.title, entry.name) || entry.name, detail: placeOf(window), window: window }))
             .concat((entry.actions ?? []).map(action => ({ kind: "action", title: action.name, action: action })));
+        if (Options.dockEnabled && Dock.entries[entry.id]) lines.push({ kind: "pin", title: Dock.pinned.includes(entry.id) ? "Unpin from Dock" : "Pin to Dock" });
         // Every open app ends in a way to open another; many have their own.
         if (own.length > 0 && entry.command?.length > 0 && !(entry.actions ?? []).some(a => /^new[-_ ]?(empty[-_ ]?)?window$/i.test(a.id) || /^new (empty )?window$/i.test(a.name)))
             lines.push({ kind: "new", title: "New window" });
@@ -355,6 +356,13 @@ Singleton {
         if (shift && result.kind === "app" && !line && canUnfold(result)) {   // its menu
             if (unfolded === selected) fold();
             else unfold(byMouse);
+            return;
+        }
+        if (line?.kind === "pin") {   // and it stays open, with the other line in its place
+            Dock.pin(result.entry.id, !Dock.pinned.includes(result.entry.id));
+            refreshing = true;
+            results = results.map(one => one === result ? appResult(one.entry) : one);
+            refreshing = false;
             return;
         }
         if (line?.kind === "window") {
