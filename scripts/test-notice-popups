@@ -155,7 +155,7 @@ ShellRoot {
                     check(Notices.setQuietWhileSharing(false));
                     break;
                 case 17:
-                    if (Options.saving) return;
+                    if (Options.saving || elapsed < 300) return;
                     check(!Notices.quietWhileSharing && ScreenSharing.users === 0);
                     console.log("PASS");
                     Qt.quit();
@@ -272,9 +272,44 @@ Singleton {
                         shell.kill()
         finally:
             bus.terminate()
+    kept = config / "notice-apps.json"
+    apps = {app["id"]: app for app in json.loads(kept.read_text())["apps"]}
+    assert set(apps) == {"desktop:org.example.fictional", "unknown", "name:sharing test", "name:another sender"}, apps
+    assert apps["desktop:org.example.fictional"] == {
+        "id": "desktop:org.example.fictional", "name": "Fictional app", "entry": "org.example.fictional"}
+    assert not any(word in kept.read_text() for word in ("summary", "body", "image", "critical"))
+
+    # Another start: they are all there, but an app that is no longer installed and was not silenced. Then nothing to write.
+    def again(expected, saved):
+        kept.write_text(saved)
+        (home / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+import "common"
+ShellRoot {
+    readonly property int apps: DesktopEntries.applications.values.length
+    readonly property var early: Notices.all
+    Timer { running: true; interval: 700; onTriggered: { Notices.keepSenders(); console.log("APPS " + JSON.stringify(Notices.notificationApps)); end.start(); } }
+    Timer { id: end; interval: 200; onTriggered: Qt.quit() }
+}
+""")
+        out = subprocess.run(["dbus-run-session", "--config-file", str(home / "bus.conf"), "qs", "--no-color", "-p", str(home / "shell.qml")],
+                             env=env, text=True, capture_output=True, timeout=10)
+        log = out.stdout + out.stderr
+        line = next((line for line in log.splitlines() if "APPS " in line), None)
+        assert line, log
+        found = json.loads(line.split("APPS ", 1)[1])
+        assert {app["id"]: app["silenced"] for app in found} == expected, (found, expected)
+        assert kept.read_text() == saved
+
+    gone = dict(id="desktop:gone", name="Gone", entry="gone")
+    known = [apps["unknown"], apps["name:sharing test"], apps["desktop:org.example.fictional"], gone, dict(id="", name="x"), 7]
+    again({"unknown": False, "name:sharing test": False, "desktop:org.example.fictional": True}, json.dumps({"apps": known}))
+    for broken in ("{", "[]", '{"apps": 3}'):
+        again({"desktop:org.example.fictional": True}, broken)
     assert json.loads((config / "options.json").read_text()) == {
         "noticePosition": "center", "noticeDuration": 3, "noticeHideText": False,
         "noticeSilencedApps": [{"id": "desktop:org.example.fictional", "name": "Fictional app"}],
         "noticeQuietWhileSharing": False,
     }
-print("Popup choices, privacy, expiry, app silencing and sharing suppression passed.")
+print("Popup choices, privacy, expiry, app silencing and sharing suppression and the list of apps passed.")

@@ -95,7 +95,7 @@ Column {
                     width: byApp.width - x
                     content: Column {
                         CardNote {
-                            text: Notices.notificationApps.length === 0 ? "No apps have sent notifications since Sula started." : ""
+                            text: Notices.notificationApps.length === 0 ? "Apps appear here after they send a notification." : ""
                         }
                         CardList {
                             Repeater {

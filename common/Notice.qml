@@ -41,7 +41,7 @@ Scope {
             const desktopId = (entry?.id ?? hintedId).toLowerCase().replace(/[\x00-\x1f\x7f]/g, "").trim();
             const appName = name.toLowerCase().replace(/[\x00-\x1f\x7f]/g, "").trim();
             const id = desktopId ? "desktop:" + desktopId : appName ? "name:" + appName : "unknown";
-            sender = { id, name: entry?.name || (appName ? name : "Unknown app") };
+            sender = { id, name: entry?.name || (appName ? name : "Unknown app"), entry: entry?.id ?? "" };
         }
         title = plain(source.summary) || app;
         body = plain(source.body);

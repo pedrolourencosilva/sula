@@ -29,11 +29,36 @@ Singleton {
     function setPopupDuration(seconds) { return Options.set("noticeDuration", seconds); }
     function setPopupHideText(hide) { return Options.set("noticeHideText", hide); }
 
-    property var seenApps: new Map()
+    property var seenApps: new Map()   // since the start
+    // Those of before, by id: what each is called and its desktop entry, if it has one. Nothing of what they said is kept, and it is
+    // only written when an app is new or has another name.
+    readonly property var knownApps: new Map((Array.isArray(senders.current.apps) ? senders.current.apps : [])
+        .filter(app => app && app.id && typeof app.id === "string" && typeof app.name === "string")
+        .map(app => [app.id, { id: app.id, name: app.name, entry: typeof app.entry === "string" ? app.entry : "" }]))
+    ChoicesFile {
+        id: senders
+        path: Quickshell.env("HOME") + "/.config/sula/notice-apps.json"
+        blockLoading: false
+        onReadyChanged: notices.keepSenders()   // some may have come before it was read
+    }
+    function keepSenders() {
+        const known = new Map(knownApps);
+        let fresh = false;
+        for (const [id, app] of seenApps) {
+            const before = known.get(id);
+            if (before && before.name === app.name && before.entry === app.entry) continue;
+            known.delete(id);   // to the end: the oldest leave first
+            known.set(id, app);
+            fresh = true;
+        }
+        if (fresh) senders.save({ apps: Array.from(known.values()).slice(-200) });
+    }
+    function installed(app) { return !app.entry || DesktopEntries.applications.values.length === 0 || DesktopEntries.byId(app.entry) !== null; }
     readonly property var silencedApps: Options.stored("noticeSilencedApps") ?? Options.defaults.noticeSilencedApps
     readonly property var silencedAppIds: new Set(silencedApps.map(app => app.id))
     readonly property var notificationApps: {
         const apps = new Map(silencedApps.map(app => [app.id, app]));
+        for (const [id, app] of knownApps) if (apps.has(id) || installed(app)) apps.set(id, app);
         for (const [id, app] of seenApps) apps.set(id, app);
         return Array.from(apps.values(), app => ({
             id: app.id, name: app.name, silenced: silencedAppIds.has(app.id)
@@ -42,10 +67,10 @@ Singleton {
 
     function setAppSilenced(id, silenced) {
         if (typeof silenced !== "boolean") return false;
-        const app = seenApps.get(id) ?? silencedApps.find(app => app.id === id);
+        const app = seenApps.get(id) ?? knownApps.get(id) ?? silencedApps.find(app => app.id === id);
         if (!app) return false;
         if (silenced === silencedAppIds.has(id)) return true;
-        return Options.set("noticeSilencedApps", silenced ? [...silencedApps, app]
+        return Options.set("noticeSilencedApps", silenced ? [...silencedApps, { id: app.id, name: app.name }]
             : silencedApps.filter(app => app.id !== id));
     }
 
@@ -109,7 +134,10 @@ Singleton {
     function add(source) {
         source.tracked = true;
         const notice = noticeComponent.createObject(notices, { source: source });
-        if (!seenApps.has(notice.key)) seenApps = new Map(seenApps).set(notice.key, notice.sender);
+        if (seenApps.get(notice.key)?.name !== notice.sender.name) {
+            seenApps = new Map(seenApps).set(notice.key, notice.sender);
+            keepSenders();
+        }
         notice.closed.connect(() => notices.remove(notice));
         notice.changed.connect(() => notices.show(notice));
         all = [notice, ...all];
