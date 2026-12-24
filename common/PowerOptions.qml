@@ -29,7 +29,7 @@ Scope {
     function set(id: string): string {
         if (state.users === 0 || !available) return "unavailable";
         if (!profiles.includes(id)) return "unsupported";
-        if (setting) return "busy";
+        if (setting || !backend.running) return "busy";   // what is shown may be from the last time
         state.error = "";
         if (id === profile) return "";
         state.setting = true;
@@ -46,8 +46,7 @@ Scope {
         property string error: ""
 
         function stopIfUnused() {
-            if (users !== 0) return;
-            snapshot = null;
+            if (users !== 0) return;   // what was last read stays, so that it is there at once the next time
             setting = false;
             error = "";
             if (backend.running) {
@@ -79,7 +78,6 @@ Scope {
             const stopped = state.stopping;
             state.stopping = false;
             state.setting = false;
-            state.snapshot = null;
             if (state.users === 0) return;
             if (stopped) {
                 backend.running = true;

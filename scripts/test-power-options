@@ -150,7 +150,8 @@ Scope {
                 test.check(power.profiles.includes("performance"), "New capability missing");
                 test.second();
                 test.step++;
-            } else if (test.step === 7 && !power.ready) {
+            } else if (test.step === 7) {
+                test.check(power.profile === "performance", "What was last read was lost");
                 test.release = power.acquire();
                 test.step++;
             } else if (test.step === 8 && power.available) {

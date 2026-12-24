@@ -58,9 +58,7 @@ Scope {
         property string error: ""
 
         function stopIfUnused() {
-            if (users !== 0) return;
-            hardware = null;
-            snapshot = null;
+            if (users !== 0) return;   // what was last read stays, so that it is there at once the next time
             busy = false;
             error = "";
             if (worker.running) {
@@ -79,9 +77,7 @@ Scope {
             onRead: line => {
                 if (state.stopping || state.users === 0) return;
                 const message = JSON.parse(line);
-                if (message.invalidate) {
-                    state.hardware = null;
-                    state.snapshot = null;
+                if (message.invalidate) {   // a device came or went: what is known stays until the answer
                     state.busy = true;
                 } else if (message.hardware !== undefined) {
                     state.hardware = message.hardware;
@@ -98,12 +94,12 @@ Scope {
         onExited: {
             const stopped = state.stopping;
             state.stopping = false;
-            state.hardware = null;
-            state.snapshot = null;
             state.busy = false;
             if (state.users === 0) return;
-            if (stopped) root.refresh();
-            else state.error = "helper";
+            if (stopped) { root.refresh(); return; }
+            state.hardware = null;
+            state.snapshot = null;
+            state.error = "helper";
         }
     }
 }

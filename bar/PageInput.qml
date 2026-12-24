@@ -6,6 +6,7 @@ Column {
     required property var view
     spacing: Theme.settingsGap
 
+    readonly property bool settled: InputDevices.ready && InputDevices.hardwareReady || InputDevices.error !== ""   // until then it waits, unseen
     property var release: null   // the devices are followed while the page is up
     Component.onCompleted: release = InputDevices.acquire()
     Component.onDestruction: if (release) release()

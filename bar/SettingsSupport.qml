@@ -22,7 +22,22 @@ Scope {
         Shortcuts.refresh();
         About.load();
     }
-    Component.onDestruction: stop()
+    Component.onDestruction: { stop(); peeked(); }
+
+    // What the pages of the power and of the keyboard and mouse show takes a moment to read: read once, when the settings
+    // have come in, so that a page is whole as it opens.
+    property var peeking: []
+    function peeked() { for (const release of peeking) release(); peeking = []; }
+    readonly property bool seen: PowerOptions.ready && (InputDevices.ready && InputDevices.hardwareReady || InputDevices.error !== "")
+    onSeenChanged: if (seen) Qt.callLater(peeked)
+    Timer {
+        interval: 500
+        running: true
+        onTriggered: {
+            if (!IdleOptions.ready) IdleOptions.refresh();
+            if (!support.seen) support.peeking = [PowerOptions.acquire(), InputDevices.acquire()];
+        }
+    }
 
     property var tools: []
     readonly property bool startup: tools.includes("startup")
@@ -46,6 +61,7 @@ Scope {
     function themeNote(key) { return Wallpapers.themes.document.notes?.[key] ?? ownThemes[key]?.note ?? ""; }
     readonly property bool themesKnown: tools.includes("themes")   // which apps there are has been read
     readonly property bool hypridle: tools.includes("hypridle")
+    readonly property bool idleKnown: tools.includes("idle") && (!hypridle || IdleOptions.ready)
     readonly property bool idle: hypridle && IdleOptions.available
     readonly property bool layouts: KeyboardOptions.available && KeyboardOptions.catalogReady
     readonly property bool touchpad: Object.keys(TouchpadOptions.fields).some(id => TouchpadOptions.available(id))
@@ -61,11 +77,13 @@ Scope {
             command -v wl-paste >/dev/null && command -v wl-copy >/dev/null && command -v cliphist >/dev/null && echo history
             systemctl --user is-active --quiet xdg-desktop-autostart.target && echo startup
             command -v hypridle >/dev/null && echo hypridle
+            echo idle
             python3 -c 'from gi.repository import Gio, GLib
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.freedesktop.portal.FileChooser", "version")), None, Gio.DBusCallFlags.NONE, 1500, None)' && echo folder
         `, Quickshell.shellPath("apps/sync")]
         stdout: SplitParser { onRead: data => support.tools = support.tools.concat(data) }
+        onExited: if (!support.tools.includes("idle")) support.tools = support.tools.concat("idle");   // cut short: no page waits for it
         stderr: StdioCollector {}
     }
 

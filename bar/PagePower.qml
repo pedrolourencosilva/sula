@@ -7,6 +7,7 @@ Column {
     spacing: Theme.settingsGap
 
     readonly property var profileNames: ({ "power-saver": "Power saver", balanced: "Balanced", performance: "Performance" })
+    readonly property bool settled: PowerOptions.ready && view.support.idleKnown   // until then it waits, unseen
     property var release: null   // the profiles are followed while the page is up
     Component.onCompleted: {
         release = PowerOptions.acquire();

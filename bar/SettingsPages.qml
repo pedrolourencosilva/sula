@@ -212,7 +212,7 @@ Item {
     }
     Spring {
         id: pageIn
-        target: !settings.displayed || settings.displayed === settings.current ? 1 : 0
+        target: (!settings.displayed || settings.displayed === settings.current) && (content.item?.settled ?? true) ? 1 : 0
         onValueChanged: if (value <= 0.5) settings.showPage()
     }
 
