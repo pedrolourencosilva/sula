@@ -14,7 +14,6 @@ Singleton {
         displays: Displays.layoutScript || undefined,
         pointerSize: Accessibility.pointerOverride,
         keyboardLayouts: KeyboardOptions.layoutOverride,
-        keyboardRepeat: KeyboardOptions.repeatOverride,
         mouseScroll: MouseOptions.scrollOverride,
         touchpadNaturalScroll: TouchpadOptions.overrideScript("naturalScroll"),
         touchpadTapToClick: TouchpadOptions.overrideScript("tapToClick"),

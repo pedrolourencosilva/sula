@@ -35,16 +35,6 @@ Column {
                 icon: Icons.keyboard
                 content: CardShortcuts { view: page.view }
             }
-            SettingChoice {
-                readonly property var ids: ["slow", "default", "fast"]
-                view: page.view
-                text: "Key repeat"
-                icon: Icons.speed
-                options: ["Slow", "Default", "Fast"]
-                usable: KeyboardOptions.repeatReady
-                value: options[ids.indexOf(KeyboardOptions.repeatPreset)] ?? ""
-                onDecided: name => KeyboardOptions.setRepeatPreset(ids[options.indexOf(name)])
-            }
         }
     }
     SettingSection {
@@ -68,7 +58,7 @@ Column {
         visible: page.view.support.touchpad   // no touchpad, no section
         SettingRows {
             Touch { field: "naturalScroll"; text: "Natural scrolling"; note: "Content follows your fingers, as on a touchscreen."; icon: Icons.scrolling }
-            Touch { field: "tapToClick"; text: "Tap to click"; icon: Icons.tap }
+            Touch { field: "tapToClick"; text: "Tap to click"; note: "Tap the touchpad lightly instead of pressing it."; icon: Icons.tap }
             Touch { field: "disableWhileTyping"; text: "Disable while typing"; note: "Prevents accidental clicks from your palms."; icon: Icons.keyboard }
         }
     }

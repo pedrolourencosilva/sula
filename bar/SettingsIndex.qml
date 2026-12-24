@@ -116,7 +116,6 @@ Scope {
         add("power", "Battery", "Charge limit", Icons.batteryLimit, "battery limit health");
         add("input", "Keyboard", "Keyboard layouts", Icons.globe, "language keys");
         add("input", "Keyboard", "Keyboard shortcuts", Icons.keyboard, "keys bindings");
-        add("input", "Keyboard", "Key repeat", Icons.speed, "delay rate");
         add("input", "Keyboard layouts", "Add a layout", Icons.globe, "language keys", "Add a layout", "Keyboard layouts");
         add("input", "Mouse", "Natural scrolling", Icons.scrolling, "mouse wheel direction", "Mouse natural scrolling");
         add("input", "Touchpad", "Natural scrolling", Icons.scrolling, "touchpad direction");

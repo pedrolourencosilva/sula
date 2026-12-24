@@ -80,7 +80,7 @@ Singleton {
         lidActions: ["sleep", "sleep"],
         automatic: false, automaticFor: undefined, nightLightMode: "off", nightLightHeld: undefined, nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
-        noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default",
+        noticeQuietWhileSharing: false, keyboardLayouts: undefined,
         shortcuts: undefined, mouseNaturalScroll: undefined, touchpadNaturalScroll: undefined,
         touchpadTapToClick: undefined, touchpadDisableWhileTyping: undefined
     })
@@ -122,7 +122,6 @@ Singleton {
             return Array.isArray(value) && value.length <= 16 && value.every(item =>
                 item && typeof item.actionId === "string" && typeof item.key === "string"
                 && Number.isInteger(item.mask) && Number.isInteger(item.nativeScanCode));
-        case "keyboardRepeat": return value === "slow" || value === "fast";
         case "keyboardLayouts":
             return Array.isArray(value) && value.length > 0 && value.length <= 4
                 && value.every(pair => pair && typeof pair.layout === "string"

@@ -21,10 +21,6 @@ Singleton {
         || SettingsApply.busy
     readonly property string error: readError || (customFile ? "custom-keymap" : "")
         || applyError || catalogError || Options.error
-    readonly property string repeatPreset: Options.stored("keyboardRepeat") ?? "default"
-    readonly property bool repeatReady: Options.ready
-    readonly property bool repeatBusy: Options.saving || SettingsApply.busy
-    readonly property string repeatError: SettingsApply.errors.keyboardRepeat ?? ""
 
     readonly property string helper: Quickshell.shellDir + "/scripts/keyboard-options"
     readonly property string storedLayouts: JSON.stringify(Options.stored("keyboardLayouts") ?? null)
@@ -33,7 +29,6 @@ Singleton {
     readonly property var layoutOverride: storedLayouts === "null"
         ? layoutScript(null)
         : makeOverride(JSON.parse(storedLayouts))
-    readonly property string repeatOverride: repeatScript(repeatPreset)
 
     property var catalog: []
     property var catalogById: Object.create(null)
@@ -114,48 +109,6 @@ Singleton {
 
     function save(pairs) {
         return Options.set("keyboardLayouts", pairs) ? "" : "save";
-    }
-
-    function setRepeatPreset(preset) {
-        if (preset !== "default" && !Options.valid("keyboardRepeat", preset)) return "invalid";
-        if (!repeatReady) return "unavailable";
-        if (repeatBusy) return "busy";
-        if (preset === repeatPreset && !Options.error) {
-            SettingsApply.retry("keyboardRepeat");
-            return "";
-        }
-        const accepted = preset === "default" ? Options.unset("keyboardRepeat")
-            : Options.set("keyboardRepeat", preset);
-        return accepted ? "" : "save";
-    }
-
-    function repeatScript(preset) {
-        const restoring = preset === "default";
-        const selection = preset === "slow" ? "20, 600" : preset === "fast" ? "40, 250"
-            : "saved[rateKey], saved[delayKey]";
-        return `
-            local rateKey, delayKey = "input.repeat_rate", "input.repeat_delay"
-            local rate, delay = ${selection}
-            if rate ~= nil or delay ~= nil then
-                local oldRate, oldDelay = hl.get_config(rateKey), hl.get_config(delayKey)
-                local function integer(value)
-                    return type(value) == "number" and value % 1 == 0
-                end
-                assert(integer(oldRate) and integer(oldDelay) and integer(rate) and integer(delay),
-                    "invalid keyboard repeat pair")
-                if saved[rateKey] == nil then
-                    saved[rateKey], saved[delayKey] = oldRate, oldDelay
-                end
-                if oldRate ~= rate or oldDelay ~= delay then
-                    hl.config({ input = { repeat_rate = rate, repeat_delay = delay } })
-                end
-                assert(hl.get_config(rateKey) == rate and hl.get_config(delayKey) == delay,
-                    "keyboard repeat readback mismatch")
-                if ${restoring} then
-                    saved[rateKey], saved[delayKey] = nil, nil
-                end
-            end
-        `;
     }
 
     function makeOverride(pairs) {

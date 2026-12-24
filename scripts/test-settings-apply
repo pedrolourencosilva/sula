@@ -69,7 +69,6 @@ QtObject {
     property var windowTransparency
     property var windowBlur
     property var pointerSize
-    property var keyboardRepeat
     property var mouseNaturalScroll
     property var touchpadNaturalScroll
     property var touchpadTapToClick
@@ -82,14 +81,9 @@ QtObject {
     function isSet(name) { return stored(name) !== undefined }
     function valid(name, value) {
         if (name === "mouseNaturalScroll") return typeof value === "boolean"
-        return name === "keyboardRepeat" ? ["slow", "fast"].includes(value) : name === "keyboardLayouts"
+        return name === "keyboardLayouts"
     }
     function set(name, value) {
-        if (name === "keyboardRepeat") {
-            if (!valid(name, value)) return false
-            keyboardRepeat = value
-            return true
-        }
         if (name === "pointerSize" ? ![24, 32, 48].includes(value) : typeof value !== "boolean") return false
         this[name] = value
         return true
@@ -114,7 +108,6 @@ if arg[1]=='setcursor' then
 end
 assert(arg[1]=='eval')
 local x,active,inactive=7,0.8,0.6
-local repeatRate,repeatDelay=31,480
 local naturalScroll=false
 local touchpad={natural_scroll=false,tap_to_click=true,disable_while_typing=true}
 local function owned_rule(enabled)
@@ -142,8 +135,6 @@ hl={layer_rule=rule,window_rule=window_rule,env=function(key, value)
     end,get_config=function(key)
         if key=='decoration.active_opacity' then return active end
         if key=='decoration.inactive_opacity' then return inactive end
-        if key=='input.repeat_rate' then return repeatRate end
-        if key=='input.repeat_delay' then return repeatDelay end
         if key=='input.natural_scroll' then return naturalScroll end
         local field=key:match('^input%.touchpad%.(.+)$')
         if field then
@@ -171,11 +162,7 @@ hl={layer_rule=rule,window_rule=window_rule,env=function(key, value)
                 log('scroll='..tostring(naturalScroll))
                 return
             end
-            assert(t.input.repeat_rate and t.input.repeat_delay)
-            for key in pairs(t.input) do assert(key=='repeat_rate' or key=='repeat_delay') end
-            repeatRate,repeatDelay=t.input.repeat_rate,t.input.repeat_delay
-            log('repeat='..repeatRate..','..repeatDelay)
-            return
+            error('unexpected input option')
         end
         if not t.decoration then assert(t.x ~= nil) x=t.x return end
         active,inactive=t.decoration.active_opacity,t.decoration.inactive_opacity
@@ -186,7 +173,6 @@ local generation=0
 if state then
     local enabled
     x,sula_originals,generation,active,inactive,enabled=state()
-    repeatRate,repeatDelay=loadfile(dir..'repeat-state')()
     naturalScroll=loadfile(dir..'scroll-state')()
     touchpad=loadfile(dir..'touchpad-state')()
     if enabled ~= nil then sula_app_window_no_blur=owned_rule(enabled) end
@@ -195,7 +181,6 @@ function reset_if_needed(next)
     if generation~=next then
         x,sula_originals,generation=7+next,nil,next
         active,inactive=0.9,0.7
-        repeatRate,repeatDelay=0,350
         naturalScroll=true
         touchpad={natural_scroll=false,tap_to_click=false,disable_while_typing=true}
         sula_app_window_no_blur=nil
@@ -207,7 +192,7 @@ if arg[2]:find('sula_dock_own') then
 end
 local ok,result=pcall(assert(load(arg[2])))
 if not arg[2]:find('sula_dock_own') and not arg[2]:find('activeKey')
-    and not arg[2]:find('layoutKey') and not arg[2]:find('rateKey')
+    and not arg[2]:find('layoutKey')
     and not arg[2]:find('input.natural_scroll',1,true)
     and not arg[2]:find('input.touchpad.',1,true)
     and not arg[2]:find('sula_app_window_no_blur') and not arg[2]:find('XCURSOR_SIZE') then log(tostring(x)) end
@@ -221,9 +206,6 @@ for owner, saved in pairs(sula_originals) do
 end
 f:write('},',generation,',',active,',',inactive)
 if sula_app_window_no_blur then f:write(',',tostring(sula_app_window_no_blur:is_enabled())) end
-f:close()
-f=assert(io.open(dir..'repeat-state','w'))
-f:write('return ',repeatRate,',',repeatDelay)
 f:close()
 f=assert(io.open(dir..'scroll-state','w'))
 f:write('return ',tostring(naturalScroll))
@@ -322,28 +304,6 @@ ShellRoot {
 """, "blur 4 cursor=48")
     (home / "state").unlink()
     env.pop("HYPRLAND_INSTANCE_SIGNATURE")
-    run("""
-    case 0: Options.ready=true; break
-    case 1:
-        if (KeyboardOptions.repeatPreset !== "default" ||
-            KeyboardOptions.setRepeatPreset({ rate: 20, delay: 250 }) !== "invalid" ||
-            KeyboardOptions.setRepeatPreset("40") !== "invalid")
-            console.error("wrong keyboard repeat validation")
-        if (KeyboardOptions.setRepeatPreset("slow") !== "") console.error("slow rejected")
-        break
-    case 2:
-        if (KeyboardOptions.repeatPreset !== "slow" || KeyboardOptions.repeatError)
-            console.error("slow failed")
-        KeyboardOptions.setRepeatPreset("fast"); break
-    case 3: KeyboardOptions.setRepeatPreset("default"); break
-    case 4: KeyboardOptions.setRepeatPreset("fast"); break
-""", "blur 4 repeat=20,600 repeat=40,250 repeat=31,480 repeat=40,250")
-    run("""
-    case 0: Options.keyboardRepeat="fast"; Options.ready=true; break
-    case 1: reload(); break
-    case 2: KeyboardOptions.setRepeatPreset("default"); break
-""", "blur 4 blur 4 repeat=40,250 repeat=0,350")
-    (home / "state").unlink()
     run("""
     case 0: Options.ready=true; break
     case 1:
