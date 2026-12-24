@@ -159,7 +159,13 @@ Opens with a shortcut of Hyprland, in Lua:
 hl.bind("SUPER + X", hl.dsp.global("sula:launcher"))
 ```
 
-It opens apps and works out sums. Start with `/` to search files (faster with `fd` installed) and with `?` to search the web. The right arrow shows the actions of an app, and Tab completes its name.
+It opens apps, goes to their open windows, works out sums and converts units ("10 km", "10 km in miles"). Start with `>` for sula's settings, with `/` to search files (faster with `fd` installed), with `?` to search the web and with `:` for emoji and symbols. The right arrow shows the windows and actions of an app, Shift+Enter opens another window, and Tab completes its name.
+
+The emoji can have a shortcut of their own. They need a colour emoji font, such as Noto Color Emoji. Enter copies, Shift+Enter also pastes, and a right click chooses the skin tone:
+
+```lua
+hl.bind("SUPER + PERIOD", hl.dsp.global("sula:emoji"))
+```
 
 ## Clipboard history
 
@@ -320,5 +326,7 @@ under the [GNU General Public License, version 3 only](LICENSE).
 The [Material Symbols](https://developers.google.com/fonts/docs/material_symbols)
 from Google are included as SVG path data in `common/Icons.qml` and are
 licensed under the [Apache License 2.0](LICENSES/Apache-2.0.txt).
+The names of emoji and units in `names/` come from [Unicode CLDR](https://cldr.unicode.org/),
+under the [Unicode License v3](LICENSES/Unicode-3.0.txt).
 The shell also references locally installed Apple SF Pro fonts and SF Symbols,
 which are governed by [Apple's terms](https://developer.apple.com/fonts/).
