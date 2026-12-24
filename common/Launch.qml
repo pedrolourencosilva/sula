@@ -20,6 +20,10 @@ Singleton {
     property string mode: "apps"     // or "clipboard", "emoji" or "wallpapers"
     readonly property var source: mode === "clipboard" ? Clipboard : mode === "emoji" ? Emoji : mode === "wallpapers" ? Wallpapers : launch   // what the field searches
 
+    readonly property var prefixes: [   // shown under the apps until something is written
+        { key: ">", name: "Settings" }, { key: "/", name: "Files" }, { key: "?", name: "Web" }, { key: ":", name: "Emoji" }
+    ]
+
     property string query: ""
     property var results: []
     property int selected: 0
@@ -166,7 +170,7 @@ Singleton {
         const measures = Units.looksLike(query) ? Units.find(query, units()) : null;
         if (measures) return [...measures.map(m => ({ kind: "sum", title: m.text, detail: m.asked ? "Copy" : m.name, glyph: Icons.calculate, text: m.text })), ...list];
         if (list.length === 0 && query.trim())
-            return [{ kind: "none", title: "No apps", detail: "?  web    /  files", glyph: Icons.search }];
+            return [{ kind: "none", title: "No apps", detail: prefixes.map(p => p.key + " " + p.name.toLowerCase()).join("    "), glyph: Icons.search }];
         return list;
     }
 

@@ -84,7 +84,7 @@ Scope {
             readonly property real listHeight: Launch.mode === "emoji" ? (emoji.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
                 : Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
                 : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
-                : viewHeight + gap + (launcher.floating ? 0 : gap)
+                : viewHeight + gap + (launcher.floating ? 0 : gap) + (Launch.query === "" ? Theme.launcherRow : 0)   // the prefixes
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.value)
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
             function rowTop(index) { return index * Theme.launcherRow + (Launch.unfolded >= 0 && Launch.unfolded < index ? actionsHeight(Launch.unfolded) : 0); }
@@ -194,7 +194,9 @@ Scope {
                         Item {
                             id: viewport
                             x: panel.gap
-                            y: launcher.floating ? panel.fieldHeight : panel.gap
+                            // Over the bar, the rows glide to the place of the prefixes as these leave.
+                            y: (launcher.floating ? panel.fieldHeight : panel.gap)
+                                + (launcher.side === "bottom" ? ((Launch.query === "" ? 1 : 0) - told.value) * Theme.launcherRow : 0)
                             width: parent.width - 2 * panel.gap
                             height: panel.viewHeight
                             clip: true
@@ -339,6 +341,65 @@ Scope {
                         }
                     }
 
+                    Row {   // what each first character finds; a click writes it
+                        id: prefixes
+                        readonly property real shown: Math.max(0, Math.min(1, launcher.side === "bottom" ? 2 * told.value - 1 : told.value)) * apps.opacity
+                        Spring { id: told; target: Launch.query === "" ? 1 : 0; onTargetChanged: if (reveal.value < 0.005) snap() }
+                        visible: shown > 0
+                        opacity: shown
+                        x: panel.gap
+                        // Leaves with the edge of the glass, and is uncovered by it as it returns: never over the rows.
+                        y: launcher.side === "bottom" ? parent.height - panel.gap - height
+                            : Math.max(heightSpring.value - panel.gap - height, viewport.y + viewport.height)
+                        height: Theme.launcherRow
+                        Repeater {
+                            model: Launch.prefixes
+                            Item {
+                                id: prefix
+                                required property var modelData
+                                width: (area.width - 2 * panel.gap) / Launch.prefixes.length
+                                height: Theme.launcherRow
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: Theme.tileRadius
+                                    color: Theme.highlight
+                                    opacity: Math.max(0, Math.min(1, lit.value))
+                                    Spring { id: lit; target: touch.containsMouse ? 1 : 0 }
+                                }
+                                Item {
+                                    anchors.centerIn: parent
+                                    width: key.width + 8 + label.implicitWidth
+                                    height: parent.height
+                                    scale: touched.factor
+                                    PressSpring { id: touched; held: touch.pressed; heldScale: Theme.menuPressScale }
+                                    Rectangle {
+                                        id: key
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 20
+                                        height: 20
+                                        radius: 6
+                                        color: Theme.highlight
+                                        Label { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; text: prefix.modelData.key }
+                                    }
+                                    Label {
+                                        id: label
+                                        anchors { left: key.right; leftMargin: 8 }
+                                        height: parent.height
+                                        text: prefix.modelData.name
+                                        color: Theme.dimmed
+                                    }
+                                }
+                                MouseArea {
+                                    id: touch
+                                    anchors.fill: parent
+                                    enabled: launcher.open && Launch.mode === "apps" && Launch.query === ""
+                                    hoverEnabled: true
+                                    onClicked: { Cove.tap(); Launch.type(prefix.modelData.key); }
+                                }
+                            }
+                        }
+                    }
+
                     Loader {
                         id: emoji
                         active: Launch.mode === "emoji" || launcher.picked > 0.005
@@ -348,7 +409,7 @@ Scope {
                         opacity: Math.max(0, Math.min(1, 2 * launcher.picked - 1))
                         sourceComponent: EmojiGrid {
                             onMenuWanted: (entry, x, y) => contextMenu.next(() => {
-                                const letters = { "": entry.text };
+                                const letters = { "": Emoji.shown(entry) };
                                 for (const name in Emoji.tones) letters[name] = Emoji.toned(entry, Emoji.tones[name]);
                                 contextMenu.entry = entry;
                                 contextMenu.title = entry.name;
