@@ -147,9 +147,18 @@ Scope {
                 // Floating, only near the end of the reveal: taken while the glass moves, Hyprland
                 // drew at half the rate (measured 2026-12-21).
                 active: launcher.open && !retaking && (reveal.value > 0.9 || !launcher.floating)
-                onCleared: if (launcher.open && !retaking) Launch.close()
+                // Opened over a menu, its window ends this grab when it goes, some 0.4 s later: it is taken once more.
+                property bool firm: !Launch.over
+                onCleared: {
+                    if (!launcher.open || retaking) return;
+                    if (firm) { Launch.close(); return; }
+                    firm = true;   // only once
+                    retaking = true;
+                    retake.restart();
+                }
             }
-            Timer { id: settle; interval: 100; onTriggered: grab.settled = true }
+            Timer { id: settle; interval: 100; onTriggered: { grab.settled = true; } }
+            Timer { interval: 700; running: launcher.open && Launch.over; onTriggered: grab.firm = true }
             Timer { id: retake; interval: 60; onTriggered: grab.retaking = false }
             Connections {
                 target: Launch

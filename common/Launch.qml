@@ -41,6 +41,7 @@ Singleton {
         update();
         show("apps", on);
     }
+    property bool over: false   // it opened with a menu out, which goes
     function show(what, on) {   // opens it, or turns one into the other
         pause.stop();
         finder.running = false;
@@ -50,6 +51,7 @@ Singleton {
         const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
         if (!screen) return;
         Cove.toggle(true);
+        over = Menus.host !== launch && Menus.host?.open === true;
         Menus.opened(launch);
         screenName = screen.name;
     }
