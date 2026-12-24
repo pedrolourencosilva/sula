@@ -48,6 +48,6 @@ Column {
         onDecided: id => StartupApps.add(id)
     }
     CardNote {
-        text: StartupApps.error === "" ? "" : StartupApps.error === "sync" ? "Saved. The change takes effect at the next login." : "Could not change startup apps."
+        text: StartupApps.error === "" ? "" : StartupApps.error === "sync" ? "Saved. Changes take effect next time you log in." : "Could not change startup apps. Try again."
     }
 }

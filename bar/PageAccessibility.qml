@@ -24,7 +24,7 @@ Column {
     SettingSection {
         title: "Pointer size"
         visible: Accessibility.pointerAvailable
-        note: "Some apps need to be reopened to use the new pointer size."
+        note: "You may need to reopen some apps to see the new size."
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice
@@ -41,7 +41,7 @@ Column {
     SettingSection {
         title: "Effects"
         SettingRows {
-            SettingToggle { view: page.view; text: "Reduce motion"; note: "Fade things in and out instead of moving them."; icon: Icons.motion; on: Accessibility.reduceMotion; onToggled: value => Accessibility.setReduceMotion(value) }
+            SettingToggle { view: page.view; text: "Reduce motion"; note: "Replace movement with fades."; icon: Icons.motion; on: Accessibility.reduceMotion; onToggled: value => Accessibility.setReduceMotion(value) }
             SettingToggle { view: page.view; text: "Reduce transparency"; note: "Use solid backgrounds throughout Sula."; icon: Icons.opacity; on: Accessibility.reduceTransparency; onToggled: value => Accessibility.setReduceTransparency(value) }
             SettingToggle { view: page.view; text: "Increase contrast"; note: "Make text and outlines easier to see."; icon: Icons.brightness; on: Accessibility.increaseContrast; onToggled: value => Accessibility.setIncreaseContrast(value) }
         }

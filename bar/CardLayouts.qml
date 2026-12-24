@@ -40,6 +40,6 @@ Column {
     }
     CardNote {
         text: KeyboardOptions.error === "" ? "" : KeyboardOptions.error === "custom-keymap"
-            ? "Your own keymap file is in use, so Sula leaves the layouts alone." : "Could not change the layouts. Try again."
+            ? "A custom keyboard map controls your layouts. Edit it to make changes." : "Could not change the layouts. Try again."
     }
 }

@@ -53,5 +53,5 @@ Column {
             }
         }
     }
-    CardNote { text: Agenda.failed ? "Could not load some calendars. Check their address and your connection." : "" }
+    CardNote { text: Agenda.failed ? "Some calendars failed to load. Check their addresses and your connection." : "" }
 }

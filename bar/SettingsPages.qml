@@ -247,7 +247,7 @@ Item {
 
         Label {
             id: longest
-            text: "Keyboard & Mouse"
+            text: "Keyboard & mouse"
             font.weight: Theme.strongWeight
             visible: false
         }

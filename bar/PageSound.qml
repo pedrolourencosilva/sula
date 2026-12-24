@@ -52,7 +52,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Interface sounds"
-                note: "Play sounds for buttons and controls."
+                note: "Play sounds when you press buttons or change settings."
                 icon: Icons.volumeUp
                 usable: Cove.allowed
                 on: Cove.interfaceSounds

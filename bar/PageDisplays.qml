@@ -68,7 +68,7 @@ Column {
     }
 
     ScreenMap { id: map; visible: Displays.outputs.length > 0 }
-    CardNote { text: Displays.error ? "Could not find the displays. Close and open the settings to try again." : "" }
+    CardNote { text: Displays.error ? "Could not detect displays. Reopen settings to try again." : "" }
     CardNote { text: Displays.layoutError ? "Could not arrange the displays. Try again." : "" }
     SettingSection {
         title: "Arrangement"
@@ -78,7 +78,7 @@ Column {
                 view: page.view
                 visible: page.offers(text)
                 text: "Mirror built-in display"
-                note: "Show the same desktop as the built-in display."
+                note: "Show the same content on both displays."
                 icon: Icons.devices
                 usable: page.live
                 on: !!page.output?.mirrorOf
@@ -215,6 +215,6 @@ Column {
                 }
             }
         }
-        CardNote { text: NightLight.error === "external" ? "Another app is changing the colour of the screen. Close it to use Night light." : "" }
+        CardNote { text: NightLight.error === "external" ? "Close the app controlling screen colours to use Night light." : "" }
     }
 }

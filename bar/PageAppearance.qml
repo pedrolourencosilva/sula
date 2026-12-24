@@ -77,7 +77,7 @@ Column {
                         SettingToggle {
                             view: page.view
                             text: "Match wallpaper brightness"
-                            note: "Use Light with bright wallpapers and Dark with dark ones."
+                            note: "Use Light for bright wallpapers and Dark for dark ones."
                             icon: Icons.brightness
                             on: Automatic.on
                             onToggled: value => Automatic.set(value)
@@ -119,7 +119,7 @@ Column {
                                     onToggled: value => Wallpapers.themes.save({ [modelData]: value })
                                 }
                             }
-                            CardNote { text: "Turn an app off to give it back its own theme." }
+                            CardNote { text: "Turn off an app or group to restore its original theme." }
                         }
                     }
                 }
@@ -151,7 +151,7 @@ Column {
                 high: Options.usesGlassClarity ? "Clear" : "Transparent"
                 showCurrentBelow: true
                 usable: !Options.solid
-                note: Options.solid ? "Not used while Reduce transparency is on." : ""
+                note: Options.solid ? "Turn off Reduce transparency to adjust this setting." : ""
                 icon: Icons.opacity
                 readonly property string option: Options.usesGlassClarity ? "glassClarity" : "transparency"
                 level_: Options.choice(option)

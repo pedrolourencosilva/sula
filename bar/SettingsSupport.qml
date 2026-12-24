@@ -34,7 +34,7 @@ Scope {
     readonly property var ownThemes: ({
         gtk: { name: "GTK apps", note: "Files, Text Editor and other GNOME apps." },
         qt: { name: "Qt and KDE apps", note: "Dolphin, Kate and other KDE apps. Reopen them to see the change." },
-        zathura: { name: "Zathura", note: "Changes the window, not the document." }
+        zathura: { name: "Zathura", note: "The document keeps its original colours." }
     })
     readonly property string themeKeys: JSON.stringify(Object.keys(ownThemes).filter(key => tools.includes("theme:" + key))
         .concat(tools.includes("app-theme") ? Object.keys(Wallpapers.themes.document).filter(key =>
@@ -113,14 +113,14 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "App appearance": case "App theme": return themeApps.length > 0;
         case "Blur": return false;   // every Material is glass now and blurs by itself (2026-12-21); solid, nothing shows through
         case "Dock position": case "Dock background": case "Always show the Dock": return Options.dockEnabled;
-        case "Keep windows clear of the Dock": return Options.dockEnabled && Options.dockAlwaysOpen;
+        case "Make room for the Dock": return Options.dockEnabled && Options.dockAlwaysOpen;
         case "Font": return FontOptions.available && FontOptions.families.length > 0;
         case "Sula": return !!About.sulaRevision;
         case "Hyprland": return !!About.hyprlandVersion;
         case "Quickshell": return !!About.quickshellVersion;
         case "Kernel": return !!About.kernelRelease;
         case "Graphics": return !!About.graphics?.length;
-        case "Show popups on": case "Different wallpaper per display": return Quickshell.screens.length > 1;
+        case "Show popups on": case "Separate wallpaper for each display": return Quickshell.screens.length > 1;
         case "Do not disturb while screen sharing": return Notices.sharingAvailable;
         case "Input device": return AudioDevices.inputs.length > 0;
         case "Output device": return AudioDevices.outputs.length > 0;
@@ -133,7 +133,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Mouse natural scrolling": return MouseOptions.available;
         case "Natural scrolling": return TouchpadOptions.available("naturalScroll");
         case "Tap to click": return TouchpadOptions.available("tapToClick");
-        case "Disable while typing": return TouchpadOptions.available("disableWhileTyping");
+        case "Disable touchpad while typing": return TouchpadOptions.available("disableWhileTyping");
         case "Night light": return NightLight.available;
         case "Colour temperature": return NightLight.available && NightLight.mode !== "off";
         case "Software update": return Updates.found;

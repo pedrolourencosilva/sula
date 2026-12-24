@@ -18,7 +18,7 @@ SettingSection {
         }
         SettingChoice {
             view: page.view
-            text: "Change automatically"
+            text: "Change wallpaper automatically"
             icon: Icons.renew
             options: ["Never", "Hourly", "Daily"]
             value: WallpaperFile.rotation.charAt(0).toUpperCase() + WallpaperFile.rotation.slice(1)
@@ -34,7 +34,7 @@ SettingSection {
                     text: "Wallpaper folder"
                     visible: page.view.support.folder
                     value: WallpaperFile.effectiveFolder.replace(Quickshell.env("HOME"), "~")
-                    note: WallpaperFile.folderError !== "" ? "Could not use that folder." : ""
+                    note: WallpaperFile.folderError !== "" ? "Could not use this folder. Choose another one." : ""
                     icon: Icons.folder
                     usable: !FolderChooser.busy && !WallpaperFile.folderBusy
                     onChosen: {
@@ -52,7 +52,7 @@ SettingSection {
                 SettingToggle {
                     view: page.view
                     visible: Quickshell.screens.length > 1
-                    text: "Different wallpaper per display"
+                    text: "Separate wallpaper for each display"
                     icon: Icons.computer
                     on: WallpaperFile.perDisplay
                     onToggled: value => WallpaperFile.setPerDisplay(value)
@@ -61,7 +61,7 @@ SettingSection {
                     view: page.view
                     visible: page.view.support.colors
                     text: "Wallpaper colours in apps"
-                    note: "For the apps you have set up in Matugen."
+                    note: "Only apps configured to follow your wallpaper change colour."
                     icon: Icons.palette
                     on: WallpaperFile.colors
                     onToggled: value => WallpaperFile.setOption("colors", value)

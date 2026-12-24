@@ -53,7 +53,7 @@ Column {
             }
             SettingToggle {
                 view: page.view
-                text: "Hide notification content"
+                text: "Hide notification previews"
                 note: "Show only the app name in popups."
                 icon: Icons.eyeOff
                 on: Notices.popupHideText
@@ -67,7 +67,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Do not disturb"
-                note: "Only urgent notifications pop up. The others wait in the list."
+                note: "Only urgent notifications appear as popups."
                 icon: Icons.bellOff
                 on: Notices.quiet
                 onToggled: value => Notices.setQuiet(value)
@@ -76,7 +76,7 @@ Column {
                 view: page.view
                 visible: Notices.sharingAvailable   // hidden where it cannot be told
                 text: "Do not disturb while screen sharing"
-                note: "Turns on by itself while an app captures the screen."
+                note: "Silence non-urgent popups while an app captures your screen."
                 icon: Icons.screenShare
                 on: Notices.quietWhileSharing
                 onToggled: value => Notices.setQuietWhileSharing(value)
@@ -124,7 +124,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Update notifications"
-                note: "Tell you when there is a new version of Sula."
+                note: "Show a notification when a new version is available."
                 icon: Icons.update
                 on: Updates.enabled
                 onToggled: value => Updates.setEnabled(value)

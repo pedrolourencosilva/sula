@@ -12,12 +12,12 @@ SettingRows {
         clickable: false
         visible: value !== ""
     }
-    CardNote { text: About.ready ? "" : "Looking…" }
+    CardNote { text: About.ready ? "" : "Loading system information…" }
     Fact {
         text: "Sula"
         icon: Icons.sula
         value: (About.sulaRevision ?? "").slice(0, 7)
-        note: Updates.error === "local" ? "This copy cannot update itself. Update it the way you installed it."
+        note: Updates.error === "local" ? "Update Sula the same way you installed it."
             : Updates.found ? (Updates.version !== "" ? "Version " + Updates.version + " is available" : "A new version is available")
             : Updates.error !== "" ? "Could not check for updates" : Updates.checkedAt ? "Up to date" : "Checking for updates…"
     }

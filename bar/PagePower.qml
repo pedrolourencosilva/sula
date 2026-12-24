@@ -53,13 +53,13 @@ Column {
     SettingSection {
         title: "When inactive"
         visible: page.view.support.hypridle && IdleOptions.ready
-        note: IdleOptions.waiting ? "The new times start when no app is keeping the screen awake."
-            : IdleOptions.refused ? "Could not change the times. Try again."
+        note: IdleOptions.waiting ? "The new times apply once apps stop keeping the screen awake."
+            : IdleOptions.refused ? "Could not save these times. Try again."
             : IdleOptions.available ? ""
-            : IdleOptions.error === "stopped" ? "To choose when the screen locks, turn on the hypridle service."
-            : IdleOptions.error === "missing" ? "To choose when the screen locks, hypridle needs its hypridle.conf."
-            : IdleOptions.error === "custom" || IdleOptions.error === "conflict" ? "Your hypridle has a setup of its own, so Sula leaves its times alone."
-            : "Could not read the times of hypridle. Close and open the settings to try again."
+            : IdleOptions.error === "stopped" ? "Start the idle service to change these times."
+            : IdleOptions.error === "missing" ? "Set up the idle service before changing these times."
+            : IdleOptions.error === "custom" || IdleOptions.error === "conflict" ? "These times are managed outside Sula. Change them in your idle settings."
+            : "Could not load these times. Reopen settings to try again."
         SettingRows {
             visible: IdleOptions.available
             Idle { text: "Lock screen after"; icon: Icons.lock; kind: "lock" }
@@ -74,7 +74,7 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "Charge limit"
-                note: "Stop charging at this level to extend the life of the battery."
+                note: "Charging stops at this level to help protect the battery."
                 icon: Icons.batteryLimit
                 options: ["60%", "80%", "100%"]
                 usable: ChargeLimit.percent > 0

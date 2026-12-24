@@ -26,7 +26,7 @@ Column {
             visible: Updates.installError !== ""
             width: parent.width
             bottomPadding: Theme.settingsGap
-            text: "Could not install the update. The files of Sula may have been changed on this computer."
+            text: "Could not install the update. Check for changes to local Sula files and try again."
             horizontalAlignment: Text.AlignHCenter
             color: Theme.dimmed
             wrapMode: Text.Wrap

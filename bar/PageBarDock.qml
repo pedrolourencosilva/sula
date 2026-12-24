@@ -42,8 +42,8 @@ Column {
             SettingRows {
                 SettingToggle {
                     view: page.view
-                    text: "Enable Dock"
-                    note: "Quick access to pinned and open apps."
+                    text: "Show the Dock"
+                    note: "Open pinned apps and switch between running apps."
                     icon: Icons.apps
                     on: Options.dockEnabled
                     onToggled: value => Options.set("dockEnabled", value)
@@ -75,19 +75,19 @@ Column {
                             id: alwaysOpen
                             view: page.view
                             text: "Always show the Dock"
-                            note: "When off, it hides while a window is over it."
+                            note: "Turn off to hide the Dock when a window overlaps it."
                             icon: Icons.pin
                             on: Options.dockAlwaysOpen
                             onToggled: value => Options.setDockAlwaysOpen(value)
                         }
                         SettingAppear {   // what staying open allows: a part of it, under its name, as what unfolds
-                            shown: page.view.support.available("Keep windows clear of the Dock")
+                            shown: page.view.support.available("Make room for the Dock")
                             SettingToggle {
                                 x: alwaysOpen.indent
                                 width: parent.width - x
                                 view: page.view
-                                text: "Keep windows clear of the Dock"
-                                note: "Tiled and maximised windows end where the Dock begins."
+                                text: "Make room for the Dock"
+                                note: "Tiled and maximised windows stay clear of the Dock."
                                 icon: Icons.makeRoom
                                 on: Options.dockMakeRoom
                                 onToggled: value => Options.set("dockMakeRoom", value)

@@ -20,8 +20,8 @@ Scope {
         { id: "notifications", name: "Notifications", icon: Icons.bell },
         { id: "displays", name: "Displays", icon: Icons.computer, groupStart: true },
         { id: "sound", name: "Sound", icon: Icons.volumeUp },
-        { id: "input", name: "Keyboard & Mouse", icon: Icons.keyboard },
-        { id: "power", name: "Power & Lock", icon: Icons.lock },
+        { id: "input", name: "Keyboard & mouse", icon: Icons.keyboard },
+        { id: "power", name: "Power & lock", icon: Icons.lock },
         { id: "about", name: "About", icon: Icons.sula, groupStart: true }
     ]
 
@@ -68,11 +68,11 @@ Scope {
         add("accessibility", "Effects", "Increase contrast", Icons.brightness, "text edges");
         add("bar-dock", "", "Edit desktop", Icons.tune, "bar modules pieces move widgets clock calendar music system stats add remove join");
         add("bar-dock", "Bar", "Bar position", Icons.tune, "side top bottom left right vertical edge panel");
-        add("bar-dock", "Dock", "Enable Dock", Icons.apps, "dock show hide turn off disable remove");
+        add("bar-dock", "Dock", "Show the Dock", Icons.apps, "enable dock show hide turn off disable remove");
         add("bar-dock", "Dock", "Dock position", Icons.tune, "side top bottom left right vertical edge");
         add("bar-dock", "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
         add("bar-dock", "Dock", "Always show the Dock", Icons.pin, "dock hide auto keep visible");
-        add("bar-dock", "Dock", "Keep windows clear of the Dock", Icons.makeRoom, "screen space reserve push room");
+        add("bar-dock", "Dock", "Make room for the Dock", Icons.makeRoom, "screen space reserve push room keep windows clear of the dock");
         add("bar-dock", "", "Switcher background", Icons.apps, "window switcher alt tab super");
         add("displays", "Arrangement", "Mirror built-in display", Icons.devices, "monitor duplicate");
         add("displays", "Arrangement", "Enable display", Icons.power, "monitor off");
@@ -84,11 +84,11 @@ Scope {
         add("displays", "Night light", "Night light", Icons.nightLight, "warm blue evening schedule");
         add("displays", "Night light", "Colour temperature", Icons.temperature, "night colour temperature");
         add("appearance", "Wallpaper", "Change wallpaper", Icons.image, "background image picture");
-        add("appearance", "Wallpaper", "Change automatically", Icons.renew, "rotation rotate hourly daily shuffle");
+        add("appearance", "Wallpaper", "Change wallpaper automatically", Icons.renew, "rotation rotate hourly daily shuffle change automatically");
         add("appearance", "Wallpaper", "Wallpaper options", Icons.tune, "pictures background");
         add("appearance", "Wallpaper", "Wallpaper folder", Icons.folder, "wallpapers pictures", "Wallpaper folder", "Wallpaper options");
         add("appearance", "Wallpaper", "Fade between wallpapers", Icons.motion, "transition animation background", "Fade between wallpapers", "Wallpaper options");
-        add("appearance", "Wallpaper", "Different wallpaper per display", Icons.computer, "monitor separate screen", "Different wallpaper per display", "Wallpaper options");
+        add("appearance", "Wallpaper", "Separate wallpaper for each display", Icons.computer, "monitor separate screen different wallpaper per display", "Separate wallpaper for each display", "Wallpaper options");
         for (const app of capabilities.themeApps)
             add("appearance", "App appearance", capabilities.themeName(app), Icons.apps,
                 "material theme " + (app === "kitty" ? "terminal" : app === "code" ? "editor" : ""), "app-theme-" + app, "App appearance");
@@ -99,7 +99,7 @@ Scope {
         add("notifications", "", "Popup position", Icons.bell, "position left right centre popup");
         add("notifications", "Popups", "Show popups on", Icons.computer, "display screen monitor");
         add("notifications", "Popups", "Hide popups after", Icons.clock, "duration time seconds");
-        add("notifications", "Popups", "Hide notification content", Icons.eyeOff, "private privacy");
+        add("notifications", "Popups", "Hide notification previews", Icons.eyeOff, "private privacy content");
         add("notifications", "Interruptions", "Do not disturb", Icons.bellOff, "silence quiet");
         add("notifications", "Interruptions", "Do not disturb while screen sharing", Icons.screenShare, "silence presentation mirroring");
         add("notifications", "Interruptions", "App notifications", Icons.apps, "silence mute");
@@ -120,7 +120,7 @@ Scope {
         add("input", "Mouse", "Natural scrolling", Icons.scrolling, "mouse wheel direction", "Mouse natural scrolling");
         add("input", "Touchpad", "Natural scrolling", Icons.scrolling, "touchpad direction");
         add("input", "Touchpad", "Tap to click", Icons.tap, "tap");
-        add("input", "Touchpad", "Disable while typing", Icons.keyboard, "palm");
+        add("input", "Touchpad", "Disable touchpad while typing", Icons.keyboard, "palm disable while typing");
         add("general", "Calendar", "Week starts on", Icons.week, "calendar monday sunday");
         add("general", "Startup apps", "Add an app", Icons.launch, "autostart login", "Add an app", "Startup apps");
         add("general", "Calendar", "Add a calendar", Icons.calendar, "ical events", "Add a calendar", "Calendars");
@@ -137,23 +137,23 @@ Scope {
         "Reduce transparency": { on: () => Accessibility.reduceTransparency, set: value => Accessibility.setReduceTransparency(value) },
         "Increase contrast": { on: () => Accessibility.increaseContrast, set: value => Accessibility.setIncreaseContrast(value) },
         "Match wallpaper brightness": { on: () => Automatic.on, set: value => Automatic.set(value) },
-        "Enable Dock": { on: () => Options.dockEnabled, set: value => Options.set("dockEnabled", value) },
+        "Show the Dock": { on: () => Options.dockEnabled, set: value => Options.set("dockEnabled", value) },
         "Always show the Dock": { on: () => Options.dockAlwaysOpen, set: value => Options.setDockAlwaysOpen(value) },
-        "Keep windows clear of the Dock": { on: () => Options.dockMakeRoom, set: value => Options.set("dockMakeRoom", value) },
+        "Make room for the Dock": { on: () => Options.dockMakeRoom, set: value => Options.set("dockMakeRoom", value) },
         "Save screenshots": { on: () => Options.screenshotSave, set: value => Options.set("screenshotSave", value) },
         "Clipboard history": { on: () => Options.clipboardRecording, set: value => Clipboard.setRecording(value) },
         "Mouse natural scrolling": { on: () => MouseOptions.naturalScroll === true, set: value => MouseOptions.setNaturalScroll(value) },
         "Natural scrolling": touchpad("naturalScroll"),
         "Tap to click": touchpad("tapToClick"),
-        "Disable while typing": touchpad("disableWhileTyping"),
-        "Hide notification content": { on: () => Notices.popupHideText, set: value => Notices.setPopupHideText(value) },
+        "Disable touchpad while typing": touchpad("disableWhileTyping"),
+        "Hide notification previews": { on: () => Notices.popupHideText, set: value => Notices.setPopupHideText(value) },
         "Do not disturb": { on: () => Notices.quiet, set: value => Notices.setQuiet(value) },
         "Do not disturb while screen sharing": { on: () => Notices.quietWhileSharing, set: value => Notices.setQuietWhileSharing(value) },
         "Update notifications": { on: () => Updates.enabled, set: value => Updates.setEnabled(value) },
         "Interface sounds": { on: () => Cove.interfaceSounds, set: value => Cove.setInterfaceSounds(value) },
         "Notification sound": { on: () => Cove.notificationSounds, set: value => Cove.setNotificationSounds(value) },
         "Fade between wallpapers": { on: () => WallpaperFile.transition !== "none", set: value => WallpaperFile.setOption("transition", value ? "fade" : "none") },
-        "Different wallpaper per display": { on: () => WallpaperFile.perDisplay, set: value => WallpaperFile.setPerDisplay(value) },
+        "Separate wallpaper for each display": { on: () => WallpaperFile.perDisplay, set: value => WallpaperFile.setPerDisplay(value) },
         "Wallpaper colours in apps": { on: () => WallpaperFile.colors, set: value => WallpaperFile.setOption("colors", value) },
         // Its page has three choices: on is the one it had last, or at night
         "Night light": { on: () => NightLight.mode !== "off", set: value => {
