@@ -56,6 +56,7 @@ Item {
         property point grab
         property bool taken: false
         hoverEnabled: true
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         onPressed: e => grab = Qt.point(e.x, e.y)
         onPositionChanged: e => {
             if (!pressed) return;
@@ -229,7 +230,6 @@ Item {
                             id: hand
                             anchors.fill: parent
                             enabled: loader.open || taken
-                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                             mini: small
                             home: strip.children[loader.index]
                             onTakenChanged: loader.busy = taken
