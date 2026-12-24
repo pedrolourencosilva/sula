@@ -5,7 +5,8 @@ import qs.common
 // The same navigation and pages sit on the menu's glass and in the settings window.
 Item {
     id: settings
-    property real outputScale: Screen.devicePixelRatio
+    // Of the window: that of `Screen` is rounded up (2 at 1.5), and what is drawn at another size comes out soft
+    readonly property real outputScale: QsWindow.window?.devicePixelRatio ?? Screen.devicePixelRatio
     signal closed()
 
     readonly property int pad: Theme.settingsTileGap

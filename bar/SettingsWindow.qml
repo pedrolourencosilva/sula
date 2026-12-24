@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import qs.common
 
 // The settings in a window of their own: it can be moved, stays while other apps are used and is in
@@ -42,10 +41,6 @@ LazyLoader {
                 scale: fit
                 width: area * parent.width / fit
                 height: area * parent.height / fit
-                // Qt can round the screen ratio up. Size fullscreen textures for the actual output.
-                outputScale: window.fullscreen
-                    ? (Hyprland.monitorFor(window.screen)?.lastIpcObject?.scale ?? Screen.devicePixelRatio)
-                    : Screen.devicePixelRatio
                 onClosed: Settings.open = false
             }
         }

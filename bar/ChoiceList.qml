@@ -18,7 +18,7 @@ Item {
     readonly property bool pictured: options.some(o => !!o.icon)
     readonly property int row: Theme.menuRowHeight + (pictured ? 6 : 0)
     readonly property int head: long_ ? Theme.menuRowHeight + 6 : 0
-    readonly property real cap: row * (Math.floor(Theme.menuListHeight / row - 0.5) + 0.5)   // half a row hints at more
+    readonly property real cap: 2 * Math.round(row * (Math.floor(Theme.menuListHeight / row - 0.5) + 0.5) / 2)   // half a row hints at more; whole pixels at a scale of 1.5
     function reset() { typed.text = ""; view.positionViewAtBeginning(); if (long_) typed.forceActiveFocus(); }
     implicitHeight: head + Math.min(cap, row * Math.max(1, options.length))
     height: implicitHeight
