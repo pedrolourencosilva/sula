@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// The track playing. While paused it stays, until the app closes.
+// The track playing. While paused it stays, with the pause symbol, until the app closes.
 BarItem {
     id: media
     required property MenuHost menus
@@ -20,7 +20,7 @@ BarItem {
 
     color: dimmedInk
     visible: title !== ""
-    icon: Icons.music
+    icon: playing ? Icons.music : Icons.pause
     named: true
     limit: 130
     text: line
