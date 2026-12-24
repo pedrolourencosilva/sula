@@ -8,7 +8,7 @@ Item {
     property real swapped: 0   // from the launcher (0) to the clipboard history (1)
     property real picked: 0    // to the emoji
     property color ink: Theme.text
-    readonly property color dimmedInk: Qt.alpha(ink, Theme.dimmed.a)
+    readonly property color dimmedInk: Qt.alpha(ink, BarTone.barDimmed)
     property real turned: 0    // and from either to the wallpaper picker
     readonly property var source: Launch.source
     readonly property var prompt: ({ apps: hint, clipboard: clipboardHint, emoji: emojiHint, wallpapers: wallpaperHint })[Launch.mode]

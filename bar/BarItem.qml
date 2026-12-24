@@ -15,7 +15,7 @@ Item {
     property string tooltip: ""
     property int count: -1   // the number in both that turns as it changes (Counted)
     readonly property color ink: parent?.barInk ?? Theme.text
-    readonly property color dimmedInk: Qt.alpha(ink, Theme.dimmed.a)
+    readonly property color dimmedInk: Qt.alpha(ink, BarTone.barDimmed)
     property color color: ink
     property bool active: false   // its menu is open
     property int fontWeight: Theme.normalWeight

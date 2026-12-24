@@ -161,17 +161,23 @@ PanelWindow {
             }
         }
 
-        Loader {   // the launcher, in the place of the clock
-            active: !launcher.floating && (launcher.open || launcher.shown > 0.005)
-            x: launcher.joinLeft
-            width: Theme.launcherWidth
-            height: parent.height
-            opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
-            sourceComponent: LauncherField {
-                swapped: launcher.swapped
-                picked: launcher.picked
-                turned: launcher.turned
-                ink: BarTone.barInk
+        BarHalo { anchors.fill: parent; of: written; strength: typing.active ? typing.opacity : 0 }
+        Item {   // as long as the bar, for its shadow
+            id: written
+            anchors.fill: parent
+            Loader {   // the launcher, in the place of the clock
+                id: typing
+                active: !launcher.floating && (launcher.open || launcher.shown > 0.005)
+                x: launcher.joinLeft
+                width: Theme.launcherWidth
+                height: parent.height
+                opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
+                sourceComponent: LauncherField {
+                    swapped: launcher.swapped
+                    picked: launcher.picked
+                    turned: launcher.turned
+                    ink: BarTone.barInk
+                }
             }
         }
 

@@ -79,7 +79,7 @@ Singleton {
         return all.slice(Math.max(0, Math.floor(from * all.length)), Math.max(1, Math.ceil(to * all.length)));
     }
     // The shadow behind the text of the floating bar (Pedro, 2026-12-24): one ink cannot be readable all along a wallpaper with
-    // light and dark parts. In each of the 16 parts as dense as the dimmed text needs, so it may be nowhere.
+    // light and dark parts. In each of the 16 parts as dense as its dimmed ink needs (barDimmed), so it may be nowhere.
     readonly property var shadeAtRest: Options.floatingBar ? cells.map(cell => shadeOver(cell)) : []
     property var shadeFrom: []
     property var shadeTo: []
@@ -98,12 +98,20 @@ Singleton {
         const n = Array.from({ length: 16 }, (_, i) => shadeAt(i));
         return Qt.matrix4x4(n[0], n[4], n[8], n[12], n[1], n[5], n[9], n[13], n[2], n[6], n[10], n[14], n[3], n[7], n[11], n[15]);   // by rows; the shader reads columns
     }
+    // Where the wallpaper asks for it, the dimmed ink of the bar is nearly white: a stronger ink needs a fainter shadow
+    // (Pedro, 2026-12-24: of four, the least noticeable one).
+    readonly property real liftedAlpha: Math.max(0.9, Theme.dimmedAtRest.a)
+    Spring {
+        id: lifted
+        target: Options.floatingBar && tone.barInkAtRest.hslLightness > 0.5 && tone.cells.some(cell => tone.contrast(tone.barInkAtRest, Theme.dimmedAtRest.a, cell) < 4.5) ? 1 : 0
+    }
+    readonly property real barDimmed: Theme.dimmed.a + (liftedAlpha - Theme.dimmed.a) * Math.max(0, Math.min(1, lifted.value))
     function shadeOver(cell) {
         const ink = barInkAtRest, halo = Theme.dark;
         if (ink.hslLightness < 0.5) return 0;   // dark is chosen only where it needs none
         for (let a = 0; a < 1; a += 0.02) {
             const under = cell.map((c, i) => [halo.r, halo.g, halo.b][i] * a + c * (1 - a));
-            if (contrast(ink, Theme.dimmedAtRest.a, under) >= 4.5) return a;
+            if (contrast(ink, liftedAlpha, under) >= 4.5) return a;
         }
         return 1;
     }
