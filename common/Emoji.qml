@@ -10,7 +10,7 @@ import "search.js" as Find
 Singleton {
     id: emoji
     readonly property bool open: Launch.open && Launch.mode === "emoji"
-    property bool typed: false   // it came from a ":" in the launcher, which deleting goes back to
+    property bool typed: false   // it came from a ":" in the launcher, which stays in the field; deleting it goes back
     property string query: ""
     readonly property string completion: ""
     property int selected: 0
@@ -59,11 +59,12 @@ Singleton {
 
     function type(text) {
         if (text === query) return;
+        if (typed && !text.startsWith(":")) { Launch.back(text); return; }
         query = text;
         update();
     }
     function update() {
-        const wanted = Find.plain(query.trim());
+        const wanted = Find.plain(query.replace(/^:/, "").trim());
         const found = [], drawn = [];
         const add = (name, items) => {
             if (name && items.length > 0) drawn.push({ name: name });

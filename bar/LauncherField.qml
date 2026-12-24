@@ -65,7 +65,6 @@ Item {
             if (e.key === Qt.Key_Escape) Launch.close();
             else if (field.source === Wallpapers && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) Wallpapers.move(e.key === Qt.Key_Right ? 1 : -1);
             else if (field.source === Emoji && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) Emoji.across(e.key === Qt.Key_Right ? 1 : -1);
-            else if (field.source === Emoji && e.key === Qt.Key_Backspace && text === "" && Emoji.typed) Launch.back();
             else if (e.key === Qt.Key_Down) field.source.move(1);
             else if (e.key === Qt.Key_Up) field.source.move(-1);
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) field.source.choose((e.modifiers & Qt.ShiftModifier) !== 0);

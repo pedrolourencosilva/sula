@@ -74,14 +74,14 @@ Singleton {
     function type(text) {
         if (text === query) return;
         if (text.startsWith(":")) {   // what follows is searched there
-            Emoji.begin(text.slice(1), true);
+            Emoji.begin(text, true);
             return;
         }
         query = text;
         update();
     }
-    function back() {   // from the emoji to where the ":" was written
-        query = "";
+    function back(text) {   // from the emoji, with the ":" deleted
+        query = text;
         update();
         show("apps");
     }
