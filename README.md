@@ -135,13 +135,13 @@ hl.bind("SUPER + SHIFT + Tab", hl.dsp.global("sula:switcher-back"))
 
 ## Launcher
 
-The magnifier in the bar opens it too, and so does Search in the right click menu of the bar and of the desktop. Without a prefix it finds the apps, what sula does (screenshots, the colour picker, the clipboard history, the menus of the bar) and the settings.
-
 Opens with a shortcut of Hyprland, in Lua:
 
 ```lua
 hl.bind("SUPER + X", hl.dsp.global("sula:launcher"))
 ```
+
+The magnifier in the bar opens it too, and so does Search in the right click menu of the bar and of the desktop. Without a prefix it finds the apps, what sula does (screenshots, the colour picker, the clipboard history, the menus of the bar) and the settings.
 
 It opens apps, goes to their open windows, works out sums and converts units ("10 km", "10 km in miles"). Start with `>` for sula's settings, with `/` to search files (faster with `fd` installed), with `?` to search the web and with `:` for emoji and symbols. Enter on an open app goes to its last used window. The right arrow or Shift+Enter shows its windows and actions, and Tab completes its name.
 
