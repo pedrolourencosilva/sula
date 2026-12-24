@@ -15,7 +15,8 @@ Item {
     readonly property real viewHeight: Emoji.results.length === 0 ? Theme.launcherRow : Math.min(Theme.launcherAppRows * Theme.launcherRow, fullHeight)
     readonly property real wanted: viewHeight + (Emoji.results.length === 0 ? 0 : Theme.launcherRow)
     height: wanted
-    signal menuWanted(var item, real x, real y)   // a right click on one with skin tones
+    signal menuWanted(var item, real x, real y)   // paste, and the skin tones: a right click, "more", or holding it down as on macOS (Pedro, 2026-12-24)
+    property bool arrowed: false   // the one selected was reached with the keys
 
     Component.onDestruction: Emoji.forget()
 
@@ -23,6 +24,7 @@ Item {
     property bool byMouse: false
     function reveal() {
         if (byMouse) return;
+        arrowed = Emoji.keyed;
         const row = Emoji.rowOf(Emoji.selected);
         if (row < 0) return;
         const named = Emoji.rows[row - 1] && !Emoji.rows[row - 1].count;   // with the name of its group
@@ -39,7 +41,12 @@ Item {
     Connections {
         target: Emoji
         function onSelectedChanged() { grid.reveal(); }
-        function onResultsChanged() { scroll.stop(); view.contentY = 0; across.snap(); down.snap(); }
+        function onOffered() { grid.offer(); }
+        function onResultsChanged() { grid.arrowed = false; scroll.stop(); view.contentY = 0; across.snap(); down.snap(); }
+    }
+    function offer() {   // against its "more"
+        const row = Emoji.rowOf(Emoji.selected);
+        if (row >= 0) menuWanted(Emoji.current, (Emoji.selected - Emoji.rows[row].from + 0.5) * cell + Theme.launcherRow / 2 - Theme.iconSize / 2, tops[row] - view.contentY + Theme.iconSize);
     }
     Spring { id: edge; moves: true; target: grid.viewHeight }   // moves with the glass
 
@@ -71,6 +78,21 @@ Item {
             QuickSpring { id: across; moves: true; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell; onTargetChanged: quick = Emoji.keyed }
             QuickSpring { id: down; moves: true; target: chosen.row < 0 ? 0 : grid.tops[chosen.row]; onTargetChanged: quick = Emoji.keyed }
             PressSpring { id: push; held: mouse.pressed && mouse.on }
+        }
+        Rectangle {   // "more", in the corner of the one under the pointer or picked with the arrows
+            parent: view.contentItem
+            z: 1
+            x: chosen.x + chosen.width - width
+            y: chosen.y
+            width: Theme.iconSize
+            height: width
+            radius: width / 2
+            color: BarTone.popup
+            border { width: 1; color: Theme.outline }
+            visible: chosen.visible && opacity > 0
+            opacity: Math.max(0, Math.min(1, there.value))
+            QuickSpring { id: there; target: mouse.containsMouse && mouse.on || grid.arrowed ? 1 : 0; onTargetChanged: quick = Emoji.keyed }
+            Icon { anchors.centerIn: parent; size: Theme.smallIconSize; path: Icons.more; color: BarTone.lit(mouse.onDots ? 1 : 0) }
         }
         delegate: Item {
             id: line
@@ -136,13 +158,19 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         property point last: Qt.point(-1, -1)
         property bool on: false   // over one of them
+        property bool onDots: false
+        pressAndHoldInterval: 400
+        onPressAndHold: e => { if (e.button === Qt.LeftButton && on) grid.offer(); }
         function pick(x, y) {
             const at = y + view.contentY;
             const row = grid.tops.findIndex((top, i) => at >= top && at < (grid.tops[i + 1] ?? 0));
             const column = Math.floor(x / grid.cell);
             on = row >= 0 && column >= 0 && column < (Emoji.rows[row].count ?? 0);
+            const middle = (column + 0.5) * grid.cell + Theme.launcherRow / 2;   // its right side
+            onDots = on && x > middle - Theme.iconSize - 2 && at < grid.tops[row] + Theme.iconSize + 2;
             if (!on) return false;
             grid.byMouse = true;
+            grid.arrowed = false;
             Emoji.select(Emoji.rows[row].from + column);
             grid.byMouse = false;
             return true;
@@ -156,8 +184,9 @@ Item {
         onExited: last = Qt.point(-1, -1)
         onClicked: e => {
             if (!pick(e.x, e.y)) return;
-            if (e.button === Qt.LeftButton) Emoji.choose((e.modifiers & Qt.ShiftModifier) !== 0);
-            else if (Emoji.current.tone) grid.menuWanted(Emoji.current, e.x, e.y);
+            if (e.button === Qt.LeftButton && onDots) grid.offer();
+            else if (e.button === Qt.LeftButton) Emoji.choose((e.modifiers & Qt.ShiftModifier) !== 0);
+            else grid.menuWanted(Emoji.current, e.x, e.y);
         }
     }
 }

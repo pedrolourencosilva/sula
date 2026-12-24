@@ -442,11 +442,11 @@ Scope {
                         sourceComponent: EmojiGrid {
                             onMenuWanted: (entry, x, y) => contextMenu.next(() => {
                                 const letters = { "": Emoji.shown(entry) };
-                                for (const name in Emoji.tones) letters[name] = Emoji.toned(entry, Emoji.tones[name]);
+                                if (entry.tone) for (const name in Emoji.tones) letters[name] = Emoji.toned(entry, Emoji.tones[name]);
                                 contextMenu.entry = entry;
                                 contextMenu.title = entry.name;
                                 contextMenu.letters = letters;
-                                contextMenu.commands = Object.keys(Emoji.tones);
+                                contextMenu.commands = entry.tone ? ["Paste", "", ...Object.keys(Emoji.tones)] : ["Paste"];
                                 contextMenu.show(x + panel.margin + panel.gap, y + emoji.y + emoji.parent.y + area.y);
                             })
                         }
@@ -464,7 +464,7 @@ Scope {
                                 contextMenu.entry = entry;
                                 contextMenu.title = "";
                                 contextMenu.letters = {};
-                                contextMenu.commands = [entry.pinned ? "Unpin" : "Pin", "Delete"];
+                                contextMenu.commands = ["Paste", entry.pinned ? "Unpin" : "Pin", "Delete"];
                                 contextMenu.show(x + panel.margin + panel.gap, y + clips.y + clips.parent.y + area.y);
                             })
                         }
@@ -472,13 +472,18 @@ Scope {
                 }
             }
 
-            ContextMenu {   // of an entry of the clipboard history, or the skin tones of an emoji
+            ContextMenu {   // of an entry of the clipboard history, or of an emoji, with its skin tones
                 id: contextMenu
                 property var entry: null
                 area: backdrop
+                symbols: ({ "Paste": Icons.clipboard })
+                notes: ({ "Paste": "Shift + Enter" })
+                onOpenChanged: { if (open) Launch.menu = contextMenu; else if (Launch.menu === contextMenu) Launch.menu = null; }
+                Component.onDestruction: if (Launch.menu === contextMenu) Launch.menu = null
                 origin: Qt.point((panel.screen.width - panel.width) / 2, launcher.side === "bottom" ? panel.screen.height - panel.from - panel.height : panel.from)
                 onChosen: command => {
-                    if (Launch.mode === "emoji") Emoji.setTone(entry, command);
+                    if (command === "Paste") (Launch.mode === "emoji" ? Emoji.chooseItem(entry, true) : Clipboard.chooseEntry(entry, true));
+                    else if (Launch.mode === "emoji") Emoji.setTone(entry, command);
                     else if (command === "Delete") Clipboard.remove(entry);
                     else Clipboard.pin(entry);
                 }

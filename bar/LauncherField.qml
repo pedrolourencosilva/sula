@@ -62,7 +62,10 @@ Item {
         Keys.onPressed: e => {
             const end = cursorPosition === text.length && selectedText === "";
             e.accepted = true;
-            if (e.key === Qt.Key_Escape) Launch.close();
+            const name = ({ [Qt.Key_Escape]: "escape", [Qt.Key_Up]: "up", [Qt.Key_Down]: "down", [Qt.Key_Left]: "left", [Qt.Key_Return]: "enter", [Qt.Key_Enter]: "enter" })[e.key];
+            if (Launch.menu?.open && name) Launch.menu.take(name);
+            else if (e.key === Qt.Key_Menu || e.key === Qt.Key_F10 && (e.modifiers & Qt.ShiftModifier)) field.source.offer?.();
+            else if (e.key === Qt.Key_Escape) Launch.close();
             else if (field.source === Wallpapers && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) Wallpapers.move(e.key === Qt.Key_Right ? 1 : -1);
             else if (field.source === Emoji && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) Emoji.across(e.key === Qt.Key_Right ? 1 : -1);
             else if (e.key === Qt.Key_Down) field.source.move(1);

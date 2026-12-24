@@ -85,6 +85,11 @@ Item {
         scroll.target = to;
         scroll.start();
     }
+    // The menu of the one selected, against its "more"
+    function offer() {
+        menuWanted(Clipboard.current, width - 4 - (Clipboard.canUnfold(Clipboard.current) ? 24 : 0) - 12, rowTop(Clipboard.selected) - view.contentY + Theme.launcherRow - 6);
+    }
+    Connections { target: Clipboard; function onOffered() { list.offer(); } }
     Connections { target: list.unfoldedFold; function onWantedChanged() { list.reveal(); } }
     QuickSpring {
         id: scroll; moves: true
@@ -137,7 +142,9 @@ Item {
         property point last: Qt.point(-1, -1)
         property bool following: false
         readonly property int over: containsMouse ? list.rowAt(mouseY + view.contentY) : -1   // the row under the pointer
-        readonly property bool onArrow: mouseX > width - Theme.launcherRow
+        readonly property bool unfolds: Clipboard.canUnfold(Clipboard.results[over] ?? null)
+        readonly property bool onArrow: unfolds && mouseX > width - Theme.launcherRow + 8
+        readonly property bool onDots: !onArrow && mouseX > width - Theme.launcherRow - (unfolds ? 16 : -8)
         function pick(y) {
             const row = list.rowAt(y + view.contentY);
             if (row < 0) return false;
@@ -166,10 +173,12 @@ Item {
             last = now;
         }
         onExited: last = Qt.point(-1, -1)
+        function y0(y) { return y + view.contentY - list.rowTop(Clipboard.selected); }   // in the row
         onClicked: e => {
             if (!pick(e.y) || Clipboard.current.kind === "none") return;
             // All the way down the unfolded entry: a second click may land lower, if it scrolled.
-            if (e.button === Qt.LeftButton && onArrow && Clipboard.canUnfold(Clipboard.current)) {
+            if (e.button === Qt.LeftButton && onDots && y0(e.y) < Theme.launcherRow) list.offer();
+            else if (e.button === Qt.LeftButton && onArrow && Clipboard.canUnfold(Clipboard.current)) {
                 Cove.tap();
                 if (Clipboard.unfolded === Clipboard.selected) Clipboard.fold();
                 else Clipboard.unfold();
@@ -293,7 +302,7 @@ Item {
         // How far the text on the right stays from the edge: the arrow and the pin push it left, and it glides there.
         QuickSpring {
             id: slide; moves: true
-            target: 8 + (arrow.visible ? 24 : 0) + (pinned.visible ? 24 : 0)
+            target: 8 + (arrow.visible ? 24 : 0) + (dots.visible ? 24 : 0) + (pinned.visible ? 24 : 0)
             onTargetChanged: quick = Clipboard.keyed
         }
         Label {
@@ -316,10 +325,34 @@ Item {
         Icon {   // an image or a colour keeps its own on the left
             id: pinned
             visible: row.entry?.pinned === true && row.entry.kind !== "text"
-            anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 24 : 0) }
+            anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 24 : 0) + (dots.visible ? 24 : 0) }
             y: (Theme.launcherRow - height) / 2
             path: Icons.pin
             color: BarTone.lit(chosen.value)
+        }
+        Item {   // it has a menu: the same as with the right button
+            id: dots
+            visible: row.entry !== null && row.entry.kind !== "none" && (Clipboard.selected === row.at || mouse.over === row.at)
+            anchors { right: parent.right; rightMargin: 4 + (arrow.visible ? 24 : 0) }
+            width: 24
+            height: Theme.launcherRow
+            Rectangle {
+                anchors.centerIn: parent
+                width: 24
+                height: 24
+                radius: 7
+                color: Theme.highlight
+                opacity: Math.max(0, Math.min(1, near.value))
+                Spring { id: near; target: mouse.over === row.at && mouse.onDots ? 1 : 0 }
+            }
+            Icon {
+                anchors.centerIn: parent
+                size: Theme.smallIconSize
+                path: Icons.more
+                color: BarTone.lit(near.value)
+                scale: tap.factor
+                PressSpring { id: tap; held: mouse.pressed && mouse.onDots && mouse.over === row.at; contentSize: Theme.smallIconSize; symbol: Icons.more }
+            }
         }
         Item {   // it unfolds
             id: arrow

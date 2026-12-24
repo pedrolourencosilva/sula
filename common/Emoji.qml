@@ -120,6 +120,8 @@ Singleton {
         while (rows[next] && !rows[next].count) next += step;   // over the names of the groups
         if (rows[next]) go(rows[next].from + Math.min(rows[next].count - 1, selected - rows[now].from));
     }
+    signal offered()   // the Menu key: the menu of the one selected
+    function offer() { if (current) offered(); }
     function canUnfold() { return false; }
     function unfold() {}
     function fold() {}
@@ -140,6 +142,12 @@ Singleton {
         saved.keep({ used: saved.used, tones: now });
     }
 
+    function chooseItem(item, paste) {
+        const at = results.indexOf(item);
+        if (at < 0) return;
+        select(at);
+        choose(paste);
+    }
     // Copies it, as the clipboard history does; with `paste`, also into the window in use.
     function choose(paste) {
         const item = current;

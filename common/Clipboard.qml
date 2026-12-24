@@ -141,6 +141,8 @@ Singleton {
 
     // Choosing
 
+    signal offered()   // the Menu key: the menu of the one selected
+    function offer() { if (current && current.kind !== "none") offered(); }
     function canUnfold(entry) { return entry?.kind === "text" || entry?.kind === "image"; }
     function unfold() { if (canUnfold(current)) unfolded = selected; }
     function fold() { unfolded = -1; }
@@ -153,6 +155,12 @@ Singleton {
     function select(index) {
         if (index !== selected) unfolded = -1;
         selected = index;
+    }
+    function chooseEntry(entry, paste) {
+        const at = results.indexOf(entry);
+        if (at < 0) return;   // gone meanwhile
+        select(at);
+        choose(paste);
     }
     // Copies it; with `paste`, also sends the keys that paste to the window in use.
     function choose(paste) {
