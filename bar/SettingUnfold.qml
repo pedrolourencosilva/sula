@@ -7,20 +7,21 @@ Item {
     id: unfold
     required property var view
     property bool out: false
+    property int pad: Theme.settingsLinePad   // above and below; none round lines, which bring their own
     property Component content
     readonly property alias item: inside.item
     readonly property bool open: out   // for the arrows (MenuKeys)
     readonly property real contentHeight: inside.item?.height ?? 0
 
     visible: height > 0.5
-    height: (inside.item ? inside.item.height + 2 * Theme.settingsLinePad : 0) * Math.max(0, spread.value)
+    height: (inside.item ? inside.item.height + 2 * unfold.pad : 0) * Math.max(0, spread.value)
     clip: true
     onOutChanged: if (out) view.inSight(unfold)
     Spring { id: fade; target: unfold.out ? 1 : 0 }   // with Reduce motion it only fades in
     Spring { id: spread; moves: true; target: unfold.out ? 1 : 0 }
     Loader {
         id: inside
-        y: Theme.settingsLinePad
+        y: unfold.pad
         width: parent.width
         opacity: fade.veil()
         active: unfold.out || spread.value > 0.001

@@ -12,7 +12,7 @@ SettingRows {
         clickable: false
         visible: value !== ""
     }
-    CardNote { text: About.ready ? "" : "Looking…"; topPadding: 8 }
+    CardNote { text: About.ready ? "" : "Looking…" }
     Fact {
         text: "Sula"
         icon: Icons.sula

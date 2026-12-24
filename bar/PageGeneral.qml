@@ -94,7 +94,7 @@ Column {
                 value: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "Could not clear history" : ""
                 icon: Icons.clear
                 content: Column {
-                    CardNote { text: "Pinned items are kept."; topPadding: 8 }
+                    CardNote { text: "Pinned items are kept." }
                     SettingLine {
                         view: page.view
                         text: "Clear history"

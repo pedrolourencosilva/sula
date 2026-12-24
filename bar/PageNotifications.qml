@@ -91,13 +91,13 @@ Column {
                 onChosen: { Cove.tap(); view.unfolded = out ? "" : key; }
                 below: SettingUnfold {
                     view: page.view
+                    pad: 0
                     out: byApp.out
                     x: byApp.indent
                     width: byApp.width - x
                     content: Column {
                         CardNote {
                             text: Notices.notificationApps.length === 0 ? "Apps appear here once they send a notification." : ""
-                            topPadding: 8
                         }
                         CardList {
                             Repeater {

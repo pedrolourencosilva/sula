@@ -94,7 +94,7 @@ Column {
                             { value: "", name: "Follow Sula" }, { value: "dark", name: "Dark" },
                             { value: "light", name: "Light" }, { value: "wallpaper", name: "Wallpaper" }]
                         readonly property var theme: themes.find(t => t.value === Wallpapers.themes.current.theme) ?? themes[0]
-                        content: SettingRows {
+                        content: Column {
                             SettingChoice {
                                 view: page.view
                                 text: "Theme"
@@ -130,6 +130,7 @@ Column {
         title: "Bar and menus"
         PictureChoice {
             width: parent.width
+            pictureHeight: Theme.settingsChoice
             options: [
                 { value: "connected", name: "Connected", art: connected },
                 { value: "detached", name: "Detached", art: detached },

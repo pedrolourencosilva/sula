@@ -11,6 +11,7 @@ SettingLine {
 
     below: SettingUnfold {
         view: group.view
+        pad: 0
         out: group.view.opened === group.key
         x: group.indent
         width: group.width - x

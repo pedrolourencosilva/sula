@@ -28,7 +28,7 @@ SettingSection {
             view: page.view
             text: "Wallpaper options"
             icon: Icons.tune
-            content: SettingRows {
+            content: Column {
                 SettingLine {
                     view: page.view
                     text: "Wallpaper folder"

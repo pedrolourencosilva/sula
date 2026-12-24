@@ -15,6 +15,7 @@ SettingLine {
 
     below: SettingUnfold {
         view: choice.view
+        pad: Theme.settingsLinePad - Theme.contextPadding   // the rows of the list bring the rest
         out: choice.out
         x: choice.inset + choice.indent - Theme.settingsTileGap
         width: choice.width - x - choice.inset + Theme.settingsTileGap

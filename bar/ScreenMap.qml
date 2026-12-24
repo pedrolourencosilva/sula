@@ -12,7 +12,9 @@ Item {
     readonly property var outputs: Displays.outputs
     readonly property var output: outputs.find(o => o.connector === picked) ?? outputs[0] ?? null
     width: parent?.width ?? 0
-    height: 170
+    height: tall.value   // as high as the screens stand
+    readonly property int most: 146
+    Spring { id: tall; moves: true; target: map.most }
 
     function stands(o) { return o.enabled && !o.mirrorOf; }
     function nameOf(o) {
@@ -44,14 +46,19 @@ Item {
     property string held: ""
     property var landing: null   // where all would go
     property var pending: null   // where they were sent, until the compositor has them
+    property bool placed: false
     property real k: 0.04
     property point zero: Qt.point(0, 0)
     function fit() {
         if (held !== "" || !boxes.length) return;
         const x1 = Math.min(...boxes.map(b => b.x)), x2 = Math.max(...boxes.map(b => b.x + b.width));
         const y1 = Math.min(...boxes.map(b => b.y)), y2 = Math.max(...boxes.map(b => b.y + b.height));
-        k = Math.min(0.06, (width - 80) / (x2 - x1), (height - 24) / (y2 - y1));
-        zero = Qt.point((width - (x2 - x1) * k) / 2 - x1 * k, (height - (y2 - y1) * k) / 2 - y1 * k);
+        k = Math.min(0.06, (width - 80) / (x2 - x1), most / (y2 - y1));
+        const first = !placed, high = Math.ceil((y2 - y1) * k);
+        placed = true;
+        tall.target = high;
+        if (first) tall.snap();
+        zero = Qt.point((width - (x2 - x1) * k) / 2 - x1 * k, (high - (y2 - y1) * k) / 2 - y1 * k);
     }
     onBoxesChanged: fit()
     onWidthChanged: fit()
