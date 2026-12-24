@@ -1,10 +1,12 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 
 // "menu" hangs from each bar (SettingsPanel); "window" is
 // one window, shared across screens (SettingsWindow).
 Singleton {
+    id: settings
     readonly property bool windowed: Options.settings === "window"
     property bool open: false
     property string page: "appearance"
@@ -17,8 +19,17 @@ Singleton {
         if (entry.open) { entry.open(); return; }   // it is not in the settings
         select(entry.page);
         asked = entry;
-        if (windowed) open = true;
+        if (windowed || Menus.bars.length === 0) open = true;   // with no bar, there is nothing for the menu to hang from
         summoned();
+    }
+    // Asked for on a screen with no bar, which would have opened them: in the window, whatever shape was chosen
+    Connections {
+        target: Menus
+        function onAsked(name) {
+            if (name !== "settings" || Menus.bars.some(bar => bar.screen?.name === Hyprland.focusedMonitor?.name)) return;
+            if (!settings.open) settings.select("appearance");
+            settings.open = !settings.open;
+        }
     }
 
     function select(destination, setting = "") {

@@ -31,7 +31,7 @@ Singleton {
 
     readonly property var list: [
         { id: "settings", name: "Open settings", icon: Icons.sula, shortcut: "settings", words: ["settings", "preferences", "options", "sula settings", "control panel"],
-            can: () => Settings.windowed || barHere, run: () => { if (Settings.windowed) Settings.open = true; else Menus.asked("settings"); } },
+            run: () => { if (Settings.windowed) Settings.open = true; else Menus.asked("settings"); } },
         { id: "clipboard", name: "Open clipboard history", icon: Icons.clipboard, shortcut: "clipboard", words: ["clipboard", "clipboard history", "copy history", "paste history", "clipboard manager"],
             can: () => has("cliphist", "wl-copy", "wl-paste"), stays: true, run: () => Clipboard.toggle() },
         { id: "emoji", name: "Emoji and symbols", icon: Icons.mood, shortcut: "emoji", words: ["emoji", "emojis", "symbols", "emoticons", "smileys", "special characters", "character map"],
