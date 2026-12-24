@@ -110,6 +110,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top   // under full screen windows
     // The same namespace with any background, so that a change does not rebuild the window. Its rules are in Blur.
     WlrLayershell.namespace: "sula-dock-plate"
+    WlrLayershell.keyboardFocus: menu.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None   // its grab gives it the keys; Exclusive ends the grab
+    MenuShortcuts { on: menu.open; onPressed: name => menu.take(name) }
     mask: Region { item: area }
     ClickGuard {}
     FreeUploads { inside: area; running: true }

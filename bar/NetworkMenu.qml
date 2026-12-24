@@ -128,13 +128,14 @@ Item {
             id: wifiList
             transform: Translate { y: network.offset }
             open: menu.choosing
-            contentHeight: menu.others.length > 0 ? Math.min(rows.implicitHeight, Theme.menuListHeight) : Theme.menuRowHeight
+            contentHeight: Math.min(rows.implicitHeight + (menu.others.length > 0 ? 0 : Theme.menuRowHeight), Theme.menuListHeight)
 
             Label {
                 visible: opacity > 0.01
                 opacity: Math.max(0, Math.min(1, looking.value))
                 Spring { id: looking; target: menu.others.length === 0 ? 1 : 0 }
                 x: 8 + Theme.menuIndent
+                y: rows.implicitHeight
                 height: Theme.menuRowHeight
                 text: "Looking for networks…"
                 color: Theme.dimmed
@@ -155,6 +156,16 @@ Item {
                     x: 8 + Theme.menuIndent
                     width: parent.width - x - 8
                     spacing: 0
+                    Unfold {   // of the one in use
+                        open: menu.current !== null
+                        contentHeight: Theme.menuRowHeight
+                        MenuRow {
+                            x: 8
+                            width: parent.width - 16
+                            text: "Disconnect"
+                            onChosen: menu.current?.disconnect()
+                        }
+                    }
                     Repeater {
                         model: ScriptModel { values: menu.others }   // keeps the rows that stay
                         NetworkRow {}
@@ -297,6 +308,28 @@ Item {
             text: entry.network?.name ?? ""
             color: Theme.dimmed
             status: entry.network?.state === ConnectionState.Connecting ? "Connecting…" : entry.problem
+            trail: Component {
+                Row {
+                    spacing: 6
+                    Icon {   // it will ask for a password
+                        visible: entry.network !== null && !entry.network.known && !menu.isOpen(entry.network)
+                        path: Icons.lock
+                        size: Theme.smallIconSize
+                        color: nameRow.dimmedInk
+                    }
+                    Icon {   // the whole symbol, faint, and what there is of it
+                        readonly property real strength: entry.network?.signalStrength ?? 0
+                        path: Icons.wifi
+                        size: Theme.smallIconSize
+                        color: Theme.disabled
+                        Icon {
+                            path: parent.strength >= 0.67 ? Icons.wifi : parent.strength >= 0.34 ? Icons.wifiFair : Icons.wifiWeak
+                            size: Theme.smallIconSize
+                            color: nameRow.dimmedInk
+                        }
+                    }
+                }
+            }
             active: menu.clicked !== null && menu.clicked === entry.network
             onChosen: {
                 entry.problem = "";

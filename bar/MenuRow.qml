@@ -13,6 +13,10 @@ Item {
     property string iconSource: ""   // or an app's icon
     property Component lead: null    // or something else in its place
     property string mark: ""         // an icon at the end
+    property bool marks: false       // others of its list may have one: the room for it is kept
+    property Component trail: null   // or something else at the end
+    property string question: ""     // takes the place of the text while `asking`
+    property bool asking: false
     property color color: Theme.text
     readonly property color ink: BarTone.raise(color, highlight.value)       // under the pointer
     readonly property color dimmedInk: BarTone.lit(highlight.value)
@@ -26,12 +30,26 @@ Item {
     signal chosen()
     signal rightClicked(real x, real y)
 
+    // For the arrows (MenuKeys)
+    property bool picked: false
+    readonly property bool takesKeys: clickable
+    readonly property bool pointed: hover.inside && !Menus.keyed || picked
+    property point at   // where it was pressed
+    function press(x = Theme.menuIndent, y = height) {
+        if (!clickable) return;
+        at = Qt.point(x, y);
+        if (tapSound) Cove.tap();
+        chosen();
+    }
+    function offer() { rightClicked(Theme.menuIndent, height); }
+
     Layout.fillWidth: true
     implicitHeight: Theme.menuRowHeight
 
     HoverHandler {
         id: hover
-        margin: 8
+        margin: 8   // at the sides; over and under it is another line, where a click would miss this one
+        readonly property bool inside: hovered && point.position.y >= 0 && point.position.y < row.height
     }
     Rectangle {
         id: pressHighlight
@@ -44,7 +62,7 @@ Item {
             yScale: push.factor
         }
         PressSpring { id: push; held: mouse.pressed && row.clickable; heldScale: Theme.menuPressScale }
-        Spring { id: highlight; target: hover.hovered && row.clickable || row.active ? 1 : 0 }
+        QuickSpring { id: highlight; target: row.pointed && row.clickable || row.active ? 1 : 0; onTargetChanged: quick = Menus.keyed }
     }
     MouseArea {
         id: mouse
@@ -52,9 +70,7 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: e => {
             if (e.button === Qt.RightButton) { row.rightClicked(e.x - 8, e.y); return; }
-            if (!row.clickable) return;
-            if (row.tapSound) Cove.tap();
-            row.chosen();
+            row.press(e.x - 8, e.y);
         }
     }
 
@@ -80,8 +96,10 @@ Item {
             sourceComponent: row.lead
         }
         Label {
+            id: words
             text: row.text
             color: row.ink
+            opacity: 1 - question.opacity
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
@@ -93,10 +111,15 @@ Item {
         }
         Loader {
             active: row.mark !== ""
-            visible: active
+            visible: active || row.marks
             Layout.preferredWidth: Theme.iconSize
             Layout.preferredHeight: Theme.iconSize
             sourceComponent: Icon { path: row.mark; color: row.ink }
+        }
+        Loader {
+            active: row.trail !== null
+            visible: active
+            sourceComponent: row.trail
         }
         Label {
             visible: row.arrow
@@ -105,5 +128,17 @@ Item {
             rotation: turn.value
             Spring { id: turn; moves: true; target: row.turned ? 90 : 0 }
         }
+    }
+    Label {
+        id: question
+        visible: opacity > 0.01
+        x: words.x
+        width: words.width
+        height: parent.height
+        text: row.question
+        color: row.ink
+        elide: Text.ElideRight
+        opacity: Math.max(0, Math.min(1, asked.value))
+        Spring { id: asked; target: row.asking ? 1 : 0 }
     }
 }

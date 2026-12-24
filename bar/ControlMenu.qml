@@ -19,6 +19,18 @@ Item {
     readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
 
     property bool choosingPower: false
+    onChoosingPowerChanged: sure = ""
+
+    // Logging out, restarting and shutting down ask first, in their own line (Pedro, 2026-12-24): a second click does it.
+    // Leaving the line, or a few seconds, takes the question back. A double click is not an answer.
+    property string sure: ""
+    property real askedAt: 0
+    onSureChanged: if (sure !== "") { askedAt = Date.now(); doubt.restart(); }
+    Timer { id: doubt; interval: 4000; onTriggered: menu.sure = "" }
+    function confirm(action) {
+        if (sure !== action.name) sure = action.name;
+        else if (Date.now() - askedAt > 400) run(...action.command);
+    }
 
     // What this machine may do, from logind: "yes", or "challenge" when it asks for a password.
     property bool canSuspend: true
@@ -173,8 +185,11 @@ Item {
                     MenuRow {
                         required property var modelData
                         text: modelData.name
-                        tapSound: !modelData.logout
-                        onChosen: if (powerList.open) menu.run(...modelData.command)
+                        question: modelData.name + " now?"
+                        asking: menu.sure === modelData.name
+                        onPointedChanged: if (!pointed && asking) menu.sure = ""
+                        tapSound: !(modelData.logout && asking)
+                        onChosen: if (powerList.open) menu.confirm(modelData)
                     }
                 }
             }

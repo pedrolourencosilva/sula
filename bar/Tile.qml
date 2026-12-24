@@ -10,6 +10,12 @@ Item {
     property bool on: false
     signal chosen()
 
+    // For the arrows (MenuKeys)
+    property bool picked: false
+    readonly property bool takesKeys: true
+    readonly property bool pointed: mouse.containsMouse && !Menus.keyed || picked
+    function press() { Cove.toggle(!on); chosen(); }
+
     readonly property real glow: Math.max(0, Math.min(1, lit.value))
     readonly property color ink: Qt.rgba(
         Theme.text.r + (Theme.inverse.r - Theme.text.r) * glow,
@@ -22,7 +28,7 @@ Item {
     opacity: enabled ? 1 : 0.4
 
     Spring { id: lit; target: tile.on ? 1 : 0 }
-    Spring { id: hover; target: mouse.containsMouse ? 1 : 0 }
+    QuickSpring { id: hover; target: tile.pointed ? 1 : 0; onTargetChanged: quick = Menus.keyed }
 
     Rectangle {
         anchors.fill: parent
@@ -41,6 +47,15 @@ Item {
         color: Theme.text
         opacity: tile.glow * (1 - 0.1 * hover.value)
     }
+    Rectangle {   // picked with the arrows: on a white one the shade hardly shows
+        anchors { fill: parent; margins: -3 }
+        radius: Theme.tileRadius + 3
+        color: "transparent"
+        border { width: 2; color: Theme.dimmed }
+        opacity: ring.value
+        visible: opacity > 0.01
+        QuickSpring { id: ring; quick: true; target: tile.picked ? 1 : 0 }
+    }
     Row {
         x: 12
         height: parent.height
@@ -53,6 +68,6 @@ Item {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: { Cove.toggle(!tile.on); tile.chosen(); }
+        onClicked: tile.press()
     }
 }

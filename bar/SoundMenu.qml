@@ -90,15 +90,16 @@ Item {
     }
 
     implicitWidth: 280
-    implicitHeight: column.implicitHeight + 24
+    implicitHeight: column.implicitHeight + 20
 
     ColumnLayout {
         id: column
         x: 16; y: 10
         width: parent.width - 32
-        spacing: 2
+        spacing: 0
 
         VolumeRow {
+            Layout.preferredHeight: Theme.menuRowHeight
             output: true
             nodes: menu.sink ? [menu.sink] : []
             iconOn: Icons.volumeUp
@@ -106,6 +107,7 @@ Item {
         }
         VolumeRow {
             visible: menu.source !== null
+            Layout.preferredHeight: Theme.menuRowHeight
             nodes: menu.source ? [menu.source] : []
             iconOn: Icons.microphone
             iconOff: Icons.microphoneOff
@@ -143,7 +145,7 @@ Item {
         ColumnLayout {   // apps
             visible: menu.apps.length > 0
             Layout.topMargin: Theme.sectionGap - 2
-            spacing: 2
+            spacing: 0
             transform: Translate { y: output.offset + input.offset }
 
             Repeater {
@@ -152,7 +154,7 @@ Item {
                     required property var modelData
                     spacing: 0
                     Label { visible: modelData.icon === ""; text: modelData.name; color: Theme.dimmed; elide: Text.ElideRight; Layout.fillWidth: true }
-                    VolumeRow { nodes: modelData.nodes; appIcon: modelData.icon }
+                    VolumeRow { nodes: modelData.nodes; appIcon: modelData.icon; appName: modelData.name; Layout.preferredHeight: Theme.menuRowHeight }
                 }
             }
         }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
@@ -47,6 +48,7 @@ Scope {
             readonly property real glassHeight: column.height + Theme.noticeGap * grown
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
             readonly property bool hovered: hover.hovered
+            readonly property bool deserted: !hovered && !commands.open
 
             visible: true
             color: "transparent"
@@ -61,6 +63,8 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-menu"   // looks like one, so it shares the blur rule
+            WlrLayershell.keyboardFocus: commands.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None   // its grab gives it the keys; Exclusive ends the grab
+            MenuShortcuts { on: commands.open; onPressed: name => commands.take(name) }
             mask: Region { item: area }
             ClickGuard {}
 
@@ -101,6 +105,24 @@ Scope {
                 }
             }
 
+            NoticeCommands {
+                id: commands
+                area: panel.contentItem
+                side: popup.side
+                origin: Qt.point(popup.joinLeft - panel.margin, popup.side === "bottom" ? panel.screen.height - panel.from - panel.height : panel.from)
+            }
+            QtObject {   // for the other menus: one at a time
+                id: closer
+                readonly property bool open: commands.open
+                function close() { commands.waiting = null; commands.open = false; }
+            }
+            DesktopCatcher { id: desk; screen: panel.screen; active: commands.open; onPressed: commands.open = false }
+            HyprlandFocusGrab {
+                active: commands.open
+                windows: [panel, commands, desk.item].filter(window => window)
+                onCleared: commands.open = false
+            }
+
             component Group: Item {
                 id: row
                 required property var modelData
@@ -128,11 +150,11 @@ Scope {
                     if (modelData.leaving && presence.value < 0.005) Qt.callLater(Notices.gone, modelData);
                 }
                 Connections { target: row.modelData; function onLeavingChanged() { row.checkGone(); } }
-                Binding { target: row.modelData; property: "held"; value: panel.hovered || popup.blocked }
+                Binding { target: row.modelData; property: "held"; value: panel.hovered || popup.blocked || commands.open }
 
                 HoverHandler { id: pointed; onHoveredChanged: if (hovered) row.opened = true }
                 // All fold together, when the pointer leaves the glass: nothing moves under it.
-                Connections { target: panel; function onHoveredChanged() { if (!panel.hovered) row.opened = false; } }
+                Connections { target: panel; function onDesertedChanged() { if (panel.deserted) row.opened = false; } }
 
                 Item {   // comes down with the glass
                     x: swipe.offset
@@ -153,7 +175,13 @@ Scope {
                         enabled: !row.modelData.leaving
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         onClicked: e => {
-                            if (e.button !== Qt.LeftButton) { swipe.throwOut(); return; }
+                            if (e.button === Qt.MiddleButton) { swipe.throwOut(); return; }
+                            if (e.button === Qt.RightButton) {
+                                const p = mapToItem(null, e.x, e.y);
+                                Menus.opened(closer);
+                                commands.offer(row.notice, p.x, p.y, () => row && swipe.throwOut());
+                                return;
+                            }
                             Cove.tap();
                             row.notice.open();
                             Notices.dismiss(row.modelData);

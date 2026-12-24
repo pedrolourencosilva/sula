@@ -92,7 +92,8 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-shot-preview"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: menu.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None   // its grab gives it the keys; Exclusive ends the grab
+            MenuShortcuts { on: menu.open; onPressed: name => menu.take(name) }
             mask: Region { item: preview.landed && !Shot.leaving ? card : null }
 
             // The large window goes once this one has drawn it.

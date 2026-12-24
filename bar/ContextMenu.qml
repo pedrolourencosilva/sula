@@ -42,6 +42,22 @@ PopupWindow {
         return symbols[command] ?? known[command] ?? (/private|incognito/i.test(command) ? Icons.eyeOff : /window/i.test(command) ? Icons.addBox : Icons.more);
     }
 
+    // The arrows, sent by the window that has the keyboard: MenuKeys, or MenuShortcuts
+    property int picked: -1
+    onOpenChanged: if (open) pick(-1)
+    function pick(index) { if (index >= 0) Menus.keyed = true; picked = index; }
+    function take(name) {
+        if (name === "escape" || name === "left") open = false;
+        else if (name === "enter") { if (picked >= 0) run(commands[picked]); }
+        else if (name === "up" || name === "down") {
+            const by = name === "up" ? -1 : 1;
+            let to = picked < 0 ? (by > 0 ? 0 : commands.length - 1) : picked + by;
+            while (commands[to] === "") to += by;
+            if (to >= 0 && to < commands.length) pick(to);
+        }
+    }
+    function run(command) { Cove.tap(); chosen(command); open = false; }
+
     property point at
     function put(x, y) {
         at = Qt.point(Math.round(x), Math.round(y));
@@ -146,6 +162,7 @@ PopupWindow {
     readonly property real grown: Math.min(1, 0.7 + 0.3 * reveal.still(1))
 
     ClickGuard {}
+    MenuShortcuts { on: menu.open; onPressed: name => menu.take(name) }   // Hyprland may give the keys to this window, not to the one it is of
 
     Loader {   // what is behind, as it was when this opened; it is not drawn yet
         id: capture
@@ -272,6 +289,7 @@ PopupWindow {
                 Item {
                     id: line
                     required property string modelData
+                    required property int index
                     Layout.fillWidth: true
                     implicitWidth: Theme.menuIndent + label.implicitWidth + 20
                     implicitHeight: modelData ? Theme.menuRowHeight : Theme.contextGap
@@ -294,7 +312,7 @@ PopupWindow {
                             yScale: push.factor
                         }
                         PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
-                        Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
+                        QuickSpring { id: glow; target: mouse.containsMouse && !Menus.keyed || menu.picked === line.index ? 1 : 0; onTargetChanged: quick = Menus.keyed }
                     }
                     Label {
                         visible: text !== ""
@@ -315,7 +333,12 @@ PopupWindow {
                         anchors.fill: parent
                         enabled: menu.open && line.modelData !== ""
                         hoverEnabled: true
-                        onClicked: { Cove.tap(); menu.chosen(line.modelData); menu.open = false; }
+                        property point last: Qt.point(-1, -1)   // the pointer takes over from the arrows, once it really moves
+                        onPositionChanged: e => {
+                            if (menu.picked >= 0 && last.x >= 0 && (e.x !== last.x || e.y !== last.y)) { menu.picked = -1; Menus.keyed = false; }
+                            last = Qt.point(e.x, e.y);
+                        }
+                        onClicked: menu.run(line.modelData)
                     }
                 }
             }

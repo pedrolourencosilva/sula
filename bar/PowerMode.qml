@@ -52,7 +52,9 @@ ColumnLayout {
                 MenuRow {
                     required property var modelData
                     text: modelData.name
-                    color: modelData.profile === PowerProfiles.profile ? Theme.text : Theme.dimmed
+                    readonly property bool current: modelData.profile === PowerProfiles.profile
+                    color: current ? Theme.text : Theme.dimmed
+                    mark: current ? Icons.check : ""
                     onChosen: {
                         PowerProfiles.profile = modelData.profile;
                         mode.choosing = false;

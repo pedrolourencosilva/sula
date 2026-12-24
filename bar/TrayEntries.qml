@@ -46,7 +46,7 @@ ColumnLayout {
                 text: entry.modelData?.text ?? ""
                 iconSource: entry.modelData?.icon ?? ""
                 color: !enabled ? Theme.disabled : entries.nested ? Theme.dimmed : Theme.text
-                status: entry.modelData?.checkState === Qt.Checked ? "✓" : ""
+                mark: entry.modelData?.checkState === Qt.Checked ? Icons.check : ""
                 arrow: entry.modelData?.hasChildren ?? false
                 turned: submenu.open
                 onChosen: {

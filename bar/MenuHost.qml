@@ -58,6 +58,7 @@ Scope {
         Cove.tap();
         if (openItem === item) { close(); return; }
         passive = false;
+        called = false;
         content = component;
         openItem = item;
         Menus.abandon();   // after openItem, which keeps it
@@ -78,7 +79,12 @@ Scope {
     function answer(asked, name, item, component) {
         if (asked !== name || !item.visible || Hyprland.focusedMonitor !== Hyprland.monitorFor(window.screen)) return;
         toggle(item, component);
+        called = open;
     }
+    // Opened with the keyboard, the pointer may be over a window, which would keep the keys: the menu has to take them. Not
+    // once another screen is in use, as they go on as usual.
+    property bool called: false
+    readonly property bool here: Hyprland.focusedMonitor === Hyprland.monitorFor(window.screen)
 
     function offer(ask, name, item, component) {   // to a widget: see Menus.seek
         if (ask.host || ask.name !== name || !item.visible || ask.screen !== window.screen) return;
@@ -203,10 +209,16 @@ Scope {
             // catcher under it, the window under the pointer would take it back.
             property bool wanted: false
             WlrLayershell.keyboardFocus: !host.open || !ready ? WlrKeyboardFocus.None
-                : !host.passive ? WlrKeyboardFocus.OnDemand
+                : !host.passive ? (host.called && host.here ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
                 : wanted && typing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             // While typing, the field has Escape for itself (the Wi-Fi password goes back).
-            Shortcut { sequence: "Escape"; enabled: !panel.typing; onActivated: host.close() }
+            MenuKeys {
+                id: keys
+                on: host.open && !host.passive && !panel.typing
+                root: body.item
+                popup: body.item?.popup ?? null
+                onLeave: host.close()
+            }
 
             Spring { id: heightSpring; moves: true; target: panel.deep }
 
@@ -247,6 +259,14 @@ Scope {
                     panel.glassLength, panel.menuHeight, panel.width, panel.height)
                 x: at.x; y: at.y; width: at.width; height: at.height
                 clip: true
+                HoverHandler {   // the pointer takes over from the arrows, once it really moves. Not over the menu: there it takes the hover from it
+                    property point last: Qt.point(-1, -1)
+                    onPointChanged: {
+                        const now = point.scenePosition;
+                        if (hovered && last.x >= 0 && (now.x !== last.x || now.y !== last.y)) keys.pointerMoved();
+                        last = Qt.point(now.x, now.y);
+                    }
+                }
 
                 Crossfade {   // another menu: from one to the other
                     id: body

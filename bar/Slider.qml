@@ -11,8 +11,27 @@ Item {
     signal moved(real value)     // while dragging
     signal settled(real value)   // when let go
 
+    // For the arrows (MenuKeys): left and right move it, Enter is for what has it
+    signal pressed()
+    property bool picked: false
+    readonly property bool takesKeys: true
+    function press() { pressed(); }
+    function step(by) {
+        const next = Math.max(0, Math.min(1, value + by * 0.05));
+        moved(next);
+        settled(next);
+    }
+
     implicitHeight: 24
 
+    Rectangle {
+        anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
+        radius: 7
+        color: Theme.highlight
+        opacity: chosen.value
+        visible: opacity > 0.01
+        QuickSpring { id: chosen; target: slider.picked ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+    }
     Rectangle {
         id: track
         anchors.verticalCenter: parent.verticalCenter
@@ -49,9 +68,7 @@ Item {
         onPositionChanged: e => { if (pressed) { dragAt = at(e.x); slider.moved(dragAt); } }
         onReleased: e => slider.settled(at(e.x))
         onWheel: e => {
-            const value = Math.max(0, Math.min(1, slider.value + e.angleDelta.y / 120 * 0.05));
-            slider.moved(value);
-            slider.settled(value);
+            slider.step(e.angleDelta.y / 120);
         }
     }
 }

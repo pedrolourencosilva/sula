@@ -158,7 +158,7 @@ Item {
         }
         MenuRow {
             icon: Icons.more
-            text: "More"
+            text: "Disk and network"
             arrow: true
             turned: menu.more
             onChosen: menu.more = !menu.more
@@ -274,8 +274,11 @@ Item {
         readonly property var app: processes.apps[modelData] ?? null   // null = it has ended
 
         tapSound: false
+        clickable: app?.safe ?? false
         active: menu.clicked === modelData
-        onRightClicked: (x, y) => {
+        onChosen: ask(at.x, at.y)   // there is nothing else to do with it
+        onRightClicked: (x, y) => ask(x, y)
+        function ask(x, y) {
             if (!app?.safe) return;
             const p = row.mapToItem(menu, x, y), key = modelData;
             contextMenu.next(() => {

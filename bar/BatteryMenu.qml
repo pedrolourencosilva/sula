@@ -77,7 +77,10 @@ Item {
                         required property var modelData
                         text: modelData.percent + "%"
                         status: modelData.note
-                        color: modelData.percent === ChargeLimit.percent ? Theme.text : Theme.dimmed
+                        readonly property bool current: modelData.percent === ChargeLimit.percent
+                        color: current ? Theme.text : Theme.dimmed
+                        mark: current ? Icons.check : ""
+                        marks: true
                         onChosen: {
                             ChargeLimit.set(modelData.percent);
                             menu.choosingLimit = false;

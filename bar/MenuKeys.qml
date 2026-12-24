@@ -1,0 +1,106 @@
+import QtQuick
+import qs.common
+
+// The keyboard in a menu, over the shortcuts of its window. What can be chosen says so with `takesKeys`, and has `picked` and `press()`;
+// some also `step(by)` (a slider), `offer()` (a right click menu) or `turned` (a line that unfolds). They are found when a key
+// is pressed, in the order they are drawn: nothing is kept up to date meanwhile.
+Item {
+    id: keys
+    property bool on: false
+    property Item root: null       // the menu
+    property var popup: null       // its right click menu: while open, the keys are its own
+    signal leave()                 // Escape
+
+    property Item picked: null
+    onRootChanged: pick(null)
+    onOnChanged: if (!on) pick(null)
+    Component.onDestruction: Menus.keyed = false
+
+    function pick(item) {
+        Menus.keyed = item !== null;   // first: the lines read it as they change
+        if (picked) picked.picked = false;
+        picked = item;
+        if (!item) return;
+        item.picked = true;
+        reveal(item);
+    }
+    function pointerMoved() { if (Menus.keyed) { pick(null); popup?.pick?.(-1); Menus.keyed = false; } }
+
+    function stops(item, found = []) {
+        if (!item || !item.visible || !item.enabled || item.opacity < 0.01) return found;
+        if (item.takesKeys !== undefined) { if (item.takesKeys) found.push(item); return found; }
+        if (item.contentHeight !== undefined && item.open === false) return found;   // an Unfold that closes
+        for (const child of item.children) stops(child, found);
+        return found;
+    }
+    function foldOf(item) {
+        for (let up = item?.parent; up && up !== root; up = up.parent) if (up.open === true && up.contentHeight !== undefined) return up;
+        return null;
+    }
+    function opener(item, all) {   // the line that unfolded the list it is in
+        const fold = foldOf(item);
+        if (!fold) return null;
+        for (let i = all.indexOf(item) - 1; i >= 0; i--) if (all[i].turned === true && foldOf(all[i]) !== fold) return all[i];
+        return null;
+    }
+    function together(a, b) { return a.parent === b.parent && Math.abs(a.y - b.y) < 2; }   // side by side
+
+    function move(by) {
+        const all = stops(root);
+        if (all.length === 0) return;
+        const from = all.indexOf(picked) >= 0 ? all.indexOf(picked) : all.findIndex(item => item.pointed === true);
+        if (from < 0) { pick(by > 0 ? all[0] : all[all.length - 1]); return; }
+        let to = from + by;
+        while (all[to] && together(all[to], all[from])) to += by;
+        if (!all[to]) { pick(all[from]); return; }   // the last one: it stays
+        const middle = all[from].x + all[from].width / 2, away = item => Math.abs(item.x + item.width / 2 - middle);
+        const row = all.filter(item => together(item, all[to]));
+        pick(together(all[from], all[to]) || all[from].parent !== all[to].parent ? (by > 0 ? row[0] : row[row.length - 1])
+            : row.reduce((best, item) => away(item) < away(best) ? item : best));
+    }
+    function sideways(by) {
+        if (!picked) { if (root?.turnPage) root.turnPage(by); return; }
+        if (picked.step) { picked.step(by); return; }
+        const all = stops(root), next = all[all.indexOf(picked) + by];
+        if (next && together(next, picked)) { pick(next); return; }
+        if (picked.arrow === true && picked.turned === (by < 0)) { picked.press(); return; }
+        if (by < 0) { const line = opener(picked, all); if (line) { line.press(); pick(line); } }
+    }
+    function press() {
+        if (!picked) return;
+        const line = opener(picked, stops(root));
+        picked.press();
+        Qt.callLater(() => {   // it may have gone with its list: back to the line that opened it
+            const all = stops(root);
+            if (picked && all.includes(picked)) return;
+            if (keys.on && line && all.includes(line)) pick(line);
+            else pick(null);
+        });
+    }
+
+    // What is picked in a list that scrolls comes into sight, short of the part that fades
+    property Flickable view: null
+    QuickSpring { id: scroll; moves: true; quick: true; onValueChanged: if (running && keys.view) keys.view.contentY = value }
+    function reveal(item) {
+        for (let up = item.parent; up && up !== root; up = up.parent) {
+            if (!(up instanceof Flickable) || up.contentHeight <= up.height) continue;
+            const y = item.mapToItem(up.contentItem, 0, 0).y, margin = Theme.settingsMargin, now = scroll.running && view === up ? scroll.target : up.contentY;
+            const to = Math.max(0, Math.min(up.contentHeight - up.height, Math.max(Math.min(now, y - margin), y + item.height + margin - up.height)));
+            if (to === now) return;
+            if (view !== up || !scroll.running) { scroll.stop(); scroll.velocity = 0; view = up; scroll.value = up.contentY; }
+            scroll.target = to;
+            scroll.start();
+            return;
+        }
+    }
+
+    function key(name) {
+        if (popup?.open) { popup.take(name); return; }
+        if (name === "escape") leave();
+        else if (name === "up" || name === "down") move(name === "up" ? -1 : 1);
+        else if (name === "left" || name === "right") sideways(name === "left" ? -1 : 1);
+        else if (name === "enter") press();
+        else if (name === "menu") picked?.offer?.();
+    }
+    MenuShortcuts { on: keys.on; onPressed: name => keys.key(name) }
+}

@@ -158,6 +158,8 @@ Scope {
                 host.close();
                 if (e.button === Qt.RightButton) Menus.again(screen, Qt.point(e.x, e.y));
             } }
+            WlrLayershell.keyboardFocus: host.open && menu.there ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None   // once it is still (as MenuHost)
+            MenuShortcuts { on: host.open; onPressed: name => menu.take(name) }
             ContextMenu {
                 id: menu
                 area: panel.contentItem

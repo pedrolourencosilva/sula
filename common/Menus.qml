@@ -15,6 +15,9 @@ Singleton {
         coming = null;
     }
 
+    // The arrows are moving the selection in the menu that is open (MenuKeys): the pointer lights nothing until it moves
+    property bool keyed: false
+
     // A shortcut asks for a menu by name; the bar of the focused screen opens it.
     signal asked(string name)
 

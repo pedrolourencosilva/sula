@@ -10,6 +10,7 @@ RowLayout {
     property string iconOn: ""
     property string iconOff: ""
     property string appIcon: ""   // an image, instead of those two
+    property string appName: ""   // whose icon it is, for its label
     readonly property var audio: nodes[0]?.audio ?? null
     readonly property bool muted: audio?.muted ?? false
     readonly property bool silent: muted || Math.round((audio?.volume ?? 0) * 100) === 0
@@ -24,36 +25,45 @@ RowLayout {
         Cove.toggle(!mute);
     }
 
-    Icon {
-        visible: row.iconOn !== ""
-        path: row.silent ? row.iconOff : row.iconOn
-        color: row.silent ? Theme.dimmed : Theme.text
-        Layout.preferredWidth: width
-        Layout.preferredHeight: height
-        MouseArea {
-            anchors { fill: parent; margins: -5 }
-            onClicked: row.toggleMute()
-        }
-    }
-    Loader {
-        active: row.appIcon !== ""
-        visible: active
+    Item {   // mutes: the box says that it can be clicked (Pedro, 2026-12-24)
+        id: mute
+        visible: row.iconOn !== "" || row.appIcon !== ""
         Layout.preferredWidth: Theme.iconSize
         Layout.preferredHeight: Theme.iconSize
-        sourceComponent: MonoIcon {
-            source: row.appIcon
-            opacity: row.silent ? 0.5 : 1
-            MouseArea {
-                anchors { fill: parent; margins: -5 }
-                onClicked: row.toggleMute()
-            }
+
+        Rectangle {
+            anchors { fill: parent; margins: -5 }
+            radius: 7
+            color: Theme.highlight
+            opacity: lit.value
+            Spring { id: lit; target: muteMouse.containsMouse && !Menus.keyed ? 1 : 0 }
         }
+        PressSpring { id: push; held: muteMouse.pressed; contentSize: Theme.iconSize; symbol: row.appIcon === "" ? row.iconOn : "" }
+        Loader {
+            anchors.fill: parent
+            scale: push.factor
+            sourceComponent: row.appIcon !== "" ? own : symbol
+            Component {
+                id: symbol
+                Icon { path: row.silent ? row.iconOff : row.iconOn; color: row.silent ? Theme.dimmed : Theme.text }
+            }
+            Component { id: own; MonoIcon { source: row.appIcon; opacity: row.silent ? 0.5 : 1 } }
+        }
+        MouseArea {
+            id: muteMouse
+            anchors { fill: parent; margins: -5 }
+            hoverEnabled: true
+            onContainsMouseChanged: tip.hover(containsMouse)
+            onClicked: row.toggleMute()
+        }
+        Tip { id: tip; item: mute; text: row.appIcon !== "" ? row.appName : "" }
     }
     Slider {
         id: slider
         Layout.fillWidth: true
         value: row.audio?.volume ?? 0
         active: !row.muted
+        onPressed: row.toggleMute()
         onMoved: value => {
             const changed = row.nodes.some(node => node.audio && node.audio.volume !== value);
             for (const node of row.nodes) if (node.audio) node.audio.volume = value;

@@ -35,6 +35,7 @@ Item {
         turn.velocity = 0;
         turn.start();
     }
+    function turnPage(by) { step(by); }   // the arrows, with nothing picked (MenuKeys)
     function step(n) { show(month.getFullYear(), month.getMonth() + n); }
 
     function pick(day) {
@@ -141,9 +142,16 @@ Item {
 
         // --- next event ---
         Item {
+            id: nextRow
             visible: Agenda.configured
             Layout.fillWidth: true
             Layout.topMargin: Theme.sectionGap - 8
+            // For the arrows (MenuKeys): it unfolds the day, as a line with an arrow
+            property bool picked: false
+            readonly property bool takesKeys: menu.next !== null || menu.dayOpen
+            readonly property bool arrow: true
+            readonly property bool turned: menu.dayOpen
+            function press() { nextMouse.toggle(); }
             implicitHeight: Math.max(28, nextLine.visible ? nextLine.implicitHeight + 10 : 0)
 
             Rectangle {
@@ -151,7 +159,7 @@ Item {
                 radius: 7
                 color: Theme.highlight
                 opacity: rowGlow.value
-                Spring { id: rowGlow; target: nextMouse.containsMouse && menu.next ? 1 : 0 }
+                QuickSpring { id: rowGlow; target: nextMouse.containsMouse && !Menus.keyed && menu.next || nextRow.picked ? 1 : 0; onTargetChanged: quick = Menus.keyed }
             }
             EventLine {
                 id: nextLine
@@ -180,7 +188,8 @@ Item {
                 id: nextMouse
                 anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
                 hoverEnabled: true
-                onClicked: {
+                onClicked: toggle()
+                function toggle() {
                     if (menu.dayOpen || menu.next) Cove.tap();
                     if (menu.dayOpen) menu.dayOpen = false;
                     else if (menu.next) menu.pick(menu.next.start);

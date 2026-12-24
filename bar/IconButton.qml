@@ -9,6 +9,12 @@ Item {
     property color color: Theme.text
     signal clicked()
 
+    // For the arrows (MenuKeys)
+    property bool picked: false
+    readonly property bool takesKeys: true
+    readonly property bool pointed: buttonMouse.containsMouse && !Menus.keyed || picked
+    function press() { Cove.tap(); clicked(); }
+
     implicitWidth: 36
     implicitHeight: 36
 
@@ -17,7 +23,7 @@ Item {
         radius: width / 2
         color: Theme.highlight
         opacity: hover.value
-        Spring { id: hover; target: buttonMouse.containsMouse ? 1 : 0 }
+        QuickSpring { id: hover; target: button.pointed ? 1 : 0; onTargetChanged: quick = Menus.keyed }
     }
     PressSpring { id: push; held: buttonMouse.pressed; contentSize: button.size; symbol: button.path }
     Icon {
@@ -31,6 +37,6 @@ Item {
         id: buttonMouse
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: { Cove.tap(); button.clicked(); }
+        onClicked: button.press()
     }
 }

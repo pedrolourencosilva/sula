@@ -6,8 +6,10 @@ import qs.common
 // The notifications kept, one line per app. Several of the same app unfold on request.
 ColumnLayout {
     id: list
+    property var asked: null       // the one whose menu is open
     property string unfolded: ""   // the app whose notifications show
     signal chosen()
+    signal rightClicked(var notice, real x, real y, var clear)   // from here; `clear` puts away what was clicked
 
     // What is still moving, for what is below to follow.
     readonly property var last: repeater.count > 0 ? repeater.itemAt(repeater.count - 1) : null
@@ -43,7 +45,12 @@ ColumnLayout {
                     status: app.mine.length
                     arrow: true
                     turned: lines.open
+                    active: !lines.open && app.mine.length > 1 && list.asked === app.mine[0]
                     onChosen: list.unfolded = lines.open ? "" : app.modelData
+                    onRightClicked: (x, y) => {
+                        const p = mapToItem(list, x, y);
+                        list.rightClicked(app.mine[0], p.x, p.y, () => app?.mine.forEach(n => n.dismiss()));
+                    }
                 }
                 Badge {
                     anchors.verticalCenter: parent.verticalCenter
@@ -101,6 +108,7 @@ ColumnLayout {
     component Line: Item {
         id: line
         property bool alone: false   // the only one of its app
+        readonly property bool asked: list.asked === modelData
         property bool settled: true   // what is below has closed the gap
         required property var modelData
         readonly property bool today: modelData.time.toDateString() === new Date().toDateString()
@@ -108,13 +116,26 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: (body.visible ? 42 : Theme.menuRowHeight) * Math.max(0, size.value)
 
+        // For the arrows (MenuKeys)
+        property bool picked: false
+        readonly property bool takesKeys: !closing
+        function press() {
+            Cove.tap();
+            list.chosen();   // first: opening takes the line away
+            modelData.open();
+        }
+        function offer(x = Theme.menuIndent, y = height) {
+            const p = mapToItem(list, x, y);
+            list.rightClicked(modelData, p.x, p.y, () => line && swipe.throwOut());
+        }
+
         // Thrown out, the others close the gap, and only then it goes.
         property bool closing: false
         Spring { id: size; moves: true; target: line.closing ? 0 : 1 }
         readonly property bool done: closing && size.value < 0.005 && settled
         onDoneChanged: if (done) Qt.callLater(modelData.dismiss)
 
-        HoverHandler { id: hover; margin: 8 }
+        HoverHandler { id: hover; margin: 8; readonly property bool inside: hovered && point.position.y >= 0 && point.position.y < line.height }   // as MenuRow
         Item {
             anchors.fill: parent
             transform: Translate { x: swipe.offset }
@@ -124,16 +145,15 @@ ColumnLayout {
                 radius: 7
                 color: Theme.highlight
                 opacity: glow.value
-                Spring { id: glow; target: hover.hovered ? 1 : 0 }
+                QuickSpring { id: glow; target: hover.inside && !Menus.keyed || line.picked || line.asked ? 1 : 0; onTargetChanged: quick = Menus.keyed }
             }
             MouseArea {
                 anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onClicked: e => {
-                    if (e.button !== Qt.LeftButton) { swipe.throwOut(); return; }
-                    Cove.tap();
-                    list.chosen();   // first: opening takes the line away
-                    line.modelData.open();
+                    if (e.button === Qt.LeftButton) line.press();
+                    else if (e.button === Qt.MiddleButton) swipe.throwOut();
+                    else line.offer(e.x - 8, e.y);
                 }
             }
             Loader {
@@ -165,7 +185,7 @@ ColumnLayout {
                         CloseButton {
                             id: cross
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            shown: hover.hovered && !swipe.out
+                            shown: hover.inside && !swipe.out
                             onClicked: swipe.throwOut()
                         }
                     }

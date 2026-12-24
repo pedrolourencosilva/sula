@@ -6,6 +6,7 @@ import qs.common
 Item {
     id: menu
     signal chosen()
+    readonly property var popup: contextMenu   // read by MenuHost
 
     implicitWidth: Theme.noticeWidth
     implicitHeight: column.implicitHeight + 20
@@ -61,6 +62,11 @@ Item {
                 x: 8
                 width: parent.width - 16
                 onChosen: menu.chosen()
+                asked: contextMenu.open ? contextMenu.notice : null
+                onRightClicked: (notice, x, y, clear) => {
+                    const p = list.mapToItem(menu, x, y);
+                    contextMenu.offer(notice, p.x, p.y, clear);
+                }
             }
         }
         MenuRow {
@@ -71,5 +77,15 @@ Item {
             text: "Clear all"
             onChosen: Notices.clear()
         }
+    }
+
+    NoticeCommands { id: contextMenu; area: menu }
+    MouseArea {   // while it is open, a press anywhere else closes it; the right button goes on, to what has a menu there
+        anchors.fill: parent
+        enabled: contextMenu.open
+        hoverEnabled: enabled
+        acceptedButtons: Qt.AllButtons
+        onPressed: e => { contextMenu.open = false; e.accepted = e.button !== Qt.RightButton; }
+        onWheel: contextMenu.open = false
     }
 }
