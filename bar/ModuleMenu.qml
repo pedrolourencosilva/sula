@@ -66,7 +66,7 @@ Item {
             }
         }
         MenuRow {
-            Layout.topMargin: Theme.sectionGap
+            Layout.topMargin: Theme.sectionGap - 2
             icon: Icons.close
             text: "Remove from the bar"
             onChosen: menu.removed()

@@ -162,7 +162,7 @@ ColumnLayout {
                 sourceComponent: Badge { notice: line.modelData }
             }
             ColumnLayout {
-                anchors { fill: parent; leftMargin: Theme.menuIndent; rightMargin: 7; topMargin: 4; bottomMargin: 4 }
+                anchors { fill: parent; leftMargin: Theme.menuIndent; rightMargin: 2; topMargin: 4; bottomMargin: 4 }
                 spacing: 0
                 RowLayout {
                     spacing: 10
@@ -184,7 +184,7 @@ ColumnLayout {
                         }
                         CloseButton {
                             id: cross
-                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
                             shown: hover.inside && !swipe.out
                             onClicked: swipe.throwOut()
                         }

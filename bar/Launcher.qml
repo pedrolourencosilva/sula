@@ -369,12 +369,14 @@ Scope {
                         y: launcher.side === "bottom" ? parent.height - panel.gap - height
                             : Math.max(heightSpring.value - panel.gap - height, viewport.y + viewport.height)
                         height: Theme.launcherRow
+                        // The first under the icons of the apps, the last up to the edge, and the same space between all
+                        spacing: Math.max(0, (area.width - 2 * panel.gap - Array.from(children).reduce((sum, item) => sum + item.width, 0)) / (Launch.prefixes.length - 1))
                         Repeater {
                             model: Launch.prefixes
                             Item {
                                 id: prefix
                                 required property var modelData
-                                width: (area.width - 2 * panel.gap) / Launch.prefixes.length
+                                width: 10 + content.width + 10
                                 height: Theme.launcherRow
                                 Rectangle {
                                     anchors.fill: parent
@@ -384,8 +386,9 @@ Scope {
                                     Spring { id: lit; target: touch.containsMouse ? 1 : 0 }
                                 }
                                 Item {
+                                    id: content
                                     anchors.centerIn: parent
-                                    width: key.width + 8 + label.implicitWidth
+                                    width: label.x + label.implicitWidth
                                     height: parent.height
                                     scale: touched.factor
                                     PressSpring { id: touched; held: touch.pressed; heldScale: Theme.menuPressScale }
@@ -400,7 +403,7 @@ Scope {
                                     }
                                     Label {
                                         id: label
-                                        anchors { left: key.right; leftMargin: 8 }
+                                        x: Theme.launcherIndent - panel.gap - 10   // the first one under the names of the apps
                                         height: parent.height
                                         text: prefix.modelData.name
                                         color: Theme.dimmed
