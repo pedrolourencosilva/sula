@@ -8,7 +8,10 @@ Flickable {
     acceptedButtons: Qt.NoButton   // a press is a click, also just after the wheel
     default property alias content: lines.data
     width: parent?.width ?? 0
-    height: Math.min(lines.height, Theme.menuListHeight)
+    // Cut inside a line, as in ChoiceList: whole lines looked like all there was. Under its middle, for the words to show through the fade
+    readonly property real row: Array.from(lines.children).reduce((least, line) => line.height > 0 ? Math.min(least, line.height) : least, Theme.menuListHeight)
+    readonly property real cap: 2 * Math.round(row * (Math.max(1, Math.floor(Theme.menuListHeight / row - 0.8)) + 0.8) / 2)
+    height: lines.height <= Theme.menuListHeight ? lines.height : cap
     contentHeight: lines.height
     interactive: contentHeight > height
     boundsBehavior: Flickable.StopAtBounds
