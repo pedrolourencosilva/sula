@@ -5,7 +5,7 @@ import Quickshell
 // One layout for every output. Screen geometry and drag previews belong to the bar.
 Singleton {
     readonly property var defaults: ({
-        left: ["mark", "workspaces", "appName", "tray", "media"],
+        left: ["mark", "search", "workspaces", "appName", "tray", "media"],
         centre: ["clock"],
         right: ["inUse", "stats", "layout", "network", "bluetooth", "sound", "battery", "notices", "control"],
         removed: ["weather"]   // it asks the network: only for who puts it in the bar

@@ -160,7 +160,7 @@ Item {
     // --- the pieces ---
 
     readonly property var pieces: ({
-        mark: mark, workspaces: workspaces, appName: appName, tray: tray, media: media, clock: clock, weather: weather,
+        mark: mark, search: search, workspaces: workspaces, appName: appName, tray: tray, media: media, clock: clock, weather: weather,
         inUse: inUse, stats: stats, layout: layout, network: network, bluetooth: bluetooth, sound: sound, battery: battery,
         notices: notices, control: control
     })
@@ -198,6 +198,14 @@ Item {
                 target: Menus
                 function onAsked(name) { if (name === "settings" && Hyprland.focusedMonitor === modules.monitor) modules.settingsMenu.call(); }
             }
+        }
+    }
+    Component {
+        id: search
+        BarItem {
+            icon: Icons.search
+            active: Launch.mode === "apps" && Launch.screenName === modules.screenName
+            onLeftClicked: Launch.toggle(modules.screenName)
         }
     }
     Component { id: workspaces; Workspaces { monitor: modules.monitor } }

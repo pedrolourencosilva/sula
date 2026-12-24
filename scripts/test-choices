@@ -511,7 +511,7 @@ cat "$HOME/families"
         check(JSON.stringify(BarLayout.layout) === JSON.stringify(BarLayout.defaults));
         check(!BarLayout.remove("mark") && !BarLayout.remove("unknown"));
         check(!BarLayout.move("clock", "bad") && !BarLayout.move("clock", "left", -1));
-        check(!BarLayout.move("clock", "left", 6) && !BarLayout.move("clock", "left", 1.5));
+        check(!BarLayout.move("clock", "left", 7) && !BarLayout.move("clock", "left", 1.5));
         check(BarLayout.move("mark", "centre"));
         check(BarLayout.move("media", "left", 0));
         check(BarLayout.remove("clock") && BarLayout.remove("network"));
@@ -524,7 +524,7 @@ cat "$HOME/families"
     saved = json.loads(layout.read_text())
     run("""
     case 0:
-        check(BarLayout.left.join() === "media,workspaces,appName,tray");
+        check(BarLayout.left.join() === "media,search,workspaces,appName,tray");
         check(BarLayout.centre.join() === "mark" && !BarLayout.isPlaced("clock"));
         check(!BarLayout.isPlaced("network") && !BarLayout.isPlaced("unknown"));
         check(BarLayout.move("network", "left", 1));
@@ -549,7 +549,7 @@ cat "$HOME/families"
         outputs.model = 1;
         break;
     case 3:
-        check(outputs.objectAt(0).order === "media,network,workspaces,appName,tray");
+        check(outputs.objectAt(0).order === "media,network,search,workspaces,appName,tray");
         check(!outputs.objectAt(0).clockLoaded);
         break;
     """, fixtures="""

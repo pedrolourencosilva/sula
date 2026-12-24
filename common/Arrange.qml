@@ -40,14 +40,14 @@ Singleton {
     signal refusal()
 
     readonly property var names: ({
-        mark: AppNames.settingsName, workspaces: "Workspaces", appName: "Active app", tray: "Tray", media: "Music", clock: "Clock", weather: "Weather",
+        mark: AppNames.settingsName, search: "Search", workspaces: "Workspaces", appName: "Active app", tray: "Tray", media: "Music", clock: "Clock", weather: "Weather",
         inUse: "Privacy indicator", stats: "System stats", layout: "Keyboard layout", network: "Network", bluetooth: "Bluetooth", sound: "Sound", battery: "Battery",
         notices: "Notifications", control: "Control centre"
     })
     readonly property var keys: Object.keys(names)
     // On top of the right click menu of each
     readonly property var symbols: ({
-        mark: Icons.sula, workspaces: Icons.apps, appName: Icons.computer, tray: Icons.more, media: Icons.music, clock: Icons.clock, weather: Icons.partlyCloudy,
+        mark: Icons.sula, search: Icons.search, workspaces: Icons.apps, appName: Icons.computer, tray: Icons.more, media: Icons.music, clock: Icons.clock, weather: Icons.partlyCloudy,
         inUse: Icons.eye, stats: Icons.speed, layout: Icons.keyboard, network: Icons.globe, bluetooth: Icons.bluetooth, sound: Icons.volumeUp, battery: Icons.battery,
         notices: Icons.bell, control: Icons.widgets
     })
