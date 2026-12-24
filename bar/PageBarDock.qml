@@ -74,7 +74,6 @@ Column {
                             id: alwaysOpen
                             view: page.view
                             text: "Always show the Dock"
-                            note: "When off, the Dock hides if a window covers it."
                             icon: Icons.pin
                             on: Options.dockAlwaysOpen
                             onToggled: value => Options.setDockAlwaysOpen(value)

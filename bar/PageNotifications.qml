@@ -54,7 +54,6 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Hide notification previews"
-                note: "Only the app name appears."
                 icon: Icons.eyeOff
                 on: Notices.popupHideText
                 onToggled: value => Notices.setPopupHideText(value)
