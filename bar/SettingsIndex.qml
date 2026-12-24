@@ -80,7 +80,7 @@ Scope {
         add("displays", "Selected display", "Refresh rate", Icons.speed, "hertz hz");
         add("displays", "Selected display", "Scale", Icons.search, "size zoom");
         add("displays", "", "Rotation", Icons.devices, "portrait turn");
-        add("displays", "Night light", "Night light", Icons.sleep, "warm blue evening");
+        add("displays", "Night light", "Night light", Icons.nightLight, "warm blue evening");
         add("displays", "Night light", "Colour temperature", Icons.temperature, "night colour temperature");
         add("appearance", "Wallpaper", "Change wallpaper", Icons.image, "background image picture");
         add("appearance", "Wallpaper", "Wallpaper rotation", Icons.coffee, "rotate hourly daily");

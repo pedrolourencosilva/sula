@@ -183,7 +183,7 @@ Column {
             SettingChoice {
                 view: page.view
                 text: "Night light"
-                icon: Icons.sleep
+                icon: Icons.nightLight
                 usable: NightLight.available
                 options: ["Off", "At night", "Always"]
                 value: ({ off: "Off", night: "At night", always: "Always" })[NightLight.mode] ?? ""

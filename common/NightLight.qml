@@ -15,10 +15,25 @@ Singleton {
     readonly property bool busy: probe.running || state.starting || state.stopping || ipc.running
     readonly property var appliedTemperature: state.applied
     readonly property string error: state.failure || (mode === "night" ? Sun.error : "")
+    // At night, a choice by hand in the control centre holds until the next sunset or sunrise, also across a restart; then the
+    // schedule goes on (Pedro, 2026-12-24). A later boundary than the one kept means that it is over.
+    readonly property var held: {
+        const kept = Options.stored("nightLightHeld");
+        return mode === "night" && kept && Sun.known && Math.abs(Sun.boundary - kept.until) < 600000 ? kept : null;
+    }
+    readonly property bool warm: mode === "always" || (mode === "night" && (held ? held.warm : Sun.night))
     readonly property bool nightActive: mode === "night" && Sun.night
     readonly property var nextBoundary: mode === "night" ? Sun.boundary : null
 
-    function setMode(value) { return Options.set("nightLightMode", value); }
+    function setMode(value) {
+        return Options.valid("nightLightMode", value) && Options.commit({ nightLightMode: value, nightLightHeld: undefined });
+    }
+    // On or off now. With no schedule, or one that cannot tell the time of the sun, it is the mode itself.
+    function toggle() {
+        const next = !warm;
+        if (mode !== "night" || !Sun.known || Sun.boundary === null) return setMode(next ? "always" : "off");
+        return Options.commit({ nightLightHeld: next === Sun.night ? undefined : { warm: next, until: Sun.boundary } });
+    }
     function resetMode() { return Options.unset("nightLightMode"); }
     function setTemperature(kelvin) { return Options.set("nightLightTemperature", kelvin); }
     function resetTemperature() { return Options.unset("nightLightTemperature"); }
@@ -36,8 +51,7 @@ Singleton {
     QtObject {
         id: state
         readonly property string helper: Quickshell.shellPath("scripts/night-light")
-        readonly property var desired: root.mode === "always"
-            || (root.mode === "night" && Sun.night) ? root.temperature : null
+        readonly property var desired: root.warm ? root.temperature : null
         property var attempted: undefined
         property var applied: null
         property var inFlight: null

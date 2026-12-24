@@ -90,8 +90,14 @@ if os.environ["SULA_SCENARIO"] == "location":
     print('{"night":false,"next":null,"error":"location"}', flush=True)
 else:
     print('{"night":true,"next":1900000000,"error":""}', flush=True)
-    while "temperature 3000" not in effects.read_text():
+    held = os.environ["SULA_SCENARIO"] == "held"
+    while ("stop" if held else "temperature 3000") not in effects.read_text():
         time.sleep(0.02)
+    if held:
+        print('{"night":false,"next":1900040000,"error":""}', flush=True)
+        time.sleep(0.5)
+        print('{"night":true,"next":1900080000,"error":""}', flush=True)
+        time.sleep(60)
     print('{"night":false,"next":1900040000,"error":""}', flush=True)
 while True:
     time.sleep(1)
@@ -153,6 +159,38 @@ Scope {
         onTriggered: {
             try {
                 if (!SettingsApply.ready || NightLight.busy) return;
+                if (scenario === "held") {
+                    switch (step) {
+                    case 1:   // off by hand at night: the schedule stays
+                        if (NightLight.appliedTemperature !== 3000) return;
+                        check(NightLight.warm && NightLight.toggle());
+                        check(!NightLight.warm && NightLight.mode === "night");
+                        break;
+                    case 2:   // the next night it comes on again; on by hand twice is the schedule
+                        if (NightLight.nextBoundary !== 1900080000000 || NightLight.appliedTemperature !== 3000) return;
+                        check(NightLight.warm && NightLight.held === null && NightLight.mode === "night");
+                        check(NightLight.toggle());
+                        break;
+                    case 3:
+                        if (NightLight.owned) return;
+                        check(!NightLight.warm && NightLight.toggle());
+                        break;
+                    case 4:
+                        if (NightLight.appliedTemperature !== 3000) return;
+                        check(NightLight.warm && Options.stored("nightLightHeld") === undefined);
+                        check(NightLight.setMode("off"));
+                        break;
+                    default:
+                        if (NightLight.owned) return;
+                        check(!NightLight.warm && NightLight.toggle() && NightLight.mode === "always");
+                        check(NightLight.toggle() && NightLight.mode === "off");
+                        console.log("PASS");
+                        Qt.quit();
+                        return;
+                    }
+                    step++;
+                    return;
+                }
                 if (scenario === "solar" || scenario === "location") {
                     check(NightLight.mode === "night");
                     if (scenario === "location") {
@@ -236,6 +274,8 @@ printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONF
 run external ''
 run daemon $'start\n'
 run ipc $'start\ntemperature 3000\nstop\n'
+printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/sula/options.json"
+run held $'start\ntemperature 3000\nidentity\nstop\nstart\ntemperature 3000\nidentity\nstop\nstart\ntemperature 3000\nidentity\nstop\n'
 printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/sula/options.json"
 run solar $'start\ntemperature 3000\nidentity\nstop\n'
 printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/sula/options.json"

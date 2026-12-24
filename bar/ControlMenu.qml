@@ -87,6 +87,20 @@ Item {
                 on: Airplane.on
                 onChosen: Airplane.set(!Airplane.on)
             }
+            Tile {
+                text: "Night light"
+                icon: Icons.nightLight
+                enabled: NightLight.available || !NightLight.ready   // not dimmed while it is asked
+                on: NightLight.warm
+                onChosen: NightLight.toggle()
+                Component.onCompleted: if (!NightLight.available) NightLight.refresh()
+            }
+            Tile {
+                text: "Do not disturb"
+                icon: Icons.bellOff
+                on: Notices.quiet
+                onChosen: Notices.setQuiet(!Notices.quiet)
+            }
         }
 
         PowerMode {   // a section of its own; a laptop has it in the battery menu

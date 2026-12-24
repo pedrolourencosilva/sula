@@ -77,7 +77,7 @@ Singleton {
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         lidActions: ["sleep", "sleep"],
-        automatic: false, automaticFor: undefined, nightLightMode: "off", nightLightTemperature: 4500, noticeScreen: "",
+        automatic: false, automaticFor: undefined, nightLightMode: "off", nightLightHeld: undefined, nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
         noticeQuietWhileSharing: false, keyboardLayouts: undefined, keyboardRepeat: "default",
         shortcuts: undefined, mouseNaturalScroll: undefined, touchpadNaturalScroll: undefined,
@@ -100,6 +100,8 @@ Singleton {
         case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft", "light", "dark", "tinted"].includes(value);
         case "dockOptic": return ["stock", "clear", "light", "dark", "tinted"].includes(value);
         case "nightLightMode": return ["off", "night", "always"].includes(value);
+        case "nightLightHeld":
+            return value !== null && typeof value === "object" && typeof value.warm === "boolean" && Number.isFinite(value.until);
         case "nightLightLocation":
             return value !== null && typeof value === "object" && !Array.isArray(value)
                 && Number.isFinite(value.latitude) && Math.abs(value.latitude) <= 90
