@@ -79,15 +79,15 @@ Item {
         const now = scroll.running ? scroll.target : view.contentY;
         const to = Math.max(0, Math.min(fullHeight - viewHeight, start < now ? start : end > now + viewHeight ? end - viewHeight : now));
         if (to === view.contentY && !scroll.running) return;
-        if (Clipboard.keyed) { scroll.stop(); view.contentY = to; return; }
         if (!scroll.running) { scroll.value = view.contentY; scroll.velocity = 0; }
+        scroll.quick = Clipboard.keyed;
         scroll.target = to;
         scroll.start();
     }
     Connections { target: list.unfoldedFold; function onWantedChanged() { list.reveal(); } }
-    Spring {
+    QuickSpring {
         id: scroll
-        onValueChanged: if (running) view.contentY = value
+        onValueChanged: if (running || value === target) view.contentY = value
     }
 
     Spring { id: edge; target: list.viewHeight }   // moves with the glass
@@ -112,10 +112,10 @@ Item {
             height: Theme.launcherRow
             radius: Theme.tileRadius
             color: Theme.highlight
-            Spring {
+            QuickSpring {
                 id: place
-                target: list.rowTop(Clipboard.selected) - view.contentY
-                onTargetChanged: if (Clipboard.keyed) snap()
+                target: list.rowTop(Clipboard.selected) - (scroll.quick && scroll.running ? scroll.target : view.contentY)   // it stays still, and the rows go under it
+                onTargetChanged: quick = Clipboard.keyed || scroll.quick && scroll.running
             }
         }
         Repeater {
@@ -289,10 +289,10 @@ Item {
             }
         }
         // How far the text on the right stays from the edge: the arrow and the pin push it left, and it glides there.
-        Spring {
+        QuickSpring {
             id: slide
             target: 8 + (arrow.visible ? 24 : 0) + (pinned.visible ? 24 : 0)
-            onTargetChanged: if (Clipboard.keyed) snap()
+            onTargetChanged: quick = Clipboard.keyed
         }
         Label {
             id: title

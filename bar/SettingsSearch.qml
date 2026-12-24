@@ -24,6 +24,7 @@ Item {
         if (query === "") return;
         visibleResults = results;
         selected = 0;
+        scroll.stop();
         list.contentY = 0;
     }
     onQueryChanged: if (query === "" && shown === 0) visibleResults = []
@@ -131,14 +132,19 @@ Item {
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
 
+        onMovementStarted: scroll.stop()
+        QuickSpring { id: scroll; quick: true; onValueChanged: if (running || value === target) list.contentY = value }
         Connections {
             target: search
             function onSelectedChanged() {
                 const top = search.selected * Theme.launcherRow - edges.depth;
                 const end = top + Theme.launcherRow + 2 * edges.depth;
-                if (top < list.contentY) list.contentY = Math.max(0, top);
-                else if (end > list.contentY + list.height)
-                    list.contentY = Math.max(0, Math.min(list.contentHeight, end) - list.height);
+                const now = scroll.running ? scroll.target : list.contentY;
+                const to = top < now ? Math.max(0, top)
+                    : end > now + list.height ? Math.max(0, Math.min(list.contentHeight, end) - list.height) : now;
+                if (to === now) return;
+                if (!scroll.running) { scroll.value = list.contentY; scroll.velocity = 0; }
+                scroll.target = to;
             }
         }
 
@@ -155,7 +161,7 @@ Item {
             height: Theme.launcherRow
             radius: Theme.settingsRadius
             color: Theme.settingsSelection(Theme.highlight)
-            Spring { id: place; target: search.selected * Theme.launcherRow; onTargetChanged: if (search.keyed) snap() }
+            QuickSpring { id: place; target: search.selected * Theme.launcherRow; onTargetChanged: quick = search.keyed }
         }
         Repeater {
             model: search.visibleResults

@@ -281,7 +281,7 @@ Singleton {
         select(next[0], next[1]);
         keyed = false;
     }
-    property bool keyed: false   // while the keyboard moves it: what follows the selection is there at once, as on macOS
+    property bool keyed: false   // while the keyboard moves it: what follows the selection is there in about 50 ms (QuickSpring)
     function select(row, which) {
         selected = row;
         action = which;

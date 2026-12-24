@@ -222,20 +222,20 @@ Scope {
                                 height: Math.max(0, tall.value)
                                 radius: Theme.tileRadius
                                 color: Theme.highlight
-                                Spring {
+                                QuickSpring {
                                     id: place
                                     // Keep the spring in viewport coordinates as the rows scroll past.
                                     target: (mouse.following && mouse.hoverRow?.index === Launch.selected
                                         ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
                                         + (Launch.action >= 0 ? Theme.launcherRow + panel.lineTop + Launch.action * panel.lineHeight : 0)
-                                        - rows.contentY
+                                        - (scroll.quick && scroll.running ? scroll.target : rows.contentY)   // it stays still, and the rows go under it
                                     // The row already moves with the wheel. Attach to it instead of chasing it.
-                                    onTargetChanged: if (mouse.wheeling || Launch.keyed) snap()
+                                    onTargetChanged: { quick = Launch.keyed || scroll.quick && scroll.running; if (mouse.wheeling) snap(); }
                                 }
-                                Spring {
+                                QuickSpring {
                                     id: tall
                                     target: Launch.action >= 0 ? panel.lineHeight : Theme.launcherRow
-                                    onTargetChanged: if (Launch.keyed) snap()
+                                    onTargetChanged: quick = Launch.keyed
                                 }
                             }
                             // Only the rows in sight exist. The rest are reached by scrolling or with the keyboard.
@@ -268,14 +268,14 @@ Scope {
                             const now = scroll.running ? scroll.target : rows.contentY;
                             const to = Math.max(0, Math.min(panel.fullHeight - panel.viewHeight, start < now ? start : end > now + panel.viewHeight ? end - panel.viewHeight : now));
                             if (to === rows.contentY && !scroll.running) return;
-                            if (Launch.keyed) { scroll.stop(); rows.contentY = to; return; }
                             if (!scroll.running) { scroll.value = rows.contentY; scroll.velocity = 0; }
+                            scroll.quick = Launch.keyed;
                             scroll.target = to;
                             scroll.start();
                         }
-                        Spring {
+                        QuickSpring {
                             id: scroll
-                            onValueChanged: if (running) rows.contentY = value
+                            onValueChanged: if (running || value === target) rows.contentY = value
                         }
                         Connections {
                             target: Launch
@@ -521,10 +521,10 @@ Scope {
                     color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
                     elide: Text.ElideRight
                 }
-                Spring {   // the arrow pushes the text beside it, which glides with the pointer; 8 to its hover box
+                QuickSpring {   // the arrow pushes the text beside it, which glides with the pointer; 8 to its hover box
                     id: slide
                     target: 8 + (arrow.visible ? panel.arrowWidth + 4 : 0)
-                    onTargetChanged: if (Launch.keyed) snap()
+                    onTargetChanged: quick = Launch.keyed
                 }
                 Label {
                     id: detail

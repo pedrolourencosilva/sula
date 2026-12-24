@@ -30,12 +30,12 @@ Item {
         const now = scroll.running ? scroll.target : view.contentY;
         const to = Math.max(0, Math.min(fullHeight - viewHeight, start < now ? start : end > now + viewHeight ? end - viewHeight : now));
         if (to === view.contentY && !scroll.running) return;
-        if (Emoji.keyed) { scroll.stop(); view.contentY = to; return; }
         if (!scroll.running) { scroll.value = view.contentY; scroll.velocity = 0; }
+        scroll.quick = Emoji.keyed;
         scroll.target = to;
         scroll.start();
     }
-    Spring { id: scroll; onValueChanged: if (running) view.contentY = value }
+    QuickSpring { id: scroll; onValueChanged: if (running || value === target) view.contentY = value }
     Connections {
         target: Emoji
         function onSelectedChanged() { grid.reveal(); }
@@ -68,8 +68,8 @@ Item {
             radius: Theme.tileRadius
             color: Theme.highlight
             scale: push.factor
-            Spring { id: across; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell; onTargetChanged: if (Emoji.keyed) snap() }
-            Spring { id: down; target: chosen.row < 0 ? 0 : grid.tops[chosen.row]; onTargetChanged: if (Emoji.keyed) snap() }
+            QuickSpring { id: across; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell; onTargetChanged: quick = Emoji.keyed }
+            QuickSpring { id: down; target: chosen.row < 0 ? 0 : grid.tops[chosen.row]; onTargetChanged: quick = Emoji.keyed }
             PressSpring { id: push; held: mouse.pressed && mouse.on }
         }
         delegate: Item {

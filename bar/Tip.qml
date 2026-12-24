@@ -13,13 +13,16 @@ Scope {
     readonly property bool upright: Place.isUpright(side)
     property int gap: 6             // from the item
     property string told: ""         // the last text: it is what goes away when there is none any more
+    property bool following: false   // right after another one: it comes out nearly at once
     onTextChanged: if (text !== "") told = text; else hover(false)
 
     function hover(on) {
         if (on && text !== "") {
             if (loader.active && !loader.empty) { loader.wanted = true; Tips.came(tip); }   // still going: it turns back
-            else if (Tips.warm()) { delay.stop(); show(); }
-            else delay.restart();
+            else {
+                following = Tips.warm();
+                if (following) { delay.stop(); show(); } else delay.restart();
+            }
         }
         else { delay.stop(); loader.wanted = false; Tips.went(tip); }
     }
@@ -64,8 +67,9 @@ Scope {
             implicitWidth: Math.ceil(Math.max(box.width, widest.advanceWidth + 20)) + (tip.upright ? tip.gap : 0)
             implicitHeight: box.height + (tip.upright ? 0 : tip.gap)
             TextMetrics { id: widest; font: words.font; text: tip.count < 0 ? "" : tip.told.replace(String(tip.count), "100") }
-            Spring {
+            QuickSpring {
                 id: out
+                quick: tip.following && loader.wanted || !loader.wanted && Tips.shown !== null   // and it makes way for the next as fast
                 property bool begun: false   // a spring is made where its target is: this one has to come out
                 target: begun && loader.wanted && (box.ready || late.done) ? 1 : 0
                 onRunningChanged: if (!running) Qt.callLater(tip.putAway)

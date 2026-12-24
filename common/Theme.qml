@@ -240,6 +240,9 @@ Singleton {
     // Reduce motion (Pedro, 2026-12-18): quicker (about 0.1 s) and with no bounce; still interruptible.
     readonly property real springStiffness: Accessibility.reduceMotion ? 900 : 247
     readonly property real springDamping: Accessibility.reduceMotion ? 60 : 28
+    // What the keyboard moves, and the label after another one (Pedro, 2026-12-24): nine tenths there in about 50 ms, no bounce.
+    readonly property real quickStiffness: 6000
+    readonly property real quickDamping: 155
     // The shake of a wrong password, as people know it from everywhere: about three swings in half a
     // second, ~10 px (the only motion with another spring).
     readonly property real shakeStiffness: 1936
