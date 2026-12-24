@@ -21,7 +21,14 @@ Item {
     readonly property int count: Widgets.catalog.length
     property int there: 0   // of them, made (EditDesktop)
     readonly property real gap: Math.max(Theme.widgetGap, Math.min(3 * Theme.widgetGap, (free - count * face) / (count - 1)))
-    readonly property real line: height - room + Theme.widgetGap + 2 * peek
+    readonly property real line: edit.whole(height - room + Theme.widgetGap + 2 * peek)
+    readonly property real around: edit.whole(2 * Theme.widgetGap)   // room for what is outside a plate, in its picture
+
+    component Picture: Item {   // drawn once, pixel for pixel: at rest it must be on whole ones, or it is soft
+        layer.enabled: true
+        layer.smooth: true
+        layer.textureSize: Qt.size(Math.round(width * piles.edit.density), Math.round(height * piles.edit.density))
+    }
 
     function light(like) { return Qt.alpha(Theme.paperPopup, like.a); }   // over the dark, with every material
 
@@ -83,7 +90,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool open: Arrange.pile === modelData.kind
-                x: Math.round((piles.width - piles.count * piles.face - (piles.count - 1) * piles.gap) / 2 + index * (piles.face + piles.gap))
+                x: piles.edit.whole((piles.width - piles.count * piles.face - (piles.count - 1) * piles.gap) / 2 + index * (piles.face + piles.gap))
                 y: strip.above
                 width: piles.face
                 height: piles.face
@@ -92,17 +99,17 @@ Item {
                 Spring { id: lit; target: over.containsMouse && !over.taken ? 1 : 0 }
                 Spring { id: dim; target: Arrange.pile === "" || pile.open ? 1 : Theme.disabled.a }
 
-                Item {   // as one when it fades: no plate through another
-                    readonly property int around: 2 * Theme.widgetGap   // for what is outside the plate
-                    x: -around
-                    y: -around
-                    width: parent.width + 2 * around
-                    height: parent.height + 2 * around
+                Picture {   // as one when it fades: no plate through another
+                    x: -piles.around
+                    y: -piles.around
+                    width: piles.edit.whole(parent.width + 2 * piles.around)
+                    height: piles.edit.whole(parent.height + 2 * piles.around)
                     opacity: dim.value
-                    layer.enabled: true
-                    layer.smooth: true
                     Item {
-                        anchors { fill: parent; margins: parent.around }
+                        x: piles.around
+                        y: piles.around
+                        width: piles.face
+                        height: piles.face
                         Item {
                             anchors.fill: parent
                             scale: push.factor
@@ -189,23 +196,20 @@ Item {
                         // One after another, a little
                         readonly property real late: 0.05 * index
                         readonly property real s: Math.max(0, (loader.reveal - late) / (1 - late))
-                        readonly property real toX: fan.box.x + fan.edge + index * fan.between + fan.widths.slice(0, index).reduce((sum, width) => sum + width, 0)
-                        readonly property real toY: fan.box.y + fan.edge + fan.tall - height
+                        readonly property real toX: piles.edit.whole(fan.box.x + fan.edge + index * fan.between + fan.widths.slice(0, index).reduce((sum, width) => sum + width, 0))
+                        readonly property real toY: piles.edit.whole(fan.box.y + fan.edge + fan.tall - height)
                         width: small.width
                         height: small.height
                         x: fan.start.x + (piles.face - width) / 2 + (toX - fan.start.x - (piles.face - width) / 2) * s
                         y: fan.start.y + (piles.face - height) / 2 + (toY - fan.start.y - (piles.face - height) / 2) * s
                         scale: piles.face / width + (1 - piles.face / width) * s
                         opacity: hand.taken ? 0 : Math.max(piles.unseen, Math.min(1, 3 * s))
-                        Item {   // one picture, with room for its shadow
-                            readonly property int around: 2 * Theme.widgetGap
-                            x: -around
-                            y: -around
-                            width: small.width + 2 * around
-                            height: small.height + 2 * around
-                            layer.enabled: true
-                            layer.smooth: true
-                            Mini { id: small; x: parent.around; y: parent.around; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX + piles.edit.inset.x, one.toY + piles.edit.inset.y, 0, 0) }
+                        Picture {   // with room for its shadow
+                            x: -piles.around
+                            y: -piles.around
+                            width: piles.edit.whole(small.width + 2 * piles.around)
+                            height: piles.edit.whole(small.height + 2 * piles.around)
+                            Mini { id: small; x: piles.around; y: piles.around; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX + piles.edit.inset.x, one.toY + piles.edit.inset.y, 0, 0) }
                         }
                         RectangularShadow {   // the name may fall on the wallpaper, on a small screen
                             anchors.fill: called

@@ -57,10 +57,12 @@ Item {
     readonly property int below: Theme.widgetCell   // kept free under it
     Spring { id: top; target: edit.band }
     readonly property real fit: {   // in whole pixels, as its picture (`sheet`)
-        const wide = screen.width * Screen.devicePixelRatio;
+        const wide = screen.width * density;
         return Math.round(wide * Math.min(Theme.editDesktop, (height - top.value - below) / screen.height)) / wide;
     }
-    function whole(at) { return Math.round(at * Screen.devicePixelRatio) / Screen.devicePixelRatio; }
+    // Of the window: that of `Screen` is rounded up, 2 at a scale of 1.5
+    readonly property real density: QsWindow.window?.devicePixelRatio ?? Screen.devicePixelRatio
+    function whole(at) { return Math.round(at * density) / density; }
     readonly property real size: 1 - (1 - fit) * gone
 
     Loader { id: covers; anchors.fill: parent; source: "EditCovers.qml"; onLoaded: item.active = Qt.binding(() => edit.veil >= 1) }   // not there without the native module
@@ -250,7 +252,7 @@ Item {
             anchors.fill: parent
             layer.enabled: true
             layer.smooth: true
-            layer.textureSize: Qt.size(Math.round(width * edit.fit * Screen.devicePixelRatio), Math.round(height * edit.fit * Screen.devicePixelRatio))
+            layer.textureSize: Qt.size(Math.round(width * edit.fit * edit.density), Math.round(height * edit.fit * edit.density))
             ClippingRectangle {
                 id: view
                 anchors.fill: parent
