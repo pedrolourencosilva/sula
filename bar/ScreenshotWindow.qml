@@ -100,7 +100,7 @@ LazyLoader {
                         border { width: 1; color: win.ink }
                     }
 
-                    PopupGlass {   // the size of the image, in its own pixels; under the selection, or over it at the bottom
+                    PopupGlass {   // the size of the image, in its own pixels, and what Shift does (Pedro, 2026-12-24); under the selection, or over it at the bottom
                         id: plate
                         readonly property real ratio: win.modelData.devicePixelRatio
                         readonly property bool wanted: win.region.width > 0 && win.region.height > 0
@@ -115,10 +115,12 @@ LazyLoader {
                         radius: Theme.contextRowRadius
                         Spring { id: shown; target: plate.wanted && plate.ready ? 1 : 0 }
 
-                        Label {
+                        Row {
                             id: size
                             anchors.centerIn: parent
-                            text: Math.round(win.region.width * plate.ratio) + " × " + Math.round(win.region.height * plate.ratio)
+                            spacing: 14
+                            Label { text: Math.round(win.region.width * plate.ratio) + " × " + Math.round(win.region.height * plate.ratio) }
+                            Label { text: "Shift · Edit"; color: Theme.dimmed }
                         }
                     }
                 }

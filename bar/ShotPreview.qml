@@ -160,6 +160,8 @@ Scope {
                     property real when: 0
                     anchors.fill: parent
                     hoverEnabled: true
+                    readonly property bool onEdit: containsMouse && edit.contains(mapToItem(edit, mouseX, mouseY))   // a button on what is dragged
+                    cursorShape: sliding && pressed ? Qt.ClosedHandCursor : onEdit ? Qt.ArrowCursor : Qt.OpenHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     preventStealing: true
                     function toEdge(x) { return Shot.atLeft ? -x : x; }
@@ -215,7 +217,7 @@ Scope {
                     spacing: 6
                     opacity: glow.value
                     scale: 0.9 + 0.1 * glow.value
-                    Pill { text: "Edit"; path: Icons.edit; mouse: mouse }
+                    Pill { id: edit; text: "Edit"; path: Icons.edit; mouse: mouse }
                     Pill {
                         path: Icons.more
                         mouse: dots
