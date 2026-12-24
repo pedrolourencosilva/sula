@@ -180,7 +180,7 @@ Scope {
                 }
                 switches: {
                     const all = {};
-                    for (const one of host.options) all[one.name] = { on: () => ModuleOptions.isOn(one.option), set: on => ModuleOptions.set(one.option, on) };
+                    for (const one of host.options) all[one.name] = { on: () => ModuleOptions.isOn(one.option), set: on => { Arrange.tune(); return ModuleOptions.set(one.option, on); } };
                     return all;
                 }
                 notes: ({ "Search": Shortcuts.keysOf("launcher") })

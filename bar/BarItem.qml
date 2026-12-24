@@ -37,11 +37,11 @@ Item {
     property bool named: false       // the text is a name
     property real limit: 1000        // and this long at most, upright
 
-    // While the bar is edited, what its options change comes and goes: the width slides and a text of
+    // While the bar is edited, or an option switched in the right click menu, what its options change comes and goes: the width slides and a text of
     // another length fades into the new one. Otherwise everything is in place at once.
     property bool settled: false
     property bool slides: false   // always comes and goes sliding, not only while the bar is edited
-    readonly property bool morphs: settled && (Arrange.editing || slides)
+    readonly property bool morphs: settled && (Arrange.editing || Arrange.tuning || slides)
     readonly property real full: upright ? Math.ceil(standing.item?.implicitHeight ?? 0) + 12 : Math.ceil(content.implicitWidth) + 16
     property string seen: ""     // the text on screen
     property string former: ""   // the one fading out

@@ -27,6 +27,12 @@ Singleton {
     property var tight: ({})          // by zone: its long texts are cut to make room
     property int resizing: 0          // pieces changing width: the others follow them, without a spring of their own
 
+    // An option was switched in the right click menu: what it changes in the bar comes and goes as while editing. Long enough for the
+    // first reading of the CPU or the graphics, without which they do not show
+    property bool tuning: false
+    function tune() { tuning = true; tuned.restart(); }
+    Timer { id: tuned; interval: 3500; onTriggered: arrange.tuning = false }
+
     property string held: ""          // being dragged
     property string ghost: ""         // drawn over everything, from the press to where it settles
     property string hovered: ""       // the module under the pointer, which has its plate
