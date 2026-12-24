@@ -131,7 +131,9 @@ Item {
             contentHeight: menu.others.length > 0 ? Math.min(rows.implicitHeight, Theme.menuListHeight) : Theme.menuRowHeight
 
             Label {
-                visible: menu.others.length === 0
+                visible: opacity > 0.01
+                opacity: Math.max(0, Math.min(1, looking.value))
+                Spring { id: looking; target: menu.others.length === 0 ? 1 : 0 }
                 x: 8 + Theme.menuIndent
                 height: Theme.menuRowHeight
                 text: "Looking for networks…"
@@ -280,6 +282,9 @@ Item {
                 }
             }
         }
+        RowMotion { id: motion; row: entry; still: wifiList.open && Math.abs(wifiList.offset) < 0.5; fades: still }
+        opacity: motion.shown
+        transform: Translate { y: motion.offset }
         Spring { id: turn; target: entry.typing ? 1 : 0 }   // 0 = name, 1 = password
         Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
 

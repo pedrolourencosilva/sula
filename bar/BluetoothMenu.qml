@@ -202,6 +202,7 @@ Item {
                         DeviceRow {
                             color: device?.paired ? Theme.text : Theme.dimmed
                             inUse: "Connected"
+                            fades: list.open && Math.abs(list.offset) < 0.5
                         }
                     }
                     Label {
@@ -270,20 +271,11 @@ Item {
         // While it is the title of the code, the name is there and not here.
         text: menu.turned && device === BluetoothLink.asker || device && device === menu.flown ? "" : device?.name ?? ""
 
-        // A line that leaves or comes above moves this one with the spring.
-        property real lastY: 0
-        property bool placed: false
-        Component.onCompleted: Qt.callLater(() => { lastY = y; placed = true; })
-        onYChanged: {
-            if (placed) {
-                slide.value += lastY - y;
-                slide.span = Math.abs(slide.value);
-                slide.start();
-            }
-            lastY = y;
-        }
-        Spring { id: slide; target: 0 }
-        transform: Translate { y: slide.value }
+        // One that comes while the list is open fades in, and one that leaves or comes above moves this one with the spring.
+        property bool fades: false
+        RowMotion { id: motion; row: entry; fades: entry.fades }
+        opacity: motion.shown
+        transform: Translate { y: motion.offset }
         status: !device ? ""
             : device.pairing || BluetoothLink.device === device && !device.paired ? "Pairing…"
             : BluetoothLink.device === device || device.state === BluetoothDeviceState.Connecting ? "Connecting…"
