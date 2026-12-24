@@ -180,8 +180,10 @@ Item {
     }
     Item {   // the dock, with its own first apps
         id: dock
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: mini.lift - 10 * mini.unit * (1 - mini.there) }
-        opacity: mini.there
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: mini.lift - 10 * mini.unit * (1 - there) }
+        readonly property real there: mini.there * Math.max(0, Math.min(1, docked.value))
+        Spring { id: docked; target: Options.dockEnabled ? 1 : 0 }
+        opacity: there
         width: apps.width + 4 * mini.unit
         height: 10 * mini.unit
         AppGlass {

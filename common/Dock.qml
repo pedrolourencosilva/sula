@@ -110,11 +110,13 @@ Singleton {
     function quit(key) { (trayed[key] ?? []).forEach(pid => Quickshell.execDetached([Quickshell.shellDir + "/scripts/tray-apps", "quit", String(pid)])); }
     Process {
         id: trayReader
-        running: true
+        readonly property bool wanted: Options.dockEnabled   // only its menus use it
+        onWantedChanged: running = wanted
+        Component.onCompleted: running = wanted
         command: [Quickshell.shellDir + "/scripts/tray-apps"]
         stdout: StdioCollector { onStreamFinished: dock.trayApps = JSON.parse(text || "[]") }
     }
-    Timer { id: trayChange; interval: 300; onTriggered: { if (trayReader.running) restart(); else trayReader.running = true; } }   // time for the icon to have a name
+    Timer { id: trayChange; interval: 300; onTriggered: { if (!trayReader.wanted) return; if (trayReader.running) restart(); else trayReader.running = true; } }   // time for the icon to have a name
     Connections {
         target: SystemTray.items
         function onValuesChanged() { trayChange.restart(); }

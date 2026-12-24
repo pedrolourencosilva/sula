@@ -20,7 +20,7 @@ PanelWindow {
     readonly property real screenLength: upright ? screen.height : screen.width
     readonly property real windowLength: upright ? height : width
     readonly property real windowDepth: upright ? width : height
-    readonly property real out: Place.dockOut * (reach + 24)     // going to another side
+    readonly property real out: Place.dockOut * (reach + 24)     // going to another side, or turned off
     function box(along, away, length, depth) { return Place.box(side, along, away, length, depth, width, height); }
     function on(point) { return (upright ? point.y : point.x) - middle; }   // along, from the middle
     // Where this window is on the screen. The zone of a bar at a side moves it, when it is not left out of them.
@@ -93,7 +93,7 @@ PanelWindow {
     color: "transparent"
     anchors { bottom: side === "bottom"; top: side === "top"; left: side === "left"; right: side === "right" }
     // Always open, it may keep its height for itself: windows then end above it
-    readonly property bool roomy: Options.dockAlwaysOpen && Options.dockMakeRoom
+    readonly property bool roomy: Options.dockEnabled && Options.dockAlwaysOpen && Options.dockMakeRoom
     // In this order: setting the zone makes the mode Normal, and then the bar on the same side pushes this window
     function reserve() {
         exclusiveZone = roomy ? reach : 0;

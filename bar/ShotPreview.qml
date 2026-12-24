@@ -22,7 +22,7 @@ Scope {
     }
     // Where it ends up, on the screen: past the dock when that is on the same side, or so long that it gets there.
     function corner(size) {
-        const s = screen, far = Theme.dockFloat + Theme.dockHeight;
+        const s = screen, far = Options.dockEnabled ? Theme.dockFloat + Theme.dockHeight : 0;
         const row = Dock.keys.length * Theme.dockSlot + Theme.dockGap + 2 * Theme.dockPadding;
         const beside = Place.dockUpright ? far : 0;
         const over = !Place.dockUpright && (s.width + row) / 2 > s.width - size.width - 2 * Shot.margin ? far : 0;

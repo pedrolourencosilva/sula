@@ -111,7 +111,8 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Match wallpaper brightness": return Automatic.applies && Automatic.known;
         case "App appearance": case "App theme": return themeApps.length > 0;
         case "Blur": return false;   // every Material is glass now and blurs by itself (2026-12-21); solid, nothing shows through
-        case "Reserve screen space": return Options.dockAlwaysOpen;
+        case "Dock position": case "Dock background": case "Keep Dock visible": return Options.dockEnabled;
+        case "Reserve screen space": return Options.dockEnabled && Options.dockAlwaysOpen;
         case "Font": return FontOptions.available && FontOptions.families.length > 0;
         case "Sula": return !!About.sulaRevision;
         case "Hyprland": return !!About.hyprlandVersion;

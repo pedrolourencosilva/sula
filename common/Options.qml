@@ -12,6 +12,7 @@ Singleton {
     readonly property string dockChosen: choice("dock")
     readonly property string dock: solid ? "none" : dockChosen
     readonly property bool dockOpenOnFreeScreen: file.document.dockOpenOnFreeScreen !== false
+    readonly property bool dockEnabled: choice("dockEnabled")
     readonly property bool dockAlwaysOpen: file.document.dockAlwaysOpen === true
     // Trial, options.json only: the Liquid dock and switcher as black glass with no white, this dark (Theme.liquidDim if unset)
     readonly property real dockTint: typeof file.document.dockTint === "number" ? Math.max(0, Math.min(1, file.document.dockTint)) : -1
@@ -69,7 +70,7 @@ Singleton {
         ? file.document.calendarFirstWeekday : undefined
 
     readonly property var defaults: ({
-        dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false, light: false,
+        dockEnabled: true, dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false, light: false,
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
@@ -145,6 +146,7 @@ Singleton {
         case "touchpadNaturalScroll":
         case "touchpadTapToClick":
         case "touchpadDisableWhileTyping":
+        case "dockEnabled":
         case "dockOpenOnFreeScreen":
         case "dockAlwaysOpen":
         case "dockMakeRoom":

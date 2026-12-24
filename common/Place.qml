@@ -14,6 +14,7 @@ Singleton {
     readonly property real barOut: Math.max(0, Math.min(1, barMove.value))     // 0 in its place, 1 out of the screen
     readonly property real dockOut: Math.max(0, Math.min(1, dockMove.value))
     Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); }
+    readonly property bool dockHere: Options.dockEnabled || dockOut < 0.98   // turned off, it goes out by its edge and is then unloaded
     property bool held: false      // the settings, open as a menu, go back into the bar before it goes
     readonly property bool turning: Options.barSide !== bar || barOut > 0.02
     readonly property bool still: !barMove.running && !dockMove.running && bar === Options.barSide && dock === Options.dockSide
@@ -24,7 +25,7 @@ Singleton {
     }
     Spring {
         id: dockMove
-        target: Options.dockSide !== place.dock ? 1 : 0
+        target: Options.dockSide !== place.dock || !Options.dockEnabled ? 1 : 0
         onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turn)
     }
     // When they trade sides, neither comes in where the other has not gone out yet.

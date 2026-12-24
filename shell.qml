@@ -20,7 +20,7 @@ ShellRoot {
         Bar {}
     }
     Variants {
-        model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
+        model: Place.dockHere ? Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name)) : []
         DockWindow {}
     }
 

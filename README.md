@@ -81,7 +81,7 @@ are sent, and the names you search for.
 
 ## Settings
 
-The bar and the dock can each be on any side of the screen, never the same one: Bar & Dock, in the settings.
+The bar and the dock can each be on any side of the screen, never the same one, and the dock can be turned off: Bar & Dock, in the settings.
 
 A click on sula's mark, at the left of the bar, opens the settings. They can also have a key:
 
