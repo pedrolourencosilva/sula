@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Services.SystemTray
 import qs.common
 
-// The tray. A click opens the menu; a middle click opens the app. The right button is the bar's (Bar), as on every module.
+// The tray. A click opens the menu; a middle click opens the app, as does a line in the menu. The right button is the bar's (Bar), as on every module.
 Grid {   // one line, or one column on an upright bar
     columns: Place.upright ? 1 : 1000
     id: tray
@@ -17,21 +17,34 @@ Grid {   // one line, or one column on an upright bar
     // How large a picture each app sends (scripts/tray-icon-sizes). An app that sends only a small
     // one (ChatGPT: 32 px) is drawn with the icon theme's tray symbol, if the theme has one.
     property var sizes: ({})
+    property var shut: []   // the ids of those that cannot be opened by their icon
     Process {
         id: sizer
         running: true
         command: [Quickshell.shellDir + "/scripts/tray-icon-sizes"]
-        stdout: StdioCollector { onStreamFinished: tray.sizes = JSON.parse(text || "{}") }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = JSON.parse(text || "{}");
+                tray.sizes = found.sizes ?? {};
+                tray.shut = found.shut ?? [];
+            }
+        }
     }
     Connections {
         target: SystemTray.items
         function onObjectInsertedPost() { sizer.running = true; }
     }
 
+    // The app it is of. Some (Electron) have nothing but a made up id, which tells nothing
+    function nameOf(item) { return AppNames.of(item.title || (/status_icon/.test(item.id) ? "" : item.id)); }
+
     Component {
         id: trayMenu
         TrayMenu {
             handle: tray.shown?.menu ?? null
+            name: !tray.shown ? "" : tray.nameOf(tray.shown) || tray.shown.tooltipTitle
+            opens: !!tray.shown && !tray.shown.onlyMenu && !tray.shut.includes(tray.shown.id)
+            onOpened: tray.shown?.activate()
             onChosen: tray.menus.close()
         }
     }
@@ -82,8 +95,7 @@ Grid {   // one line, or one column on an upright bar
                 onClicked: e => { const app = e.button === Qt.MiddleButton; tip.then(() => icon.ask(app)); }
                 onContainsMouseChanged: tip.hover(containsMouse && tray.menus.openItem !== icon)
             }
-            // The app it is of. Some (Electron) have nothing but a made up id, which tells nothing
-            Tip { id: tip; item: icon; text: icon.modelData.tooltipTitle || AppNames.of(icon.modelData.title || (/status_icon/.test(icon.modelData.id) ? "" : icon.modelData.id)) }
+            Tip { id: tip; item: icon; text: icon.modelData.tooltipTitle || tray.nameOf(icon.modelData) }
         }
     }
 }

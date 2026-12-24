@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Check which lines of a tray menu count as the one that opens the app (common/trayOpen.js)."""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+CASES = [("Open", "", True), ("Show Discord", "Discord", True), ("Abrir ChatGPT", "ChatGPT", True), ("Show/Hide window", "", True),
+         ("&Restore", "", True), ("Mostrar aplicativo", "Claude", True), ("Open settings", "Discord", False),
+         ("Show notifications", "Discord", False), ("Pause sync", "Nextcloud", False), ("Quit Discord", "Discord", False), ("", "", False)]
+
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    shutil.copy(ROOT / "common/trayOpen.js", home)
+    checks = "".join(f"if (Tray.opens({text!r}, {name!r}) !== {str(right).lower()}) wrong.push({text!r}); " for text, name, right in CASES)
+    (home / "shell.qml").write_text(f"""
+import QtQuick
+import Quickshell
+import "trayOpen.js" as Tray
+ShellRoot {{ Timer {{ interval: 50; running: true
+    onTriggered: {{ const wrong = []; {checks} console.log(wrong.length ? "Wrong: " + wrong.join(", ") : "Tray lines passed"); Qt.quit(); }} }} }}
+""")
+    env = dict(HOME=tmp, PATH=os.environ["PATH"], QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=tmp)
+    result = subprocess.run(["qs", "-p", str(home / "shell.qml")], env=env, text=True, capture_output=True, timeout=20)
+    log = result.stdout + result.stderr
+    assert "Tray lines passed" in log, log
+    print("Tray lines passed")

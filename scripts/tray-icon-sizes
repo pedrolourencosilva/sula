@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Print, as JSON, how large a picture each tray app offers: {"chatgpt": 32, ...}.
+"""Print, as JSON, how large a picture each tray app offers, and which cannot be opened by their icon:
+{"sizes": {"chatgpt": 32, ...}, "shut": ["nm-applet", ...]}.
 
-Keyed by the tooltip title, lowercased, which is what bar/Tray.qml can see. An app that names
-a themed icon instead of sending pictures is left out: its icon is already sharp.
+The sizes are keyed by the tooltip title, lowercased, which is what bar/Tray.qml can see. An app that names
+a themed icon instead of sending pictures is left out: its icon is already sharp. The others are by their id: they describe themselves, with no "Activate" in it
+(libappindicator). One that does not describe itself (Chromium, Electron) is taken as able to.
 """
 import json
 import subprocess
@@ -14,12 +16,19 @@ def get(service, path, prop, interface="org.kde.StatusNotifierItem"):
     return json.loads(out.stdout)["data"] if out.returncode == 0 else None
 
 
-sizes = {}
+def shut(service, path):
+    out = subprocess.run(["busctl", "--user", "--xml-interface", "introspect", service, path], capture_output=True, text=True, timeout=2)
+    return "org.kde.StatusNotifierItem" in out.stdout and 'name="Activate"' not in out.stdout
+
+
+sizes, closed = {}, []
 for entry in get("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
                  "RegisteredStatusNotifierItems", "org.kde.StatusNotifierWatcher") or []:
     service, _, path = entry.partition("/")
     path = "/" + (path or "StatusNotifierItem")
     try:
+        if shut(service, path):
+            closed.append(get(service, path, "Id"))
         if get(service, path, "IconName"):
             continue
         tooltip = get(service, path, "ToolTip")
@@ -29,4 +38,4 @@ for entry in get("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
             sizes[name] = max(width for width, _, _ in pictures)
     except (subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
         continue
-print(json.dumps(sizes))
+print(json.dumps({"sizes": sizes, "shut": closed}))
