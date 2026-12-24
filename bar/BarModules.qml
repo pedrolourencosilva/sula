@@ -126,6 +126,7 @@ Item {
     // Asked for with a right click: once the desktop is in its place, as both at once lose frames.
     function openWanted() {
         const key = Arrange.wanted;
+        Arrange.arrived();
         Arrange.wanted = "";
         const module = key !== "" && Arrange.screen === screenName ? moduleOf(key) : null;
         if (module?.size > 0) openMenu(key, module.held);

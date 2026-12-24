@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Hyprland
 import Quickshell.Services.UPower
 
 // The bar being arranged ("Edit desktop", with the widgets: EditDesktop): on which screen, and what is being dragged. Where the modules
@@ -77,6 +78,28 @@ Singleton {
         if (genie && Settings.open) genie.leave(on);
         else start(on);
     }
+    // Asked for by name (the search): on this screen, or on the first with a bar if it has none. `piece` with its menu out and
+    // `option` lit there; one that is not in the bar has its box lit. `kind`: the widgets of that kind spread out instead.
+    property string option: ""
+    property string kind: ""
+    property string lit: ""
+    Timer { id: dim; interval: Theme.settingsFound; onTriggered: { arrange.lit = ""; arrange.option = ""; } }
+    function find(piece, option = "", kind = "", on = Hyprland.focusedMonitor?.name) {
+        const bar = Menus.bars.find(bar => bar.screen?.name === on) ?? Menus.bars[0];
+        if (!bar) return;
+        arrange.option = option;
+        arrange.kind = kind;
+        ask(bar.screen.name, piece);
+    }
+    readonly property bool asked: wanted !== "" || kind !== ""
+    // By the bar, once the desktop is in its place
+    function arrived() {
+        if (kind !== "") pile = kind;
+        kind = "";
+        if (wanted !== "" && BarLayout.removed.includes(wanted)) lit = wanted;
+        dim.restart();
+    }
+
     // `carried`: the window is the genie's to hide and bring back.
     function start(on, carried) {
         if (!on || on === screen) return;
@@ -96,6 +119,7 @@ Singleton {
         if (!editing) return;
         release();
         wanted = "";
+        kind = "";
         screen = "";
         ghost = "";
         pile = "";

@@ -56,7 +56,7 @@ PanelWindow {
     }
     Connections {   // "Edit desktop" from the menu of a module: its own opens once the desktop is in its place
         target: edit
-        function onShownChanged() { if (Arrange.wanted !== "" && edit.editing && edit.shown > 0.98) modules.openWanted(); }
+        function onShownChanged() { if (Arrange.asked && edit.editing && edit.shown > 0.98) modules.openWanted(); }
     }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
     SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0 }

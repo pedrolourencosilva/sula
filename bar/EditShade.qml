@@ -184,7 +184,7 @@ Scope {
                         visible: here
                         opacity: out && Arrange.ghost !== modelData ? 1 : 0
                         width: name.implicitWidth + 28
-                        lit: chipMouse.containsMouse
+                        lit: chipMouse.containsMouse || Arrange.lit === modelData
                         // The boxes move at once; one already there slides instead.
                         readonly property var place: tray.places[modelData] ?? null
                         property var before: null
@@ -209,7 +209,7 @@ Scope {
                         Slide { id: slideX }
                         Slide { id: slideY }
                         transform: Translate { x: slideX.value; y: slideY.value }
-                        Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: host.light(BarTone.lit(lit.value)); Spring { id: lit; target: chipMouse.containsMouse ? 1 : 0 } }
+                        Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: host.light(BarTone.lit(lit.value)); Spring { id: lit; target: chip.lit ? 1 : 0 } }
                         MouseArea {
                             id: chipMouse
                             anchors.fill: parent

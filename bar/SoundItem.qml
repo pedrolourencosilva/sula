@@ -36,4 +36,8 @@ Component { id: soundMenu; SoundMenu {} }
         if (!active) Levels.show("volume");
         else Cove.level();
     }
+    Connections {   // from the launcher
+        target: Menus
+        function onAsked(name) { item.menus.answer(name, "sound", item, soundMenu); }
+    }
 }

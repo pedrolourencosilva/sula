@@ -1,10 +1,12 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.common
 
 // What the settings hold: the pages, what is in each and which of it this machine has. The search in the settings
-// and the launcher (after ">") find it here; neither has a list of its own. Nothing is asked of the system
-// until something is searched for.
+// and the launcher find it here; neither has a list of its own. Nothing is asked of the system until something is
+// searched for: all of it for the search of the settings and for ">" (`searching`), and for the launcher without it only
+// what its results need (`want`).
 Scope {
     id: index
     property alias searching: capabilities.searching
@@ -27,28 +29,29 @@ Scope {
 
     // The pages and what is in them, by the name written there. A line with the same name as another has its own
     // `key`, given here after its words.
-    readonly property var findable: {
-        if (!searching) return [];
-        const list = pages.filter(p => p.id !== "power" || capabilities.power).map(p => ({ id: p.name, name: p.name, page: p.id, icon: p.icon, genericName: "", keywords: [] }));
+    // `open`: it is not on a page, and this takes the person to where it is.
+    readonly property var findable: searching ? rows.map(fit).filter(Boolean) : []
+    function want(entries) { capabilities.want(entries.map(entry => entry.id)); }
+    function fit(entry) {   // the entry, if this machine has it now
+        if (entry.can ? !entry.can() : !capabilities.available(entry.id)) return null;
+        if (entry.page !== "displays" || entry.genericName === "" || entry.genericName.endsWith("Night light")) return entry;
+        const fits = o => capabilities.display(entry.id, o);
+        const preferred = output ?? Displays.focusedOutput;
+        const found = fits(preferred) ? preferred : Displays.outputs.find(fits);
+        return found ? Object.assign({}, entry, { connector: found.connector }) : null;
+    }
+    readonly property var rows: {
+        const list = pages.map(p => ({ id: p.name, name: p.name, page: p.id, icon: p.icon, genericName: "", keywords: [], category: "" }));
         const add = (page, section, name, icon, words, key, card) => {
-            const id = key ?? name;
-            if (!capabilities.available(id)) return;
-            let connector = "";
-            if (page === "displays" && section !== "Night light") {
-                const fits = o => capabilities.display(id, o);
-                const preferred = output ?? Displays.focusedOutput;
-                const found = fits(preferred) ? preferred : Displays.outputs.find(fits);
-                if (!found) return;
-                connector = found.connector;
-            }
             const category = pages.find(p => p.id === page).name;
             list.push({
-                id: id, connector: connector, name: name, page: page, card: card, icon: icon,
+                id: key ?? name, name: name, page: page, card: card, icon: icon,
                 genericName: section ? category + " · " + section : category,
+                category: category,
                 keywords: words.split(" ")
             });
         };
-        add("appearance", "", "Material", Icons.palette, "color colour liquid glass dark solid tone theme tint");
+        add("appearance", "", "Material", Icons.palette, "color colour liquid glass dark light mode solid tone theme tint");
         add("appearance", "Bar and menus", "Bar style", Icons.apps, "connected detached floating transparent strip layout");
         add("appearance", "Bar and menus", "Glass clarity", Icons.opacity, "frosted clear transparency opacity blur diffusion soft see through");
         add("appearance", "Bar and menus", "Transparency", Icons.opacity, "opacity solid clear see through glass");
@@ -66,7 +69,7 @@ Scope {
         add("accessibility", "Effects", "Reduce motion", Icons.motion, "animations");
         add("accessibility", "Effects", "Reduce transparency", Icons.opacity, "solid glass");
         add("accessibility", "Effects", "Increase contrast", Icons.brightness, "text edges");
-        add("bar-dock", "", "Edit desktop", Icons.tune, "bar modules pieces move widgets clock calendar music system stats add remove join");
+        add("bar-dock", "", "Edit desktop", Icons.tune, "customise customize personalise bar modules pieces move rearrange widgets add remove join");
         add("bar-dock", "Bar", "Bar position", Icons.tune, "side top bottom left right vertical edge panel");
         add("bar-dock", "Dock", "Enable Dock", Icons.apps, "enable dock show hide turn off disable remove");
         add("bar-dock", "Dock", "Dock position", Icons.tune, "side top bottom left right vertical edge");
@@ -99,7 +102,7 @@ Scope {
         add("notifications", "Popups", "Show popups on", Icons.computer, "display screen monitor");
         add("notifications", "Popups", "Hide popups after", Icons.clock, "duration time seconds");
         add("notifications", "Popups", "Hide notification previews", Icons.eyeOff, "private privacy content");
-        add("notifications", "Interruptions", "Do not disturb", Icons.bellOff, "silence quiet");
+        add("notifications", "Interruptions", "Do not disturb", Icons.bellOff, "dnd silence silent quiet mute focus");
         add("notifications", "Interruptions", "Do not disturb while screen sharing", Icons.screenShare, "silence presentation mirroring");
         add("notifications", "Interruptions", "App notifications", Icons.apps, "silence mute");
         add("notifications", "Sula", "Update notifications", Icons.update, "updates version new");
@@ -127,6 +130,27 @@ Scope {
         add("about", "", "Software update", Icons.update, "update install version check new", "Software update");
         for (const name of ["Sula", "Hyprland", "Quickshell", "Kernel", "Graphics"])
             add("about", "System", name, Icons.computer, "system revision version");
+        for (const id in Shortcuts.names)
+            add("input", "Keyboard shortcuts", Shortcuts.names[id] + " shortcut", Icons.keyboard, "keys binding hotkey", "Shortcut " + id, "Keyboard shortcuts");
+
+        // What is set where it is, in "Edit desktop": the modules of the bar, with the options of each, and the widgets.
+        const place = (id, name, icon, where, words, can, open) => list.push({ id: id, name: name, icon: icon, genericName: where, category: where,
+            keywords: words.split(" "), can: can, open: open });
+        const modules = { workspaces: "desktops spaces", appName: "current window title name", tray: "system tray background apps icons", media: "player song now playing media",
+            clock: "time date", weather: "forecast temperature", inUse: "microphone camera recording", stats: "memory ram cpu gpu processor temperature usage monitor",
+            layout: "language input", network: "wifi internet ethernet", bluetooth: "devices", sound: "volume audio", battery: "charge power",
+            notices: "bell unread", control: "center quick settings" };
+        for (const key in modules) {
+            const can = () => Menus.bars.length > 0 && Arrange.usable(key);
+            place("module " + key, Arrange.names[key], Arrange.symbols[key], "Bar", "module bar " + modules[key], can, () => Arrange.find(key));
+            for (const one of ModuleOptions.items[key] ?? [])
+                place("option " + one.option, one.name, one.icon, "Bar · " + Arrange.names[key], "show bar " + one.words, can, () => Arrange.find(key, one.option));
+        }
+        for (const kind of Widgets.catalog)
+            place("widget " + kind.kind, kind.name, kind.symbol, "Widgets", "widget desktop add " + kind.versions.map(one => one.name.toLowerCase()).join(" "),
+                () => Menus.bars.length > 0, () => Arrange.find("", "", kind.kind));
+        place("App volume", "App volume", Icons.volumeUp, "Sound menu", "mixer volume application per-app audio",
+            () => Arrange.usable("sound") && BarLayout.isPlaced("sound") && Menus.bars.some(bar => bar.screen?.name === Hyprland.focusedMonitor?.name), () => Menus.asked("sound"));
         return list;
     }
 
@@ -163,7 +187,8 @@ Scope {
     function touchpad(field) { return { on: () => TouchpadOptions.value(field) === true, set: value => TouchpadOptions.set(field, value) }; }
     function switchOf(id) {
         const app = /^app-theme-(.+)$/.exec(id)?.[1];
+        const option = /^option (.+)$/.exec(id)?.[1];
         return app ? { on: () => Wallpapers.themes.current[app] === true, set: value => Wallpapers.themes.save({ [app]: value }) }
-            : switches[id] ?? null;
+            : option ? { on: () => ModuleOptions.isOn(option), set: value => ModuleOptions.set(option, value) } : switches[id] ?? null;
     }
 }

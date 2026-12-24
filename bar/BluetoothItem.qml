@@ -24,4 +24,8 @@ Component { id: bluetoothMenu; BluetoothMenu {} }
         Cove.toggle(!adapter.enabled);
         adapter.enabled = !adapter.enabled;
     }
+    Connections {   // from the launcher
+        target: Menus
+        function onAsked(name) { item.menus.answer(name, "bluetooth", item, bluetoothMenu); }
+    }
 }

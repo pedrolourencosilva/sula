@@ -15,22 +15,6 @@ Item {
     }
     Component.onDestruction: { for (const release of reading) release(); }
 
-    // [icon, name, option of ModuleOptions]
-    readonly property var all: ({
-        media: [[Icons.text, "Artist with the song", "showArtist"]],
-        clock: [[Icons.calculate, "Date", "showDate"], [Icons.sleep, "12-hour clock", "twelveHour"]],
-        weather: [[Icons.temperature, "Fahrenheit", "fahrenheit"]],
-        stats: [[Icons.widgets, "Memory", "showMemory"], [Icons.cpu, "CPU", "showCpu"],
-            ...(ModuleOptions.statsAvailable.showGpu ? [[Icons.gpu, "GPU", "showGpu"]] : []),
-            ...(ModuleOptions.statsAvailable.showTemperature ? [[Icons.temperature, "Temperature", "showTemperature"]] : [])],
-        network: [[Icons.text, "Wi-Fi name", "showWifiName"]],
-        sound: [[Icons.text, "Volume number", "showVolumeNumber"]],
-        battery: [[Icons.text, "Percentage", "showBatteryPercentage"]]
-    })
-    function isOn(option) {
-        return option in ModuleOptions.statsAvailable ? ModuleOptions.statsShown[option] : ModuleOptions[option];
-    }
-
     signal removed()
     implicitWidth: 260
     implicitHeight: column.implicitHeight + 20
@@ -48,20 +32,21 @@ Item {
             font.weight: Theme.strongWeight
         }
         Repeater {
-            model: menu.all[menu.key] ?? []
+            model: ModuleOptions.items[menu.key] ?? []
             MenuRow {
                 id: line
                 required property var modelData
-                icon: modelData[0]
-                text: modelData[1]
+                icon: modelData.icon
+                text: modelData.name
+                active: Arrange.option === modelData.option   // it was searched for
                 tapSound: false
                 onChosen: {
-                    const on = !menu.isOn(modelData[2]);
-                    if (ModuleOptions.set(modelData[2], on)) Cove.toggle(on);
+                    const on = !ModuleOptions.isOn(modelData.option);
+                    if (ModuleOptions.set(modelData.option, on)) Cove.toggle(on);
                 }
                 Switch {
                     anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
-                    on: menu.isOn(line.modelData[2])
+                    on: ModuleOptions.isOn(line.modelData.option)
                 }
             }
         }

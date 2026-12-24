@@ -14,6 +14,7 @@ Singleton {
     property var asked: null
     signal summoned()
     function show(entry) {
+        if (entry.open) { entry.open(); return; }   // it is not in the settings
         select(entry.page);
         asked = entry;
         if (windowed) open = true;

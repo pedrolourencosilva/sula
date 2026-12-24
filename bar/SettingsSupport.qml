@@ -8,19 +8,39 @@ import qs.common
 Scope {
     id: support
     required property bool searching
+    property bool pages: true   // it is of the settings, which show all of it; for the launcher, only what it found is asked for
     property var releases: []
+    property var asked: ({})
     function stop() {
         for (const release of releases) release();
         releases = [];
+        asked = {};
+    }
+    // Where the system is asked, and which of the names below depend on it
+    readonly property var sources: ({
+        tools: { start: () => { reader.running = true; }, names: ["Startup apps", "Add an app", "Save screenshots", "Screenshots folder", "Clipboard history",
+            "Clear clipboard history", "Clear history", "Wallpaper folder", "App appearance", "App theme", "Lock screen after", "Turn off display after", "Sleep after", "Power & lock"] },
+        input: { start: () => InputDevices.acquire(), names: ["Mouse natural scrolling", "Natural scrolling", "Tap to click", "Disable touchpad while typing"] },
+        power: { start: () => PowerOptions.acquire(), names: ["Power mode", "Power & lock"] },
+        audio: { start: () => AudioDevices.acquire(), names: ["Input device", "Output device"] },
+        sharing: { start: () => ScreenSharing.acquire(), names: ["Do not disturb while screen sharing"] },
+        night: { start: () => { NightLight.refresh(); }, names: ["Night light", "Colour temperature"] },
+        brightness: { start: () => { DisplayBrightness.refresh(); }, names: ["Brightness"] },
+        idle: { start: () => { IdleOptions.refresh(); }, names: ["Lock screen after", "Turn off display after", "Sleep after"] },
+        about: { start: () => { About.load(); }, names: ["Sula", "Hyprland", "Quickshell", "Kernel", "Graphics"] }
+    })
+    function want(names) {   // all of them without `names`
+        for (const key in sources) {
+            if (asked[key] || names && !names.some(name => sources[key].names.includes(name))) continue;
+            asked[key] = true;
+            const release = sources[key].start();
+            if (release) releases = [...releases, release];
+        }
     }
     onSearchingChanged: {
         if (!searching) { stop(); return; }
-        releases = [InputDevices.acquire(), PowerOptions.acquire(), AudioDevices.acquire(), ScreenSharing.acquire()];
-        NightLight.refresh();
-        DisplayBrightness.refresh();
-        IdleOptions.refresh();
-        Shortcuts.refresh();
-        About.load();
+        if (pages) Shortcuts.refresh();
+        want();
     }
     Component.onDestruction: { stop(); peeked(); }
 
@@ -32,7 +52,7 @@ Scope {
     onSeenChanged: if (seen) Qt.callLater(peeked)
     Timer {
         interval: 500
-        running: true
+        running: support.pages
         onTriggered: {
             if (!IdleOptions.ready) IdleOptions.refresh();
             if (!support.seen) support.peeking = [PowerOptions.acquire(), InputDevices.acquire()];
@@ -68,7 +88,8 @@ Scope {
     readonly property bool power: PowerOptions.profiles.length > 1 || hypridle || ChargeLimit.percent > 0
 
     Process {
-        running: true
+        id: reader
+        running: support.pages
         command: ["timeout", "5", "sh", "-c", `
             test -x "$HOME/.config/sula/app-theme" && echo app-theme
             python3 "$0" --list 2>/dev/null | sed 's/^/theme:/'
@@ -116,6 +137,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
 
     function available(key) {
         switch (key) {
+        case "Power & lock": return power;
         case "Startup apps": case "Add an app": return startup;
         case "Save screenshots": return screenshots;
         case "Screenshots folder": return screenshots && Options.screenshotSave;
@@ -152,7 +174,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Night light": return NightLight.available;
         case "Colour temperature": return NightLight.available && NightLight.mode !== "off";
         case "Software update": return Updates.found;
-        default: return true;
+        default: return key.startsWith("Shortcut ") ? Shortcuts.readable : true;
         }
     }
 }

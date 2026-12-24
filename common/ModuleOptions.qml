@@ -4,6 +4,7 @@ import Quickshell
 
 // Preferences are shared across outputs and survive a module being removed.
 Singleton {
+    id: options
     readonly property bool ready: file.ready && MediaOptions.ready
     readonly property bool saving: file.saving || MediaOptions.saving
     readonly property string error: file.error || MediaOptions.error
@@ -31,6 +32,21 @@ Singleton {
         if (!Object.values(selected).some(Boolean)) selected.showMemory = true;
         return Object.freeze(selected);
     }
+
+    // What the menu of each module has (ModuleMenu), and the search. `words`: what else they are looked for by.
+    readonly property var items: ({
+        media: [{ icon: Icons.text, name: "Artist with the song", option: "showArtist", words: "song music track title" }],
+        clock: [{ icon: Icons.calculate, name: "Date", option: "showDate", words: "show day clock" },
+            { icon: Icons.sleep, name: "12-hour clock", option: "twelveHour", words: "24-hour 24 hour time format am pm" }],
+        weather: [{ icon: Icons.temperature, name: "Fahrenheit", option: "fahrenheit", words: "celsius temperature units degrees" }],
+        stats: [{ icon: Icons.widgets, name: "Memory", option: "showMemory", words: "ram usage" }, { icon: Icons.cpu, name: "CPU", option: "showCpu", words: "processor usage" },
+            ...(statsAvailable.showGpu ? [{ icon: Icons.gpu, name: "GPU", option: "showGpu", words: "graphics usage" }] : []),
+            ...(statsAvailable.showTemperature ? [{ icon: Icons.temperature, name: "Temperature", option: "showTemperature", words: "heat cpu degrees" }] : [])],
+        network: [{ icon: Icons.text, name: "Wi-Fi name", option: "showWifiName", words: "wifi ssid network" }],
+        sound: [{ icon: Icons.text, name: "Volume number", option: "showVolumeNumber", words: "volume percentage percent level" }],
+        battery: [{ icon: Icons.text, name: "Percentage", option: "showBatteryPercentage", words: "battery percent number charge level" }]
+    })
+    function isOn(option) { return option in statsAvailable ? statsShown[option] : options[option]; }
 
     // Load one subscription per visible stats module. Destroy it when hidden.
     readonly property Component statsSubscription: Component {

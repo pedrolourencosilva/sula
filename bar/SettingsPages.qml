@@ -31,6 +31,7 @@ Item {
     property var pendingEntry: null
     Timer { id: forget; interval: Theme.settingsFound; onTriggered: settings.mark("") }
     function go(entry) {
+        if (entry.open) { entry.open(); return; }
         select(entry.page);
         if (displayed !== current) {
             pendingEntry = entry;
