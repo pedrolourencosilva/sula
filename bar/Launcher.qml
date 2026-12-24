@@ -225,7 +225,7 @@ Scope {
                             clip: true
                             layer.enabled: edges.active
                             layer.effect: edges.effect
-                            ScrollEdges { id: edges; parent: viewport.parent; viewport: rows }
+                            ScrollEdges { id: edges; parent: viewport.parent; viewport: rows; over: mouse; out: 8; onTaken: scroll.stop() }
 
                             Rectangle {   // outside the ListView so its delegate culling cannot hide the highlight
                                 visible: Launch.results.length > 0 && Launch.current?.kind !== "none"

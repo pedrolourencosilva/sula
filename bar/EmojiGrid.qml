@@ -53,7 +53,7 @@ Item {
         clip: true
         layer.enabled: edges.active
         layer.effect: edges.effect
-        ScrollEdges { id: edges; viewport: view }
+        ScrollEdges { id: edges; viewport: view; over: mouse; out: 8; onTaken: scroll.stop() }
         onMovementStarted: scroll.stop()
 
         Rectangle {   // the one selected

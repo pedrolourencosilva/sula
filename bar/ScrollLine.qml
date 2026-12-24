@@ -1,0 +1,61 @@
+import QtQuick
+import qs.common
+
+// Where a long list is, and how long (Pedro, 2026-12-24): a thin line at its side, there while it scrolls or the pointer
+// moves over it, and gone a moment later. Under the pointer it thickens, and can be dragged.
+// Made by ScrollEdges, only for what does not fit.
+Item {
+    id: line
+    required property Flickable viewport
+    required property Item over
+    property int out: 0
+    signal taken()   // dragged: what else moves the list stops
+
+    readonly property real track: height - 2 * Theme.scrollLineGap
+    readonly property real size: Math.min(track, Math.max(Theme.scrollLineLeast, track * viewport.height / Math.max(1, viewport.contentHeight)))
+    readonly property real end: Math.max(1, viewport.contentHeight - viewport.height)
+    readonly property real at: Math.max(0, Math.min(1, (viewport.contentY - viewport.originY) / end))
+
+    anchors.fill: parent
+    z: 1
+
+    HoverHandler {   // not on the line itself, which would keep the pointer from what is under it
+        parent: line.over
+        property point last: Qt.point(-1, -1)
+        onPointChanged: {   // Qt also tells it again with the pointer still
+            const now = point.scenePosition;
+            if (!hovered || now.x === last.x && now.y === last.y) return;
+            last = Qt.point(now.x, now.y);
+            rest.restart();
+        }
+    }
+    Connections { target: line.viewport; function onContentYChanged() { rest.restart(); } }
+    Timer { id: rest; interval: 1000 }
+    Spring { id: come; target: rest.running || grip.containsMouse || grip.pressed ? 1 : 0 }
+    Spring { id: thick; moves: true; target: grip.containsMouse || grip.pressed ? 1 : 0 }
+
+    Rectangle {
+        anchors { right: parent.right; rightMargin: Theme.scrollLineGap - line.out }
+        y: Theme.scrollLineGap + line.at * (line.track - line.size)
+        width: Theme.scrollLine + (Theme.scrollLineHeld - Theme.scrollLine) * thick.value
+        height: line.size
+        radius: width / 2
+        visible: opacity > 0.005
+        opacity: Math.max(0, Math.min(1, come.value))
+        color: BarTone.lit(thick.value)
+
+        MouseArea {
+            id: grip
+            property real held: 0   // where along the line it was taken
+            anchors { fill: parent; leftMargin: -Theme.scrollLineGap; rightMargin: -Theme.scrollLineGap }
+            hoverEnabled: true
+            preventStealing: true
+            onPressed: e => { held = e.y; line.viewport.cancelFlick(); line.taken(); }
+            onPositionChanged: e => {
+                if (!pressed || line.track <= line.size) return;
+                const y = mapToItem(line, 0, e.y).y - held - Theme.scrollLineGap;
+                line.viewport.contentY = line.viewport.originY + Math.max(0, Math.min(1, y / (line.track - line.size))) * line.end;
+            }
+        }
+    }
+}

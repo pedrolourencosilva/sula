@@ -430,7 +430,7 @@ Item {
         layer.enabled: edges.active
         layer.textureSize: Qt.size(Math.ceil(width * density), Math.ceil(height * density))
         layer.effect: edges.effect
-        ScrollEdges { id: edges; viewport: flick }
+        ScrollEdges { id: edges; viewport: flick; onTaken: { settings.wanted = null; scroll.stop(); } }
         PointHandler { acceptedButtons: Qt.LeftButton; onActiveChanged: if (active) settings.inside = true }   // the arrows go on from what was clicked
         Column {
             id: body

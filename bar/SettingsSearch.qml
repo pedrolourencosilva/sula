@@ -130,7 +130,7 @@ Item {
         clip: true
         layer.enabled: edges.active
         layer.effect: edges.effect
-        ScrollEdges { id: edges; viewport: list }
+        ScrollEdges { id: edges; viewport: list; onTaken: scroll.stop() }
         contentHeight: search.visibleResults.length * Theme.launcherRow
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
