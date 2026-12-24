@@ -121,7 +121,7 @@ Item {
             }
             Slider {
                 Layout.fillWidth: true
-                value: (menu.dragging >= 0 ? menu.dragging : menu.position) / Math.max(1, menu.length)
+                value: (menu.dragging >= 0 ? menu.dragging : Math.round(menu.position * 2) / 2) / Math.max(1, menu.length)   // the fine steps are for the lyrics
                 onMoved: value => menu.dragging = value * menu.length
                 onSettled: value => {
                     if (menu.player?.canSeek) {

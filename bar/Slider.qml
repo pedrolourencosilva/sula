@@ -45,7 +45,8 @@ Item {
         Spring {
             id: fill; moves: true
             target: mouse.pressed ? mouse.dragAt : slider.value
-            onTargetChanged: if (mouse.pressed) snap()
+            // Less than a pixel is just there: a spring that starts redraws every window of the shell, and music moves this all the time.
+            onTargetChanged: if (mouse.pressed || Math.abs(target - value) * track.width < 1) snap()
         }
         Spring { id: thickness; moves: true; target: mouse.pressed ? 12 : mouse.containsMouse ? 10 : 8 }
 
