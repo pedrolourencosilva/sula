@@ -236,7 +236,7 @@ Item {
         y: list.rowTop(at)
         width: view.width
         height: Theme.launcherRow + Math.max(0, fold?.value ?? 0)
-        clip: height > Theme.launcherRow + 0.5
+        clip: all.active   // from before it opens: what it holds is drawn first
 
         // The image, taken out of the history only for the rows in sight.
         property string picture: ""
@@ -380,6 +380,7 @@ Item {
         }
 
         Loader {   // all of it
+            id: all
             active: row.fold !== null && (row.fold.open || row.fold.value > 0.5)
             x: title.x
             y: Theme.launcherRow + Theme.clipboardGap
@@ -424,13 +425,13 @@ Item {
                 layer.enabled: ends.active
                 layer.effect: ends.effect
                 ScrollEdges { id: ends; viewport: reader }
-                Label {
+                LongText {
                     id: whole
                     width: parent.width
-                    wrapMode: Text.Wrap
-                    verticalAlignment: Text.AlignTop
+                    viewport: reader
                     color: Theme.dimmed
                 }
+                AfterDrawn { id: drawn }
                 Process {   // the list only has the start of it
                     running: true
                     command: ["sh", "-c", `cliphist -db-path "$1" decode "$2" | head -c 10000`, "sh",
@@ -438,7 +439,8 @@ Item {
                     stdout: StdioCollector {
                         onStreamFinished: {
                             whole.text = text.replace(/�+$/, "").replace(/\t/g, "    ").replace(/\s+$/, "");
-                            if (row.fold) row.fold.wanted = Math.min(whole.implicitHeight, Theme.clipboardUnfolded - 8) + 8 + Theme.clipboardGap;
+                            whole.forceLayout();   // its height, now
+                            drawn.then(() => { if (row.fold) row.fold.wanted = Math.min(whole.implicitHeight, Theme.clipboardUnfolded - 8) + 8 + Theme.clipboardGap; });
                         }
                     }
                 }
