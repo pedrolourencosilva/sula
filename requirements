@@ -1,3 +1,6 @@
-# The oldest versions this sula runs on. An update reads this file of the new version before it is installed
-# (common/Updates.qml): raise a number here in the same commit that starts to need it.
+# What sula cannot run without, with the oldest version that will do. An update reads this file of the new version before it
+# is installed (common/Updates.qml): change it in the same commit that starts to need something.
+# Only that: what is missing and just turns a feature off (cliphist, grim, matugen...) never stops an update, and is not here.
 quickshell 0.3
+hyprland 0.57
+python3

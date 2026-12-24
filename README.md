@@ -23,7 +23,7 @@ continue to manage it.
 
 ## Running
 
-Needs Quickshell 0.3, NetworkManager, PipeWire, UPower and the SF Pro fonts.
+Needs Quickshell 0.3, Hyprland 0.57 and Python 3 (listed in `requirements`, which an update checks), and uses NetworkManager, PipeWire, UPower and the SF Pro fonts.
 
 ```sh
 ln -s "$PWD" ~/.config/quickshell/sula

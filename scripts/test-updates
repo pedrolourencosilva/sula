@@ -58,9 +58,13 @@ cat > "$fixture/bin/qs" <<'QS'
 #!/usr/bin/env bash
 echo "Quickshell 0.9.2 (revision , distributed by Arch Linux)"
 QS
+cat > "$fixture/bin/hyprctl" <<'HYPR'
+#!/usr/bin/env bash
+echo "Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c5 clean"
+HYPR
 runner=$(command -v qs)
-echo 'quickshell 0.10' > "$fixture/requirements"
-chmod +x "$fixture/bin/"{git,notify-send,qs} "$fixture/scripts/restart"
+printf '# a comment\nquickshell 0.10\nhyprland 0.58\nno-such-program\npython3\n' > "$fixture/requirements"
+chmod +x "$fixture/bin/"{git,notify-send,qs,hyprctl} "$fixture/scripts/restart"
 export PATH="$fixture/bin:$PATH"
 
 cat > "$fixture/shell.qml" <<'QML'
@@ -131,10 +135,10 @@ Scope {
                 test.check(Updates.install(), "Could not install what was found");
                 break;
             case 2:
-                if (Updates.installError === "quickshell") {   // the first time: too old, and nothing was touched
+                if (Updates.installError === "requirements") {   // the first time: too old, and nothing was touched
                     restarted.reload();
-                    test.check(!Updates.installing && Updates.needed === "0.10" && !restarted.text().includes("merge"), "Installed over an old Quickshell");
-                    requirements.setText("# a comment\nquickshell 0.9\n");
+                    test.check(!Updates.installing && Updates.missing.join() === "Quickshell 0.10 or later,Hyprland 0.58 or later,no-such-program" && !restarted.text().includes("merge"), "Installed without what it needs: " + Updates.missing.join());
+                    requirements.setText("# a comment\nquickshell 0.9\nhyprland 0.57\npython3\nbash 3.0\n");
                     return;
                 }
                 test.check(Updates.installing, "It must say so until the shell starts again");

@@ -49,8 +49,8 @@ Scope {
     // The button: bring in what the check found (only if it goes straight on top of this copy and
     // touches nothing of yours), then start the shell again. Nothing is asked and nothing is forced.
     property bool installing: false
-    property string installError: ""   // "merge", or "quickshell": the one installed is older than `needed`
-    property string needed: ""
+    property string installError: ""   // "merge", or "requirements": what it needs is `missing`
+    property var missing: []   // as it is said: "Quickshell 0.4 or later"
     function install(): bool {
         if (!found || installing || error === "local")
             return false;
@@ -61,27 +61,36 @@ Scope {
         return true;
     }
 
-    // What the new version asks for (its `requirements`), against the Quickshell on the disk, which is the one the restart takes.
-    // What cannot be read stops nothing.
+    // What the new version cannot run without (its `requirements`), against what is here: the Quickshell on the disk, which is
+    // the one the restart takes, and the Hyprland that is running. A version that cannot be read stops nothing.
     Process {
         id: needs
-        command: ["timeout", "--kill-after=1s", "5s", "sh", "-c", `
-            git --git-dir "$1" show origin/main:requirements 2>/dev/null | sed -n 's/^quickshell \\([0-9][0-9.]*\\)$/needs \\1/p'
-            qs --version 2>/dev/null | sed -n 's/^Quickshell \\([0-9][0-9.]*\\).*/has \\1/p'
+        command: ["timeout", "--kill-after=1s", "8s", "sh", "-c", `
+            git --git-dir "$1" show origin/main:requirements 2>/dev/null | grep -E '^[a-z0-9_-]+( [0-9][0-9.]*)?$' | while read -r name version; do
+                case $name in
+                    quickshell) said=$(qs --version 2>/dev/null) ;;
+                    hyprland) said=$(hyprctl version 2>/dev/null) ;;
+                    *) command -v "$name" >/dev/null || { echo "$name - $version"; continue; }
+                       said=$([ -z "$version" ] || "$name" --version 2>/dev/null </dev/null) ;;
+                esac
+                echo "$name $(printf '%s' "$said" | grep -oEm1 '[0-9]+\\.[0-9][0-9.]*' | head -n 1 | grep . || echo '?') $version"
+            done
         `, "sh", Quickshell.shellPath(".git")]
         stdout: StdioCollector { id: asked }
         stderr: StdioCollector {}
         onExited: {
-            const wants = /^needs (.+)$/m.exec(asked.text)?.[1] ?? "", has = /^has (.+)$/m.exec(asked.text)?.[1] ?? "";
-            if (wants !== "" && has !== "" && root.older(has, wants)) {
-                root.needed = wants;
+            root.missing = asked.text.split("\n").map(line => line.trim().split(" ")).filter(([name, has, wants]) =>
+                has === "-" || has && has !== "?" && wants && root.older(has, wants))
+                .map(([name, has, wants]) => (root.titles[name] ?? name) + (wants ? " " + wants + " or later" : ""));
+            if (root.missing.length > 0) {
                 root.installing = false;
-                root.installError = "quickshell";
+                root.installError = "requirements";
                 return;
             }
             merge.running = true;
         }
     }
+    readonly property var titles: ({ quickshell: "Quickshell", hyprland: "Hyprland", python3: "Python 3" })
     function older(one, other) {   // by numbers: 0.10 comes after 0.9
         const a = one.split(".").map(Number), b = other.split(".").map(Number);
         for (let i = 0; i < Math.max(a.length, b.length); i++)
