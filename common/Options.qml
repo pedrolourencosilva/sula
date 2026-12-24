@@ -74,7 +74,7 @@ Singleton {
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true, windowTransparency: true, windowBlur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "",
+        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "", welcome: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         lidActions: ["sleep", "sleep"],
@@ -157,6 +157,7 @@ Singleton {
         case "clipboardRecording":
         case "screenshotSave":
         case "updateNotices":
+        case "welcome":
         case "noticeHideText":
         case "noticeQuietWhileSharing":
         case "reduceMotion":

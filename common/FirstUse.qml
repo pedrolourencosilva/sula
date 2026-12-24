@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 // Whether sula has never been used here: what the first person to open it finds is not what someone who has it set up
@@ -25,7 +26,19 @@ Singleton {
         if (!fresh || begun || !Options.ready) return;
         begun = true;
         Options.set("dockAlwaysOpen", true);
+        welcome();
     }
+
+    // The card that says where things are, with the notifications (WelcomeCard). It stays until it is closed, also after a
+    // restart, and "Get started" in the launcher brings it back.
+    readonly property bool welcoming: Options.ready && Options.stored("welcome") === true
+    property string asked: ""   // the screen it was asked for on
+    readonly property string screen: (Quickshell.screens.find(one => one.name === asked) ?? Quickshell.screens[0])?.name ?? ""
+    function welcome() {
+        asked = Hyprland.focusedMonitor?.name ?? "";
+        Options.set("welcome", true);
+    }
+    function close() { Options.unset("welcome"); }
     Component.onCompleted: begin()
     Connections { target: Options; function onReadyChanged() { first.begin(); } }
 }

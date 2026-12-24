@@ -14,7 +14,10 @@ Scope {
     property var menus: []   // of the bar, if there is one: its MenuHost and the settings
 
     readonly property var groups: Notices.shown.filter(g => g.screenName === screen.name)
-    readonly property bool fullscreen: groups.length > 0 && Notices.fullscreenOn(screen)
+    readonly property bool welcome: FirstUse.welcoming && FirstUse.screen === screen.name
+    property bool greeting: welcome   // and until the card has gone
+    onWelcomeChanged: if (welcome) greeting = true
+    readonly property bool fullscreen: (groups.length > 0 || welcome) && Notices.fullscreenOn(screen)
     // A menu that needs the room: they go back up until it closes.
     readonly property bool blocked: menus.some(menu => menu.joined && (loose ? position === Place.bar && menu.joinLeft < screen.height / 2
         : menu.joinRight + 2 * Theme.menuRadius > joinLeft && menu.joinLeft - 2 * Theme.menuRadius < joinRight))
@@ -32,7 +35,7 @@ Scope {
 
     LazyLoader {
         id: loader
-        active: popup.groups.length > 0
+        active: popup.groups.length > 0 || popup.greeting
 
         PanelWindow {
             id: panel
@@ -40,7 +43,7 @@ Scope {
             // With Reduce motion the glass fades with the last notice, or the first
             readonly property real veil: {
                 if (!Accessibility.reduceMotion) return 1;
-                let most = 0;
+                let most = hello.item?.seen ?? 0;
                 for (let i = 0; i < rows.count; i++) most = Math.max(most, rows.itemAt(i)?.seen ?? 0);
                 return most;
             }
@@ -101,6 +104,17 @@ Scope {
                         id: rows
                         model: ScriptModel { values: popup.groups }   // keeps the rows that stay
                         Group {}
+                    }
+                    Loader {   // under what arrives, and it stays
+                        id: hello
+                        width: parent.width
+                        active: popup.greeting
+                        sourceComponent: WelcomeCard {
+                            screen: popup.screen
+                            shown: popup.welcome && !popup.blocked && !popup.fullscreen && Arrange.screen !== popup.screen.name
+                            low: popup.side === "bottom"
+                            onGone: if (!popup.welcome) popup.greeting = false
+                        }
                     }
                 }
             }

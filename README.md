@@ -79,6 +79,10 @@ The forecast comes from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), free 
 system's time zone, or for one chosen in the menu, kept in `~/.config/sula/weather.json`. Only coordinates rounded to about 11 km
 are sent, and the names you search for.
 
+## First use
+
+On a new installation a card next to the notifications says where things are, with the shortcuts you have. It stays until you close it. To see it again, type "Get started" in the launcher.
+
 ## Settings
 
 The bar and the dock can each be on any side of the screen, never the same one, and the dock can be turned off: Bar & Dock, in the settings.
@@ -166,7 +170,7 @@ It keeps the last 200 entries in `~/.local/state/sula`. What a password manager 
 ## Dock
 
 A line of marks at the bottom of the screen, one per app: it grows into icons with the pointer there, or when no window covers it. It reserves no space.
-On a new installation it stays open until you turn off Always show the Dock in Settings, Bar & Dock, and starts with Search, which opens the launcher. A right click takes Search out, and the settings bring it back.
+On a new installation it stays open until you turn off Always show the Dock in Settings, Bar & Dock, and starts with Search, which opens the launcher. It stays first, in a section of its own. A right click takes Search out, and the settings bring it back.
 
 Click an app to open it or go to its windows; middle click opens another window. A right click pins it, and dragging reorders. The pinned apps are in `~/.config/sula/dock`, one desktop id per line. With none, it shows the open apps.
 
