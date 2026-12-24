@@ -62,7 +62,7 @@ ShellRoot {
                     const ids = pages.findable.map(e => e.id);
                     for (const id of ["Closing the lid", "Default apps", "Default terminal", "Language", "Region",
                             "Window blur", "Window transparency", "Startup apps", "Tap to click",
-                            "Enable display", "Mirror built-in display", "Popup display", "Lock screen after", "Keyboard shortcuts"])
+                            "Enable display", "Mirror built-in display", "Show popups on", "Lock screen after", "Keyboard shortcuts"])
                         if (ids.includes(id)) throw new Error("Should not list " + id);
                     pages.go(pages.findable.find(e => e.id === "Week starts on"));
                     Options.set("calendarFirstWeekday", 0);

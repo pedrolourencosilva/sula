@@ -68,8 +68,8 @@ Column {
     }
 
     ScreenMap { id: map; visible: Displays.outputs.length > 0 }
-    CardNote { text: Displays.error ? "Could not detect connected displays." : "" }
-    CardNote { text: Displays.layoutError ? "Could not apply the display arrangement." : "" }
+    CardNote { text: Displays.error ? "Could not find the displays. Close and open the settings to try again." : "" }
+    CardNote { text: Displays.layoutError ? "Could not arrange the displays. Try again." : "" }
     SettingSection {
         title: "Arrangement"
         visible: page.offers("Enable display") || page.offers("Mirror built-in display")
@@ -182,7 +182,8 @@ Column {
         SettingRows {
             SettingChoice {
                 view: page.view
-                text: "Night light"
+                text: "Schedule"
+                key: "Night light"
                 icon: Icons.nightLight
                 usable: NightLight.available
                 options: ["Off", "At night", "Always"]
@@ -203,6 +204,6 @@ Column {
                 }
             }
         }
-        CardNote { text: NightLight.error === "external" ? "Another app is already adjusting the display colour." : "" }
+        CardNote { text: NightLight.error === "external" ? "Another app is changing the colour of the screen. Close it to use Night light." : "" }
     }
 }

@@ -91,20 +91,20 @@ Column {
                         SettingToggle {
                             id: alwaysOpen
                             view: page.view
-                            text: "Keep Dock visible"
-                            note: "Keep the Dock visible when windows overlap it."
+                            text: "Always show the Dock"
+                            note: "When off, it hides while a window is over it."
                             icon: Icons.pin
                             on: Options.dockAlwaysOpen
                             onToggled: value => Options.setDockAlwaysOpen(value)
                         }
                         SettingAppear {   // what staying open allows: a part of it, under its name, as what unfolds
-                            shown: page.view.support.available("Reserve screen space")
+                            shown: page.view.support.available("Keep windows clear of the Dock")
                             SettingToggle {
                                 x: alwaysOpen.indent
                                 width: parent.width - x
                                 view: page.view
-                                text: "Reserve screen space"
-                                note: "Keep tiled and maximised windows clear of the Dock."
+                                text: "Keep windows clear of the Dock"
+                                note: "Tiled and maximised windows end where the Dock begins."
                                 icon: Icons.makeRoom
                                 on: Options.dockMakeRoom
                                 onToggled: value => Options.set("dockMakeRoom", value)

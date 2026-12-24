@@ -60,7 +60,7 @@ Scope {
         add("general", "Screenshots", "Save screenshots", Icons.save, "captures pictures clipboard copy file");
         add("general", "Screenshots", "Screenshots folder", Icons.folder, "captures pictures");
         add("general", "Clipboard", "Clear clipboard history", Icons.clear, "history delete copy");
-        add("general", "Clipboard", "Keep clipboard history", Icons.file, "copy paste");
+        add("general", "Clipboard", "Clipboard history", Icons.file, "keep copy paste");
         add("accessibility", "", "Text size", Icons.text, "large small font");
         add("accessibility", "", "Pointer size", Icons.mouse, "cursor size");
         add("accessibility", "Effects", "Reduce motion", Icons.play, "animations");
@@ -71,8 +71,8 @@ Scope {
         add("bar-dock", "Dock", "Enable Dock", Icons.apps, "dock show hide turn off disable remove");
         add("bar-dock", "Dock", "Dock position", Icons.tune, "side top bottom left right vertical edge");
         add("bar-dock", "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
-        add("bar-dock", "Dock", "Keep Dock visible", Icons.pin, "dock show hide auto keep");
-        add("bar-dock", "Dock", "Reserve screen space", Icons.makeRoom, "dock space reserve push");
+        add("bar-dock", "Dock", "Always show the Dock", Icons.pin, "dock hide auto keep visible");
+        add("bar-dock", "Dock", "Keep windows clear of the Dock", Icons.makeRoom, "screen space reserve push room");
         add("bar-dock", "", "Switcher background", Icons.apps, "window switcher alt tab super");
         add("displays", "Arrangement", "Mirror built-in display", Icons.devices, "monitor duplicate");
         add("displays", "Arrangement", "Enable display", Icons.power, "monitor off");
@@ -81,14 +81,14 @@ Scope {
         add("displays", "Selected display", "Refresh rate", Icons.speed, "hertz hz");
         add("displays", "Selected display", "Scale", Icons.search, "size zoom");
         add("displays", "", "Rotation", Icons.devices, "portrait turn");
-        add("displays", "Night light", "Night light", Icons.nightLight, "warm blue evening");
+        add("displays", "Night light", "Night light", Icons.nightLight, "warm blue evening schedule");
         add("displays", "Night light", "Colour temperature", Icons.temperature, "night colour temperature");
         add("appearance", "Wallpaper", "Change wallpaper", Icons.image, "background image picture");
-        add("appearance", "Wallpaper", "Wallpaper rotation", Icons.coffee, "rotate hourly daily");
+        add("appearance", "Wallpaper", "Change automatically", Icons.coffee, "rotation rotate hourly daily shuffle");
         add("appearance", "Wallpaper", "Wallpaper options", Icons.tune, "pictures background");
         add("appearance", "Wallpaper", "Wallpaper folder", Icons.folder, "wallpapers pictures", "Wallpaper folder", "Wallpaper options");
         add("appearance", "Wallpaper", "Fade between wallpapers", Icons.play, "transition animation background", "Fade between wallpapers", "Wallpaper options");
-        add("appearance", "Wallpaper", "Wallpaper per display", Icons.computer, "monitor different", "Wallpaper per display", "Wallpaper options");
+        add("appearance", "Wallpaper", "Different wallpaper per display", Icons.computer, "monitor separate screen", "Different wallpaper per display", "Wallpaper options");
         for (const app of capabilities.themeApps)
             add("appearance", "App appearance", capabilities.themeName(app), Icons.apps,
                 "material theme " + (app === "kitty" ? "terminal" : app === "code" ? "editor" : ""), "app-theme-" + app, "App appearance");
@@ -97,11 +97,11 @@ Scope {
         add("appearance", "App appearance", "Theme", Icons.palette, "apps applications light dark wallpaper follow", "App theme", "App appearance");
         add("appearance", "Wallpaper", "Wallpaper colours in apps", Icons.palette, "colors matugen theme follow", "Wallpaper colours in apps", "Wallpaper options");
         add("notifications", "", "Popup position", Icons.bell, "position left right centre popup");
-        add("notifications", "Popups", "Popup display", Icons.computer, "screen monitor popup");
-        add("notifications", "Popups", "Popup duration", Icons.coffee, "duration time seconds");
+        add("notifications", "Popups", "Show popups on", Icons.computer, "display screen monitor");
+        add("notifications", "Popups", "Hide popups after", Icons.coffee, "duration time seconds");
         add("notifications", "Popups", "Hide notification content", Icons.eyeOff, "private privacy");
         add("notifications", "Interruptions", "Do not disturb", Icons.bellOff, "silence quiet");
-        add("notifications", "Interruptions", "Do not disturb while sharing", Icons.computer, "silence presentation");
+        add("notifications", "Interruptions", "Do not disturb while screen sharing", Icons.computer, "silence presentation mirroring");
         add("notifications", "Interruptions", "App notifications", Icons.apps, "silence mute");
         add("notifications", "Sula", "Update notifications", Icons.bolt, "updates version new");
         add("sound", "Devices", "Output device", Icons.speaker, "speakers headphones");
@@ -109,11 +109,11 @@ Scope {
         add("sound", "Sound effects", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
         add("sound", "Sound effects", "Notification sound", Icons.bell, "audio chime");
         add("sound", "Sound effects", "Sound effects volume", Icons.volumeDown, "sounds loudness");
-        add("power", "Power", "Power profile", Icons.speed, "performance battery saver");
-        add("power", "Idle timers", "Lock screen after", Icons.lock, "idle timeout");
-        add("power", "Idle timers", "Turn off display after", Icons.computer, "idle timeout dpms");
-        add("power", "Idle timers", "Sleep after", Icons.sleep, "suspend idle");
-        add("power", "Battery", "Battery charge limit", Icons.batteryLimit, "battery limit health");
+        add("power", "Power", "Power mode", Icons.speed, "profile performance battery saver");
+        add("power", "When inactive", "Lock screen after", Icons.lock, "idle timeout");
+        add("power", "When inactive", "Turn off display after", Icons.computer, "idle timeout dpms");
+        add("power", "When inactive", "Sleep after", Icons.sleep, "suspend idle");
+        add("power", "Battery", "Charge limit", Icons.batteryLimit, "battery limit health");
         add("input", "Keyboard", "Keyboard layouts", Icons.keyboard, "language keys");
         add("input", "Keyboard", "Keyboard shortcuts", Icons.search, "keys bindings");
         add("input", "Keyboard", "Key repeat", Icons.speed, "delay rate");
@@ -139,22 +139,22 @@ Scope {
         "Increase contrast": { on: () => Accessibility.increaseContrast, set: value => Accessibility.setIncreaseContrast(value) },
         "Match wallpaper brightness": { on: () => Automatic.on, set: value => Automatic.set(value) },
         "Enable Dock": { on: () => Options.dockEnabled, set: value => Options.set("dockEnabled", value) },
-        "Keep Dock visible": { on: () => Options.dockAlwaysOpen, set: value => Options.setDockAlwaysOpen(value) },
-        "Reserve screen space": { on: () => Options.dockMakeRoom, set: value => Options.set("dockMakeRoom", value) },
+        "Always show the Dock": { on: () => Options.dockAlwaysOpen, set: value => Options.setDockAlwaysOpen(value) },
+        "Keep windows clear of the Dock": { on: () => Options.dockMakeRoom, set: value => Options.set("dockMakeRoom", value) },
         "Save screenshots": { on: () => Options.screenshotSave, set: value => Options.set("screenshotSave", value) },
-        "Keep clipboard history": { on: () => Options.clipboardRecording, set: value => Clipboard.setRecording(value) },
+        "Clipboard history": { on: () => Options.clipboardRecording, set: value => Clipboard.setRecording(value) },
         "Mouse natural scrolling": { on: () => MouseOptions.naturalScroll === true, set: value => MouseOptions.setNaturalScroll(value) },
         "Natural scrolling": touchpad("naturalScroll"),
         "Tap to click": touchpad("tapToClick"),
         "Disable while typing": touchpad("disableWhileTyping"),
         "Hide notification content": { on: () => Notices.popupHideText, set: value => Notices.setPopupHideText(value) },
         "Do not disturb": { on: () => Notices.quiet, set: value => Notices.setQuiet(value) },
-        "Do not disturb while sharing": { on: () => Notices.quietWhileSharing, set: value => Notices.setQuietWhileSharing(value) },
+        "Do not disturb while screen sharing": { on: () => Notices.quietWhileSharing, set: value => Notices.setQuietWhileSharing(value) },
         "Update notifications": { on: () => Updates.enabled, set: value => Updates.setEnabled(value) },
         "Interface sounds": { on: () => Cove.interfaceSounds, set: value => Cove.setInterfaceSounds(value) },
         "Notification sound": { on: () => Cove.notificationSounds, set: value => Cove.setNotificationSounds(value) },
         "Fade between wallpapers": { on: () => WallpaperFile.transition !== "none", set: value => WallpaperFile.setOption("transition", value ? "fade" : "none") },
-        "Wallpaper per display": { on: () => WallpaperFile.perDisplay, set: value => WallpaperFile.setPerDisplay(value) },
+        "Different wallpaper per display": { on: () => WallpaperFile.perDisplay, set: value => WallpaperFile.setPerDisplay(value) },
         "Wallpaper colours in apps": { on: () => WallpaperFile.colors, set: value => WallpaperFile.setOption("colors", value) },
         // Its page has three choices: on is the one it had last, or at night
         "Night light": { on: () => NightLight.mode !== "off", set: value => {

@@ -18,7 +18,7 @@ SettingSection {
         }
         SettingChoice {
             view: page.view
-            text: "Wallpaper rotation"
+            text: "Change automatically"
             icon: Icons.coffee
             options: ["Never", "Hourly", "Daily"]
             value: WallpaperFile.rotation.charAt(0).toUpperCase() + WallpaperFile.rotation.slice(1)
@@ -52,7 +52,7 @@ SettingSection {
                 SettingToggle {
                     view: page.view
                     visible: Quickshell.screens.length > 1
-                    text: "Wallpaper per display"
+                    text: "Different wallpaper per display"
                     icon: Icons.computer
                     on: WallpaperFile.perDisplay
                     onToggled: value => WallpaperFile.setPerDisplay(value)
@@ -61,7 +61,7 @@ SettingSection {
                     view: page.view
                     visible: page.view.support.colors
                     text: "Wallpaper colours in apps"
-                    note: "Use wallpaper colours in apps configured with Matugen."
+                    note: "For the apps you have set up in Matugen."
                     icon: Icons.palette
                     on: WallpaperFile.colors
                     onToggled: value => WallpaperFile.setOption("colors", value)

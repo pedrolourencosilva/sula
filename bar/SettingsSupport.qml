@@ -33,8 +33,8 @@ Scope {
     // Keep the model stable when a switch changes.
     readonly property var ownThemes: ({
         gtk: { name: "GTK apps", note: "Files, Text Editor and other GNOME apps." },
-        qt: { name: "Qt and KDE apps", note: "They change when opened again." },
-        zathura: { name: "Zathura", note: "The frame only, not the page." }
+        qt: { name: "Qt and KDE apps", note: "Dolphin, Kate and other KDE apps. Reopen them to see the change." },
+        zathura: { name: "Zathura", note: "Changes the window, not the document." }
     })
     readonly property string themeKeys: JSON.stringify(Object.keys(ownThemes).filter(key => tools.includes("theme:" + key))
         .concat(tools.includes("app-theme") ? Object.keys(Wallpapers.themes.document).filter(key =>
@@ -102,7 +102,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Startup apps": case "Add an app": return startup;
         case "Save screenshots": return screenshots;
         case "Screenshots folder": return screenshots && Options.screenshotSave;
-        case "Keep clipboard history": case "Clear clipboard history": case "Clear history": return history;
+        case "Clipboard history": case "Clear clipboard history": case "Clear history": return history;
         case "Wallpaper folder": return folder;
         case "Wallpaper colours in apps": return colors;
         case "Pointer size": return Accessibility.pointerAvailable;
@@ -111,21 +111,21 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Match wallpaper brightness": return Automatic.applies && Automatic.known;
         case "App appearance": case "App theme": return themeApps.length > 0;
         case "Blur": return false;   // every Material is glass now and blurs by itself (2026-12-21); solid, nothing shows through
-        case "Dock position": case "Dock background": case "Keep Dock visible": return Options.dockEnabled;
-        case "Reserve screen space": return Options.dockEnabled && Options.dockAlwaysOpen;
+        case "Dock position": case "Dock background": case "Always show the Dock": return Options.dockEnabled;
+        case "Keep windows clear of the Dock": return Options.dockEnabled && Options.dockAlwaysOpen;
         case "Font": return FontOptions.available && FontOptions.families.length > 0;
         case "Sula": return !!About.sulaRevision;
         case "Hyprland": return !!About.hyprlandVersion;
         case "Quickshell": return !!About.quickshellVersion;
         case "Kernel": return !!About.kernelRelease;
         case "Graphics": return !!About.graphics?.length;
-        case "Popup display": case "Wallpaper per display": return Quickshell.screens.length > 1;
-        case "Do not disturb while sharing": return Notices.sharingAvailable;
+        case "Show popups on": case "Different wallpaper per display": return Quickshell.screens.length > 1;
+        case "Do not disturb while screen sharing": return Notices.sharingAvailable;
         case "Input device": return AudioDevices.inputs.length > 0;
         case "Output device": return AudioDevices.outputs.length > 0;
         case "Interface sounds": case "Notification sound": case "Sound effects volume": return Cove.allowed;
-        case "Power profile": return PowerOptions.profiles.length > 1;
-        case "Battery charge limit": return ChargeLimit.percent > 0;
+        case "Power mode": return PowerOptions.profiles.length > 1;
+        case "Charge limit": return ChargeLimit.percent > 0;
         case "Lock screen after": case "Turn off display after": case "Sleep after": return idle;
         case "Keyboard layouts": case "Add a layout": return layouts;
         case "Keyboard shortcuts": return Shortcuts.identifiable;

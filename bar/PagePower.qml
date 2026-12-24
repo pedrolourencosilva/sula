@@ -6,7 +6,7 @@ Column {
     required property var view
     spacing: Theme.settingsGap
 
-    readonly property var profileNames: ({ "power-saver": "Saver", balanced: "Balanced", performance: "Fast" })
+    readonly property var profileNames: ({ "power-saver": "Power saver", balanced: "Balanced", performance: "Performance" })
     property var release: null   // the profiles are followed while the page is up
     Component.onCompleted: {
         release = PowerOptions.acquire();
@@ -20,7 +20,7 @@ Column {
         SettingRows {
             SettingChoice {
                 view: page.view
-                text: "Power profile"
+                text: "Power mode"
                 icon: Icons.speed
                 options: PowerOptions.profiles.map(id => page.profileNames[id])
                 usable: PowerOptions.available
@@ -58,9 +58,9 @@ Column {
         text: PowerOptions.ready ? "Power settings are unavailable on this system." : "Checking available power settings…"
     }
     SettingSection {
-        title: "Idle timers"
+        title: "When inactive"
         visible: page.view.support.idle
-        note: "Changes take effect the next time hypridle starts."
+        note: "Changes take effect the next time you log in."
         SettingRows {
             Idle {
                 text: "Lock screen after"; icon: Icons.lock; field: "lock"
@@ -87,7 +87,8 @@ Column {
         SettingRows {
             SettingChoice {
                 view: page.view
-                text: "Battery charge limit"
+                text: "Charge limit"
+                note: "Stop charging at this level to extend the life of the battery."
                 icon: Icons.batteryLimit
                 options: ["60 %", "80 %", "100 %"]
                 usable: ChargeLimit.percent > 0

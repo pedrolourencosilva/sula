@@ -77,7 +77,7 @@ Column {
                         SettingToggle {
                             view: page.view
                             text: "Match wallpaper brightness"
-                            note: "Switch between Light and Dark."
+                            note: "Use Light with bright wallpapers and Dark with dark ones."
                             icon: Icons.brightness
                             on: Automatic.on
                             onToggled: value => Automatic.set(value)
@@ -119,7 +119,7 @@ Column {
                                     onToggled: value => Wallpapers.themes.save({ [modelData]: value })
                                 }
                             }
-                            CardNote { text: "Turn off to restore the previous theme." }
+                            CardNote { text: "Turn an app off to give it back its own theme." }
                         }
                     }
                 }

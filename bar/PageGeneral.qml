@@ -80,8 +80,8 @@ Column {
         SettingRows {
             SettingToggle {
                 view: page.view
-                text: "Keep clipboard history"
-                note: "Save copied items to clipboard history."
+                text: "Clipboard history"
+                note: "Keep what you copy so you can paste it again later."
                 icon: Icons.file
                 on: Options.clipboardRecording
                 onToggled: value => Clipboard.setRecording(value)
@@ -92,7 +92,7 @@ Column {
                 value: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "Could not clear history" : ""
                 icon: Icons.clear
                 content: Column {
-                    CardNote { text: "Delete all unpinned items from clipboard history."; topPadding: 8 }
+                    CardNote { text: "Pinned items are kept."; topPadding: 8 }
                     SettingLine {
                         view: page.view
                         text: "Clear history"

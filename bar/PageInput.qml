@@ -55,7 +55,7 @@ Column {
                 view: page.view
                 text: "Natural scrolling"
                 key: "Mouse natural scrolling"
-                note: "Move content in the direction the scroll wheel turns."
+                note: "Content moves the same way as the wheel, as on a touchscreen."
                 icon: Icons.play
                 usable: MouseOptions.available
                 on: MouseOptions.naturalScroll === true
@@ -67,9 +67,9 @@ Column {
         title: "Touchpad"
         visible: page.view.support.touchpad   // no touchpad, no section
         SettingRows {
-            Touch { field: "naturalScroll"; text: "Natural scrolling"; note: "Move content in the direction your fingers move."; icon: Icons.play }
+            Touch { field: "naturalScroll"; text: "Natural scrolling"; note: "Content follows your fingers, as on a touchscreen."; icon: Icons.play }
             Touch { field: "tapToClick"; text: "Tap to click"; icon: Icons.check }
-            Touch { field: "disableWhileTyping"; text: "Disable while typing"; note: "Ignore touchpad input while typing."; icon: Icons.keyboard }
+            Touch { field: "disableWhileTyping"; text: "Disable while typing"; note: "Prevents accidental clicks from your palms."; icon: Icons.keyboard }
         }
     }
 }
