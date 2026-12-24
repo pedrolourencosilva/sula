@@ -98,23 +98,25 @@ Column {
         title: "Selected display"
         visible: page.lit || page.offers("Resolution") || page.offers("Refresh rate") || page.offers("Scale")
         SettingRows {
-            SettingLevel {
-                property real dragged: -1
-                view: page.view
-                text: "Brightness"
-                visible: page.lit
-                icon: Icons.brightness
-                level_: dragged >= 0 ? dragged : page.shade ? page.shade.level
-                    : page.lit ? DisplayBrightness.level : 0
-                onMoved: at => {
-                    dragged = at;
-                    // The screen follows the finger. A monitor takes some half a second a change, and
-                    // gets the latest one each time it is free.
-                    DisplayBrightness.set(page.output.id, at);
-                }
-                onSettled: at => {
-                    DisplayBrightness.set(page.output.id, at);
-                    dragged = -1;
+            SettingAppear {   // a monitor takes a moment to tell its brightness: the line opens when it does
+                shown: page.lit
+                SettingLevel {
+                    property real dragged: -1
+                    view: page.view
+                    text: "Brightness"
+                    icon: Icons.brightness
+                    level_: dragged >= 0 ? dragged : page.shade ? page.shade.level
+                        : page.lit ? DisplayBrightness.level : 0
+                    onMoved: at => {
+                        dragged = at;
+                        // The screen follows the finger. A monitor takes some half a second a change, and
+                        // gets the latest one each time it is free.
+                        DisplayBrightness.set(page.output.id, at);
+                    }
+                    onSettled: at => {
+                        DisplayBrightness.set(page.output.id, at);
+                        dragged = -1;
+                    }
                 }
             }
             SettingChoice {
