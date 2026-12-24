@@ -94,9 +94,10 @@ Scope {
             // The lines of an app's menu, and the room after them, which tells where it ends.
             readonly property int lineHeight: Theme.menuRowHeight
             readonly property int lineGap: gap
+            readonly property int lineTop: gap / 2   // between the app and the first
             function actionsHeight(index) {
                 const lines = index < 0 ? 0 : Launch.results[index]?.lines?.length ?? 0;
-                return lines === 0 ? 0 : lines * lineHeight + lineGap;
+                return lines === 0 ? 0 : lineTop + lines * lineHeight + lineGap;
             }
 
             Spring {
@@ -226,7 +227,7 @@ Scope {
                                     // Keep the spring in viewport coordinates as the rows scroll past.
                                     target: (mouse.following && mouse.hoverRow?.index === Launch.selected
                                         ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
-                                        + (Launch.action >= 0 ? Theme.launcherRow + Launch.action * panel.lineHeight : 0)
+                                        + (Launch.action >= 0 ? Theme.launcherRow + panel.lineTop + Launch.action * panel.lineHeight : 0)
                                         - rows.contentY
                                     // The row already moves with the wheel. Attach to it instead of chasing it.
                                     onTargetChanged: if (mouse.wheeling) snap()
@@ -258,7 +259,7 @@ Scope {
                             let start = panel.rowTop(Launch.selected);
                             let end = start + Theme.launcherRow + (Launch.unfolded === Launch.selected ? panel.actionsHeight(Launch.selected) : 0);
                             if (Launch.action >= 0) {
-                                start += Theme.launcherRow + Launch.action * panel.lineHeight;
+                                start += Theme.launcherRow + panel.lineTop + Launch.action * panel.lineHeight;
                                 end = start + panel.lineHeight;
                             }
                             start -= edges.depth;
@@ -310,7 +311,7 @@ Scope {
                                 hoverRow = row;
                                 onArrow = below < 0 && point.x > rows.width - panel.arrowWidth - 8 && Launch.canUnfold(row.result);
                                 Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
-                                    : Math.min(Math.floor(below / panel.lineHeight), row.result.lines.length - 1));
+                                    : Math.min(Math.floor((below - panel.lineTop) / panel.lineHeight), row.result.lines.length - 1));
                                 apps.byMouse = false;
                                 return true;
                             }
@@ -570,9 +571,9 @@ Scope {
                         required property var modelData
                         required property int index
                         // How much of its line is uncovered: it comes in with the room for it, never cut in half.
-                        readonly property real out: Math.max(0, Math.min(1, fold.value / panel.lineHeight - index))
+                        readonly property real out: Math.max(0, Math.min(1, (fold.value - panel.lineTop) / panel.lineHeight - index))
                         x: title.x
-                        y: Theme.launcherRow + (index - 0.5 * (1 - out)) * panel.lineHeight
+                        y: Theme.launcherRow + panel.lineTop + (index - 0.5 * (1 - out)) * panel.lineHeight
                         width: row.width - x - 8
                         height: panel.lineHeight
                         opacity: out * out
