@@ -25,13 +25,23 @@ Column {
                 note: chip.note
                 icon: Icons.keyboard
                 clickable: false
+                CardUndo {   // while the new keys are waited for
+                    id: noKeys
+                    text: "None"
+                    readonly property bool wanted: chip.waiting && chip.value !== "None"
+                    visible: opacity > 0.01
+                    enabled: wanted
+                    opacity: Math.max(0, Math.min(1, come.value))
+                    Spring { id: come; target: noKeys.wanted ? 1 : 0 }
+                    onClicked: chip.none()
+                }
                 KeyChip {
                     id: chip
                     actionId: entry.modelData
                     value: Shortcuts.keysOf(entry.modelData) || (Shortcuts.unsure(entry.modelData) ? "Unknown" : "None")
                     ownerName: card.whose
                 }
-                CardCross { visible: entry.changed; onClicked: Shortcuts.reset(entry.modelData) }
+                CardCross { anchors.verticalCenter: parent.verticalCenter; visible: entry.changed; onClicked: Shortcuts.reset(entry.modelData) }
             }
         }
     }

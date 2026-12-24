@@ -1,9 +1,10 @@
 import QtQuick
 import qs.common
 
-// Brings back what was just taken out of a list.
+// A small button in the line of a list: brings back what was just taken out, or what `text` says.
 Item {
     id: undo
+    property string text: "Undo"
     signal clicked()
     width: word.implicitWidth + 24
     height: Theme.settingsButton
@@ -24,7 +25,7 @@ Item {
             color: Theme.highlight
             opacity: lit.value
         }
-        Label { id: word; anchors.centerIn: parent; text: "Undo"; font.weight: Theme.strongWeight }
+        Label { id: word; anchors.centerIn: parent; text: undo.text; font.weight: Theme.strongWeight }
     }
     Spring { id: lit; target: mouse.containsMouse || undo.picked ? 1 : 0 }
     PressSpring { id: push; held: mouse.pressed; contentSize: undo.width }

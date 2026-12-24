@@ -147,6 +147,19 @@ Scope {
             test.check(Shortcuts.keysOf("emoji") === "Super + .", "Lua target: " + Shortcuts.keysOf("emoji"));
             test.check(!Shortcuts.identifiable && Shortcuts.unsure("launcher") && !Shortcuts.unsure("emoji"), "one cannot be told");
             test.check(!Shortcuts.bindings[2].opaque && !JSON.stringify(Shortcuts.bindings).includes("PRIVATE"), "another program's");
+            test.step = 1;   // the scripts from here are not of the steps above
+            // Other keys, or none: what the config has goes aside, and its keys are free for another action
+            const row = (key, target, more) => Shortcuts.binding(Object.assign({key: key, modmask: 64, keycode: 0, submap: "", dispatcher: "global", arg: target}, more));
+            const config = [row("G", "sula:control", {locked: true, has_description: true, description: 'x") os.exit(1) --\n\u00e9'}), row("N", "sula:network"), row("Z", "exec")];
+            Options.data = [{actionId:"control", key:"", mask:0, nativeScanCode:0}, {actionId:"launcher", key:"g", mask:64, nativeScanCode:0},
+                {actionId:"network", key:"n", mask:64, nativeScanCode:0}];
+            Shortcuts.reconcile(config);
+            test.check(Shortcuts.applyError === "" && Object.keys(Shortcuts.conflicts).length === 0, "freed keys");
+            test.check(Shortcuts.keysOf("control") === "" && !Shortcuts.unsure("control") && Shortcuts.keysOf("launcher") === "Super + G", "chosen keys shown");
+            console.log("NONE", JSON.stringify(Shortcuts.overrideScript));
+            Options.data = [];
+            Shortcuts.reconcile([row("g", "sula:launcher")]);
+            console.log("NONE", JSON.stringify(Shortcuts.overrideScript));
             console.log("Shortcuts fixture passed");
             Qt.quit();
         }
@@ -279,5 +292,19 @@ lua += 'assert(not map["Super + g"] and map["Super + e"]); map["Super + d"]=true
 lua += run(collision) + 'assert(map["Super + e"])\n' + run(reset) * 2
 lua += 'assert(map.external and map["Super + d"] and not map["Super + e"])'
 subprocess.run(["lua", "-"], input=lua, text=True, check=True)
+none, back = [json.loads(line.split("NONE ", 1)[1]) for line in open(sys.argv[1]) if "NONE " in line]
+lua = """
+local saved, map = {}, {["Super + g"]="sula:control", ["Super + n"]="sula:network", ["Super + z"]="exec"}
+local last
+hl = {dsp={global=function(target) return target end}, unbind=function(chord) assert(map[chord]) map[chord]=nil end}
+function hl.bind(chord, target, opts)
+    assert(not map[chord], chord) map[chord]=target last=opts
+    return {is_enabled=function() return map[chord]==target end, remove=function() map[chord]=nil end}
+end
+"""
+lua += run(none) + 'assert(map["Super + g"]=="sula:launcher" and map["Super + n"]=="sula:network" and map["Super + z"]=="exec")\n'
+lua += run(back) + 'assert(map["Super + g"]=="sula:control" and last.locked and last.description=="x\\") os.exit(1) --\\n\\u{e9}")\n'
+lua += run(back) + 'print("restored")'
+assert "restored" in subprocess.run(["lua", "-"], input=lua, text=True, check=True, capture_output=True).stdout
 PYTHON
 printf 'Shortcuts fixture passed\n'

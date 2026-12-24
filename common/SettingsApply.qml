@@ -138,6 +138,8 @@ Singleton {
             }
             if (job.name === "keyboardLayouts" && job.generation === root.generation)
                 KeyboardOptions.refresh();
+            if (job.name === "shortcuts" && job.generation === root.generation)
+                Shortcuts.reread();
             if (job.name === "mouseScroll" && job.generation === root.generation)
                 MouseOptions.refresh();
             if (job.name.startsWith("touchpad") && job.generation === root.generation)

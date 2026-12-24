@@ -23,12 +23,17 @@ Singleton {
         insert: "Insert", delete: "Delete", menu: "Menu", escape: "Esc", period: ".", comma: ",", slash: "/", minus: "-", equal: "=",
         semicolon: ";", apostrophe: "'", grave: "`", backslash: "\\", bracketleft: "[", bracketright: "]" })
     // The keys of an action, as the system has them now: "Super + X". "" when it has none, or when that cannot be told (`unsure`).
+    // What was chosen here comes first: the inventory is read before it is applied.
     function keysOf(id) {
-        const bind = bindings.find(b => b.actionId === id && !b.inSubmap && b.key !== "");
+        const chosen = assignments.find(a => a.actionId === id && !conflicts[id] && state.applyError === "");
+        if (chosen && isNone(chosen)) return "";
+        const bind = chosen ? { key: chosen.key, modifiers: modifierNames(chosen.mask) }
+            : bindings.find(b => b.actionId === id && !b.inSubmap && b.key !== "");
         return bind ? bind.modifiers.concat([keyNames[bind.key] ?? bind.key.toUpperCase()]).join(" + ") : "";
     }
+    function isNone(item) { return item.key === ""; }   // saved as no keys at all
     // No keys were found for it, but there are bindings that do not say what they do: one may be of this action.
-    function unsure(id) { return !identifiable && keysOf(id) === ""; }
+    function unsure(id) { return !identifiable && keysOf(id) === "" && !assignments.some(a => a.actionId === id && isNone(a)); }
     readonly property var assignments: Options.stored("shortcuts") || []
     readonly property string snapshot: JSON.stringify(assignments)
     readonly property var conflicts: state.conflicts
@@ -93,6 +98,11 @@ Singleton {
         state.script = undefined;
         state.reconcile = true;
         state.previousConflict = "";
+        state.revision++;
+        queueRead();
+    }
+
+    function reread() {   // once they are applied, with nothing to apply again
         state.revision++;
         queueRead();
     }
@@ -173,6 +183,14 @@ Singleton {
         return Options.set("shortcuts", assignments.filter(x => x.actionId !== item.actionId).concat([item]));
     }
 
+    // Leaves the action with no keys. Those of the user's Hyprland config are only put aside while Sula runs it: `reset` brings them back.
+    function clear(actionId) {
+        if (busy || !actions.includes(actionId)) return false;
+        cancel();
+        return Options.set("shortcuts", assignments.filter(x => x.actionId !== actionId)
+            .concat([{ actionId, key: "", mask: 0, nativeScanCode: 0 }]));
+    }
+
     function reset(actionId) {
         if (busy || !actions.includes(actionId)) return false;
         cancel();
@@ -191,24 +209,46 @@ Singleton {
             && (!/^f([1-9]|1[0-2])$/.test(key) || (mask & 12) !== 12);
     }
 
-    // A description can explain a collision, but only a saved Lua handle
-    // authorizes removal. Install the replacement before retiring the old one.
+    // The binding of the user's config for an action, in Lua: to take it out, and to put it back as it was. Null when it
+    // cannot be told apart: hl.unbind takes all those with its keys, in any submap.
+    function aside(bind, bindings) {
+        if (bind.inSubmap || bind.universal || bind.catchAll || bind.ignoreModifiers || bind.mask & ~77) return null;
+        const twins = bindings.filter(b => b.mask === bind.mask && b.key === bind.key && b.keycode === bind.keycode);
+        if (twins.some(b => b.actionId !== bind.actionId || b.inSubmap)) return null;
+        const key = bind.key || (bind.keycode > 0 ? "code:" + bind.keycode : "");
+        if (!/^[a-z0-9_:]+$/i.test(key)) return null;
+        return { chord: modifierNames(bind.mask).concat(key).join(" + "), options: bind.options };
+    }
+    function luaText(text) {   // nothing of it is read as code
+        return '"' + Array.from(text).map(c => /[A-Za-z0-9 ]/.test(c) ? c : "\\u{" + c.codePointAt(0).toString(16) + "}").join("") + '"';
+    }
+
+    // Sula's own bindings are known by their Lua handle. Install the replacement before retiring the old one. What the
+    // config has for the same action goes aside, or both keys would work.
     function reconcile(bindings) {
         state.reconcile = false;
         const wanted = {};
         const blocked = {};
         const occupied = new Set();
+        // What the config has for an action that got other keys, or none: it goes first, as those keys may be of another now
+        const leaving = new Map();
+        for (const bind of bindings) {
+            const item = assignments.find(a => a.actionId === bind.actionId);
+            const old = item && (bind.key !== item.key || bind.mask !== item.mask) ? aside(bind, bindings) : null;
+            if (old) leaving.set(bind, `put_aside("${bind.actionId}", "${old.chord}", {${old.options}})`);
+        }
         const chords = new Set();
         for (const item of assignments) {
             const id = item.actionId;
+            if (isNone(item) && actions.includes(id) && !(id in wanted)) { wanted[id] = ""; continue; }
             const chord = modifierNames(item.mask).concat(item.key).join(" + ");
-            if (!supported(item) || wanted[id] || chords.has(chord)) {
+            if (!supported(item) || id in wanted || chords.has(chord)) {
                 state.applyError = "unsupported";
                 return;
             }
             chords.add(chord);
             wanted[id] = chord;
-            const hits = bindings.filter(b => matches(b, item));
+            const hits = bindings.filter(b => matches(b, item) && !leaving.has(b));
             if (!hits.length) continue;
             occupied.add(id);
             // An existing shortcut for this target already fulfils the request.
@@ -221,9 +261,10 @@ Singleton {
         state.conflicts = blocked;
         const calls = actions.map(id => {
             const chord = wanted[id];
-            if (!chord) return `if saved["${id}"] then retire("${id}") end`;
-            if (occupied.has(id)) return "";
-            return `install("${id}", "${chord}")`;
+            if (chord === undefined) return `if saved["${id}"] then retire("${id}") end restore("${id}")`;
+            if (blocked[id]) return "";
+            if (chord === "") return `if saved["${id}"] then retire("${id}") end`;
+            return occupied.has(id) ? "" : `install("${id}", "${chord}")`;
         });
         state.script = `
             local function retire(id)
@@ -249,6 +290,24 @@ Singleton {
                 end
                 saved[id] = {handle=handle, chord=chord}
             end
+            local busy = {${[...chords].map(chord => `["${chord}"]=true`).join(",")}}
+            saved.config = saved.config or {}
+            local function put_aside(id, chord, options)
+                if saved[id] and saved[id].chord == chord then return end   -- Sula's own: install and retire see to it
+                hl.unbind(chord)
+                saved.config[id] = saved.config[id] or {}
+                saved.config[id][chord] = options
+            end
+            local function restore(id)
+                local list = saved.config[id] or {}
+                for chord, options in pairs(list) do
+                    if not busy[chord] then
+                        assert(hl.bind(chord, hl.dsp.global("sula:" .. id), options))
+                        list[chord] = nil
+                    end
+                end
+            end
+            ${Array.from(leaving.values()).join("\n")}
             ${calls.join("\n")}
         `;
     }
@@ -280,7 +339,11 @@ Singleton {
             inSubmap: row.submap !== "" && row.submap !== "default" && row.submap !== "reset",
             universal: row.submap_universal === true,
             catchAll: row.catch_all === true,
-            ignoreModifiers: row.ignore_mods === true
+            ignoreModifiers: row.ignore_mods === true,
+            // To put it back as it was. Only of Sula's own: the others say nothing of themselves
+            options: !actionId ? "" : [["locked", "locked"], ["release", "release"], ["repeat", "repeating"], ["longPress", "long_press"], ["non_consuming", "non_consuming"]]
+                .filter(pair => row[pair[0]] === true).map(pair => pair[1] + "=true")
+                .concat(row.has_description === true ? ["description=" + luaText(row.description)] : []).join(",")
         };
     }
 
@@ -366,7 +429,8 @@ Singleton {
             state.previousConflict = "";
         } else if (collisions.length > 0) {
             const signature = JSON.stringify([proposal, identities.sort()]);
-            status = signature === state.previousConflict ? "conflict-repeated" : "conflict";
+            if (collisions.every(b => b.actionId === proposal.actionId && !b.inSubmap && b.key === proposal.key && b.mask === proposal.mask)) status = "same";   // they are its own already
+            else status = signature === state.previousConflict ? "conflict-repeated" : "conflict";
             state.previousConflict = signature;
         } else {
             state.previousConflict = "";

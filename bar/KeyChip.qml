@@ -6,7 +6,7 @@ import qs.common
 // The keys of one shortcut, as a key to click. A click waits for the new keys (the modifiers show as
 // they go down); Escape or another click gives up. Keys that are refused shake the key, with a soft red
 // glow, and say why under the name. The checking is Shortcuts', which never changes anything until
-// the keys are free.
+// the keys are free. Backspace leaves it with none, as in GNOME; so does the button beside it (CardShortcuts).
 Item {
     id: chip
     required property string actionId
@@ -32,6 +32,7 @@ Item {
         forceActiveFocus();
     }
     function stop() { waiting = false; held = ""; note = ""; Shortcuts.cancel(); }
+    function none() { if (Shortcuts.clear(actionId)) stop(); else refuse("Could not save it. Try again"); }
     function refuse(text) { note = text; shake.velocity = -Theme.shakeSpeed; shake.start(); glow.flash(); }
     function mods(m) {
         return [m & Qt.MetaModifier ? "Super" : "", m & Qt.ControlModifier ? "Ctrl" : "", m & Qt.AltModifier ? "Alt" : "",
@@ -43,6 +44,7 @@ Item {
     Keys.onPressed: event => {
         if (!waiting) return;
         event.accepted = true;
+        if (event.key === Qt.Key_Backspace && event.modifiers === Qt.NoModifier) { none(); return; }
         const result = Shortcuts.validate(actionId, event.key, event.modifiers, event.nativeScanCode, event.isAutoRepeat);
         if (result === "cancelled") stop();
         else if (result === "ignored") held = mods(event.modifiers).join(" + ");
@@ -59,6 +61,8 @@ Item {
             if (result.actionId !== chip.actionId) return;
             if (result.status === "free") {
                 if (Shortcuts.assign()) chip.stop(); else chip.refuse("Could not save it. Try again");
+            } else if (result.status === "same") {
+                chip.stop();
             } else if (result.status === "unavailable") {
                 chip.refuse("Could not read the shortcuts");
             } else {
