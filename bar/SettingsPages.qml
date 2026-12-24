@@ -42,6 +42,7 @@ Item {
     function openEntry(entry) {
         if (entry.connector && content.item) content.item.pick(entry.connector);
         if (entry.card) opened = entry.card;
+        if (entry.unfold) unfolded = entry.unfold;   // and in it, what opens
         mark(entry.genericName ? entry.id : "");
     }
     function mark(key) {

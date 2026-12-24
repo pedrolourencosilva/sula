@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.common
 
-// A month, the next event, and all the events of a day on request.
+// A month, the next event, and all the events of a day on request. With no calendar, a line that adds one.
 Item {
     id: menu
 
@@ -138,6 +138,17 @@ Item {
                 }
             }
           }
+        }
+
+        MenuRow {
+            visible: !Agenda.configured
+            Layout.topMargin: Theme.sectionGap - 8
+            icon: Icons.calendar
+            text: "Add a calendar…"
+            onChosen: {
+                Menus.host?.close();
+                Settings.show({ id: "Add a calendar", page: "general", card: "Calendars", unfold: "Add a calendar", genericName: "General" });
+            }
         }
 
         // --- next event ---
