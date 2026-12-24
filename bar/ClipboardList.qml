@@ -79,6 +79,7 @@ Item {
         const now = scroll.running ? scroll.target : view.contentY;
         const to = Math.max(0, Math.min(fullHeight - viewHeight, start < now ? start : end > now + viewHeight ? end - viewHeight : now));
         if (to === view.contentY && !scroll.running) return;
+        if (Clipboard.keyed) { scroll.stop(); view.contentY = to; return; }
         if (!scroll.running) { scroll.value = view.contentY; scroll.velocity = 0; }
         scroll.target = to;
         scroll.start();
@@ -114,6 +115,7 @@ Item {
             Spring {
                 id: place
                 target: list.rowTop(Clipboard.selected) - view.contentY
+                onTargetChanged: if (Clipboard.keyed) snap()
             }
         }
         Repeater {
@@ -290,6 +292,7 @@ Item {
         Spring {
             id: slide
             target: 8 + (arrow.visible ? 24 : 0) + (pinned.visible ? 24 : 0)
+            onTargetChanged: if (Clipboard.keyed) snap()
         }
         Label {
             id: title

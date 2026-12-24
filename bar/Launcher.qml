@@ -230,11 +230,12 @@ Scope {
                                         + (Launch.action >= 0 ? Theme.launcherRow + panel.lineTop + Launch.action * panel.lineHeight : 0)
                                         - rows.contentY
                                     // The row already moves with the wheel. Attach to it instead of chasing it.
-                                    onTargetChanged: if (mouse.wheeling) snap()
+                                    onTargetChanged: if (mouse.wheeling || Launch.keyed) snap()
                                 }
                                 Spring {
                                     id: tall
                                     target: Launch.action >= 0 ? panel.lineHeight : Theme.launcherRow
+                                    onTargetChanged: if (Launch.keyed) snap()
                                 }
                             }
                             // Only the rows in sight exist. The rest are reached by scrolling or with the keyboard.
@@ -267,6 +268,7 @@ Scope {
                             const now = scroll.running ? scroll.target : rows.contentY;
                             const to = Math.max(0, Math.min(panel.fullHeight - panel.viewHeight, start < now ? start : end > now + panel.viewHeight ? end - panel.viewHeight : now));
                             if (to === rows.contentY && !scroll.running) return;
+                            if (Launch.keyed) { scroll.stop(); rows.contentY = to; return; }
                             if (!scroll.running) { scroll.value = rows.contentY; scroll.velocity = 0; }
                             scroll.target = to;
                             scroll.start();
@@ -519,7 +521,11 @@ Scope {
                     color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
                     elide: Text.ElideRight
                 }
-                Spring { id: slide; target: 8 + (arrow.visible ? panel.arrowWidth + 4 : 0) }   // the arrow pushes the text beside it, which glides; 8 to its hover box
+                Spring {   // the arrow pushes the text beside it, which glides with the pointer; 8 to its hover box
+                    id: slide
+                    target: 8 + (arrow.visible ? panel.arrowWidth + 4 : 0)
+                    onTargetChanged: if (Launch.keyed) snap()
+                }
                 Label {
                     id: detail
                     visible: text !== ""

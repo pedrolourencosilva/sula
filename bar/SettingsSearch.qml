@@ -18,6 +18,7 @@ Item {
     readonly property var results: query === "" ? [] : Find.find(prepared, query, {}, Date.now())
     // Keep the rows and their scroll position until the closing spring has hidden them.
     property var visibleResults: []
+    property bool keyed: false   // while the keyboard moves the selection
     property int selected: 0
     onResultsChanged: {
         if (query === "") return;
@@ -97,10 +98,12 @@ Item {
             Keys.onPressed: e => {
                 const count = search.results.length;
                 e.accepted = true;
+                search.keyed = true;   // see Launch
                 if (e.key === Qt.Key_Down && count > 0) search.selected = (search.selected + 1) % count;
                 else if (e.key === Qt.Key_Up && count > 0) search.selected = (search.selected + count - 1) % count;
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) search.choose(search.results[search.selected]);
                 else e.accepted = false;
+                search.keyed = false;
             }
             Label {
                 visible: input.text === ""   // where what is written will be
@@ -152,7 +155,7 @@ Item {
             height: Theme.launcherRow
             radius: Theme.settingsRadius
             color: Theme.settingsSelection(Theme.highlight)
-            Spring { id: place; target: search.selected * Theme.launcherRow }
+            Spring { id: place; target: search.selected * Theme.launcherRow; onTargetChanged: if (search.keyed) snap() }
         }
         Repeater {
             model: search.visibleResults

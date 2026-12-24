@@ -14,6 +14,7 @@ Singleton {
     property var windows: []
     property int selected: 0
     readonly property var current: windows[selected] ?? null
+    property bool keyed: false   // while the keyboard moves it (see Launch)
     property int step: 1   // where to move once the list arrives
     property bool stepSound: false
     readonly property bool glass: Options.switcher === "glass"
@@ -23,7 +24,9 @@ Singleton {
         if (open) {
             if (windows.length === 0) return;
             const previous = selected;
+            keyed = true;
             selected = (selected + delta + windows.length) % windows.length;
+            keyed = false;
             if (audible && selected !== previous) Cove.switcherStep();
             return;
         }

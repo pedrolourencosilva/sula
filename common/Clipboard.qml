@@ -144,7 +144,12 @@ Singleton {
     function canUnfold(entry) { return entry?.kind === "text" || entry?.kind === "image"; }
     function unfold() { if (canUnfold(current)) unfolded = selected; }
     function fold() { unfolded = -1; }
-    function move(step) { select(Math.max(0, Math.min(results.length - 1, selected + step))); }
+    property bool keyed: false   // while the keyboard moves it (see Launch)
+    function move(step) {
+        keyed = true;
+        select(Math.max(0, Math.min(results.length - 1, selected + step)));
+        keyed = false;
+    }
     function select(index) {
         if (index !== selected) unfolded = -1;
         selected = index;

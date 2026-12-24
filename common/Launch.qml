@@ -277,8 +277,11 @@ Singleton {
         if (places.length === 0) return;
         const now = places.findIndex(p => p[0] === selected && p[1] === action);
         const next = places[Math.max(0, Math.min(places.length - 1, now + step))];
+        keyed = true;
         select(next[0], next[1]);
+        keyed = false;
     }
+    property bool keyed: false   // while the keyboard moves it: what follows the selection is there at once, as on macOS
     function select(row, which) {
         selected = row;
         action = which;

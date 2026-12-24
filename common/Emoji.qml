@@ -105,14 +105,20 @@ Singleton {
     // Moving
 
     function select(index) { selected = index; }
-    function across(step) { if (results.length > 0) selected = Math.max(0, Math.min(results.length - 1, selected + step)); }
+    property bool keyed: false   // while the keyboard moves it (see Launch)
+    function go(index) {
+        keyed = true;
+        select(index);
+        keyed = false;
+    }
+    function across(step) { if (results.length > 0) go(Math.max(0, Math.min(results.length - 1, selected + step))); }
     function rowOf(index) { return rows.findIndex(row => row.count && index >= row.from && index < row.from + row.count); }
     function move(step) {
         const now = rowOf(selected);
         if (now < 0) return;
         let next = now + step;
         while (rows[next] && !rows[next].count) next += step;   // over the names of the groups
-        if (rows[next]) selected = rows[next].from + Math.min(rows[next].count - 1, selected - rows[now].from);
+        if (rows[next]) go(rows[next].from + Math.min(rows[next].count - 1, selected - rows[now].from));
     }
     function canUnfold() { return false; }
     function unfold() {}

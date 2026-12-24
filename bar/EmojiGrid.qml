@@ -30,6 +30,7 @@ Item {
         const now = scroll.running ? scroll.target : view.contentY;
         const to = Math.max(0, Math.min(fullHeight - viewHeight, start < now ? start : end > now + viewHeight ? end - viewHeight : now));
         if (to === view.contentY && !scroll.running) return;
+        if (Emoji.keyed) { scroll.stop(); view.contentY = to; return; }
         if (!scroll.running) { scroll.value = view.contentY; scroll.velocity = 0; }
         scroll.target = to;
         scroll.start();
@@ -67,8 +68,8 @@ Item {
             radius: Theme.tileRadius
             color: Theme.highlight
             scale: push.factor
-            Spring { id: across; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell }
-            Spring { id: down; target: chosen.row < 0 ? 0 : grid.tops[chosen.row] }
+            Spring { id: across; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell; onTargetChanged: if (Emoji.keyed) snap() }
+            Spring { id: down; target: chosen.row < 0 ? 0 : grid.tops[chosen.row]; onTargetChanged: if (Emoji.keyed) snap() }
             PressSpring { id: push; held: mouse.pressed && mouse.on }
         }
         delegate: Item {
