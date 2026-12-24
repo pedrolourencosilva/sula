@@ -68,6 +68,7 @@ Scope {
             onAbleChanged: if (able) ready = true
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
             readonly property int gap: 8   // around the rows
+            readonly property int arrowWidth: 24
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
             // The rows of the apps: all of them, and as many in sight as fit (with the actions unfolded).
             readonly property real fullHeight: Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded)
@@ -269,6 +270,7 @@ Scope {
                             property point last: Qt.point(-1, -1)
                             property bool following: false
                             property bool wheeling: false
+                            property bool onArrow: false
                             property Item hoverRow: null
                             function pick(x, y) {
                                 const point = rows.contentItem.mapFromItem(mouse, x, y);
@@ -278,6 +280,7 @@ Scope {
                                 apps.byMouse = true;
                                 following = true;
                                 hoverRow = row;
+                                onArrow = below < 0 && point.x > rows.width - panel.arrowWidth - 8 && Launch.canUnfold(row.result);
                                 Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
                                     : Math.min(Math.floor(below / Theme.menuRowHeight), row.result.actions.length - 1));
                                 apps.byMouse = false;
@@ -307,14 +310,15 @@ Scope {
                             }
                             onExited: {
                                 wheeling = false;
+                                onArrow = false;
                                 last = Qt.point(-1, -1);
                             }
                             onClicked: e => {
                                 if (!pick(e.x, e.y)) return;
-                                if (e.button === Qt.RightButton && Launch.canUnfold(Launch.current)) Cove.tap();
-                                if (e.button === Qt.LeftButton) Launch.choose();
-                                else if (Launch.unfolded === Launch.selected) Launch.fold();
-                                else Launch.unfold();
+                                if (e.button === Qt.LeftButton && !onArrow) { Launch.choose(); return; }
+                                if (Launch.canUnfold(Launch.current)) Cove.tap();
+                                if (Launch.unfolded === Launch.selected) Launch.fold();
+                                else Launch.unfold(true);
                             }
                         }
                     }
@@ -410,28 +414,46 @@ Scope {
                     color: Theme.dimmed
                     elide: row.result?.kind === "file" ? Text.ElideMiddle : Text.ElideRight
                 }
-                Label {   // it has actions
+                Item {   // it has actions: clicked, they come out, as in the clipboard history
                     id: arrow
                     visible: Launch.selected === row.index && Launch.canUnfold(row.result)
-                    anchors { right: parent.right; rightMargin: 10 }
+                    readonly property bool hovered: mouse.onArrow && Launch.selected === row.index
+                    anchors { right: parent.right; rightMargin: 4 }
+                    width: panel.arrowWidth
                     height: Theme.launcherRow
-                    text: "›"
-                    color: Theme.dimmed
-                    rotation: turn.value
-                    Spring { id: turn; target: row.unfolded ? 90 : 0 }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 24
+                        height: 24
+                        radius: 7
+                        color: Theme.highlight
+                        opacity: Math.max(0, Math.min(1, glow.value))
+                        Spring { id: glow; target: arrow.hovered ? 1 : 0 }
+                    }
+                    Label {
+                        anchors.centerIn: parent
+                        text: "›"
+                        color: arrow.hovered ? Theme.text : Theme.dimmed
+                        rotation: turn.value
+                        scale: push.factor
+                        Spring { id: turn; target: row.unfolded ? 90 : 0 }
+                        PressSpring { id: push; held: arrow.hovered && mouse.pressed; contentSize: Theme.smallIconSize }
+                    }
                 }
-                Column {
-                    y: Theme.launcherRow
-                    Repeater {
-                        model: fold.value > 0.5 || row.unfolded ? row.result?.actions ?? [] : []
-                        Label {
-                            required property var modelData
-                            x: title.x
-                            width: row.width - x - 8
-                            height: Theme.menuRowHeight
-                            text: modelData.name
-                            elide: Text.ElideRight
-                        }
+                Repeater {
+                    model: fold.value > 0.5 || row.unfolded ? row.result?.actions ?? [] : []
+                    Label {
+                        required property var modelData
+                        required property int index
+                        // How much of its line is uncovered: it comes in with the room for it, never cut in half.
+                        readonly property real out: Math.max(0, Math.min(1, fold.value / Theme.menuRowHeight - index))
+                        x: title.x
+                        y: Theme.launcherRow + (index - 0.5 * (1 - out)) * Theme.menuRowHeight
+                        width: row.width - x - 8
+                        height: Theme.menuRowHeight
+                        opacity: out * out
+                        text: modelData.name
+                        elide: Text.ElideRight
                     }
                 }
             }

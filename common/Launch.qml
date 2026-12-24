@@ -153,10 +153,10 @@ Singleton {
     // Choosing
 
     function canUnfold(result) { return (result?.actions?.length ?? 0) > 0; }
-    function unfold() {
+    function unfold(byMouse) {
         if (!canUnfold(current)) return;
         unfolded = selected;
-        action = 0;
+        action = byMouse ? -1 : 0;   // the pointer is still on the app
     }
     function fold() {
         unfolded = -1;
