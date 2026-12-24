@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 
 // Where a long list is, and how long (Pedro, 2026-12-24): a thin line at its side, there while it scrolls or the pointer
-// moves over it, and gone a moment later. Under the pointer it thickens, and can be dragged.
+// moves over it (not over a list inside it, which has its own), and gone a moment later. Under the pointer it thickens, and can be dragged.
 // Made by ScrollEdges, only for what does not fit.
 Item {
     id: line
@@ -26,12 +26,19 @@ Item {
             const now = point.scenePosition;
             if (!hovered || now.x === last.x && now.y === last.y) return;
             last = Qt.point(now.x, now.y);
-            rest.restart();
+            near.restart();
+        }
+        onHoveredChanged: {
+            ScrollLines.point(line.viewport, hovered);
+            if (!hovered) { rest.stop(); near.stop(); }   // or it stayed beside the one of the page
         }
     }
+    readonly property bool covered: ScrollLines.covers(viewport)
+    Component.onDestruction: ScrollLines.point(viewport, false)
     Connections { target: line.viewport; function onContentYChanged() { rest.restart(); } }
-    Timer { id: rest; interval: 1000 }
-    Spring { id: come; target: rest.running || grip.containsMouse || grip.pressed ? 1 : 0 }
+    Timer { id: rest; interval: 1000 }   // it scrolled
+    Timer { id: near; interval: 1000 }   // the pointer moved
+    Spring { id: come; target: rest.running || near.running && !line.covered || grip.containsMouse || grip.pressed ? 1 : 0 }
     Spring { id: thick; moves: true; target: grip.containsMouse || grip.pressed ? 1 : 0 }
 
     Rectangle {
