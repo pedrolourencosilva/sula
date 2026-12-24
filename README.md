@@ -59,7 +59,6 @@ The blur is drawn by Hyprland:
 ```lua
 hl.layer_rule({ match = { namespace = "^(sula-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
 hl.layer_rule({ match = { namespace = "^(sula-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
-hl.layer_rule({ match = { namespace = "^(sula-overview)$" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "^(sula-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = false, no_anim = true })
 ```
 
@@ -91,23 +90,6 @@ hl.bind("SUPER + I", hl.dsp.global("sula:settings"), { description = "Settings" 
 ```
 
 The choices are kept in `~/.config/sula/` (`options.json`, `media.json`, `wallpaper.json`, `widgets.json`), which can be edited by hand.
-
-## Workspace overview
-
-Postponed and turned off while unfinished: `shell.qml` does not load it, so the bind below does nothing.
-
-The overview groups each monitor's windows by workspace. Click a window to focus
-it. Drop it on another window to tile them together, or on open space to move it
-to the lowest-numbered empty workspace on that monitor. If none is available,
-the window returns to its original position. Numbered Hyprland workspace rules
-make empty workspaces available before they are created. Equal consecutive ranges starting at 1 are labelled locally on each
-monitor. Interleaved assignments keep the global workspace numbers.
-
-```lua
-hl.bind("SUPER + O", hl.dsp.global("sula:overview"), { description = "Workspace overview" })
-```
-
-The same view can be toggled with `qs -c sula ipc call overview toggle`.
 
 ## Volume and brightness keys
 

@@ -232,11 +232,6 @@ Singleton {
     readonly property int switcherPadding: 12
     readonly property int switcherTitle: 52   // the room under the cards, for the name of the chosen one
 
-    readonly property color overviewShade: Qt.rgba(menuGlass.r, menuGlass.g, menuGlass.b, 0.90)
-    readonly property real overviewCoverage: 0.55   // target share of the available area covered by previews
-    readonly property int overviewGap: 40       // between the workspaces there, and to the edges
-    readonly property int overviewSpread: 12    // room around each window, so they read as loose
-
     readonly property real pressScale: 0.90   // held scale at largeIconSize
     readonly property real menuPressScale: 0.92
     readonly property real pressInkLimit: 1.2   // largest multiplier from the symbol's fill
