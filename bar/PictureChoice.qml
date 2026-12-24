@@ -70,7 +70,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: answer.modelData.art || answer.modelData.color || answer.modelData.plate ? parent.height - height - 8 : (parent.height - height) / 2
                         text: answer.modelData.name
-                        color: answer.on || mouse.containsMouse ? Theme.text : Theme.dimmed
+                        color: BarTone.lit(named.value)
+                        Spring { id: named; target: answer.on || mouse.containsMouse ? 1 : 0 }
                     }
                 }
                 PressSpring { id: push; held: mouse.pressed; contentSize: name.implicitWidth }

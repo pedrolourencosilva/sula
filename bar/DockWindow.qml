@@ -202,7 +202,7 @@ PanelWindow {
             Spring { id: size; target: app.born && app.index >= 0 ? 1 : 0; onRunningChanged: app.leave() }
             function leave() { if (index < 0 && !size.running && size.value < 0.01) panel.shown = panel.shown.filter(k => k !== key); }
 
-            Spring { id: spot }
+            HandSpring { id: spot }
             readonly property real goal: index >= 0 ? panel.offset(index) - panel.length / 2 : spot.target
             onGoalChanged: spot.target = goal
 
@@ -301,13 +301,14 @@ PanelWindow {
                     if (!moved && Math.abs(now - from) < 8) return;
                     if (!moved) { moved = true; from -= spot.value; panel.dragged = app.key; }
                     app.hand = Math.max(-panel.length / 2, Math.min(panel.length / 2, now - from));
+                    spot.follow(app.hand);
                     panel.drag(app.key, app.hand);
                 }
                 onReleased: { drop(); if (!containsMouse) panel.asking = false; }
                 onCanceled: { drop(); panel.asking = false; }
                 function drop() {
                     if (!app.held) return;
-                    spot.velocity = 0;
+                    spot.velocity = spot.speed();
                     spot.value = app.hand;
                     panel.dragged = "";
                     spot.start();

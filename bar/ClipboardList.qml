@@ -338,7 +338,7 @@ Item {
             Label {
                 anchors.centerIn: parent
                 text: "›"
-                color: arrow.hovered ? Theme.text : Theme.dimmed
+                color: BarTone.lit(glow.value)
                 rotation: turn.value
                 Spring { id: turn; target: Clipboard.unfolded === row.at ? 90 : 0 }
             }

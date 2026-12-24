@@ -144,6 +144,7 @@ Item {
             readonly property var out: map.outputs.find(o => o.id === modelData) ?? null
             readonly property var box: map.boxOf(modelData) ?? null
             readonly property bool held: map.held === modelData
+            onHeldChanged: if (!held) { px.letGo(); py.letGo(); }
             property point at: Qt.point(0, 0)   // while held, under the pointer
             x: px.value + 1
             y: py.value + 1
@@ -151,12 +152,13 @@ Item {
             height: sh.value - 2
             z: held ? 1 : 0
             radius: Theme.menuRadius
-            color: Qt.tint(Theme.lightGlass ? Theme.paperPopup : Theme.dark, Qt.alpha(Theme.text, held ? 0.16 : area.containsMouse ? 0.11 : 0.07))
+            color: Qt.tint(Theme.lightGlass ? Theme.paperPopup : Theme.dark, Qt.alpha(Theme.text, ground.value))
+            Spring { id: ground; target: monitor.held ? 0.16 : area.containsMouse ? 0.11 : 0.07 }
             opacity: box?.aside ? Theme.disabled.a : 1
             scale: 1 + 0.04 * lift.value
             Spring { id: lift; target: monitor.held ? 1 : 0 }
-            Spring { id: px; target: monitor.held ? monitor.at.x : map.zero.x + (monitor.box?.x ?? 0) * map.k; onTargetChanged: if (monitor.held) snap() }
-            Spring { id: py; target: monitor.held ? monitor.at.y : map.zero.y + (monitor.box?.y ?? 0) * map.k; onTargetChanged: if (monitor.held) snap() }
+            HandSpring { id: px; target: monitor.held ? monitor.at.x : map.zero.x + (monitor.box?.x ?? 0) * map.k; onTargetChanged: if (monitor.held) carry() }
+            HandSpring { id: py; target: monitor.held ? monitor.at.y : map.zero.y + (monitor.box?.y ?? 0) * map.k; onTargetChanged: if (monitor.held) carry() }
             Spring { id: sw; target: (monitor.box?.width ?? 0) * map.k }
             Spring { id: sh; target: (monitor.box?.height ?? 0) * map.k }
             Column {

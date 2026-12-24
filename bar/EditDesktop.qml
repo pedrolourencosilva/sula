@@ -316,8 +316,9 @@ Item {
                             lined.start();
                             delete edit.seeds[modelData];
                         }
-                        Spring { id: slabX; target: slab.rides ? edit.rideAt.x : slab.goal.x; onTargetChanged: if (slab.rides) snap() }
-                        Spring { id: slabY; target: slab.rides ? edit.rideAt.y : slab.goal.y; onTargetChanged: if (slab.rides) snap() }
+                        onRidesChanged: if (!rides) { slabX.letGo(); slabY.letGo(); }
+                        HandSpring { id: slabX; target: slab.rides ? edit.rideAt.x : slab.goal.x; onTargetChanged: if (slab.rides) carry() }
+                        HandSpring { id: slabY; target: slab.rides ? edit.rideAt.y : slab.goal.y; onTargetChanged: if (slab.rides) carry() }
                         Spring { id: slabW; target: slab.goal.width }
                         Spring { id: slabH; target: slab.goal.height }
                         Spring { id: lined; target: slab.known ? 1 : 0 }
@@ -429,14 +430,16 @@ Item {
                         readonly property rect home: !back ? cell
                             : Qt.rect(edit.from.x + (edit.from.width - cell.width) / 2, edit.from.y + (edit.from.height - cell.height) / 2, cell.width, cell.height)
                         property bool held: false
+                        readonly property bool inHand: held || rides
+                        onInHandChanged: if (!inHand) { goLeft.letGo(); goTop.letGo(); }
                         property bool out: false          // held outside the desktop
                         property point tip                // the pointer, held
                         property point part: Qt.point(0.5, 0.5)   // and where on it, from 0 to 1
                         // Its corner then. Coming from a pile it grows, from the pointer
                         readonly property point at: Qt.point(tip.x - width * (0.5 + (part.x - 0.5) * grow.value), tip.y - height * (0.5 + (part.y - 0.5) * grow.value))
                         Spring { id: grow; target: piece.back ? edit.from.height / piece.height : 1 }
-                        Spring { id: goLeft; target: piece.held ? piece.at.x : piece.rides ? edit.rideAt.x + piece.seat.inside.x : piece.home.x; onTargetChanged: if (piece.held || piece.rides) snap() }
-                        Spring { id: goTop; target: piece.held ? piece.at.y : piece.rides ? edit.rideAt.y + piece.seat.inside.y : piece.home.y; onTargetChanged: if (piece.held || piece.rides) snap() }
+                        HandSpring { id: goLeft; target: piece.held ? piece.at.x : piece.rides ? edit.rideAt.x + piece.seat.inside.x : piece.home.x; onTargetChanged: if (piece.held || piece.rides) carry() }
+                        HandSpring { id: goTop; target: piece.held ? piece.at.y : piece.rides ? edit.rideAt.y + piece.seat.inside.y : piece.home.y; onTargetChanged: if (piece.held || piece.rides) carry() }
                         Spring { id: up; target: piece.held || piece.rides ? 1 : 0 }
                         Spring { id: leaving; target: piece.known === null || piece.back || piece.turning ? 1 : piece.out && !piece.isNew || piece.rides && edit.rideOut ? 0.4 : 0; onValueChanged: if (value > 0.99) { if (piece.back) Qt.callLater(edit.forget, piece.modelData); else if (piece.known !== null) { if (piece.turning) Qt.callLater(piece.turned); } else edit.keys = edit.keys.filter(key => key !== piece.modelData); } }
 

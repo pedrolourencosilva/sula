@@ -208,7 +208,7 @@ Scope {
                         Slide { id: slideX }
                         Slide { id: slideY }
                         transform: Translate { x: slideX.value; y: slideY.value }
-                        Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: host.light(chipMouse.containsMouse ? Theme.text : Theme.dimmed) }
+                        Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: host.light(BarTone.lit(lit.value)); Spring { id: lit; target: chipMouse.containsMouse ? 1 : 0 } }
                         MouseArea {
                             id: chipMouse
                             anchors.fill: parent
@@ -282,6 +282,7 @@ Scope {
                 readonly property string key: Arrange.ghost
                 readonly property var shot: Arrange.shots[key] ?? null
                 readonly property bool held: Arrange.held === key
+                onHeldChanged: if (!held) { cx.letGo(); cy.letGo(); }
                 readonly property bool out: Arrange.layout.removed.includes(key)
                 readonly property bool below: held ? host.row.away(Arrange.pointer) >= Theme.barHeight + 8 : out
                 readonly property real inBar: Math.max(28, (host.row.sizes[key] || host.row.full[key] || 60) - host.row.leadOf(key))
@@ -292,8 +293,8 @@ Scope {
                     return Qt.point(at.x, at.y + 2 * plate.value);
                 }
                 readonly property point to: held ? Qt.point(Arrange.pointer.x + Arrange.grab.x, Arrange.pointer.y + Arrange.grab.y) : home
-                Spring { id: cx; target: ghost.to.x; onTargetChanged: if (ghost.held) snap() }
-                Spring { id: cy; target: ghost.to.y; onTargetChanged: if (ghost.held) snap() }
+                HandSpring { id: cx; target: ghost.to.x; onTargetChanged: if (ghost.held) carry() }
+                HandSpring { id: cy; target: ghost.to.y; onTargetChanged: if (ghost.held) carry() }
                 Spring { id: morph; target: ghost.below ? 1 : 0 }
                 Spring { id: up; target: ghost.held ? 1 : 0; Component.onCompleted: { value = 0; start(); } }
                 // Landing in the bar, the plate goes as the piece has it there: gone, unless the pointer is on it.

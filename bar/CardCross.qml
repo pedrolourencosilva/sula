@@ -12,8 +12,9 @@ Item {
         size: Theme.smallIconSize
         path: Icons.close
         scale: push.factor
-        color: mouse.containsMouse ? Theme.text : Theme.dimmed
+        color: BarTone.lit(lit.value)
     }
+    Spring { id: lit; target: mouse.containsMouse ? 1 : 0 }
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
     MouseArea {
         id: mouse

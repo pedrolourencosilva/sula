@@ -562,7 +562,7 @@ Scope {
                     Label {
                         anchors.centerIn: parent
                         text: "›"
-                        color: arrow.hovered ? Theme.text : Theme.dimmed
+                        color: BarTone.lit(glow.value)
                         rotation: turn.value
                         scale: push.factor
                         Spring { id: turn; target: row.unfolded ? 90 : 0 }

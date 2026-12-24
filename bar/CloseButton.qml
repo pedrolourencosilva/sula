@@ -25,7 +25,7 @@ Item {
         anchors.centerIn: parent
         size: Theme.smallIconSize
         path: Icons.close
-        color: mouse.containsMouse ? Theme.text : Theme.dimmed
+        color: BarTone.lit(lit.value)
     }
     MouseArea {
         id: mouse
