@@ -6,6 +6,8 @@ import qs.common
 //     layer.enabled: edges.active
 //     layer.effect: edges.effect
 //     ScrollEdges { id: edges; viewport: list }
+// It also keeps the wheel to the list: at its end, the rest of the same scroll does not go on to the page it is in
+// (Pedro, 2026-12-24). That one scrolls after a pause, or with the pointer off the list, as in browsers.
 // Only fade the edges that have more content beyond them. Keep the layer until
 // the last spring settles when a list becomes short enough to fit.
 Rectangle {
@@ -19,6 +21,16 @@ Rectangle {
         maskSource: mask
         maskSpreadAtMin: 1
         maskThresholdMin: 0.5
+    }
+
+    Connections { target: mask.viewport; function onContentYChanged() { hold.restart(); } }
+    Timer { id: hold; interval: 1500 }
+    MouseArea {
+        parent: mask.viewport
+        anchors.fill: parent
+        z: -1   // behind the list: only what it does not take gets here
+        acceptedButtons: Qt.NoButton
+        onWheel: e => { e.accepted = hold.running; if (hold.running) hold.restart(); }
     }
 
     parent: viewport.parent
