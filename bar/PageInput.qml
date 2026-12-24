@@ -24,7 +24,7 @@ Column {
             SettingGroup {
                 view: page.view
                 text: "Keyboard layouts"
-                icon: Icons.keyboard
+                icon: Icons.globe
                 visible: page.view.support.layouts
                 content: CardLayouts { view: page.view }
             }
@@ -32,7 +32,7 @@ Column {
                 view: page.view
                 text: "Keyboard shortcuts"
                 visible: Shortcuts.identifiable
-                icon: Icons.search
+                icon: Icons.keyboard
                 content: CardShortcuts { view: page.view }
             }
             SettingChoice {
@@ -43,7 +43,7 @@ Column {
                 options: ["Slow", "Default", "Fast"]
                 usable: KeyboardOptions.repeatReady
                 value: options[ids.indexOf(KeyboardOptions.repeatPreset)] ?? ""
-                onPicked: name => KeyboardOptions.setRepeatPreset(ids[options.indexOf(name)])
+                onDecided: name => KeyboardOptions.setRepeatPreset(ids[options.indexOf(name)])
             }
         }
     }
@@ -56,7 +56,7 @@ Column {
                 text: "Natural scrolling"
                 key: "Mouse natural scrolling"
                 note: "Content moves the same way as the wheel, as on a touchscreen."
-                icon: Icons.play
+                icon: Icons.scrolling
                 usable: MouseOptions.available
                 on: MouseOptions.naturalScroll === true
                 onToggled: value => MouseOptions.setNaturalScroll(value)
@@ -67,8 +67,8 @@ Column {
         title: "Touchpad"
         visible: page.view.support.touchpad   // no touchpad, no section
         SettingRows {
-            Touch { field: "naturalScroll"; text: "Natural scrolling"; note: "Content follows your fingers, as on a touchscreen."; icon: Icons.play }
-            Touch { field: "tapToClick"; text: "Tap to click"; icon: Icons.check }
+            Touch { field: "naturalScroll"; text: "Natural scrolling"; note: "Content follows your fingers, as on a touchscreen."; icon: Icons.scrolling }
+            Touch { field: "tapToClick"; text: "Tap to click"; icon: Icons.tap }
             Touch { field: "disableWhileTyping"; text: "Disable while typing"; note: "Prevents accidental clicks from your palms."; icon: Icons.keyboard }
         }
     }

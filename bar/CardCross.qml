@@ -7,6 +7,11 @@ Item {
     signal clicked()
     width: Theme.smallIconSize
     height: width
+    // For the arrows (MenuKeys)
+    property bool picked: false
+    readonly property bool takesKeys: true
+    function press() { Cove.tap(); clicked(); }
+    PickRing { on: cross.picked; around: cross.width / 2 }
     Icon {
         anchors.centerIn: parent
         size: Theme.smallIconSize
@@ -14,12 +19,12 @@ Item {
         scale: push.factor
         color: BarTone.lit(lit.value)
     }
-    Spring { id: lit; target: mouse.containsMouse ? 1 : 0 }
+    Spring { id: lit; target: mouse.containsMouse || cross.picked ? 1 : 0 }
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
     MouseArea {
         id: mouse
         anchors { fill: parent; margins: -8 }
         hoverEnabled: true
-        onClicked: { Cove.tap(); cross.clicked(); }
+        onClicked: cross.press()
     }
 }

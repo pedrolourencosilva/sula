@@ -12,6 +12,8 @@ Item {
     property real margin: 0
     property alias field: box     // to place it
     signal chosen(var entry)
+    property var keys: null   // what the keys do while nothing is searched for: true when it took one
+    readonly property alias typing: input
 
     readonly property var prepared: entries.map(Find.prepare)
     readonly property string query: input.text.trim()
@@ -97,6 +99,7 @@ Item {
                 length0 = text.length;
             }
             Keys.onPressed: e => {
+                if (!search.searching && search.keys?.(e)) { e.accepted = true; return; }
                 const count = search.results.length;
                 e.accepted = true;
                 search.keyed = true;   // see Launch

@@ -19,7 +19,7 @@ Column {
     function offers(key) { return view.support.display(key, output); }
     readonly property var group: view.support.resolutions(output) ?? null
     function hertz(rate) { return Math.round(rate * 100) / 100 + " Hz"; }
-    function percent(scale) { return Math.round(scale * 100) + " %"; }
+    function percent(scale) { return Math.round(scale * 100) + "%"; }
     readonly property var scales: view.support.scales(output)
 
     // Sends the screens as they are, with `patch` on the one picked. They are moved as little as it
@@ -128,7 +128,7 @@ Column {
                 options: (page.output?.resolutions ?? []).map(r => ({ value: r.width + "x" + r.height, name: r.width + " × " + r.height }))
                 current: page.mode ? page.mode.width + "x" + page.mode.height : ""
                 value: page.mode && page.output.enabled ? page.mode.width + " × " + page.mode.height : ""
-                onPicked: size => {
+                onDecided: size => {
                     const r = page.output.resolutions.find(item => item.width + "x" + item.height === size);
                     page.change({ width: r.width, height: r.height,
                         rate: r.rates.includes(page.mode.rate) ? page.mode.rate : Math.max(...r.rates),
@@ -145,17 +145,17 @@ Column {
                 options: (page.group?.rates ?? []).map(hz => ({ value: hz, name: page.hertz(hz) }))
                 current: page.mode?.rate
                 value: page.group && page.mode.rate ? page.hertz(page.mode.rate) : ""
-                onPicked: rate => page.change({ rate: rate })
+                onDecided: rate => page.change({ rate: rate })
             }
             SettingChoice {
                 view: page.view
                 text: "Scale"
                 visible: page.offers(text)
-                icon: Icons.search
+                icon: Icons.scale
                 usable: page.live && page.scales.length > 0
                 options: page.scales.map(page.percent)
                 value: page.mode ? page.percent(page.mode.scale) : ""
-                onPicked: name => page.change({ scale: page.scales.find(s => page.percent(s) === name) })
+                onDecided: name => page.change({ scale: page.scales.find(s => page.percent(s) === name) })
             }
         }
     }
@@ -188,19 +188,30 @@ Column {
                 usable: NightLight.available
                 options: ["Off", "At night", "Always"]
                 value: ({ off: "Off", night: "At night", always: "Always" })[NightLight.mode] ?? ""
-                onPicked: name => NightLight.setMode(({ "Off": "off", "At night": "night", "Always": "always" })[name])
+                onDecided: name => NightLight.setMode(({ "Off": "off", "At night": "night", "Always": "always" })[name])
             }
-            SettingLevel {   // the fuller, the warmer: 6000 K down to 2500 K
-                property real dragged: -1
-                view: page.view
-                text: "Colour temperature"
-                icon: Icons.temperature
-                usable: NightLight.available
-                level_: dragged >= 0 ? dragged : (6000 - NightLight.temperature) / 3500
-                onMoved: at => dragged = at
-                onSettled: at => {
-                    NightLight.setTemperature(Math.round(6000 - at * 3500));
-                    dragged = -1;
+            SettingAppear {
+                shown: NightLight.mode !== "off"
+                SettingLevel {   // the fuller, the warmer: 6000 K down to 2500 K. The screen follows it, also by day
+                    property real dragged: -1
+                    function kelvin(at) { return Math.round((6000 - at * 3500) / 50) * 50; }
+                    view: page.view
+                    text: "Colour temperature"
+                    low: "Cooler"
+                    high: "Warmer"
+                    icon: Icons.temperature
+                    usable: NightLight.available
+                    level_: dragged >= 0 ? dragged : (6000 - NightLight.temperature) / 3500
+                    onMoved: at => {
+                        dragged = at;
+                        NightLight.shown = kelvin(at);
+                    }
+                    onSettled: at => {
+                        NightLight.setTemperature(kelvin(at));
+                        NightLight.shown = 0;
+                        dragged = -1;
+                    }
+                    Component.onDestruction: NightLight.shown = 0
                 }
             }
         }

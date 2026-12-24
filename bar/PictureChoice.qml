@@ -39,6 +39,14 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool on: modelData.value === choice.value
+                property bool picked: false   // for the arrows (MenuKeys)
+                readonly property bool takesKeys: true
+                readonly property bool pointed: mouse.containsMouse && !Menus.keyed || picked
+                function press() {
+                    if (on) return;
+                    Cove.tap();
+                    choice.chosen(modelData.value);
+                }
                 x: index * (choice.cell + choice.gap)
                 width: choice.cell
                 height: parent.height
@@ -55,7 +63,7 @@ Item {
                     radius: parent.radius
                     color: Theme.highlight
                     opacity: glow.value * 0.6
-                    Spring { id: glow; target: mouse.containsMouse || answer.on && !answer.modelData.color ? 1 : 0 }
+                    Spring { id: glow; target: answer.pointed || answer.on && !answer.modelData.color ? 1 : 0 }
                 }
                 Item {
                     anchors.fill: parent
@@ -71,7 +79,7 @@ Item {
                         y: answer.modelData.art || answer.modelData.color || answer.modelData.plate ? parent.height - height - 8 : (parent.height - height) / 2
                         text: answer.modelData.name
                         color: BarTone.lit(named.value)
-                        Spring { id: named; target: answer.on || mouse.containsMouse ? 1 : 0 }
+                        Spring { id: named; target: answer.on || answer.pointed ? 1 : 0 }
                     }
                 }
                 PressSpring { id: push; held: mouse.pressed; contentSize: name.implicitWidth }
@@ -79,12 +87,9 @@ Item {
                     id: mouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    onClicked: {
-                        if (answer.on) return;
-                        Cove.tap();
-                        choice.chosen(answer.modelData.value);
-                    }
+                    onClicked: answer.press()
                 }
+                PickRing { on: answer.picked }
             }
         }
         Rectangle {

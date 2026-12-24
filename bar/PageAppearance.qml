@@ -104,7 +104,7 @@ Column {
                                 value: apps.theme.name
                                 current: apps.theme.value
                                 searchable: false
-                                onPicked: value => Wallpapers.themes.save({ theme: value || undefined })
+                                onDecided: value => Wallpapers.themes.save({ theme: value || undefined })
                             }
                             Repeater {
                                 model: page.view.support.themeApps
@@ -149,8 +149,9 @@ Column {
                 low: Options.usesGlassClarity ? "Frosted" : "Opaque"
                 high: Options.usesGlassClarity ? "Clear" : "Transparent"
                 showCurrentBelow: true
-                usable: !Options.usesGlassClarity || !Options.solid
-                icon: Icons.eye
+                usable: !Options.solid
+                note: Options.solid ? "Not used while Reduce transparency is on." : ""
+                icon: Icons.opacity
                 readonly property string option: Options.usesGlassClarity ? "glassClarity" : "transparency"
                 level_: Options.choice(option)
                 function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
@@ -185,7 +186,7 @@ Column {
                 value: FontOptions.missing ? FontOptions.selectedFamily + " (not installed)" : FontOptions.selectedFamily || "System default"
                 current: FontOptions.selectedFamily
                 options: [{ value: "", name: "System default" }].concat(FontOptions.families.map(name => ({ value: name, name: name })))
-                onPicked: name => name === "" ? FontOptions.reset() : FontOptions.setFamily(name)
+                onDecided: name => name === "" ? FontOptions.reset() : FontOptions.setFamily(name)
             }
         }
     }

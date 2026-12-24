@@ -11,6 +11,7 @@ Scope {
     readonly property bool busy: phase !== ""
     readonly property string error: resultError
     readonly property var count: result?.count ?? null
+    readonly property bool found: (count ?? 0) > 0   // also while it looks again
     readonly property var checkedAt: result?.checkedAt ?? null
     readonly property string state: busy ? "checking" : !enabled && !result && !error ? "disabled"
         : error ? (result ? "stale" : "unavailable")
@@ -50,11 +51,12 @@ Scope {
     property bool installing: false
     property string installError: ""
     function install(): bool {
-        if (state !== "available" || installing || phase !== "")
+        if (!found || installing || error === "local")
             return false;
         installing = true;
         installError = "";
-        merge.running = true;
+        if (phase === "")   // else as it ends looking: see finish()
+            merge.running = true;
         return true;
     }
 
@@ -64,12 +66,12 @@ Scope {
                   "--work-tree", Quickshell.shellDir, "merge", "--ff-only", "--quiet", "origin/main"]
         stderr: StdioCollector {}
         onExited: (code, status) => {
-            root.installing = false;
             if (status !== 0 || code !== 0) {
+                root.installing = false;
                 root.installError = "merge";
                 return;
             }
-            restart.running = true;
+            restart.running = true;   // it stays "Updating…" until then
         }
     }
 
@@ -90,6 +92,12 @@ Scope {
         phase = "local";
         local.running = true;
         return true;
+    }
+
+    // For who comes to see: looks by itself, unless it just did.
+    function look() {
+        if (!checkedAt || error !== "" || Date.now() - checkedAt.getTime() > 60000)
+            refresh(true);
     }
 
     onEnabledChanged: {
@@ -120,6 +128,12 @@ Scope {
     function finish(reason) {
         resultError = reason;
         phase = "";
+        if (!installing)
+            return;
+        if (found && reason !== "local")
+            merge.running = true;
+        else
+            installing = false;
     }
 
     // How many changes the remote has that this copy has not: whatever is only here is not news.

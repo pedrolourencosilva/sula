@@ -5,6 +5,7 @@ import qs.common
 Item {
     id: slider
     property real value: 0
+    property bool wheels: true   // the wheel moves it
     property bool active: true   // false = drawn faded
     readonly property bool interacting: mouse.containsMouse || mouse.pressed
     readonly property bool held: mouse.pressed
@@ -68,7 +69,8 @@ Item {
         onPositionChanged: e => { if (pressed) { dragAt = at(e.x); slider.moved(dragAt); } }
         onReleased: e => slider.settled(at(e.x))
         onWheel: e => {
-            slider.step(e.angleDelta.y / 120);
+            if (slider.wheels) slider.step(e.angleDelta.y / 120);
+            else e.accepted = false;
         }
     }
 }

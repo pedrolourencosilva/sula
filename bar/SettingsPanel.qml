@@ -47,6 +47,13 @@ Scope {
         Menus.coming = host;
     }
     function abandon() { coming = false; }
+    // Opened with the keyboard, the pointer may be over a window, which would keep the keys: see MenuHost
+    property bool called: false
+    readonly property bool here: Hyprland.focusedMonitor === Hyprland.monitorFor(window.screen)
+    function call() {
+        toggle();
+        called = open;
+    }
     function toggle() {
         Cove.tap();
         if (open) { close(); return; }
@@ -69,14 +76,14 @@ Scope {
             }
         }
     }
-    function close() { open = false; }
+    function close() { open = false; called = false; }
     Connections { target: Menus; function onLeft(screenName) { if (host.open && screenName === host.window.screen?.name) host.close(); } }
 
     Connections {   // something in them was found in the launcher: here, or on the first bar when that screen has none
         target: Settings
         function onSummoned() {
             const bar = Menus.bars.find(w => Hyprland.monitorFor(w.screen) === Hyprland.focusedMonitor) ?? Menus.bars[0];
-            if (!Settings.windowed && bar === host.window && !host.open) host.show();
+            if (!Settings.windowed && bar === host.window && !host.open) { host.show(); host.called = true; }
         }
     }
     Connections {   // the launcher and the wallpaper picker take the bar's place
@@ -184,7 +191,8 @@ Scope {
             WlrLayershell.layer: host.aside || host.dark || Arrange.near === host.window.screen.name ? WlrLayer.Overlay : WlrLayer.Top   // over the dark of the editing
             // The keyboard only after the first frame: taken as the layer maps, Hyprland drew at half
             // the rate for the first quarter second of the reveal (measured 2026-12-21).
-            WlrLayershell.keyboardFocus: host.open && ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: !host.open || !ready ? WlrKeyboardFocus.None
+                : host.called && host.here ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
             mask: Region { item: host.open ? footprint : null }
 
             Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) host.close() }

@@ -1,41 +1,35 @@
 import QtQuick
 import qs.common
 
+// What this is. An update shows here only when there is one: a button to install it.
 Column {
     id: page
     required property var view
-    spacing: Theme.settingsGap
+    Component.onCompleted: Updates.look()
 
-    SettingSection {
-        title: "Sula"
-        SettingRows {
-            SettingLine {
-                view: page.view
-                text: "Software update"
-                icon: Icons.bolt
-                note: Updates.error === "local" ? "This copy of Sula cannot update itself. Update it the way you installed it."
-                    : Updates.installError !== "" ? "Could not install the update. The files of Sula may have been changed on this computer."
-                    : Updates.state === "stale" || Updates.state === "unavailable" ? "Could not check for updates. Check your connection and try again."
-                    : Updates.state === "available" && Updates.version !== "" ? "Sula " + Updates.version + " is available" : ""
-                value: {
-                    if (Updates.installing) return "Updating…";
-                    switch (Updates.state) {
-                    case "available": return "Update";
-                    case "current": return "Up to date";
-                    case "checking": return "Checking…";
-                    case "disabled": return "Check for updates";
-                    case "unavailable": return Updates.error === "local" ? "" : "Try again";
-                    case "stale": return Updates.count > 0 ? "Update found earlier" : "Up to date at the last check";
-                    default: return "Check for updates";
-                    }
-                }
-                clickable: !Updates.busy && !Updates.installing
-                onChosen: {
-                    Cove.tap();
-                    if (Updates.state === "available") Updates.install();
-                    else Updates.refresh(true);
-                }
+    SettingAppear {
+        shown: Updates.found || Updates.installing
+        ready: Updates.checkedAt !== null || Updates.error !== ""
+        Item {
+            width: parent.width
+            height: update.height + Theme.settingsGap
+            PillButton {
+                id: update
+                text: Updates.installing ? "Updating…" : "Update"
+                icon: Icons.update
+                waiting: Updates.installing
+                onChosen: { Cove.tap(); Updates.install(); }
+                SettingFound { view: page.view; name: "Software update" }
             }
+        }
+        Label {
+            visible: Updates.installError !== ""
+            width: parent.width
+            bottomPadding: Theme.settingsGap
+            text: "Could not install the update. The files of Sula may have been changed on this computer."
+            horizontalAlignment: Text.AlignHCenter
+            color: Theme.dimmed
+            wrapMode: Text.Wrap
         }
     }
     SettingSection {

@@ -7,6 +7,7 @@ import QtQuick.Shapes
 Shape {
     id: wheel
     property bool turning: false
+    property color ink: Theme.dimmed
 
     width: Theme.smallIconSize
     height: width
@@ -21,7 +22,7 @@ Shape {
         onTriggered: wheel.rotation = (wheel.rotation + 360 * frameTime) % 360   // a turn a second
     }
     ShapePath {
-        strokeColor: Theme.dimmed
+        strokeColor: wheel.ink
         strokeWidth: 2
         fillColor: "transparent"
         capStyle: ShapePath.RoundCap

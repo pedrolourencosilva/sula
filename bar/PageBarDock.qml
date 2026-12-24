@@ -6,40 +6,23 @@ Column {
     required property var view
     spacing: Theme.settingsGap
 
-    Item {   // the one thing here that opens something of its own: the white of "Done"
-        width: parent.width
-        height: Theme.settingsAction
-        Rectangle {
-            anchors.centerIn: parent
-            width: caption.width + 56
-            height: parent.height
-            radius: height / 2
-            color: Theme.text
-            scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
-            PressSpring { id: press; held: over.pressed }
-            MouseArea {
-                id: over
-                anchors.fill: parent
-                hoverEnabled: true
-                onContainsMouseChanged: if (containsMouse) Arrange.expect(page.Screen.name); else rest.restart()
-                Component.onDestruction: Arrange.unexpect()
-                // Edit is made once the page is there, not as the pointer comes: that is just before the click. For a while,
-                // then only with the pointer.
-                Timer { running: true; interval: 150; onTriggered: { Arrange.expect(page.Screen.name); rest.restart(); } }
-                Timer { id: rest; interval: 10000; onTriggered: if (!over.containsMouse) Arrange.unexpect() }
-                onPressed: Arrange.aim()
-                onReleased: if (!containsMouse) Arrange.unaim()
-                onCanceled: Arrange.unaim()
-                onClicked: { Cove.tap(); Arrange.ask(page.Screen.name); }
-            }
-            Row {
-                id: caption
-                anchors.centerIn: parent
-                spacing: 8
-                Icon { anchors.verticalCenter: parent.verticalCenter; size: Theme.smallIconSize; path: Icons.tune; color: Theme.inverse }
-                Label { anchors.verticalCenter: parent.verticalCenter; text: "Edit desktop"; font.weight: Theme.strongWeight; color: Theme.inverse }
-            }
+    PillButton {   // the one thing here that opens something of its own: the white of "Done"
+        id: edit
+        text: "Edit desktop"
+        icon: Icons.tune
+        onChosen: { Cove.tap(); Arrange.ask(page.Screen.name); }
+        Connections {
+            target: edit.pointer
+            function onContainsMouseChanged() { if (edit.pointer.containsMouse) Arrange.expect(page.Screen.name); else rest.restart(); }
+            function onPressed() { Arrange.aim(); }
+            function onReleased() { if (!edit.pointer.containsMouse) Arrange.unaim(); }
+            function onCanceled() { Arrange.unaim(); }
         }
+        Component.onDestruction: Arrange.unexpect()
+        // Edit is made once the page is there, not as the pointer comes: that is just before the click. For a while,
+        // then only with the pointer.
+        Timer { running: true; interval: 150; onTriggered: { Arrange.expect(page.Screen.name); rest.restart(); } }
+        Timer { id: rest; interval: 10000; onTriggered: if (!edit.pointer.containsMouse) Arrange.unexpect() }
         SettingFound { view: page.view; name: "Edit desktop" }
     }
     SettingSection {

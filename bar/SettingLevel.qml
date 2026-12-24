@@ -20,6 +20,7 @@ SettingLine {
             - (level.namedEnds ? 0 : percentage.width + parent.spacing))
         anchors.verticalCenter: parent.verticalCenter
         value: level.level_
+        wheels: false   // the wheel scrolls the page: over a slider it changed it in passing
         onMoved: at => level.moved(at)
         onSettled: at => level.settled(at)
     }
@@ -49,12 +50,12 @@ SettingLine {
         id: percentage
         visible: !level.namedEnds
         opacity: level.usable ? 1 : 0   // no number where there is no level
-        width: Math.ceil(Math.max(implicitWidth, percentageMetrics.advanceWidth("100 %")))
+        width: Math.ceil(Math.max(implicitWidth, percentageMetrics.advanceWidth("100%")))
         anchors.verticalCenter: parent.verticalCenter
         toRight: true
         count: Math.round(level.level_ * 100)
         held: slider.held
-        text: count + " %"
+        text: count + "%"
         color: Theme.dimmed
     }
 }

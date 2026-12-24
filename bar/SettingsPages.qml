@@ -52,8 +52,101 @@ Item {
 
     property string opened: ""
     property string unfolded: ""
-    onOpenedChanged: { unfolded = ""; search.listen(); }
-    onUnfoldedChanged: if (unfolded === "") search.listen()
+    property string lastOpened: ""
+    property string lastUnfolded: ""
+    onOpenedChanged: {
+        unfolded = "";
+        search.listen();
+        if (opened === "") arrows.back(lastOpened);
+        lastOpened = opened;
+    }
+    onUnfoldedChanged: {
+        if (unfolded === "") { search.listen(); arrows.back(lastUnfolded); }
+        lastUnfolded = unfolded;
+    }
+
+    // The keyboard: up and down go through the pages at the side, right or Tab goes into the page, and left back out of it.
+    // The search field has it, and hands over what it does not need; so does what is written in on a page.
+    property bool inside: false
+    onInsideChanged: if (!inside) arrows.pick(null)
+    MenuKeys {
+        id: arrows
+        on: true
+        shortcuts: false
+        root: settings.inside ? body : null
+        function back(name) {   // to the line whose list has closed
+            if (!picked) return;
+            const line = stops(body).find(item => item.key === name);
+            if (line) pick(line);
+        }
+        onPickedChanged: {
+            if (!picked) return;
+            settings.wanted = null;
+            if (picked.field) picked.field.forceActiveFocus();
+            else search.listen();
+        }
+    }
+    HoverHandler {   // the pointer takes over again, once it really moves
+        property point last: Qt.point(-1, -1)
+        onPointChanged: {
+            const now = point.scenePosition;
+            if (hovered && last.x >= 0 && (now.x !== last.x || now.y !== last.y)) arrows.pointerMoved();
+            last = Qt.point(now.x, now.y);
+        }
+    }
+    function enter() {
+        if (displayed !== current) showPage();   // the page may still be on its way
+        inside = true;
+        arrows.move(1);
+        if (!arrows.picked) inside = false;
+    }
+    function turn(by) {
+        const next = pages[pages.indexOf(current) + by];
+        if (!next) return;
+        slide.quick = true;
+        select(next.id);
+        slide.quick = false;
+    }
+    function takeKey(e) {
+        const shift = (e.modifiers & Qt.ShiftModifier) !== 0;
+        if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return false;
+        const field = search.typing.activeFocus ? null : arrows.stops(body).find(item => item.field?.activeFocus);
+        if (field && !arrows.picked) { inside = true; arrows.pick(field); }
+        switch (e.key) {
+        case Qt.Key_Tab:
+        case Qt.Key_Backtab: {
+            const by = e.key === Qt.Key_Backtab || shift ? -1 : 1;
+            if (!inside) { if (by > 0) enter(); return true; }
+            const from = arrows.picked;
+            arrows.move(by);
+            if (by < 0 && arrows.picked === from) inside = false;
+            return true;
+        }
+        case Qt.Key_Up:
+        case Qt.Key_Down: {
+            const by = e.key === Qt.Key_Up ? -1 : 1;
+            if (inside) arrows.move(by); else turn(by);
+            return true;
+        }
+        case Qt.Key_Right:
+            if (field) return false;
+            if (!inside) enter(); else arrows.sideways(1);
+            return true;
+        case Qt.Key_Left:
+            if (field) return false;
+            if (inside && !arrows.sideways(-1)) inside = false;
+            return true;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+        case Qt.Key_Space:
+            if (field) return false;   // for what is written
+            if (!arrows.picked) { if (inside || e.key === Qt.Key_Space) return false; enter(); return true; }
+            if (!e.isAutoRepeat) arrows.press();
+            return true;
+        }
+        return false;
+    }
+    Keys.onPressed: e => e.accepted = !search.typing.activeFocus && takeKey(e)
     function inSight(item) { flick.inSight(item); }
 
     function dismiss() {
@@ -99,6 +192,7 @@ Item {
     }
     function showPage() {
         if (displayed === current) return;
+        inside = false;
         mark("");
         flick.follow = null;
         flick.resetPosition();
@@ -170,14 +264,14 @@ Item {
             target: settings
             function onCurrentChanged() { Qt.callLater(sidebar.keepSelectedVisible); }
         }
-        Spring {
+        QuickSpring {
             id: slide; moves: true
             target: {
                 const index = settings.pages.indexOf(settings.current);
                 return index * settings.rowHeight + settings.pages.slice(0, index + 1).filter(page => page.groupStart).length * pad;
             }
         }
-        Spring { id: whiteRow; target: Updates.state === "available" ? 1 : 0 }
+        Spring { id: whiteRow; target: Updates.found ? 1 : 0 }
         readonly property real updateInk: Math.max(0, Math.min(1, whiteRow.value))
         readonly property real highlightHeight: settings.rowHeight - 2 * Theme.contextPadding
         Rectangle {
@@ -252,7 +346,7 @@ Item {
                             id: hit
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: { Cove.tap(); settings.select(entry.modelData.id); }
+                            onClicked: { Cove.tap(); settings.inside = false; settings.select(entry.modelData.id); }
                         }
                     }
                 }
@@ -335,6 +429,7 @@ Item {
         layer.textureSize: Qt.size(Math.ceil(width * density), Math.ceil(height * density))
         layer.effect: edges.effect
         ScrollEdges { id: edges; viewport: flick }
+        PointHandler { acceptedButtons: Qt.LeftButton; onActiveChanged: if (active) settings.inside = true }   // the arrows go on from what was clicked
         Column {
             id: body
             x: Theme.settingsMargin
@@ -368,6 +463,7 @@ Item {
         anchors.fill: parent
         entries: settings.findable
         active: true
+        keys: settings.takeKey
         margin: Theme.settingsMargin
         listX: sidebar.width + margin
         listY: headerHeight + Theme.settingsInset

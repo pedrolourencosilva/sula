@@ -119,7 +119,7 @@ Scope {
                 check(About.hyprlandVersion === "0.57.2", "Wrong Hyprland version");
                 check(About.graphics?.length === 2
                     && About.graphics[0].slot === "00:02.0"
-                    && About.graphics[1].device === "Second GPU [2222]", "Incorrect graphics inventory");
+                    && About.graphics[1].device === "Second GPU", "Incorrect graphics inventory");
             } else {
                 check(About.sulaRevision === null, "Invented a revision without checkout");
                 check(About.hyprlandVersion === (mode === "empty" ? "v0.56.1" : null), "Wrong tag fallback");

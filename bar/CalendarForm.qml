@@ -24,12 +24,12 @@ Item {
         shake.velocity = -Theme.shakeSpeed;
         shake.start();
         glow.flash();
-        field.forceActiveFocus();
+        address.forceActiveFocus();
     }
     function submit() {
-        if (field.text === "" || waiting) return;
+        if (address.text === "" || waiting) return;
         Cove.tap();
-        if (!Agenda.add(field.text)) { refuse(); return; }
+        if (!Agenda.add(address.text)) { refuse(); return; }
         waiting = true;
     }
     Connections {
@@ -41,18 +41,24 @@ Item {
             else form.refuse();
         }
     }
-    Component.onCompleted: field.forceActiveFocus()
+    Component.onCompleted: address.forceActiveFocus()
 
     Rectangle {
+        // For the arrows (MenuKeys)
+        property bool picked: false
+        onPickedChanged: if (picked) address.forceActiveFocus()
+        readonly property bool takesKeys: true
+        readonly property Item field: address
+        function press() { form.submit(); }
         width: parent.width - add.width - 8
         height: Theme.settingsItem
         radius: Theme.menuRadius
         color: Theme.settingsTileColor
         transform: Translate { x: shake.value }
         RefusedGlow { id: glow }
-        Label { x: 16; height: parent.height; verticalAlignment: Text.AlignVCenter; visible: field.text === ""; text: "Calendar URL"; color: Theme.dimmed }
+        Label { x: 16; height: parent.height; verticalAlignment: Text.AlignVCenter; visible: address.text === ""; text: "Calendar URL"; color: Theme.dimmed }
         PasswordInput {
-            id: field
+            id: address
             anchors { fill: parent; leftMargin: 16; rightMargin: 44 }
             readOnly: form.waiting
             onAccepted: form.submit()
@@ -64,12 +70,16 @@ Item {
         anchors.right: parent.right
         width: 88
         height: Theme.settingsItem
+        property bool picked: false
+        readonly property bool takesKeys: true
+        function press() { form.submit(); }
         Rectangle {
             anchors.fill: parent
+            PickRing { on: add.picked }
             radius: Theme.menuRadius
-            color: field.text === "" ? Theme.settingsTileColor : Theme.text
+            color: address.text === "" ? Theme.settingsTileColor : Theme.text
             scale: press.factor
-            Label { anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: field.text === "" ? Theme.disabled : Theme.inverse }
+            Label { anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: address.text === "" ? Theme.disabled : Theme.inverse }
         }
         PressSpring { id: press; held: over.pressed; contentSize: add.width }
         MouseArea { id: over; anchors.fill: parent; onClicked: form.submit() }
@@ -79,6 +89,9 @@ Item {
         y: Theme.settingsItem + 8
         width: 2 * Theme.settingsInset + words.width + Theme.contextPadding + chevron.width
         height: Theme.settingsButton
+        property bool picked: false
+        readonly property bool takesKeys: true
+        function press() { Cove.tap(); form.helping = !form.helping; }
         Rectangle {
             id: helpHighlight
             anchors.fill: parent
@@ -86,7 +99,7 @@ Item {
             color: Theme.highlight
             opacity: helpGlow.value
             transform: Scale { origin.y: helpHighlight.height / 2; yScale: helpPush.factor }
-            Spring { id: helpGlow; target: at.containsMouse || at.pressed ? 1 : 0 }
+            Spring { id: helpGlow; target: at.containsMouse || at.pressed || ask.picked ? 1 : 0 }
             PressSpring { id: helpPush; held: at.pressed; heldScale: Theme.menuPressScale }
         }
         Label { id: words; x: Theme.settingsInset; anchors.verticalCenter: parent.verticalCenter; text: "Find a calendar URL"; color: Theme.dimmed }
@@ -98,7 +111,7 @@ Item {
             rotation: 90
             color: Theme.dimmed
         }
-        MouseArea { id: at; anchors.fill: parent; hoverEnabled: true; onClicked: { Cove.tap(); form.helping = !form.helping; } }
+        MouseArea { id: at; anchors.fill: parent; hoverEnabled: true; onClicked: ask.press() }
     }
     Column {
         id: help

@@ -7,8 +7,9 @@ SettingLine {
     property var options: []        // Names, or objects with value, name and an optional app icon
     property var current: value
     property bool searchable: true
-    signal picked(var value)
+    signal decided(var value)
     unfolds: true
+    turned: out
     readonly property bool out: view.unfolded === key
     onChosen: { Cove.tap(); view.unfolded = out ? "" : key; }
 
@@ -23,7 +24,7 @@ SettingLine {
                 ? choice.options.map(name => ({ value: name, name: name })) : choice.options
             current: choice.current
             searchable: choice.searchable
-            onChosen: value => { choice.view.unfolded = ""; choice.picked(value); }
+            onChosen: value => { choice.view.unfolded = ""; choice.decided(value); }
             Component.onCompleted: reset()
         }
     }

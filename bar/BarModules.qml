@@ -196,7 +196,7 @@ Item {
             onLeftClicked: modules.settingsMenu.toggle()
             Connections {
                 target: Menus
-                function onAsked(name) { if (name === "settings" && Hyprland.focusedMonitor === modules.monitor) modules.settingsMenu.toggle(); }
+                function onAsked(name) { if (name === "settings" && Hyprland.focusedMonitor === modules.monitor) modules.settingsMenu.call(); }
             }
         }
     }

@@ -2,13 +2,14 @@ import QtQuick
 import qs.common
 
 // The keyboard in a menu, over the shortcuts of its window. What can be chosen says so with `takesKeys`, and has `picked` and `press()`;
-// some also `step(by)` (a slider), `offer()` (a right click menu) or `turned` (a line that unfolds). They are found when a key
+// some also `step(by)` (a slider), `offer()` (a right click menu), `turned` (a line that unfolds) or `inner` (more to choose in it). They are found when a key
 // is pressed, in the order they are drawn: nothing is kept up to date meanwhile.
 Item {
     id: keys
     property bool on: false
     property Item root: null       // the menu
     property var popup: null       // its right click menu: while open, the keys are its own
+    property bool shortcuts: true  // false: its window hands the keys over with `key()`
     signal leave()                 // Escape
 
     property Item picked: null
@@ -28,9 +29,15 @@ Item {
 
     function stops(item, found = []) {
         if (!item || !item.visible || !item.enabled || item.opacity < 0.01) return found;
-        if (item.takesKeys !== undefined) { if (item.takesKeys) found.push(item); return found; }
+        if (item.takesKeys !== undefined) {
+            if (item.takesKeys) found.push(item);
+            for (const child of item.inner ?? []) stops(child, found);
+            return found;
+        }
         if (item.contentHeight !== undefined && item.open === false) return found;   // an Unfold that closes
-        for (const child of item.children) stops(child, found);
+        // A list makes its lines in any order
+        const inside = item instanceof ListView ? Array.from(item.contentItem.children).sort((a, b) => a.y - b.y) : item.children;
+        for (const child of inside) stops(child, found);
         return found;
     }
     function foldOf(item) {
@@ -58,13 +65,14 @@ Item {
         pick(together(all[from], all[to]) || all[from].parent !== all[to].parent ? (by > 0 ? row[0] : row[row.length - 1])
             : row.reduce((best, item) => away(item) < away(best) ? item : best));
     }
-    function sideways(by) {
-        if (!picked) { if (root?.turnPage) root.turnPage(by); return; }
-        if (picked.step) { picked.step(by); return; }
+    function sideways(by) {   // false when there is nothing on that side
+        if (!picked) { if (root?.turnPage) root.turnPage(by); return false; }
+        if (picked.step) { picked.step(by); return true; }
         const all = stops(root), next = all[all.indexOf(picked) + by];
-        if (next && together(next, picked)) { pick(next); return; }
-        if (picked.arrow === true && picked.turned === (by < 0)) { picked.press(); return; }
-        if (by < 0) { const line = opener(picked, all); if (line) { line.press(); pick(line); } }
+        if (next && together(next, picked)) { pick(next); return true; }
+        if (picked.arrow === true && picked.turned === (by < 0)) { picked.press(); return true; }
+        if (by < 0) { const line = opener(picked, all); if (line) { line.press(); pick(line); return true; } }
+        return false;
     }
     function press() {
         if (!picked) return;
@@ -82,11 +90,12 @@ Item {
     property Flickable view: null
     QuickSpring { id: scroll; moves: true; quick: true; onValueChanged: if (running && keys.view) keys.view.contentY = value }
     function reveal(item) {
-        for (let up = item.parent; up && up !== root; up = up.parent) {
+        const first = stops(root)[0] === item;   // with what is above it, a title
+        for (let up = item.parent; up; up = up.parent) {
             if (!(up instanceof Flickable) || up.contentHeight <= up.height) continue;
             const y = item.mapToItem(up.contentItem, 0, 0).y, margin = Theme.settingsMargin, now = scroll.running && view === up ? scroll.target : up.contentY;
-            const to = Math.max(0, Math.min(up.contentHeight - up.height, Math.max(Math.min(now, y - margin), y + item.height + margin - up.height)));
-            if (to === now) return;
+            const to = first ? 0 : Math.max(0, Math.min(up.contentHeight - up.height, Math.max(Math.min(now, y - margin), y + item.height + margin - up.height)));
+            if (to === now) continue;   // the page around it may still have to move
             if (view !== up || !scroll.running) { scroll.stop(); scroll.velocity = 0; view = up; scroll.value = up.contentY; }
             scroll.target = to;
             scroll.start();
@@ -102,5 +111,5 @@ Item {
         else if (name === "enter") press();
         else if (name === "menu") picked?.offer?.();
     }
-    MenuShortcuts { on: keys.on; onPressed: name => keys.key(name) }
+    MenuShortcuts { on: keys.on && keys.shortcuts; onPressed: name => keys.key(name) }
 }

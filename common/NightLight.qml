@@ -22,6 +22,7 @@ Singleton {
         return mode === "night" && kept && Sun.known && Math.abs(Sun.boundary - kept.until) < 600000 ? kept : null;
     }
     readonly property bool warm: mode === "always" || (mode === "night" && (held ? held.warm : Sun.night))
+    property int shown: 0   // kelvin, while its slider is held
     readonly property bool nightActive: mode === "night" && Sun.night
     readonly property var nextBoundary: mode === "night" ? Sun.boundary : null
 
@@ -51,7 +52,7 @@ Singleton {
     QtObject {
         id: state
         readonly property string helper: Quickshell.shellPath("scripts/night-light")
-        readonly property var desired: root.warm ? root.temperature : null
+        readonly property var desired: root.shown || (root.warm ? root.temperature : null)
         property var attempted: undefined
         property var applied: null
         property var inFlight: null

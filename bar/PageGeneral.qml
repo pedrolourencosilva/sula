@@ -7,6 +7,7 @@ Column {
     required property var view
     spacing: Theme.settingsGap
 
+    Component.onDestruction: Agenda.forget()   // what was taken out can no longer come back
     Timer { id: cleared; interval: Theme.settingsFound }
     Connections {
         target: Clipboard
@@ -20,7 +21,7 @@ Column {
             SettingGroup {
                 view: page.view
                 text: "Startup apps"
-                icon: Icons.play
+                icon: Icons.launch
                 content: CardStartup { view: page.view }
             }
         }
@@ -31,18 +32,18 @@ Column {
             SettingGroup {
                 view: page.view
                 text: "Calendars"
-                icon: Icons.calculate
+                icon: Icons.calendar
                 content: CardCalendars { view: page.view }
             }
             SettingChoice {
                 view: page.view
                 text: "Week starts on"
-                icon: Icons.calculate
+                icon: Icons.week
                 options: ["System default", "Monday", "Sunday"]
                 value: current
                 current: Options.calendarFirstWeekday === 1 ? "Monday"
                     : Options.calendarFirstWeekday === 0 ? "Sunday" : "System default"
-                onPicked: day => day === "System default" ? Options.unset("calendarFirstWeekday")
+                onDecided: day => day === "System default" ? Options.unset("calendarFirstWeekday")
                     : Options.set("calendarFirstWeekday", day === "Monday" ? 1 : 0)
             }
         }

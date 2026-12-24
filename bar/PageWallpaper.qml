@@ -19,10 +19,10 @@ SettingSection {
         SettingChoice {
             view: page.view
             text: "Change automatically"
-            icon: Icons.coffee
+            icon: Icons.renew
             options: ["Never", "Hourly", "Daily"]
             value: WallpaperFile.rotation.charAt(0).toUpperCase() + WallpaperFile.rotation.slice(1)
-            onPicked: name => WallpaperFile.setRotation(name.toLowerCase())
+            onDecided: name => WallpaperFile.setRotation(name.toLowerCase())
         }
         SettingGroup {
             view: page.view
@@ -45,7 +45,7 @@ SettingSection {
                 SettingToggle {
                     view: page.view
                     text: "Fade between wallpapers"
-                    icon: Icons.play
+                    icon: Icons.motion
                     on: WallpaperFile.transition !== "none"
                     onToggled: value => WallpaperFile.setOption("transition", value ? "fade" : "none")
                 }

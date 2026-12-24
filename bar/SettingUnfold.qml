@@ -9,6 +9,8 @@ Item {
     property bool out: false
     property Component content
     readonly property alias item: inside.item
+    readonly property bool open: out   // for the arrows (MenuKeys)
+    readonly property real contentHeight: inside.item?.height ?? 0
 
     visible: height > 0.5
     height: (inside.item ? inside.item.height + 2 * Theme.settingsLinePad : 0) * Math.max(0, spread.value)

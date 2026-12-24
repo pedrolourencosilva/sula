@@ -41,6 +41,12 @@ Scope {
         }
     }
 
+    // "Cezanne [Radeon Vega Series / Radeon Vega Mobile Series] [1638]": what it is sold as, else the name of the chip
+    function named(device) {
+        const name = device.replace(/\s*\[[0-9a-f]{4}\]$/i, "");
+        return (/\[([^\]]+)\]$/.exec(name)?.[1] ?? name).split(" / ")[0];
+    }
+
     Probe {
         id: revision
         argv: ["git", "--git-dir", Quickshell.shellPath(".git"),
@@ -90,7 +96,7 @@ Scope {
                 const vendor = /^Vendor:[ \t]+([^\r\n]+)$/m.exec(block)?.[1];
                 const device = /^Device:[ \t]+([^\r\n]+)$/m.exec(block)?.[1];
                 if (slot && kind && vendor && device)
-                    devices.push({ slot, vendor, device });
+                    devices.push({ slot, vendor, device: named(device) });
             }
             return devices;
         }

@@ -6,6 +6,7 @@ SettingLine {
     id: group
     required property Component content
     unfolds: true
+    turned: view.opened === key
     onChosen: { Cove.tap(); view.opened = view.opened === key ? "" : key; }
 
     below: SettingUnfold {

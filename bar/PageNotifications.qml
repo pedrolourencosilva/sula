@@ -41,15 +41,15 @@ Column {
                 icon: Icons.computer
                 options: ["Active display"].concat(page.screens.map(s => s.label))
                 value: page.screens.find(s => s.name === Notices.popupScreen)?.label ?? "Active display"
-                onPicked: label => Notices.setPopupScreen(page.screens.find(s => s.label === label)?.name ?? "")
+                onDecided: label => Notices.setPopupScreen(page.screens.find(s => s.label === label)?.name ?? "")
             }
             SettingChoice {
                 view: page.view
                 text: "Hide popups after"
-                icon: Icons.coffee
+                icon: Icons.clock
                 options: ["3 s", "5 s", "10 s"]
                 value: Notices.popupDuration + " s"
-                onPicked: name => Notices.setPopupDuration(parseInt(name))
+                onDecided: name => Notices.setPopupDuration(parseInt(name))
             }
             SettingToggle {
                 view: page.view
@@ -77,7 +77,7 @@ Column {
                 visible: Notices.sharingAvailable   // hidden where it cannot be told
                 text: "Do not disturb while screen sharing"
                 note: "Turns on by itself while an app captures the screen."
-                icon: Icons.computer
+                icon: Icons.screenShare
                 on: Notices.quietWhileSharing
                 onToggled: value => Notices.setQuietWhileSharing(value)
             }
@@ -125,7 +125,7 @@ Column {
                 view: page.view
                 text: "Update notifications"
                 note: "Tell you when there is a new version of Sula."
-                icon: Icons.bolt
+                icon: Icons.update
                 on: Updates.enabled
                 onToggled: value => Updates.setEnabled(value)
             }

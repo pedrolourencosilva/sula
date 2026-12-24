@@ -144,6 +144,10 @@ Item {
             readonly property var out: map.outputs.find(o => o.id === modelData) ?? null
             readonly property var box: map.boxOf(modelData) ?? null
             readonly property bool held: map.held === modelData
+            property bool picked: false   // for the arrows (MenuKeys): they choose it, the pointer also moves it
+            readonly property bool takesKeys: true
+            function press() { if (out) { Cove.tap(); map.picked = out.connector; } }
+            PickRing { on: monitor.picked }
             onHeldChanged: if (!held) { px.letGo(); py.letGo(); }
             property point at: Qt.point(0, 0)   // while held, under the pointer
             x: px.value + 1
@@ -153,7 +157,7 @@ Item {
             z: held ? 1 : 0
             radius: Theme.menuRadius
             color: Qt.tint(Theme.lightGlass ? Theme.paperPopup : Theme.dark, Qt.alpha(Theme.text, ground.value))
-            Spring { id: ground; target: monitor.held ? 0.16 : area.containsMouse ? 0.11 : 0.07 }
+            Spring { id: ground; target: monitor.held ? 0.16 : area.containsMouse || monitor.picked ? 0.11 : 0.07 }
             opacity: box?.aside ? Theme.disabled.a : 1
             scale: 1 + 0.04 * lift.value
             Spring { id: lift; moves: true; target: monitor.held ? 1 : 0 }
@@ -193,7 +197,7 @@ Item {
                 }
                 onReleased: {
                     if (monitor.held) map.drop();
-                    else if (monitor.out) { Cove.tap(); map.picked = monitor.out.connector; }
+                    else monitor.press();
                 }
                 onCanceled: map.drop()
             }

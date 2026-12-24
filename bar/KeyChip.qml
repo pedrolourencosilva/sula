@@ -18,6 +18,11 @@ Item {
     implicitWidth: label.implicitWidth + 24
     implicitHeight: Theme.settingsButton
 
+    // For the arrows (MenuKeys)
+    property bool picked: false
+    readonly property bool takesKeys: true
+    function press() { toggle(); }
+
     function toggle() {
         if (waiting) { stop(); return; }
         Cove.tap();
@@ -63,7 +68,7 @@ Item {
     }
 
     Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
-    Spring { id: glowLevel; target: over.containsMouse || over.pressed || chip.waiting ? 1 : 0 }
+    Spring { id: glowLevel; target: over.containsMouse || over.pressed || chip.waiting || chip.picked ? 1 : 0 }
     PressSpring { id: push; held: over.pressed; contentSize: chip.width }
     Item {
         anchors.fill: parent
@@ -76,6 +81,7 @@ Item {
                 Theme.settingsTileColor.a + (Theme.highlight.a - Theme.settingsTileColor.a) * Math.max(0, Math.min(1, glowLevel.value)))
             border { width: chip.waiting ? 1 : 0; color: Theme.text }
             RefusedGlow { id: glow }
+            PickRing { on: chip.picked && !chip.waiting }
         }
         Label {
             id: label

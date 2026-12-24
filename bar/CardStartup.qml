@@ -34,7 +34,7 @@ Column {
         icon: Icons.more
         usable: StartupApps.ready && !StartupApps.busy
         options: StartupApps.candidates.map(app => ({ value: app.id, name: app.name, icon: app.icon }))
-        onPicked: id => StartupApps.add(id)
+        onDecided: id => StartupApps.add(id)
     }
     CardNote {
         text: StartupApps.error === "" ? "" : StartupApps.error === "sync" ? "Saved. The change takes effect at the next login." : "Could not change startup apps."

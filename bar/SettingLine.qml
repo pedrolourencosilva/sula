@@ -25,6 +25,15 @@ Item {
     readonly property real closed: Math.max(words.height, end.height, tall) + 2 * Theme.settingsLinePad
     signal chosen()
 
+    // For the arrows (MenuKeys)
+    property bool picked: false
+    property bool turned: false      // what it unfolds is out
+    readonly property bool arrow: unfolds
+    readonly property bool takesKeys: clickable && usable
+    readonly property bool pointed: mouse.containsMouse && !Menus.keyed || picked
+    readonly property var inner: [end, under]
+    function press() { chosen(); }
+
     readonly property bool found: view.found === key
     onFoundChanged: if (found) view.reveal(line)
     Component.onCompleted: if (found) view.reveal(line)
@@ -46,7 +55,7 @@ Item {
             color: Theme.highlight
             opacity: glow.value
             transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
-            Spring { id: glow; target: line.clickable && mouse.containsMouse || line.found ? 1 : 0 }
+            QuickSpring { id: glow; target: line.clickable && line.pointed || line.found ? 1 : 0; onTargetChanged: quick = Menus.keyed }
             PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
         }
         MouseArea {

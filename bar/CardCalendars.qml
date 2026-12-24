@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.common
 
 // The calendars: their names, and the field to add one by its address, which is a secret.
@@ -7,18 +8,29 @@ Column {
     required property var view
     Component.onCompleted: Agenda.refresh()
 
+    // Those just taken out keep their place, with a way back, until the page is left (PageGeneral)
+    readonly property var rows: {
+        const list = Agenda.subscriptions.filter(s => !Agenda.removed.some(r => r.id === s.id)).map(s => s.id);
+        for (const gone of Agenda.removed.slice().sort((a, b) => a.index - b.index)) list.splice(gone.index, 0, gone.id);
+        return list;
+    }
+
     CardList {
         Repeater {
-            model: Agenda.subscriptions
+            model: ScriptModel { values: card.rows }
             SettingLine {
                 id: entry
-                required property var modelData
+                required property string modelData
+                readonly property bool gone: Agenda.removed.some(r => r.id === modelData)
+                readonly property var feed: Agenda.subscriptions.find(s => s.id === modelData) ?? Agenda.removed.find(r => r.id === modelData)
                 view: card.view
-                key: modelData.id
-                text: modelData.name || "Calendar"
-                icon: Icons.calculate
+                key: modelData
+                text: feed?.name || "Calendar"
+                note: gone ? "Removed" : ""
+                icon: Icons.calendar
                 clickable: false
-                CardCross { onClicked: Agenda.remove(entry.modelData.id) }
+                CardCross { visible: !entry.gone; onClicked: Agenda.remove(entry.modelData) }
+                CardUndo { visible: entry.gone; onClicked: Agenda.restore(entry.modelData) }
             }
         }
     }
@@ -27,6 +39,8 @@ Column {
         key: "Add a calendar"
         text: "Add a calendar…"
         icon: Icons.more
+        unfolds: true
+        turned: out
         readonly property bool out: card.view.unfolded === key
         onChosen: { Cove.tap(); card.view.unfolded = out ? "" : key; }
         below: SettingUnfold {

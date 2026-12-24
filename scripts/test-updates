@@ -81,6 +81,12 @@ Scope {
         blockLoading: true
         printErrors: false
     }
+    FileView {
+        id: restarted
+        path: Quickshell.shellPath("calls")
+        blockLoading: true
+        printErrors: false
+    }
     function modeForManual() { manual = true; refresh("manual"); }
     function refresh(mode) {
         nextMode.setText(mode);
@@ -110,7 +116,10 @@ Scope {
                 test.check(Updates.install(), "Could not install what was found");
                 break;
             case 2:
-                if (Updates.installing) return;
+                test.check(Updates.installing, "It must say so until the shell starts again");
+                restarted.reload();
+                if (!restarted.text().includes("restart")) return;
+                Updates.installing = false;   // as the new shell
                 test.check(Updates.installError === "", "The merge failed");
                 test.refresh("offline");
                 break;

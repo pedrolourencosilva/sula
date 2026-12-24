@@ -36,7 +36,7 @@ Column {
         options: KeyboardOptions.availableLayouts
             .filter(l => !KeyboardOptions.configuredLayouts.some(c => c.id === l.id))
             .map(l => ({ value: l.id, name: l.name }))
-        onPicked: id => KeyboardOptions.add(id)
+        onDecided: id => KeyboardOptions.add(id)
     }
     CardNote {
         text: KeyboardOptions.error === "" ? "" : KeyboardOptions.error === "custom-keymap"
