@@ -2,7 +2,8 @@ import QtQuick
 import qs.common
 
 // Lines of a section that are there only while another line allows them: they grow in and out with the spring,
-// as what unfolds under a line, and take no room while they are out.
+// as what unfolds under a line, and take no room while they are out. Only in a column with no spacing, which would go at
+// once at the end: the gap goes inside, as an Item.
 Item {
     id: appear
     property bool shown: false

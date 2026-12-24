@@ -54,57 +54,61 @@ Column {
     }
     SettingSection {
         title: "Dock"
-        SettingRows {
-            SettingToggle {
-                view: page.view
-                text: "Show Dock"
-                note: "Keep your apps at an edge of the screen."
-                icon: Icons.widgets
-                on: Options.dockEnabled
-                onToggled: value => Options.set("dockEnabled", value)
+        Column {   // with no spacing: it would go all at once at the end
+            width: parent.width
+            SettingRows {
+                SettingToggle {
+                    view: page.view
+                    text: "Enable Dock"
+                    note: "Quick access to pinned and open apps."
+                    icon: Icons.apps
+                    on: Options.dockEnabled
+                    onToggled: value => Options.set("dockEnabled", value)
+                }
             }
-        }
-        SettingAppear {
-            shown: Options.dockEnabled
-            Column {
-                width: parent.width
-                spacing: Theme.settingsMargin
-                SideChoice {
+            SettingAppear {
+                shown: Options.dockEnabled
+                Item { width: 1; height: Theme.settingsMargin }   // inside, so that it grows and shrinks too
+                Column {
                     width: parent.width
-                    shows: "dock"
-                    value: Options.dockSide
-                    onChosen: side => Options.setSides(Options.barSide === side ? Options.dockSide : Options.barSide, side)
-                    SettingFound { view: page.view; name: "Dock position" }
-                }
-                AppBackground {
-                    width: parent.width
-                    pictureHeight: Theme.settingsChoice
-                    switcher: false
-                    value: Options.dockChosen
-                    onChosen: value => Options.set("dock", value)
-                    SettingFound { view: page.view; name: "Dock background" }
-                }
-                SettingRows {
-                    SettingToggle {
-                        id: alwaysOpen
-                        view: page.view
-                        text: "Keep Dock visible"
-                        note: "Keep the Dock visible when windows overlap it."
-                        icon: Icons.pin
-                        on: Options.dockAlwaysOpen
-                        onToggled: value => Options.setDockAlwaysOpen(value)
+                    spacing: Theme.settingsMargin
+                    SideChoice {
+                        width: parent.width
+                        shows: "dock"
+                        value: Options.dockSide
+                        onChosen: side => Options.setSides(Options.barSide === side ? Options.dockSide : Options.barSide, side)
+                        SettingFound { view: page.view; name: "Dock position" }
                     }
-                    SettingAppear {   // what staying open allows: a part of it, under its name, as what unfolds
-                        shown: page.view.support.available("Reserve screen space")
+                    AppBackground {
+                        width: parent.width
+                        pictureHeight: Theme.settingsChoice
+                        switcher: false
+                        value: Options.dockChosen
+                        onChosen: value => Options.set("dock", value)
+                        SettingFound { view: page.view; name: "Dock background" }
+                    }
+                    SettingRows {
                         SettingToggle {
-                            x: alwaysOpen.indent
-                            width: parent.width - x
+                            id: alwaysOpen
                             view: page.view
-                            text: "Reserve screen space"
-                            note: "Keep tiled and maximised windows clear of the Dock."
-                            icon: Icons.makeRoom
-                            on: Options.dockMakeRoom
-                            onToggled: value => Options.set("dockMakeRoom", value)
+                            text: "Keep Dock visible"
+                            note: "Keep the Dock visible when windows overlap it."
+                            icon: Icons.pin
+                            on: Options.dockAlwaysOpen
+                            onToggled: value => Options.setDockAlwaysOpen(value)
+                        }
+                        SettingAppear {   // what staying open allows: a part of it, under its name, as what unfolds
+                            shown: page.view.support.available("Reserve screen space")
+                            SettingToggle {
+                                x: alwaysOpen.indent
+                                width: parent.width - x
+                                view: page.view
+                                text: "Reserve screen space"
+                                note: "Keep tiled and maximised windows clear of the Dock."
+                                icon: Icons.makeRoom
+                                on: Options.dockMakeRoom
+                                onToggled: value => Options.set("dockMakeRoom", value)
+                            }
                         }
                     }
                 }
