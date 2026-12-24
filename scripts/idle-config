@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Stage a reversible user-unit override for the next hypridle start."""
+"""When the screen locks, turns off and the computer sleeps, through hypridle.
+
+The person's own hypridle.conf is only read. Times chosen in the settings go to a copy of it with those times, which a
+drop-in of the user unit makes hypridle use; choosing the ones of the file takes the copy and the drop-in away again.
+
+  idle-config get                     the times in use
+  idle-config set LOCK OFF SLEEP      seconds, 0 for never; hypridle starts again with them
+  idle-config wait                    starts it again once no app keeps the screen awake
+  idle-config write                   makes the copy again (the unit does, before each start: the file may have changed)
+"""
 import fcntl
 import json
 import os
@@ -8,43 +17,115 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
+here = Path(__file__).resolve()
 root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+source = root / "hypr/hypridle.conf"
+chosen = root / "sula/idle.json"
 config = root / "sula/hypridle.conf"
 unit = root / "systemd/user/hypridle.service.d/90-sula.conf"
-override = b"""# Managed by sula
-[Service]
-ExecStart=
-ExecStart=/usr/bin/hypridle -c "%E/sula/hypridle.conf"
-"""
-marker = b"# sula idle seconds: "
+marker = b"# Made by sula from hypr/hypridle.conf: changes here are lost\n"
+unit_marker = b"# Managed by sula\n"
+KINDS = ("lock", "off", "sleep")
+# What each kind of listener runs. One that fits two, or two of a kind, is a setup of its own: it is left alone.
+SIGNS = {
+    "sleep": r"systemctl\s+(-\S+\s+)*(suspend|hibernate|hybrid-sleep|suspend-then-hibernate)|loginctl\s+(suspend|hibernate)",
+    "off": r"dpms.*\boff\b|dpms.*\bfalse\b",
+    "lock": r"lock-session|\b(hyprlock|swaylock|gtklock|waylock)\b",
+}
+DIM = r"\b(brightnessctl|light|brillo|xbacklight|ddcutil)\b"
 
 
 class Failure(Exception):
     pass
 
 
+def value(body, key):
+    found = re.findall(rf"^[ \t]*{key}[ \t]*=[ \t]*(.*?)[ \t]*$", body, re.M)
+    return found[-1] if found else ""
+
+
+def parse(text):
+    """The file in pieces, in its order: text as it is, and each listener with its kind and time."""
+    if re.search(r"^[ \t]*source[ \t]*=", text, re.M):
+        raise Failure("custom")
+    pieces, at = [], 0
+    for found in re.finditer(r"^[ \t]*listener[ \t]*\{[ \t]*(#.*)?\n(?:(?![ \t]*(?:\}|listener\b)).*\n)*[ \t]*\}[ \t]*(#.*)?(\n|\Z)", text, re.M):
+        body = found.group()
+        bare = re.sub(r"(?<!#)#(?!#).*", "", body)
+        action, seconds = value(bare, "on-timeout"), value(bare, "timeout")
+        kinds = [kind for kind, sign in SIGNS.items() if re.search(sign, action)]
+        if len(kinds) > 1 or not re.fullmatch(r"\d{1,9}", seconds):
+            raise Failure("custom")
+        kind = kinds[0] if kinds else "dim" if re.search(DIM, action) else ""
+        pieces += [(None, 0, text[at:found.start()]), (kind, int(seconds), body)]
+        at = found.end()
+    pieces.append((None, 0, text[at:]))
+    if any(re.search(r"^[ \t]*listener\b", piece, re.M) for kind, _, piece in pieces if kind is None):
+        raise Failure("custom")
+    known = [kind for kind, _, _ in pieces if kind in KINDS]
+    if len(known) != len(set(known)):
+        raise Failure("custom")
+    return pieces
+
+
+def own():
+    try:
+        return source.read_text()
+    except FileNotFoundError:
+        raise Failure("missing")
+    except UnicodeDecodeError:
+        raise Failure("custom")
+
+
+def times_of(pieces):
+    return [next((seconds for kind, seconds, _ in pieces if kind == wanted), 0) for wanted in KINDS]
+
+
 def validate(times):
-    if len(times) != 4 or any(type(t) is not int or not 0 <= t <= 2147483647 for t in times):
+    if len(times) != 3 or any(type(t) is not int or not 0 <= t <= 86400 for t in times):
         raise Failure("invalid")
     enabled = [t for t in times if t]
     if enabled != sorted(set(enabled)):
         raise Failure("order")
 
 
-def render(times):
-    template = (Path(__file__).resolve().parents[1] / "lock/hypridle.conf").read_text()
-    if re.findall(r"^    timeout = (\d+)$", template, re.M) != ["150", "300", "450", "600"]:
-        raise Failure("template")
-    general, *listeners = template.split("\nlistener {")
-    if len(listeners) != 4:
-        raise Failure("template")
-    result = marker + json.dumps(times).encode() + b"\n" + general.encode()
-    for seconds, listener in zip(times, listeners):
-        if seconds:
-            body = re.sub(r"timeout = \d+", f"timeout = {seconds}", listener)
-            result += ("\nlistener {" + body).encode()
-    return result
+def render(text, times):
+    pieces = parse(text)
+    wanted = dict(zip(KINDS, times))
+    first = min((t for t in times if t), default=0)
+    result = []
+    for kind, seconds, piece in pieces:
+        if kind in KINDS:
+            to = wanted.pop(kind)
+        elif kind == "dim" and first and seconds >= first:   # it says that the rest is about to come
+            to = max(1, first // 2)
+        else:
+            result.append(piece)
+            continue
+        if to:
+            result.append(re.sub(r"^([ \t]*timeout[ \t]*=[ \t]*)\d+", rf"\g<1>{to}", piece, flags=re.M))
+    # What the file has no listener for
+    general = re.sub(r"(?<!#)#(?!#).*", "", text)
+    lock = "loginctl lock-session" if value(general, "lock_cmd") else "pidof hyprlock || hyprlock"
+    actions = {"lock": [("on-timeout", lock)],
+               "off": [("on-timeout", """hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'"""), ("on-resume", """hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'""")],
+               "sleep": [("on-timeout", "systemctl suspend")]}
+    for kind, to in wanted.items():
+        if to:
+            lines = "".join(f"    {key} = {action}\n" for key, action in actions[kind])
+            result.append(f"\nlistener {{\n    timeout = {to}\n{lines}}}\n")
+    return marker + "".join(result).encode()
+
+
+def drop_in(command):
+    quoted = str(here).replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$")
+    return unit_marker + f"""[Service]
+ExecStartPre=-"{quoted}" write
+ExecStart=
+ExecStart={command} -c "%E/sula/hypridle.conf"
+""".encode()
 
 
 def read(path):
@@ -70,77 +151,145 @@ def replace(path, data):
             Path(tmp.name).unlink(missing_ok=True)
 
 
-def reload_units():
+def systemctl(*args):
     try:
-        subprocess.run(["systemctl", "--user", "daemon-reload"], check=True,
-                       timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return subprocess.run(["systemctl", "--user", *args], check=True, timeout=20, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
     except (OSError, subprocess.SubprocessError):
         raise Failure("unit")
 
 
-def run(args):
-    old_unit, old_config = read(unit), read(config)
-    if old_unit not in (None, override) or (old_config is not None and not old_config.startswith(marker)):
-        raise Failure("conflict")
-    if args[:1] == ["update"] and len(args) == 5:
-        if old_unit != override or not old_config:
-            raise Failure("unmanaged")
-        previous = json.loads(old_config.splitlines()[0][len(marker):])
-        if not isinstance(previous, list):
-            raise Failure("invalid")
-        validate(previous)
-        if old_config != render(previous):
-            raise Failure("conflict")
-        args = ["set", *args[1:]]
-    if args == ["get"]:
-        if old_unit is None:
-            return None
-        if not old_config:
-            raise Failure("invalid")
-        times = json.loads(old_config.splitlines()[0][len(marker):])
-        if not isinstance(times, list):
-            raise Failure("invalid")
-        validate(times)
-        return times
-    if args == ["reset"]:
-        times = None
-        changes = [(unit, None, old_unit), (config, None, old_config)]
-    elif len(args) == 5 and args[0] == "set":
-        times = list(map(int, args[1:]))
-        validate(times)
-        changes = [(config, render(times), old_config), (unit, override, old_unit)]
-    else:
-        raise Failure("invalid")
-
-    undo = []
+def saved():
+    data = read(chosen)
+    if data is None:
+        return None
     try:
-        for path, new, old in changes:
-            if new != old:
-                replace(path, new)
-                undo.append((path, old))
-        if undo:
-            reload_units()
-    except (OSError, Failure) as error:
+        times = json.loads(data)
+    except ValueError:
+        raise Failure("conflict")
+    if not isinstance(times, list):
+        raise Failure("conflict")
+    validate(times)
+    return times
+
+
+def service():
+    """The command of the unit, without what sula adds. One with options of its own is left alone."""
+    if systemctl("show", "hypridle.service", "-p", "ActiveState", "--value").strip() not in ("active", "activating", "reloading"):
+        raise Failure("stopped")
+    ours, command = False, ""
+    for line in systemctl("cat", "hypridle.service").splitlines():
+        if re.match(r"# /", line):
+            ours = line.endswith("/90-sula.conf")
+        elif not ours and (found := re.match(r"ExecStart=(.*)", line)):
+            command = found.group(1).strip()
+    if not re.fullmatch(r"/\S*/hypridle", command):
+        raise Failure("custom")
+    return command
+
+
+def get():
+    held = read(unit)
+    if held is not None and not held.startswith(unit_marker):
+        raise Failure("conflict")
+    pieces = parse(own())
+    service()
+    times = saved()
+    return {"times": times if times and held else times_of(pieces)}
+
+
+def keeping():
+    """How many apps keep the screen awake over D-Bus (a video, a call). A new hypridle would not know of them."""
+    try:
+        run = systemctl("show", "hypridle.service", "-p", "InvocationID", "--value").strip()
+        lines = subprocess.run(["journalctl", "--user", "-q", "-o", "cat", f"_SYSTEMD_INVOCATION_ID={run}", "-g", r"Inhibit locks: \d+",
+                                "-n", "1"], timeout=10, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+        return int(re.findall(r"Inhibit locks: (\d+)", lines)[-1])
+    except (Failure, OSError, subprocess.SubprocessError, IndexError):
+        return 0
+
+
+def locked():
+    """hyprlock runs inside the unit: starting it again would end the lock."""
+    try:
+        reply = subprocess.run(["hyprctl", "-j", "locked"], timeout=5, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        return json.loads(reply.stdout).get("locked") is True
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+        return False
+
+
+def restart():
+    """False when it has to wait."""
+    if locked() or keeping():
+        return False
+    systemctl("reset-failed", "hypridle.service")   # many choices in a row are not a unit that keeps failing
+    systemctl("restart", "hypridle.service")
+    time.sleep(0.3)   # one with a config it cannot read ends at once
+    if systemctl("show", "hypridle.service", "-p", "ActiveState", "--value").strip() != "active":
+        raise Failure("unit")
+    return True
+
+
+def put(changes):
+    for path, data in changes:
+        replace(path, data)
+    systemctl("daemon-reload")
+
+
+def choose(times):
+    validate(times)
+    text = own()
+    command = service()
+    before = [(path, read(path)) for path in (chosen, config, unit)]
+    if before[2][1] is not None and not before[2][1].startswith(unit_marker) \
+            or before[1][1] is not None and not before[1][1].startswith(b"# Made by sula"):
+        raise Failure("conflict")
+    if times == times_of(parse(text)):
+        after = [(unit, None), (config, None), (chosen, None)]
+    else:
+        after = [(chosen, json.dumps(times).encode() + b"\n"), (config, render(text, times)), (unit, drop_in(command))]
+    try:
+        put(after)
+        return {"times": times, "waiting": not restart()}
+    except (OSError, Failure):
         try:
-            for path, old in reversed(undo):
-                replace(path, old)
-            if isinstance(error, Failure):
-                reload_units()
+            put(before)
+            restart()
         except (OSError, Failure):
             raise Failure("rollback")
         raise
-    return times
+
+
+def wait():
+    while not restart():
+        time.sleep(20)
+    return {"waiting": False}
+
+
+def main(args):
+    if args == ["get"]:
+        return get()
+    if args == ["wait"]:
+        return wait()
+    if args == ["write"]:
+        times = saved()
+        if times:
+            replace(config, render(own(), times))
+        return {}
+    if len(args) == 4 and args[0] == "set":
+        # One at a time, across reloads of the shell. `write` runs inside the restart, so it takes no lock.
+        with open(__file__, "rb") as script:
+            fcntl.flock(script, fcntl.LOCK_EX)
+            return choose([int(a) for a in args[1:]])
+    raise Failure("invalid")
 
 
 if __name__ == "__main__":
     try:
-        # Serialize writers across shell reloads without creating a lock file on reads.
-        with open(__file__, "rb") as script:
-            fcntl.flock(script, fcntl.LOCK_EX)
-            print(json.dumps({"times": run(sys.argv[1:])}))
+        print(json.dumps(main(sys.argv[1:])))
     except Failure as error:
         print(json.dumps({"error": str(error)}))
     except ValueError:
-        print('{"error":"invalid"}')
+        print('{"error": "invalid"}')
     except OSError:
-        print('{"error":"io"}')
+        print('{"error": "io"}')

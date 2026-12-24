@@ -46,10 +46,11 @@ Scope {
     function themeNote(key) { return Wallpapers.themes.document.notes?.[key] ?? ownThemes[key]?.note ?? ""; }
     readonly property bool colors: tools.includes("colors")
     readonly property bool themesKnown: tools.includes("themes")   // which apps there are has been read
-    readonly property bool idle: tools.includes("idle") && IdleOptions.configured && !IdleOptions.error
+    readonly property bool hypridle: tools.includes("hypridle")
+    readonly property bool idle: hypridle && IdleOptions.available
     readonly property bool layouts: KeyboardOptions.available && KeyboardOptions.catalogReady
     readonly property bool touchpad: Object.keys(TouchpadOptions.fields).some(id => TouchpadOptions.available(id))
-    readonly property bool power: PowerOptions.profiles.length > 1 || idle || ChargeLimit.percent > 0
+    readonly property bool power: PowerOptions.profiles.length > 1 || hypridle || ChargeLimit.percent > 0
 
     Process {
         running: true
@@ -61,7 +62,7 @@ Scope {
             command -v grim >/dev/null && command -v wl-copy >/dev/null && echo screenshots
             command -v wl-paste >/dev/null && command -v wl-copy >/dev/null && command -v cliphist >/dev/null && echo history
             systemctl --user is-active --quiet xdg-desktop-autostart.target && echo startup
-            systemctl --user is-active --quiet hypridle.service && echo idle
+            command -v hypridle >/dev/null && echo hypridle
             python3 -c 'from gi.repository import Gio, GLib
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.freedesktop.portal.FileChooser", "version")), None, Gio.DBusCallFlags.NONE, 1500, None)' && echo folder
@@ -133,7 +134,9 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Natural scrolling": return TouchpadOptions.available("naturalScroll");
         case "Tap to click": return TouchpadOptions.available("tapToClick");
         case "Disable while typing": return TouchpadOptions.available("disableWhileTyping");
-        case "Night light": case "Colour temperature": return NightLight.available;
+        case "Night light": return NightLight.available;
+        case "Colour temperature": return NightLight.available && NightLight.mode !== "off";
+        case "Software update": return Updates.found;
         default: return true;
         }
     }

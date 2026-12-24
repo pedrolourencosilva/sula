@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Exercise only staged files and a recording systemctl in a temporary home."""
+"""Exercise the idle times on files of a temporary home, with a recording systemctl: the real hypridle is not touched."""
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,99 +9,112 @@ import tempfile
 repo = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
-    for name in ("scripts/idle-config", "lock/hypridle.conf", "common/IdleOptions.qml"):
-        (home / name).parent.mkdir(exist_ok=True)
-        shutil.copy(repo / name, home / name)
-    env = dict(HOME=tmp, PATH=tmp + "/scripts:/usr/bin", QT_QPA_PLATFORM="offscreen",
-               DBUS_SESSION_BUS_ADDRESS="unix:path=" + tmp + "/no-bus")
-    for key in ("CONFIG", "CACHE", "STATE", "DATA", "RUNTIME"):
-        env["XDG_" + key + ("_DIR" if key == "RUNTIME" else "_HOME")] = tmp
-    recorder = home / "scripts/systemctl"
-    recorder.write_text("""#!/bin/sh
+    (home / "scripts").mkdir()
+    shutil.copy(repo / "scripts/idle-config", home / "scripts/idle-config")
+    (home / "bin").mkdir()
+    fakes = {
+        "systemctl": """
 echo "$*" >> "$HOME/calls"
-if test -f "$HOME/fail"; then
-    mv "$HOME/fail" "$HOME/failed"
-    exit 1
-fi
-""")
-    recorder.chmod(0o700)
+case "$*" in
+    *ActiveState*) cat "$HOME/state" ;;
+    *InvocationID*) echo run ;;
+    *" cat "*) cat "$HOME/unit" ;;
+    *" restart "*) if test -f "$HOME/fail"; then rm "$HOME/fail"; exit 1; fi; "$HOME/scripts/idle-config" write ;;
+esac
+""", "hyprctl": 'cat "$HOME/locked"', "journalctl": 'cat "$HOME/journal"'}
+    for name, body in fakes.items():
+        (home / "bin" / name).write_text("#!/bin/sh\n" + body)
+        (home / "bin" / name).chmod(0o700)
+    def put(name, text): (home / name).write_text(text)
+    put("state", "active\n"); put("locked", '{"locked": false}'); put("journal", "[LOG] Inhibit locks: 0\n")
+    standard = "# /usr/lib/systemd/user/hypridle.service\n[Service]\nExecStart=/usr/bin/hypridle\n"
+    put("unit", standard)
+    env = dict(HOME=tmp, XDG_CONFIG_HOME=tmp, PATH=tmp + "/bin:/usr/bin")
 
     def call(*args):
-        return json.loads(subprocess.check_output(["idle-config", *map(str, args)], env=env))
+        return json.loads(subprocess.check_output([home / "scripts/idle-config", *map(str, args)], env=env))
+    def calls(word): return sum(word in line for line in (home / "calls").read_text().splitlines())
 
-    config = home / "sula/hypridle.conf"
+    config, chosen = home / "sula/hypridle.conf", home / "sula/idle.json"
     unit = home / "systemd/user/hypridle.service.d/90-sula.conf"
     personal = home / "hypr/hypridle.conf"
-    personal.parent.mkdir()
-    personal.write_text("untouched")
-    assert call("get") == {"times": None}
-    assert call("update", 150, 300, 450, 600) == {"error": "unmanaged"}
-    assert call("set", 150, 100, 0, 0)["error"] == "order"
-    assert call("set", 0, 100, 0, 100)["error"] == "order"
-    assert call("set", -1, 0, 0, 0)["error"] == "invalid"
-    assert not (home / "calls").exists()
-    defaults = [150, 300, 450, 600]
-    assert call("set", *defaults) == call("get") == {"times": defaults}
-    assert config.read_text().split("\n", 1)[1] == (home / "lock/hypridle.conf").read_text()
-    assert 'hypridle -c "%E/sula/hypridle.conf"' in unit.read_text()
-    saved = config.read_bytes(), unit.read_bytes()
-    config.write_bytes(saved[0] + b"# user changes\n")
-    assert call("update", *defaults) == {"error": "conflict"}
-    config.write_bytes(saved[0])
-    assert call("update", *defaults) == {"times": defaults}
-    for args in [("set", 0, 0, 0, 0), ("reset",)]:
-        (home / "fail").touch()
-        assert call(*args)["error"] == "unit"
-        assert saved == (config.read_bytes(), unit.read_bytes())
-    assert call("set", 30, 0, 90, 0)["times"] == [30, 0, 90, 0]
-    content = config.read_text()
-    assert content.count("listener {") == 2 and content.count("on-resume") == 2
-    assert "timeout = 30\n" in content and "timeout = 90\n" in content
-    call("set", 0, 0, 0, 0)
-    assert config.read_text() == content.split("\nlistener {")[0].replace("[30, 0, 90, 0]", "[0, 0, 0, 0]")
-    assert call("reset") == {"times": None}
-    assert not unit.exists() and not config.exists()
 
-    (home / "shell.qml").write_text("""
-import QtQuick
-import Quickshell
-import "common"
-ShellRoot {
-    property int step: 0
-    Connections {
-        target: IdleOptions
-        function onBusyChanged() {
-            if (!IdleOptions.busy) Qt.callLater(check);
-        }
-    }
-    function check() {
-        if (IdleOptions.error || !IdleOptions.ready) return Qt.exit(1);
-        switch (step++) {
-        case 0:
-            if (IdleOptions.configured || IdleOptions.set(10, 5, 0, 0) !== "order"
-                    || IdleOptions.set(10, 20, 0, 60)) Qt.exit(1);
-            break;
-        case 1:
-            if (!IdleOptions.configured || IdleOptions.screenOff || IdleOptions.sleep !== 60)
-                return Qt.exit(1);
-            IdleOptions.refresh();
-            break;
-        case 2:
-            if (IdleOptions.lock !== 20) return Qt.exit(1);
-            IdleOptions.reset();
-            break;
-        default:
-            if (!IdleOptions.configured) console.log("idle passed");
-            Qt.quit();
-        }
-    }
-}
-""")
-    result = subprocess.run(["qs", "-p", str(home / "shell.qml")], env=env,
-                            capture_output=True, timeout=8)
-    assert b"idle passed" in result.stdout + result.stderr, result
-    unit.write_text("unrelated override")
-    assert call("reset") == {"error": "conflict"}
-    assert unit.read_text() == "unrelated override"
-    assert personal.read_text() == "untouched"
-    assert (home / "calls").read_text().splitlines() == ["--user daemon-reload"] * 10
+    # What cannot be set says why, and changes nothing
+    assert call("get") == {"error": "missing"}
+    personal.parent.mkdir()
+    listener = "listener {{\n  timeout = {}\n  on-timeout = {}\n}}\n"
+    for text in ("source = other.conf\n", listener.format("$time", "hyprlock"), listener.format(5, "hyprlock; systemctl suspend"),
+                 listener.format(5, "hyprlock") * 2):
+        personal.write_text(text)
+        assert call("get") == {"error": "custom"}, text
+        assert call("set", 60, 120, 300) == {"error": "custom"}
+    original = (repo / "lock/hypridle.conf").read_text()
+    personal.write_text(original)
+    put("state", "inactive\n"); assert call("get") == {"error": "stopped"}; put("state", "active\n")
+    put("unit", standard + "ExecStart=/usr/bin/hypridle -c /mine\n"); assert call("get") == {"error": "custom"}; put("unit", standard)
+    assert not (home / "sula").exists() and calls("restart") == 0
+
+    # The times of the file, before anything is chosen
+    assert call("get") == {"times": [300, 450, 600]}
+    assert call("set", 300, 300, 600) == {"error": "order"}
+    assert call("set", -1, 0, 0) == {"error": "invalid"}
+
+    # Hyprland's own example, with a brace inside a command
+    example = listener.format("300  # 5min.", "loginctl lock-session") + listener.format(330, """hyprctl dispatch 'hl.dsp.dpms({action = "off"})'""") \
+        + listener.format(1800, "systemctl suspend   # suspend pc.")
+    personal.write_text(example); assert call("get") == {"times": [300, 330, 1800]}; personal.write_text(original)
+
+    # Chosen: only the times change, and it starts again with them
+    assert call("set", 300, 600, 1800) == {"times": [300, 600, 1800], "waiting": False}
+    assert call("get") == {"times": [300, 600, 1800]}
+    assert config.read_text().split("\n", 1)[1] == original.replace("timeout = 600", "timeout = 1800").replace("timeout = 450", "timeout = 600")
+    assert '-c "%E/sula/hypridle.conf"' in unit.read_text() and "idle-config" in unit.read_text()
+    assert calls("daemon-reload") == calls("reset-failed") == calls(" restart ") == 1
+    put("unit", standard + "\n# " + str(unit) + "\n" + unit.read_text())
+
+    # Never, and the dimming kept before what comes first
+    assert call("set", 60, 0, 0)["times"] == [60, 0, 0]
+    text = config.read_text()
+    assert text.count("listener {") == 2 and "timeout = 30\n" in text and "timeout = 60\n" in text and "suspend\n}" not in text
+    assert call("set", 0, 0, 0)["times"] == [0, 0, 0] and "timeout = 150\n" in config.read_text()
+
+    # The file changes: the copy follows as the service starts
+    personal.write_text(original.replace("brightnessctl -q", "brightnessctl -q -n2"))
+    call("set", 60, 120, 300)
+    assert "-n2" in config.read_text()
+    personal.write_text(original)
+    call("write")
+    assert "-n2" not in config.read_text()
+
+    # An app keeps the screen awake, or it is locked: saved, and started again later
+    restarts = calls(" restart ")
+    put("journal", "[LOG] Inhibit locks: 1\n")
+    assert call("set", 60, 120, 600) == {"times": [60, 120, 600], "waiting": True}
+    put("journal", ""); put("locked", '{"locked": true}')
+    assert call("set", 60, 120, 900)["waiting"] is True
+    assert calls(" restart ") == restarts
+    put("locked", '{"locked": false}')
+    assert call("wait") == {"waiting": False} and calls(" restart ") == restarts + 1
+
+    # It does not start: everything as it was
+    before = [p.read_bytes() for p in (config, chosen, unit)]
+    put("fail", "")
+    assert call("set", 300, 600, 1800) == {"error": "unit"}
+    assert before == [p.read_bytes() for p in (config, chosen, unit)]
+
+    # The times of the file again: nothing of sula's stays
+    assert call("set", 300, 450, 600)["times"] == [300, 450, 600]
+    assert not any(p.exists() for p in (config, chosen, unit))
+
+    # What was missing in the file is added, with the lock it has
+    personal.write_text("general {\n  lock_cmd = swaylock\n}\n")
+    assert call("get") == {"times": [0, 0, 0]}
+    call("set", 60, 120, 300)
+    text = config.read_text()
+    assert text.count("listener {") == 3 and "loginctl lock-session" in text and "dpms" in text and "systemctl suspend" in text
+
+    # Files of someone else at those places are not touched
+    unit.write_text("[Service]\n")
+    assert call("get") == {"error": "conflict"} == call("set", 300, 600, 1800)
+    assert unit.read_text() == "[Service]\n"
+print("idle times passed")
