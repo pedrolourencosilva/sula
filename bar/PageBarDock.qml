@@ -42,7 +42,7 @@ Column {
             SettingRows {
                 SettingToggle {
                     view: page.view
-                    text: "Show the Dock"
+                    text: "Enable Dock"
                     icon: Icons.apps
                     on: Options.dockEnabled
                     onToggled: value => Options.set("dockEnabled", value)
@@ -74,7 +74,7 @@ Column {
                             id: alwaysOpen
                             view: page.view
                             text: "Always show the Dock"
-                            note: "When off, the Dock hides if a window covers it."
+                            note: "Full-screen windows cover the Dock."
                             icon: Icons.pin
                             on: Options.dockAlwaysOpen
                             onToggled: value => Options.setDockAlwaysOpen(value)

@@ -68,7 +68,7 @@ Scope {
         add("accessibility", "Effects", "Increase contrast", Icons.brightness, "text edges");
         add("bar-dock", "", "Edit desktop", Icons.tune, "bar modules pieces move widgets clock calendar music system stats add remove join");
         add("bar-dock", "Bar", "Bar position", Icons.tune, "side top bottom left right vertical edge panel");
-        add("bar-dock", "Dock", "Show the Dock", Icons.apps, "enable dock show hide turn off disable remove");
+        add("bar-dock", "Dock", "Enable Dock", Icons.apps, "enable dock show hide turn off disable remove");
         add("bar-dock", "Dock", "Dock position", Icons.tune, "side top bottom left right vertical edge");
         add("bar-dock", "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
         add("bar-dock", "Dock", "Always show the Dock", Icons.pin, "dock hide auto keep visible");
@@ -136,7 +136,7 @@ Scope {
         "Reduce transparency": { on: () => Accessibility.reduceTransparency, set: value => Accessibility.setReduceTransparency(value) },
         "Increase contrast": { on: () => Accessibility.increaseContrast, set: value => Accessibility.setIncreaseContrast(value) },
         "Match wallpaper brightness": { on: () => Automatic.on, set: value => Automatic.set(value) },
-        "Show the Dock": { on: () => Options.dockEnabled, set: value => Options.set("dockEnabled", value) },
+        "Enable Dock": { on: () => Options.dockEnabled, set: value => Options.set("dockEnabled", value) },
         "Always show the Dock": { on: () => Options.dockAlwaysOpen, set: value => Options.setDockAlwaysOpen(value) },
         "Make room for the Dock": { on: () => Options.dockMakeRoom, set: value => Options.set("dockMakeRoom", value) },
         "Save screenshots": { on: () => Options.screenshotSave, set: value => Options.set("screenshotSave", value) },
