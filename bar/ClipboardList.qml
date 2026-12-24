@@ -18,6 +18,7 @@ Item {
 
     // The two rows that may be unfolded at once: one opening, the other closing.
     component Fold: Spring {
+        moves: true
         property int row: -1
         property bool open: false
         property real wanted: 0
@@ -55,7 +56,7 @@ Item {
             gap.start();
         }
     }
-    Spring { id: gap; property int row: 0 }   // where one was deleted, the rows below move up
+    Spring { id: gap; moves: true; property int row: 0 }   // where one was deleted, the rows below move up
 
     function rowTop(index) {
         return index * Theme.launcherRow + (foldA.row >= 0 && foldA.row < index ? foldA.value : 0)
@@ -86,11 +87,11 @@ Item {
     }
     Connections { target: list.unfoldedFold; function onWantedChanged() { list.reveal(); } }
     QuickSpring {
-        id: scroll
+        id: scroll; moves: true
         onValueChanged: if (running || value === target) view.contentY = value
     }
 
-    Spring { id: edge; target: list.viewHeight }   // moves with the glass
+    Spring { id: edge; moves: true; target: list.viewHeight }   // moves with the glass
 
     Flickable {
         id: view
@@ -113,7 +114,7 @@ Item {
             radius: Theme.tileRadius
             color: Theme.highlight
             QuickSpring {
-                id: place
+                id: place; moves: true
                 target: list.rowTop(Clipboard.selected) - (scroll.quick && scroll.running ? scroll.target : view.contentY)   // it stays still, and the rows go under it
                 onTargetChanged: quick = Clipboard.keyed || scroll.quick && scroll.running
             }
@@ -290,7 +291,7 @@ Item {
         }
         // How far the text on the right stays from the edge: the arrow and the pin push it left, and it glides there.
         QuickSpring {
-            id: slide
+            id: slide; moves: true
             target: 8 + (arrow.visible ? 24 : 0) + (pinned.visible ? 24 : 0)
             onTargetChanged: quick = Clipboard.keyed
         }
@@ -340,7 +341,7 @@ Item {
                 text: "›"
                 color: BarTone.lit(glow.value)
                 rotation: turn.value
-                Spring { id: turn; target: Clipboard.unfolded === row.at ? 90 : 0 }
+                Spring { id: turn; moves: true; target: Clipboard.unfolded === row.at ? 90 : 0 }
             }
         }
 

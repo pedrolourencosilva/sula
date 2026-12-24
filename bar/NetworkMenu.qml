@@ -357,7 +357,7 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     size: Theme.smallIconSize
-                    scale: push.factor * (0.6 + 0.4 * there.value)
+                    scale: push.factor * (0.6 + 0.4 * there.still(1))
                     path: entry.seen ? Icons.eyeOff : Icons.eye
                     color: Qt.alpha(Theme.text, Theme.dimmed.a + (Theme.text.a - Theme.dimmed.a) * Math.max(0, Math.min(1, lit.value)))
                 }

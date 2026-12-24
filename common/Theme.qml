@@ -237,7 +237,8 @@ Singleton {
     readonly property real pressInkLimit: 1.2   // largest multiplier from the symbol's fill
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
-    // Reduce motion (Pedro, 2026-12-18): quicker (about 0.1 s) and with no bounce; still interruptible.
+    // Reduce motion (Pedro, 2026-12-18): quicker (about 0.1 s) and with no bounce; still interruptible. Only fades and
+    // colours are left (2026-12-24): what moves is at its place at once (`moves`, `still`, `grown` and `veil` in Spring).
     readonly property real springStiffness: Accessibility.reduceMotion ? 900 : 247
     readonly property real springDamping: Accessibility.reduceMotion ? 60 : 28
     // What the keyboard moves, and the label after another one (Pedro, 2026-12-24): nine tenths there in about 50 ms, no bounce.

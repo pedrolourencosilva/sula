@@ -54,7 +54,7 @@ PanelWindow {
     property bool grown: false
     property string dragged: ""   // the app in the hand
     property string pointed: ""   // and the one under the pointer
-    readonly property real spread: grow.value   // 0 a line, 1 the icons
+    readonly property real spread: grow.grown()   // 0 a line, 1 the icons
     onWantedChanged: {
         Dock.look();
         if (wanted) {
@@ -67,12 +67,12 @@ PanelWindow {
     Component.onCompleted: { grown = wanted; reserve(); }
     Timer { id: rest; interval: 250; onTriggered: panel.grown = false }
     Spring { id: grow; target: panel.grown ? 1 : 0 }
-    Spring { id: extent; target: panel.length }
+    Spring { id: extent; moves: true; target: panel.length }
 
     // The icons grow near the pointer, and make room: the point under the pointer stays where it is.
-    readonly property bool zooms: Theme.dockZoom > 1
+    readonly property bool zooms: Theme.dockZoom > 1 && !Accessibility.reduceMotion
     property real pointer: 0   // from the middle
-    Spring { id: pull; target: panel.zooms && panel.grown && hover.hovered && panel.dragged === "" && !menu.open ? 1 : 0 }
+    Spring { id: pull; moves: true; target: panel.zooms && panel.grown && hover.hovered && panel.dragged === "" && !menu.open ? 1 : 0 }
     readonly property real zoom: (Theme.dockZoom - 1) * Math.max(0, pull.value) * Math.max(0, spread)
     function growth(x) {   // of an icon there: 0 is none
         const far = Math.abs(x - pointer) / Theme.dockReach;
@@ -144,7 +144,7 @@ PanelWindow {
         x: at.x; y: at.y; width: at.width; height: at.height
         upright: panel.upright
         visible: thickness > 0.5 && opacity > 0
-        opacity: Dock.plate
+        opacity: Dock.plate * grow.veil()
         screen: panel.screen
         place: Qt.point(panel.origin.x + x, panel.origin.y + y)
         free: panel.free
@@ -155,7 +155,7 @@ PanelWindow {
         readonly property rect at: panel.box(panel.middle + glass.begin, panel.raised, glass.length, Theme.shelfHeight * Math.max(0, panel.spread))
         x: at.x; y: at.y; width: at.width; height: at.height
         upright: panel.upright
-        opacity: Dock.shelf
+        opacity: Dock.shelf * grow.veil()
     }
 
     Item {
@@ -170,14 +170,14 @@ PanelWindow {
     Rectangle {   // the line between the pinned apps and the others, in the middle of the gap
         id: divider
         readonly property bool wanted: panel.fixed > 0 && panel.keys.length > panel.fixed
-        Spring { id: dividerSize; target: divider.wanted ? 1 : 0 }
-        Spring { id: dividerSpot; target: panel.fixed * Theme.dockSlot + Theme.dockGap / 2 - panel.length / 2 }
+        Spring { id: dividerSize; moves: true; target: divider.wanted ? 1 : 0 }
+        Spring { id: dividerSpot; moves: true; target: panel.fixed * Theme.dockSlot + Theme.dockGap / 2 - panel.length / 2 }
         readonly property real depth: Theme.dockDivider * Math.max(0, dividerSize.value)
         readonly property rect at: panel.box(panel.middle + panel.moved(dividerSpot.value * panel.squeeze) - 0.5,
             panel.raised + Theme.dockEdge + Theme.dockIcon / 2 - depth / 2, 1, depth)   // level with the icons
         x: at.x; y: at.y; width: at.width; height: at.height
         color: Qt.alpha(lineInk.now, Theme.disabled.a)
-        opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6))   // with the icons, not in the line of marks
+        opacity: Math.max(0, Math.min(1, grow.value * 1.6 - 0.6))   // with the icons, not in the line of marks
         visible: opacity > 0 && depth > 0.5
         layer.enabled: Dock.plate < 1
         layer.effect: DockShadow { strength: 1 - Dock.plate }
@@ -202,7 +202,7 @@ PanelWindow {
             Spring { id: size; target: app.born && app.index >= 0 ? 1 : 0; onRunningChanged: app.leave() }
             function leave() { if (index < 0 && !size.running && size.value < 0.01) panel.shown = panel.shown.filter(k => k !== key); }
 
-            HandSpring { id: spot }
+            HandSpring { id: spot; moves: true }
             readonly property real goal: index >= 0 ? panel.offset(index) - panel.length / 2 : spot.target
             onGoalChanged: spot.target = goal
 
@@ -226,11 +226,11 @@ PanelWindow {
                 width: Math.round(Theme.dockIcon * Theme.dockZoom)
                 height: width
                 visible: panel.spread > 0.02
-                opacity: Math.max(0, Math.min(1, panel.spread * 1.6 - 0.6)) * Math.max(0, Math.min(1, size.value))
-                scale: panel.mix(0.3, 1) * Math.max(0, size.value) * (1 + app.bigger) * (1 + knock.value) * Theme.dockIcon / width * push.factor
+                opacity: Math.max(0, Math.min(1, grow.value * 1.6 - 0.6)) * Math.max(0, Math.min(1, size.value))
+                scale: panel.mix(0.3, 1) * Math.max(0, size.still(1)) * (1 + app.bigger) * (1 + knock.value) * Theme.dockIcon / width * push.factor
                 PressSpring { id: push; held: mouse.pressed; contentSize: Theme.dockIcon * (1 + app.bigger) }
-                Spring { id: up; target: app.held || (!panel.zooms && panel.pointed === app.key && panel.grown) ? 1 : 0 }
-                Spring { id: knock }   // a push inwards when it opens the app, and back
+                Spring { id: up; moves: true; target: app.held || (!Accessibility.reduceMotion && !panel.zooms && panel.pointed === app.key && panel.grown) ? 1 : 0 }
+                Spring { id: knock; moves: true }   // a push inwards when it opens the app, and back
 
                 IconImage {
                     id: image
@@ -259,7 +259,7 @@ PanelWindow {
             }
             Rectangle {   // the mark
                 id: mark
-                readonly property rect at: app.box((Theme.dockEdge - 3) / 2 + panel.raised, Theme.dockMark * Math.max(0, size.value), 3)
+                readonly property rect at: app.box((Theme.dockEdge - 3) / 2 + panel.raised, Theme.dockMark * Math.max(0, size.grown()), 3)
                 x: at.x; y: at.y; width: at.width; height: at.height
                 radius: 1.5
                 color: Qt.alpha(marks.now, Math.max(0, strength.value))
@@ -377,12 +377,12 @@ PanelWindow {
             }
             QuickSpring { id: fade; quick: panel.leaving; target: tip.wanted ? 1 : 0; onValueChanged: if (panel.leaving && value < 0.05) panel.empty() }
             // To the next icon as fast as the bar's labels follow each other; with the dock, as it grows or shrinks
-            QuickSpring { id: slide; target: tip.goal; onRunningChanged: if (!running) quick = false }
+            QuickSpring { id: slide; moves: true; target: tip.goal; onRunningChanged: if (!running) quick = false }
             opacity: Math.max(0, Math.min(1, fade.value))
             transformOrigin: ({ top: Item.Top, left: Item.Left, right: Item.Right })[panel.side] ?? Item.Bottom
-            scale: 0.7 + 0.3 * fade.value   // out of the icon, as the bar's tooltips
+            scale: 0.7 + 0.3 * fade.still(1)   // out of the icon, as the bar's tooltips
             readonly property real across: panel.upright ? height : width
-            readonly property rect at: Place.box(panel.side, panel.middle + panel.moved(slide.value) - across / 2, 4 + 4 * fade.value + panel.zoom * Theme.dockIcon * 0.6,
+            readonly property rect at: Place.box(panel.side, panel.middle + panel.moved(slide.value) - across / 2, 4 + 4 * fade.still(1) + panel.zoom * Theme.dockIcon * 0.6,
                 across, panel.upright ? width : height, names.width, names.height)
             x: whole(at.x)
             y: whole(at.y)

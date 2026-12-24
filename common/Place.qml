@@ -19,12 +19,12 @@ Singleton {
     readonly property bool turning: Options.barSide !== bar || barOut > 0.02
     readonly property bool still: !barMove.running && !dockMove.running && bar === Options.barSide && dock === Options.dockSide
     Spring {
-        id: barMove
+        id: barMove; moves: true
         target: Options.barSide !== place.bar && !place.held ? 1 : 0
         onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turn)
     }
     Spring {
-        id: dockMove
+        id: dockMove; moves: true
         target: Options.dockSide !== place.dock || !Options.dockEnabled ? 1 : 0
         onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turn)
     }

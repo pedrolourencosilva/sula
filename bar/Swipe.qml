@@ -24,7 +24,7 @@ Item {
     }
 
     Spring {
-        id: spring
+        id: spring; moves: true
         property bool told: false
         target: swipe.out ? swipe.width : 0
         onValueChanged: {

@@ -97,7 +97,7 @@ Scope {
                 y: spot.y
                 opacity: Math.max(0, Math.min(1, out.value))
                 transformOrigin: ({ bottom: Item.Bottom, left: Item.Left, right: Item.Right })[tip.side] ?? Item.Top
-                scale: 0.7 + 0.3 * out.value   // as the right click menus
+                scale: 0.7 + 0.3 * out.still(1)   // as the right click menus
                 width: words.implicitWidth + 20
                 height: words.implicitHeight + 12
                 radius: 9

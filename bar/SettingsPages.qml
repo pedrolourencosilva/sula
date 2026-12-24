@@ -171,7 +171,7 @@ Item {
             function onCurrentChanged() { Qt.callLater(sidebar.keepSelectedVisible); }
         }
         Spring {
-            id: slide
+            id: slide; moves: true
             target: {
                 const index = settings.pages.indexOf(settings.current);
                 return index * settings.rowHeight + settings.pages.slice(0, index + 1).filter(page => page.groupStart).length * pad;
@@ -315,7 +315,7 @@ Item {
         }
         onHeightChanged: if (settings.wanted) Qt.callLater(reveal)
         onContentHeightChanged: catchUp()
-        Spring { id: scroll; onValueChanged: flick.contentY = Math.max(0, Math.min(flick.scrollEnd, value)) }
+        Spring { id: scroll; moves: true; onValueChanged: flick.contentY = Math.max(0, Math.min(flick.scrollEnd, value)) }
         onMovementStarted: { settings.wanted = null; scroll.stop(); }
         x: sidebar.width
         y: headerHeight

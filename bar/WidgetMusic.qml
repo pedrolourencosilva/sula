@@ -33,7 +33,7 @@ Item {
     Component {
         id: cover
         Item {
-            Spring { id: inset; target: music.joined ? 1 : 0 }
+            Spring { id: inset; moves: true; target: music.joined ? 1 : 0 }
             Art {
                 anchors { fill: parent; margins: Theme.widgetGap * inset.value }
                 radius: Theme.menuRadius + (Theme.tileRadius - Theme.menuRadius) * inset.value

@@ -203,6 +203,7 @@ Scope {
                                 Qt.point(x + width / 2 + host.inset.x, tray.edge + y + height / 2 + host.inset.y) });
                         }
                         component Slide: Spring {
+                            moves: true
                             function go(by) { if (by === 0) return; value += by; span = Math.abs(value); start(); }
                         }
                         Slide { id: slideX }
@@ -293,10 +294,10 @@ Scope {
                     return Qt.point(at.x, at.y + 2 * plate.value);
                 }
                 readonly property point to: held ? Qt.point(Arrange.pointer.x + Arrange.grab.x, Arrange.pointer.y + Arrange.grab.y) : home
-                HandSpring { id: cx; target: ghost.to.x; onTargetChanged: if (ghost.held) carry() }
-                HandSpring { id: cy; target: ghost.to.y; onTargetChanged: if (ghost.held) carry() }
-                Spring { id: morph; target: ghost.below ? 1 : 0 }
-                Spring { id: up; target: ghost.held ? 1 : 0; Component.onCompleted: { value = 0; start(); } }
+                HandSpring { id: cx; moves: true; target: ghost.to.x; onTargetChanged: if (ghost.held) carry() }
+                HandSpring { id: cy; moves: true; target: ghost.to.y; onTargetChanged: if (ghost.held) carry() }
+                Spring { id: morph; moves: true; target: ghost.below ? 1 : 0 }
+                Spring { id: up; moves: true; target: ghost.held ? 1 : 0; Component.onCompleted: { value = 0; start(); } }
                 // Landing in the bar, the plate goes as the piece has it there: gone, unless the pointer is on it.
                 Spring { id: plate; target: ghost.held || Arrange.hovered === ghost.key ? 1 : 0; Component.onCompleted: snap() }
                 readonly property real plated: Math.max(0, Math.min(1, plate.value))

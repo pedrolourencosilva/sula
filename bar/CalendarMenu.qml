@@ -107,9 +107,10 @@ Item {
             width: 28; height: 28; radius: 14
             color: Theme.highlight
             visible: grow.value > 0.01
-            scale: Math.max(0, grow.value)
-            Spring { id: slideX; target: pill.wantX }
-            Spring { id: slideY; target: pill.wantY }
+            scale: Math.max(0, grow.grown())
+            opacity: grow.veil()
+            Spring { id: slideX; moves: true; target: pill.wantX }
+            Spring { id: slideY; moves: true; target: pill.wantY }
             Spring { id: grow; target: menu.dayOpen && pill.inView ? 1 : 0 }
           }
 
@@ -118,13 +119,13 @@ Item {
             opacity: Math.max(0, 1 - 1.6 * turn.value)   // most of it goes first, as in Crossfade
             enabled: false
             sourceComponent: Month { month: menu.leaving ?? menu.month }
-            transform: Translate { x: -turn.value * 24 * turn.direction }
+            transform: Translate { x: -turn.still(0) * 24 * turn.direction }
           }
           Month {
             id: grid
             month: menu.month
             opacity: Math.max(0, Math.min(1, 1.6 * turn.value - 0.6))
-            transform: Translate { x: (1 - turn.value) * 24 * turn.direction }
+            transform: Translate { x: (1 - turn.still(1)) * 24 * turn.direction }
             WheelHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 property int accumulated: 0
@@ -170,7 +171,7 @@ Item {
                 text: "›"
                 color: Theme.dimmed
                 rotation: arrowTurn.value
-                Spring { id: arrowTurn; target: menu.dayOpen ? 90 : 0 }
+                Spring { id: arrowTurn; moves: true; target: menu.dayOpen ? 90 : 0 }
             }
             MouseArea {
                 id: nextMouse

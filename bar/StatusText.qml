@@ -27,7 +27,7 @@ Item {
 
     // Both words need their full width until the old one has left. The extra room then closes.
     Spring {
-        id: room
+        id: room; moves: true
         target: Math.max(shown.implicitWidth, previous.implicitWidth)
         onTargetChanged: if (target > value) snap()
     }
@@ -39,7 +39,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
         color: status.color
-        y: (1 - move.value) * status.rise
+        y: (1 - move.still(1)) * status.rise
         opacity: Math.max(0, Math.min(1, move.value))
     }
     Label {
@@ -50,7 +50,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
         color: status.color
-        y: -move.value * status.rise
+        y: -move.still(0) * status.rise
         opacity: Math.max(0, 1 - move.value)
     }
 }

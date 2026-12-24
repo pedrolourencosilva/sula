@@ -36,6 +36,13 @@ Scope {
         PanelWindow {
             id: panel
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
+            // With Reduce motion the glass fades with the last notice, or the first
+            readonly property real veil: {
+                if (!Accessibility.reduceMotion) return 1;
+                let most = 0;
+                for (let i = 0; i < rows.count; i++) most = Math.max(most, rows.itemAt(i)?.seen ?? 0);
+                return most;
+            }
             readonly property real grown: Math.max(0, Math.min(1, column.height / Theme.noticeGap / 4))
             readonly property real glassHeight: column.height + Theme.noticeGap * grown
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
@@ -69,6 +76,7 @@ Scope {
                 l: panel.margin
                 r: l + Theme.noticeWidth
                 b: panel.glassHeight
+                opacity: panel.veil
                 c: panel.corner
             }
 
@@ -86,6 +94,7 @@ Scope {
                     y: Theme.noticeGap / 2 * panel.grown
                     width: parent.width
                     Repeater {
+                        id: rows
                         model: ScriptModel { values: popup.groups }   // keeps the rows that stay
                         Group {}
                     }
@@ -99,9 +108,10 @@ Scope {
                 property bool opened: false   // it was pointed at: shows everything
 
                 width: column.width
-                height: Math.max(0, presence.value * full.value)
+                height: Math.max(0, presence.grown() * full.value)
                 clip: true
 
+                readonly property real seen: Math.max(0, Math.min(1, presence.value))
                 property bool arrived: false
                 Component.onCompleted: Qt.callLater(() => row.arrived = true)
                 Spring {
@@ -110,7 +120,7 @@ Scope {
                     onValueChanged: row.checkGone()
                 }
                 Spring {
-                    id: full
+                    id: full; moves: true
                     target: content.implicitHeight + Theme.noticeGap
                     onTargetChanged: if (presence.value < 0.1) snap()
                 }

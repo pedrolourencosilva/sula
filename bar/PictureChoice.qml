@@ -97,7 +97,7 @@ Item {
             radius: choice.pictureHeight > 40 ? Theme.menuRadius : Theme.settingsRadius
             color: "transparent"
             border { width: 2; color: Theme.text }
-            Spring { id: slide; target: Math.max(0, outline.at) }
+            Spring { id: slide; moves: true; target: Math.max(0, outline.at) }
         }
     }
 }

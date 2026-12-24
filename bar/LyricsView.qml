@@ -29,7 +29,7 @@ Item {
         return line ? Math.min(0, Theme.lyricsHeight * 0.4 - line.y - line.height / 2) : 0;
     }
 
-    Spring { id: scroll; target: view.browsing ? view.browseY : view.followY }
+    Spring { id: scroll; moves: true; target: view.browsing ? view.browseY : view.followY }
     Connections {
         target: Lyrics
         function onLinesChanged() { view.browsing = false; Qt.callLater(scroll.snap); }
@@ -123,7 +123,7 @@ Item {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
         visible: pill.value > 0.01
         opacity: pill.value
-        scale: 0.9 + 0.1 * pill.value
+        scale: 0.9 + 0.1 * pill.still(1)
         width: pillText.implicitWidth + 24
         height: 28
         radius: height / 2

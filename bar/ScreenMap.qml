@@ -92,8 +92,8 @@ Item {
         border { width: 1; color: Theme.dimmed }
         onBoxChanged: if (box) { width = box.width * map.k; height = box.height * map.k; gx.snap(); gy.snap(); }
         Spring { id: show; target: shadow.rect ? 1 : 0 }
-        Spring { id: gx; target: shadow.rect ? map.zero.x + shadow.rect.x * map.k : gx.value }
-        Spring { id: gy; target: shadow.rect ? map.zero.y + shadow.rect.y * map.k : gy.value }
+        Spring { id: gx; moves: true; target: shadow.rect ? map.zero.x + shadow.rect.x * map.k : gx.value }
+        Spring { id: gy; moves: true; target: shadow.rect ? map.zero.y + shadow.rect.y * map.k : gy.value }
     }
 
     // Where the landing place is level with another screen (tops, middles, bottoms, or the sides),
@@ -156,11 +156,11 @@ Item {
             Spring { id: ground; target: monitor.held ? 0.16 : area.containsMouse ? 0.11 : 0.07 }
             opacity: box?.aside ? Theme.disabled.a : 1
             scale: 1 + 0.04 * lift.value
-            Spring { id: lift; target: monitor.held ? 1 : 0 }
-            HandSpring { id: px; target: monitor.held ? monitor.at.x : map.zero.x + (monitor.box?.x ?? 0) * map.k; onTargetChanged: if (monitor.held) carry() }
-            HandSpring { id: py; target: monitor.held ? monitor.at.y : map.zero.y + (monitor.box?.y ?? 0) * map.k; onTargetChanged: if (monitor.held) carry() }
-            Spring { id: sw; target: (monitor.box?.width ?? 0) * map.k }
-            Spring { id: sh; target: (monitor.box?.height ?? 0) * map.k }
+            Spring { id: lift; moves: true; target: monitor.held ? 1 : 0 }
+            HandSpring { id: px; moves: true; target: monitor.held ? monitor.at.x : map.zero.x + (monitor.box?.x ?? 0) * map.k; onTargetChanged: if (monitor.held) carry() }
+            HandSpring { id: py; moves: true; target: monitor.held ? monitor.at.y : map.zero.y + (monitor.box?.y ?? 0) * map.k; onTargetChanged: if (monitor.held) carry() }
+            Spring { id: sw; moves: true; target: (monitor.box?.width ?? 0) * map.k }
+            Spring { id: sh; moves: true; target: (monitor.box?.height ?? 0) * map.k }
             Column {
                 anchors.centerIn: parent
                 width: parent.width - 8
@@ -214,9 +214,9 @@ Item {
         color: "transparent"
         border { width: 2; color: Theme.text }
         Spring { id: ring; target: map.held === "" ? 1 : 0 }
-        Spring { id: rx; target: chosen.seen ? map.zero.x + chosen.seen.x * map.k + 1 : 0 }
-        Spring { id: ry; target: chosen.seen ? map.zero.y + chosen.seen.y * map.k + 1 : 0 }
-        Spring { id: rw; target: chosen.seen ? chosen.seen.width * map.k - 2 : 0 }
-        Spring { id: rh; target: chosen.seen ? chosen.seen.height * map.k - 2 : 0 }
+        Spring { id: rx; moves: true; target: chosen.seen ? map.zero.x + chosen.seen.x * map.k + 1 : 0 }
+        Spring { id: ry; moves: true; target: chosen.seen ? map.zero.y + chosen.seen.y * map.k + 1 : 0 }
+        Spring { id: rw; moves: true; target: chosen.seen ? chosen.seen.width * map.k - 2 : 0 }
+        Spring { id: rh; moves: true; target: chosen.seen ? chosen.seen.height * map.k - 2 : 0 }
     }
 }

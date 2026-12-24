@@ -117,7 +117,7 @@ Scope {
                     free: !Dock.over(panel.screen, Qt.rect(place.x, place.y, panel.glassWidth, panel.glassHeight))
                 }
                 // Grows out of the middle, and back into it.
-                scale: 0.94 + 0.06 * reveal.value
+                scale: 0.94 + 0.06 * reveal.still(1)
                 opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.2))
 
                 MouseArea { anchors.fill: parent }   // a click on the glass is not one outside
@@ -133,8 +133,8 @@ Scope {
                     height: panel.cell
                     radius: Theme.tileRadius + 4
                     color: Theme.highlight
-                    QuickSpring { id: across; target: chosen.column * (panel.cell + panel.gap); onTargetChanged: quick = Switcher.keyed }
-                    QuickSpring { id: down; target: chosen.line * (panel.cell + panel.gap); onTargetChanged: quick = Switcher.keyed }
+                    QuickSpring { id: across; moves: true; target: chosen.column * (panel.cell + panel.gap); onTargetChanged: quick = Switcher.keyed }
+                    QuickSpring { id: down; moves: true; target: chosen.line * (panel.cell + panel.gap); onTargetChanged: quick = Switcher.keyed }
                 }
 
                 Repeater {
@@ -161,7 +161,7 @@ Scope {
                             required property int index
                             width: panel.cell
                             height: panel.cell
-                            Spring { id: grow; target: !Switcher.glass && card.index === Switcher.selected ? Theme.dockZoom : 1 }
+                            Spring { id: grow; moves: true; target: !Switcher.glass && card.index === Switcher.selected ? Theme.dockZoom : 1 }
                             Image {
                                 // Drawn at the grown size, with its shadow, and made smaller: sharp at
                                 // both sizes, and growing only scales it, so it costs nothing.

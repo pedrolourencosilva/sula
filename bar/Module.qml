@@ -45,9 +45,9 @@ Item {
     height: upright ? size : Theme.barHeight
 
     // Slides only while the bar is edited: otherwise it is where it has to be at once.
-    Spring { id: across; target: module.at; onTargetChanged: if (!module.editable || Arrange.resizing > 0) snap() }
+    Spring { id: across; moves: true; target: module.at; onTargetChanged: if (!module.editable || Arrange.resizing > 0) snap() }
     readonly property real leave: Math.max(0, Math.min(1, leaving.value))   // taken out from the right click menu
-    Spring { id: leaving; target: Arrange.leaving === module.key ? 1 : 0; onRunningChanged: if (!running && target === 1) Arrange.gone(module.key) }
+    Spring { id: leaving; moves: true; target: Arrange.leaving === module.key ? 1 : 0; onRunningChanged: if (!running && target === 1) Arrange.gone(module.key) }
     Spring { id: lift; target: module.editable && (module.carried || mouse.containsMouse) ? 1 : 0 }
 
     Rectangle {

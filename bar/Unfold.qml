@@ -16,7 +16,8 @@ Item {
     Layout.fillWidth: true
     Layout.preferredHeight: open ? contentHeight : 0
 
-    Spring { id: spring; target: slot.Layout.preferredHeight }
+    Spring { id: fade; target: slot.open ? 1 : 0 }   // with Reduce motion it only fades in
+    Spring { id: spring; moves: true; target: slot.Layout.preferredHeight }
 
     Item {
         id: inner
@@ -24,5 +25,6 @@ Item {
         width: parent.width + 16
         height: Math.max(0, spring.value)
         clip: true
+        opacity: fade.veil()
     }
 }

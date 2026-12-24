@@ -38,7 +38,7 @@ Scope {
             }
             Connections { target: Shot; function onAloftChanged() { if (Shot.aloft && !Sketch.open) win.handed = true; } }
             Spring { id: reveal; target: win.open ? 1 : 0; onValueChanged: win.check() }
-            Spring { id: way; target: win.open || !Sketch.open ? 1 : 0 }   // from the corner to its place
+            Spring { id: way; moves: true; target: win.open || !Sketch.open ? 1 : 0 }   // from the corner to its place
             onHandedChanged: check()
             function check() { if (!Sketch.open && reveal.value < 0.005 && (handed || !Shot.here)) editor.showing = false; }
             Connections { target: Shot; function onHereChanged() { win.check(); } }
@@ -142,7 +142,7 @@ Scope {
                         radius: Math.min(width, height) / 2
                         color: Theme.ink(1, 1, 0)
                         border { width: 1; color: Theme.dark }
-                        scale: cropping.value
+                        scale: cropping.still(1)
                         opacity: cropping.value
                     }
                 }
@@ -280,7 +280,7 @@ Scope {
                 y: Math.round(under + height + Shot.margin <= win.height ? under
                     : win.region.y - gap - height >= Shot.margin ? win.region.y - gap - height : win.height - height - Shot.margin)
                 opacity: Math.max(0.0015, shown.value)
-                transform: Translate { y: (1 - shown.value) * -plate.gap }
+                transform: Translate { y: (1 - shown.still(1)) * -plate.gap }
                 Spring { id: shown; target: win.open && plate.ready ? 1 : 0 }
                 MouseArea { anchors.fill: parent }   // a press between the tools draws nothing
 

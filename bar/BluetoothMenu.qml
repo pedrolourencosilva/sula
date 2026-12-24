@@ -40,7 +40,7 @@ Item {
         return Math.max(10, Math.min(column.implicitHeight + 10 - Theme.menuRowHeight, row.mapToItem(column, 0, 0).y + column.y));
     }
     property var flown: null   // the device whose name is on its way up
-    Spring { id: flight; onRunningChanged: if (!running) menu.flown = null }
+    Spring { id: flight; moves: true; onRunningChanged: if (!running) menu.flown = null }
     onTurnedChanged: if (!turned) arrange()
     Spring { id: turn; target: menu.coded ? 1 : 0 }
 
@@ -124,7 +124,7 @@ Item {
         visible: opacity > 0
         enabled: !menu.coded
         opacity: Math.max(0, Math.min(1, 1 - 2 * turn.value))
-        transform: Translate { y: (10 - menu.rowY) * turn.value }   // with the line that rises
+        transform: Translate { y: (10 - menu.rowY) * turn.still(0) }   // with the line that rises
 
         MenuRow {
             id: power

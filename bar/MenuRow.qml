@@ -100,7 +100,7 @@ Item {
             text: "›"
             color: Theme.dimmed
             rotation: turn.value
-            Spring { id: turn; target: row.turned ? 90 : 0 }
+            Spring { id: turn; moves: true; target: row.turned ? 90 : 0 }
         }
     }
 }

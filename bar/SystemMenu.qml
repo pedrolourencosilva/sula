@@ -208,7 +208,7 @@ Item {
                 spacing: 0
                 // The apps take a moment to be known, and then come out from under the line.
                 opacity: Math.max(0, Math.min(1, arrival.value))
-                transform: Translate { y: (arrival.value - 1) * Theme.menuRowHeight }
+                transform: Translate { y: (arrival.still(1) - 1) * Theme.menuRowHeight }
                 Spring { id: arrival; target: menu.order.length > 0 ? 1 : 0 }
                 HoverHandler { id: pointer; margin: 8 }
                 Repeater {

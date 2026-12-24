@@ -23,11 +23,11 @@ Item {
         // Snap after the target has changed so the fill stays under the pointer while held.
         // The wheel and external changes still move the fill with the spring.
         Spring {
-            id: fill
+            id: fill; moves: true
             target: mouse.pressed ? mouse.dragAt : slider.value
             onTargetChanged: if (mouse.pressed) snap()
         }
-        Spring { id: thickness; target: mouse.pressed ? 12 : mouse.containsMouse ? 10 : 8 }
+        Spring { id: thickness; moves: true; target: mouse.pressed ? 12 : mouse.containsMouse ? 10 : 8 }
 
         Rectangle {
             visible: slider.value > 0 || fill.value > 0.001

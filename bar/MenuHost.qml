@@ -123,7 +123,7 @@ Scope {
             readonly property real deep: host.upright ? menuWidth : body.item?.implicitHeight ?? 0
             readonly property real room: host.upright ? screen.height : screen.width
             readonly property real corner: Math.min(curve, menuHeight / 2)   // radius of the corners now
-            readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.value)
+            readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.grown())
             // Where the glass is drawn. It slides when the menu changes.
             readonly property real left: leftSpring.value
             readonly property real glassLength: Math.max(0, widthSpring.value)
@@ -140,7 +140,7 @@ Scope {
             // Just opening: the glass takes its place at once instead of sliding there.
             readonly property bool placing: reveal.value < 0.1
             Spring {
-                id: leftSpring
+                id: leftSpring; moves: true
                 // Even numbers land on whole pixels at 1.5 scale.
                 target: {
                     const full = panel.wide + 2 * panel.curve;
@@ -150,7 +150,7 @@ Scope {
                 onTargetChanged: if (panel.placing) snap()
             }
             Spring {
-                id: widthSpring
+                id: widthSpring; moves: true
                 target: panel.wide
                 onTargetChanged: if (panel.placing) snap()
             }
@@ -208,7 +208,7 @@ Scope {
             // While typing, the field has Escape for itself (the Wi-Fi password goes back).
             Shortcut { sequence: "Escape"; enabled: !panel.typing; onActivated: host.close() }
 
-            Spring { id: heightSpring; target: panel.deep }
+            Spring { id: heightSpring; moves: true; target: panel.deep }
 
             // The right click menu of what is shown goes with it: it is a window of its own.
             Connections {
@@ -237,6 +237,7 @@ Scope {
                 l: panel.left + panel.curve
                 r: l + panel.glassLength
                 b: panel.menuHeight
+                opacity: reveal.veil()
                 c: panel.corner
             }
 

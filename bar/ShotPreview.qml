@@ -66,7 +66,7 @@ Scope {
                 function onFrameSwapped() { sky.drawn = true; }
             }
             Spring {   // once both windows have drawn: the first frame of each is slow
-                id: way
+                id: way; moves: true
                 target: sky.drawn && preview.nested ? 1 : 0
                 onRunningChanged: if (!running && target === 1) preview.arrived = true
             }
@@ -125,7 +125,7 @@ Scope {
             Connections { target: Shot; function onLeavingChanged() { if (Shot.leaving) menu.open = false; } }
 
             Spring {   // out by the near edge; the hand moves it too
-                id: out
+                id: out; moves: true
                 target: Shot.leaving ? nest.wide : 0
                 onValueChanged: if (Shot.leaving && value > nest.wide - 2) Qt.callLater(Shot.drop)
                 function hold(to) { stop(); velocity = 0; value = Math.max(0, to); }

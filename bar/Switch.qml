@@ -12,7 +12,7 @@ Rectangle {
     implicitHeight: 18
     radius: height / 2
     color: Theme.highlight
-    Spring { id: slide; target: track.on ? 1 : 0 }
+    Spring { id: slide; moves: true; target: track.on ? 1 : 0 }
 
     Rectangle {
         anchors.fill: parent

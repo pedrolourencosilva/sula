@@ -182,7 +182,7 @@ Item {
             visible: Layout.preferredHeight > 0 || unfold.value > 0.5
             Layout.fillWidth: true
             Layout.preferredHeight: menu.showingLyrics ? (lyricsView.item?.implicitHeight ?? 0) : 0
-            Spring { id: unfold; target: slot.Layout.preferredHeight }
+            Spring { id: unfold; moves: true; target: slot.Layout.preferredHeight }
 
             Item {
                 width: parent.width

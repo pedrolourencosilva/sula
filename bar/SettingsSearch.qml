@@ -133,7 +133,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
 
         onMovementStarted: scroll.stop()
-        QuickSpring { id: scroll; quick: true; onValueChanged: if (running || value === target) list.contentY = value }
+        QuickSpring { id: scroll; moves: true; quick: true; onValueChanged: if (running || value === target) list.contentY = value }
         Connections {
             target: search
             function onSelectedChanged() {
@@ -161,7 +161,7 @@ Item {
             height: Theme.launcherRow
             radius: Theme.settingsRadius
             color: Theme.settingsSelection(Theme.highlight)
-            QuickSpring { id: place; target: search.selected * Theme.launcherRow; onTargetChanged: quick = search.keyed }
+            QuickSpring { id: place; moves: true; target: search.selected * Theme.launcherRow; onTargetChanged: quick = search.keyed }
         }
         Repeater {
             model: search.visibleResults

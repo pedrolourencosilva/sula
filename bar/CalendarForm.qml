@@ -15,7 +15,7 @@ Item {
         "iCloud": ["In the Calendar app or on icloud.com, open the calendar’s sharing.", "Turn on “Public Calendar”.", "Copy its link (it starts with webcal://)."],
         "Other": ["Any link to an iCal (.ics) calendar: a timetable, a team, holidays.", "It must start with https://, http:// or webcal://.", "Files on this computer and account sign-ins do not work."] })
 
-    height: ask.y + ask.height + (help.height + 10) * Math.max(0, shown.value)
+    height: ask.y + ask.height + (help.height + 10) * Math.max(0, shown.grown())
     clip: true
     Spring { id: shown; target: form.helping ? 1 : 0 }
     Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }

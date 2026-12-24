@@ -14,10 +14,12 @@ Item {
     height: inside.height * Math.max(0, spread.value)
     visible: height > 0.5
     clip: spread.value < 1   // still, the hover boxes reach past the lines
-    onReadyChanged: if (ready) Qt.callLater(spread.snap)
-    Spring { id: spread; target: appear.shown ? 1 : 0 }
+    onReadyChanged: if (ready) Qt.callLater(() => { spread.snap(); fade.snap(); })
+    Spring { id: fade; target: appear.shown ? 1 : 0 }   // with Reduce motion they only fade in
+    Spring { id: spread; moves: true; target: appear.shown ? 1 : 0 }
     Column {
         id: inside
         width: parent.width
+        opacity: fade.veil()
     }
 }

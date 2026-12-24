@@ -110,7 +110,7 @@ ColumnLayout {
 
         // Thrown out, the others close the gap, and only then it goes.
         property bool closing: false
-        Spring { id: size; target: line.closing ? 0 : 1 }
+        Spring { id: size; moves: true; target: line.closing ? 0 : 1 }
         readonly property bool done: closing && size.value < 0.005 && settled
         onDoneChanged: if (done) Qt.callLater(modelData.dismiss)
 

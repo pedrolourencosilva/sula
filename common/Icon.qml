@@ -31,14 +31,14 @@ Item {
     Glyph {
         path: icon.shown
         strength: Math.max(0, Math.min(1, (cross.value - 0.25) / 0.75))
-        scale: 0.5 + 0.5 * cross.value
+        scale: 0.5 + 0.5 * cross.still(1)
     }
     Loader {
         active: icon.leaving !== ""
         sourceComponent: Glyph {
             path: icon.leaving
             strength: Math.max(0, 1 - cross.value / 0.6)
-            scale: Math.max(0, 1 - 0.5 * cross.value)
+            scale: Math.max(0, 1 - 0.5 * cross.still(0))
         }
     }
 

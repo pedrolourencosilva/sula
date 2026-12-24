@@ -32,7 +32,7 @@ Scope {
             readonly property bool ready: start.ready
             readonly property real fieldHeight: strip.launcher.floating ? Theme.launcherField : 0
             readonly property real full: fieldHeight + Theme.stripPadding + Theme.stripImage * Theme.stripZoom * 9 / 16 + Theme.stripName
-            readonly property real glassHeight: Math.max(0, full * reveal.value)
+            readonly property real glassHeight: Math.max(0, full * reveal.grown())
 
             visible: true
             color: "transparent"
@@ -60,7 +60,7 @@ Scope {
             // a spring that always settles at 0. (A spring aimed at the number itself stopped early
             // far down the list: Spring ends within a margin that grows with its target, up to a whole
             // image at the end of 500, so there the strip jumped instead of sliding.)
-            Spring { id: slide; target: 0 }
+            Spring { id: slide; moves: true; target: 0 }
             readonly property real place: Wallpapers.selected + slide.value
             property int chosen: 0
             Connections {
@@ -151,6 +151,7 @@ Scope {
                 l: detached ? panel.leftGap : -2   // the joined strip has its sides out of the screen
                 r: detached ? panel.width - panel.rightGap : panel.width + 2
                 b: panel.glassHeight
+                opacity: reveal.veil()
                 c: detached ? Math.min(Theme.menuRadius, b / 2) : 0
             }
 
@@ -161,6 +162,7 @@ Scope {
                 width: parent.width - panel.leftGap - panel.rightGap
                 height: panel.glassHeight
                 clip: true
+                opacity: reveal.veil()
 
                 Item {
                     y: strip.launcher.side === "bottom" ? 0 : parent.height - height   // comes out with the glass
@@ -224,7 +226,7 @@ Scope {
 
                 // Its place in the list plus `glide`, which settles at 0 (see `slide`)
                 property int last: 0
-                Spring { id: glide; target: 0 }
+                Spring { id: glide; moves: true; target: 0 }
                 readonly property real at: last + glide.value
                 onIndexChanged: if (index >= 0) { glide.value += last - index; last = index; glide.start(); }
                 Component.onCompleted: { last = index; Qt.callLater(() => born = true); }
@@ -241,7 +243,7 @@ Scope {
                 x: panel.width / 2 + from * panel.step + Math.max(-1, Math.min(1, from)) * Theme.stripImage * (Theme.stripZoom - 1) / 2 - width / 2
                 y: panel.fieldHeight + Theme.stripPadding
                 z: near
-                scale: (1 + (Theme.stripZoom - 1) * near) / Theme.stripZoom * (0.9 + 0.1 * size.value)
+                scale: (1 + (Theme.stripZoom - 1) * near) / Theme.stripZoom * (0.9 + 0.1 * size.still(1))
                 opacity: Math.max(0, Math.min(1, size.value)) * (0.75 + 0.25 * near)
 
                 ClippingRectangle {

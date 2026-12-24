@@ -19,7 +19,7 @@ Item {
         turn.start();
     }
     Spring { id: turn; target: 1; onRunningChanged: if (!running) cap.leaving = "" }
-    Spring { id: room; target: Math.max(Theme.menuIndent, Math.ceil(now.implicitWidth) + 10) }
+    Spring { id: room; moves: true; target: Math.max(Theme.menuIndent, Math.ceil(now.implicitWidth) + 10) }
 
     implicitWidth: Math.ceil(room.value)
     implicitHeight: Theme.fontSize + 7

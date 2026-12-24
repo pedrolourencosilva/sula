@@ -88,7 +88,7 @@ Scope {
                 : Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
                 : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
                 : viewHeight + gap + (launcher.floating ? 0 : gap) + (Launch.query === "" ? Theme.launcherRow : 0)   // the prefixes
-            readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.value)
+            readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.grown())
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
             function rowTop(index) { return index * Theme.launcherRow + (Launch.unfolded >= 0 && Launch.unfolded < index ? actionsHeight(Launch.unfolded) : 0); }
             // The lines of an app's menu, and the room after them, which tells where it ends.
@@ -101,7 +101,7 @@ Scope {
             }
 
             Spring {
-                id: heightSpring
+                id: heightSpring; moves: true
                 target: panel.fieldHeight + panel.listHeight
                 onTargetChanged: if (reveal.value < 0.1) snap()
             }
@@ -169,7 +169,7 @@ Scope {
                 r: l + Theme.launcherWidth
                 b: panel.glassHeight
                 c: panel.corner
-                opacity: Math.max(0, Math.min(1, 1 - launcher.turned))   // the strip has its own
+                opacity: Math.max(0, Math.min(1, 1 - launcher.turned)) * reveal.veil()   // the strip has its own
             }
 
             Item {
@@ -223,7 +223,7 @@ Scope {
                                 radius: Theme.tileRadius
                                 color: Theme.highlight
                                 QuickSpring {
-                                    id: place
+                                    id: place; moves: true
                                     // Keep the spring in viewport coordinates as the rows scroll past.
                                     target: (mouse.following && mouse.hoverRow?.index === Launch.selected
                                         ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
@@ -233,7 +233,7 @@ Scope {
                                     onTargetChanged: { quick = Launch.keyed || scroll.quick && scroll.running; if (mouse.wheeling) snap(); }
                                 }
                                 QuickSpring {
-                                    id: tall
+                                    id: tall; moves: true
                                     target: Launch.action >= 0 ? panel.lineHeight : Theme.launcherRow
                                     onTargetChanged: quick = Launch.keyed
                                 }
@@ -274,7 +274,7 @@ Scope {
                             scroll.start();
                         }
                         QuickSpring {
-                            id: scroll
+                            id: scroll; moves: true
                             onValueChanged: if (running || value === target) rows.contentY = value
                         }
                         Connections {
@@ -495,7 +495,7 @@ Scope {
                 height: Theme.launcherRow + Math.max(0, fold.value)
                 clip: fold.value > 0.5
 
-                Spring { id: fold; target: row.unfolded ? panel.actionsHeight(row.index) : 0 }
+                Spring { id: fold; moves: true; target: row.unfolded ? panel.actionsHeight(row.index) : 0 }
                 onResultChanged: fold.snap()   // another one, so nothing to fold
 
                 Loader {
@@ -522,7 +522,7 @@ Scope {
                     elide: Text.ElideRight
                 }
                 QuickSpring {   // the arrow pushes the text beside it, which glides with the pointer; 8 to its hover box
-                    id: slide
+                    id: slide; moves: true
                     target: 8 + (arrow.visible ? panel.arrowWidth + 4 : 0)
                     onTargetChanged: quick = Launch.keyed
                 }
@@ -565,7 +565,7 @@ Scope {
                         color: BarTone.lit(glow.value)
                         rotation: turn.value
                         scale: push.factor
-                        Spring { id: turn; target: row.unfolded ? 90 : 0 }
+                        Spring { id: turn; moves: true; target: row.unfolded ? 90 : 0 }
                         PressSpring { id: push; held: arrow.hovered && mouse.pressed; contentSize: Theme.smallIconSize }
                     }
                 }

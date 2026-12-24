@@ -49,13 +49,13 @@ Item {
 
     // First it covers the windows, then it goes: the real desktop shows through only while both are nearly the same.
     // Short: with the windows and their blur in sight, Hyprland draws half the frames.
-    readonly property real veil: Math.min(1, shown / 0.12)
-    readonly property real gone: Math.max(0, (shown - 0.12) / 0.88)
+    readonly property real veil: Accessibility.reduceMotion ? shown : Math.min(1, shown / 0.12)
+    readonly property real gone: Accessibility.reduceMotion ? (shown > 0 ? 1 : 0) : Math.max(0, (shown - 0.12) / 0.88)
     opacity: Math.max(ready ? 0 : 0.0015, veil)   // as GlassReady.unseen: too faint to see, but drawn
 
     readonly property color mark: Options.light ? Theme.dark : Theme.paperPopup   // what is drawn over the plates
     readonly property int below: Theme.widgetCell   // kept free under it
-    Spring { id: top; target: edit.band }
+    Spring { id: top; moves: true; target: edit.band }
     readonly property real fit: {   // in whole pixels, as its picture (`sheet`)
         const wide = screen.width * density;
         return Math.round(wide * Math.min(Theme.editDesktop, (height - top.value - below) / screen.height)) / wide;
@@ -317,17 +317,17 @@ Item {
                             delete edit.seeds[modelData];
                         }
                         onRidesChanged: if (!rides) { slabX.letGo(); slabY.letGo(); }
-                        HandSpring { id: slabX; target: slab.rides ? edit.rideAt.x : slab.goal.x; onTargetChanged: if (slab.rides) carry() }
-                        HandSpring { id: slabY; target: slab.rides ? edit.rideAt.y : slab.goal.y; onTargetChanged: if (slab.rides) carry() }
-                        Spring { id: slabW; target: slab.goal.width }
-                        Spring { id: slabH; target: slab.goal.height }
+                        HandSpring { id: slabX; moves: true; target: slab.rides ? edit.rideAt.x : slab.goal.x; onTargetChanged: if (slab.rides) carry() }
+                        HandSpring { id: slabY; moves: true; target: slab.rides ? edit.rideAt.y : slab.goal.y; onTargetChanged: if (slab.rides) carry() }
+                        Spring { id: slabW; moves: true; target: slab.goal.width }
+                        Spring { id: slabH; moves: true; target: slab.goal.height }
                         Spring { id: lined; target: slab.known ? 1 : 0 }
                         Spring { id: fading; target: slab.known ? slab.rides && edit.rideOut ? 0.4 : 0 : slab.stay.length ? 0 : 1 }
                         readonly property bool done: known === null && ![slabX, slabY, slabW, slabH, fading].some(spring => spring.running)
                         onDoneChanged: if (done) Qt.callLater(() => { if (slab?.done) edit.slabs = edit.slabs.filter(group => group !== slab.modelData); })
 
                         parent: rides || lift.value > 0.01 ? air : ground
-                        Spring { id: lift; target: slab.rides ? 1 : 0 }
+                        Spring { id: lift; moves: true; target: slab.rides ? 1 : 0 }
                         z: -1
                         x: slabX.value
                         y: slabY.value
@@ -352,7 +352,7 @@ Item {
                             radius: height / 2
                             x: slab.x + (slab.width - width) / 2
                             y: slab.y - height / 2
-                            scale: 1 / edit.size * (0.7 + 0.3 * shown.value)
+                            scale: 1 / edit.size * (0.7 + 0.3 * shown.still(1))
                             opacity: Math.max(0, Math.min(1, shown.value))
                             visible: opacity > 0
                             color: edit.mark
@@ -437,10 +437,10 @@ Item {
                         property point part: Qt.point(0.5, 0.5)   // and where on it, from 0 to 1
                         // Its corner then. Coming from a pile it grows, from the pointer
                         readonly property point at: Qt.point(tip.x - width * (0.5 + (part.x - 0.5) * grow.value), tip.y - height * (0.5 + (part.y - 0.5) * grow.value))
-                        Spring { id: grow; target: piece.back ? edit.from.height / piece.height : 1 }
-                        HandSpring { id: goLeft; target: piece.held ? piece.at.x : piece.rides ? edit.rideAt.x + piece.seat.inside.x : piece.home.x; onTargetChanged: if (piece.held || piece.rides) carry() }
-                        HandSpring { id: goTop; target: piece.held ? piece.at.y : piece.rides ? edit.rideAt.y + piece.seat.inside.y : piece.home.y; onTargetChanged: if (piece.held || piece.rides) carry() }
-                        Spring { id: up; target: piece.held || piece.rides ? 1 : 0 }
+                        Spring { id: grow; moves: true; target: piece.back ? edit.from.height / piece.height : 1 }
+                        HandSpring { id: goLeft; moves: true; target: piece.held ? piece.at.x : piece.rides ? edit.rideAt.x + piece.seat.inside.x : piece.home.x; onTargetChanged: if (piece.held || piece.rides) carry() }
+                        HandSpring { id: goTop; moves: true; target: piece.held ? piece.at.y : piece.rides ? edit.rideAt.y + piece.seat.inside.y : piece.home.y; onTargetChanged: if (piece.held || piece.rides) carry() }
+                        Spring { id: up; moves: true; target: piece.held || piece.rides ? 1 : 0 }
                         Spring { id: leaving; target: piece.known === null || piece.back || piece.turning ? 1 : piece.out && !piece.isNew || piece.rides && edit.rideOut ? 0.4 : 0; onValueChanged: if (value > 0.99) { if (piece.back) Qt.callLater(edit.forget, piece.modelData); else if (piece.known !== null) { if (piece.turning) Qt.callLater(piece.turned); } else edit.keys = edit.keys.filter(key => key !== piece.modelData); } }
 
                         function lift(on) {   // from a pile, as small as there
@@ -471,7 +471,7 @@ Item {
                         parent: held || back || rides || up.value > 0.01 ? air : ground
                         width: home.width
                         height: home.height
-                        scale: grow.value * (joined ? 1 : 1 + 0.03 * up.value) * (back ? 1 : 1 - 0.3 * leaving.value)
+                        scale: grow.value * (joined ? 1 : 1 + 0.03 * up.value) * (back ? 1 : 1 - 0.3 * leaving.still(0))
                         opacity: Math.max(0, 1 - leaving.value)
 
                         WidgetPlate {
@@ -517,7 +517,7 @@ Item {
                             height: 26
                             radius: 13
                             anchors { horizontalCenter: parent.right; verticalCenter: parent.top; horizontalCenterOffset: -6 - 18 * melt.value; verticalCenterOffset: 6 + 20 * melt.value }   // joined, clear of the grip
-                            scale: push.factor / edit.size * (0.7 + 0.3 * near.value)
+                            scale: push.factor / edit.size * (0.7 + 0.3 * near.still(1))
                             opacity: near.value
                             visible: opacity > 0
                             color: edit.mark
@@ -543,8 +543,8 @@ Item {
                 last = to;
                 if (seen.value < 0.01) { goX.snap(); goY.snap(); }
             }
-            Spring { id: goX; target: outline.last.x }
-            Spring { id: goY; target: outline.last.y }
+            Spring { id: goX; moves: true; target: outline.last.x }
+            Spring { id: goY; moves: true; target: outline.last.y }
             Spring { id: seen; target: outline.to ? 1 : 0 }
             x: goX.value
             y: goY.value
@@ -566,10 +566,10 @@ Item {
                 last = to;
                 for (const spring of [unionX, unionY, unionW, unionH]) spring.start();
             }
-            Spring { id: unionX; target: union.last.x }
-            Spring { id: unionY; target: union.last.y }
-            Spring { id: unionW; target: union.last.width }
-            Spring { id: unionH; target: union.last.height }
+            Spring { id: unionX; moves: true; target: union.last.x }
+            Spring { id: unionY; moves: true; target: union.last.y }
+            Spring { id: unionW; moves: true; target: union.last.width }
+            Spring { id: unionH; moves: true; target: union.last.height }
             Spring { id: lit; target: union.to ? 1 : 0 }
             x: unionX.value
             y: unionY.value

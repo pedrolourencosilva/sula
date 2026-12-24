@@ -58,7 +58,7 @@ Item {
     Component.onCompleted: { seen = text; Qt.callLater(() => item.settled = true); }
     Component.onDestruction: if (counted) Arrange.resizing--
     Spring {
-        id: wide
+        id: wide; moves: true
         target: item.shown ? item.full : 0
         onTargetChanged: if (!item.morphs) snap()
         onRunningChanged: {

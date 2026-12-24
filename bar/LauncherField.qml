@@ -20,7 +20,7 @@ Item {
     readonly property int edge: 16
     readonly property real total: input.contentWidth + (rest.text === "" ? 0 : rest.implicitWidth + 2)
     Spring {
-        id: place
+        id: place; moves: true
         target: Math.max(field.edge, (field.width - Math.max(field.prompt.implicitWidth, field.total)) / 2 - Theme.launcherNudge)
         onTargetChanged: if (input.text === "") snap()
     }

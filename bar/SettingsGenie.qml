@@ -214,7 +214,8 @@ Scope {
                 visible: layer.warm || genie.covering && genie.flown < 0.999
                 mesh: GridMesh { resolution: Place.upright ? Qt.size(48, 16) : Qt.size(16, 48) }
                 readonly property Item source: shot
-                readonly property real t: genie.flown
+                readonly property real t: Accessibility.reduceMotion ? 0 : genie.flown   // with Reduce motion it only fades
+                opacity: Accessibility.reduceMotion ? 1 - genie.flown : 1
                 readonly property real bar: Theme.barHeight
                 readonly property real neck: 90
                 readonly property real aim: (Place.upright ? height : width) / 2

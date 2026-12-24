@@ -180,8 +180,8 @@ PanelWindow {
             shaded: strip.shaded
             width: parent.width
             height: parent.height
-            y: bar.upright ? 0 : (Place.bar === "bottom" ? 1 : -1) * lift.value * height
-            x: !bar.upright ? 0 : (Place.bar === "right" ? 1 : -1) * lift.value * width
+            y: bar.upright ? 0 : (Place.bar === "bottom" ? 1 : -1) * lift.still(0) * height
+            x: !bar.upright ? 0 : (Place.bar === "right" ? 1 : -1) * lift.still(0) * width
             opacity: Math.max(0, Math.min(1, 1 - 1.5 * lift.value))   // gone before the windows are over it
             screenName: bar.modelData.name
             monitor: bar.monitor

@@ -54,7 +54,7 @@ PanelWindow {
         place: panel.place
         lines: panel.plate ? Widgets.lines(panel.plate) : []
         opacity: panel.there
-        scale: 1 - 0.3 * away.value
+        scale: 1 - 0.3 * away.still(0)
     }
     Item {
         x: panel.pad

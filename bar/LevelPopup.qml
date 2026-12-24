@@ -46,7 +46,7 @@ Scope {
         PanelWindow {
             id: panel
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
-            readonly property real glassHeight: Math.max(0, Theme.levelHeight * reveal.value)
+            readonly property real glassHeight: Math.max(0, Theme.levelHeight * reveal.grown())
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
             // Over a full screen window the bar is not there: it comes out of the edge.
             property bool overFullscreen: false
@@ -79,6 +79,7 @@ Scope {
                 l: panel.margin
                 r: l + Theme.levelWidth
                 b: panel.glassHeight
+                opacity: reveal.veil()
                 c: panel.corner
                 optic: Options.levelOptic
                 extent: Theme.levelHeight   // a control: thin glass, and its clear lens by its height
@@ -227,7 +228,7 @@ Scope {
         rows: upright ? 3 : 1
         columns: upright ? 1 : 3
 
-        Spring { id: shown; target: level.value }
+        Spring { id: shown; moves: true; target: level.value }
         Icon {
             path: level.icon
             color: level.faded ? Theme.dimmed : Theme.text

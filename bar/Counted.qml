@@ -21,7 +21,7 @@ Item {
     property int last: -1
     Component.onCompleted: last = count
     Spring {
-        id: turn
+        id: turn; moves: true
         target: Math.max(0, counted.count)
         onTargetChanged: {   // after the target, or it would snap to the former one
             // A big jump is another device or the first value, not a turn of the wheel

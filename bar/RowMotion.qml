@@ -28,6 +28,6 @@ Item {
             motion.lastY = motion.row.y;
         }
     }
-    Spring { id: slide; target: 0 }
+    Spring { id: slide; moves: true; target: 0 }
     Spring { id: arrival; target: 1 }
 }

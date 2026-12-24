@@ -87,7 +87,7 @@ ShellRoot {
         PanelWindow {
             id: panel
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
-            readonly property real glassHeight: Math.max(0, tall.value * reveal.value)
+            readonly property real glassHeight: Math.max(0, tall.value * reveal.grown())
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
             // Over a full screen window the bar is not there: it comes out of the edge.
             property bool overFullscreen: false
@@ -115,7 +115,7 @@ ShellRoot {
             mask: Region { item: area }
 
             // Its height follows the content (an error line), never in a jump.
-            Spring { id: tall; target: content.implicitHeight }
+            Spring { id: tall; moves: true; target: content.implicitHeight }
 
             MenuGlass {
                 id: glass
@@ -130,6 +130,7 @@ ShellRoot {
                 l: panel.margin
                 r: l + Theme.authWidth
                 b: panel.glassHeight
+                opacity: reveal.veil()
                 c: panel.corner
             }
 
@@ -228,7 +229,7 @@ ShellRoot {
                             path: Icons.check
                             visible: drawn.value > 0.01
                             opacity: Math.min(1, drawn.value)
-                            scale: 0.5 + 0.5 * drawn.value
+                            scale: 0.5 + 0.5 * drawn.still(1)
                             Spring { id: drawn; target: root.accepted ? 1 : 0 }
                         }
                         Wheel {   // while PAM checks

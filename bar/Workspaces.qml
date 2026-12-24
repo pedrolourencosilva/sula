@@ -40,7 +40,7 @@ Grid {   // one line, or one column on an upright bar
                     target: dot.modelData
                     function onUrgentChanged() { if (dot.modelData.urgent) { pulse.velocity = 5; pulse.start(); } }
                 }
-                Spring { id: stretch; target: dot.modelData.active ? 22 : 8 }
+                Spring { id: stretch; moves: true; target: dot.modelData.active ? 22 : 8 }
                 Spring {
                     id: strength
                     target: dot.modelData.active ? row.ink.a

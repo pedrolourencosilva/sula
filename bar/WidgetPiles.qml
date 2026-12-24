@@ -197,13 +197,14 @@ Item {
                         // One after another, a little
                         readonly property real late: 0.05 * index
                         readonly property real s: Math.max(0, (loader.reveal - late) / (1 - late))
+                        readonly property real moved: Accessibility.reduceMotion ? 1 : s   // it only fades in
                         readonly property real toX: piles.edit.whole(fan.box.x + fan.edge + index * fan.between + fan.widths.slice(0, index).reduce((sum, width) => sum + width, 0))
                         readonly property real toY: piles.edit.whole(fan.box.y + fan.edge + fan.tall - height)
                         width: small.width
                         height: small.height
-                        x: fan.start.x + (piles.face - width) / 2 + (toX - fan.start.x - (piles.face - width) / 2) * s
-                        y: fan.start.y + (piles.face - height) / 2 + (toY - fan.start.y - (piles.face - height) / 2) * s
-                        scale: piles.face / width + (1 - piles.face / width) * s
+                        x: fan.start.x + (piles.face - width) / 2 + (toX - fan.start.x - (piles.face - width) / 2) * moved
+                        y: fan.start.y + (piles.face - height) / 2 + (toY - fan.start.y - (piles.face - height) / 2) * moved
+                        scale: piles.face / width + (1 - piles.face / width) * moved
                         opacity: hand.taken ? 0 : Math.max(piles.unseen, Math.min(1, 3 * s))
                         Picture {   // with room for its shadow
                             x: -piles.around

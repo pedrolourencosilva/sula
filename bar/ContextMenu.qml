@@ -143,7 +143,7 @@ PopupWindow {
         height: menu.shown ? Math.round(menu.boxHeight * menu.grown) : 0
         radius: Theme.contextRadius
     }
-    readonly property real grown: Math.min(1, 0.7 + 0.3 * reveal.value)
+    readonly property real grown: Math.min(1, 0.7 + 0.3 * reveal.still(1))
 
     ClickGuard {}
 
@@ -186,7 +186,7 @@ PopupWindow {
         width: menu.boxWidth
         height: menu.boxHeight
         opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, menu.seen)) * menu.fade   // as GlassReady.unseen
-        scale: 0.7 + 0.3 * reveal.value
+        scale: 0.7 + 0.3 * reveal.still(1)
         transformOrigin: menu.level ? (menu.back ? Item.Right : Item.Left) : menu.back ? Item.TopRight : menu.centred ? (menu.up ? Item.Bottom : Item.Top) : menu.up ? Item.BottomLeft : Item.TopLeft
 
         Loader {

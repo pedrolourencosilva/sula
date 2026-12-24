@@ -28,7 +28,7 @@ TextInput {
     property bool settled: true    // the `hidden` that cursorX belongs to
     property real cursorX: 0
     readonly property real cursorShift: (hidden === settled ? 0 : cursorX - cursorRectangle.x) + slide.value
-    Spring { id: slide; target: 0 }
+    Spring { id: slide; moves: true; target: 0 }
     function slideCursor() {
         if (hidden === settled) return;
         slide.value = cursorShift;
@@ -107,7 +107,7 @@ TextInput {
                 color: Theme.text
                 scale: Math.max(0, size.value)
                 visible: scale > 0.01
-                Spring { id: size; target: dot.born && input.hidden && dot.index < input.length ? 1 : 0 }
+                Spring { id: size; moves: true; target: dot.born && input.hidden && dot.index < input.length ? 1 : 0 }
             }
         }
     }

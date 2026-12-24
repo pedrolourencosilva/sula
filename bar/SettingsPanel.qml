@@ -159,7 +159,7 @@ Scope {
             // For the shadow, as far as the screen goes: beside the mark there is little, past the other end all of it
             readonly property real margin: Math.min(host.joinLeft, Theme.shadowReach + Theme.shadowDrop)
             readonly property real marginAfter: Math.min((host.upright ? screen.height : screen.width) - host.joinRight, Theme.shadowReach + Theme.shadowDrop)
-            readonly property real bottom: Math.max(0, reveal.value * host.deep)
+            readonly property real bottom: Math.max(0, reveal.grown() * host.deep)
             readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
             readonly property bool moving: ready && reveal.value <= 0.98   // from just before: fewer frames lost
 
@@ -203,6 +203,7 @@ Scope {
                 l: panel.margin
                 r: l + host.wide
                 b: panel.bottom
+                opacity: reveal.veil()
                 c: panel.corner
                 fade: Math.min(b, Theme.menuMaxHeight / 2)   // as dense as a menu where the text is
             }
@@ -220,6 +221,7 @@ Scope {
                 readonly property rect at: Place.box(Place.bar, panel.margin, glass.offset, host.wide, panel.bottom, panel.width, panel.height)
                 x: at.x; y: at.y; width: at.width; height: at.height
                 clip: true
+                opacity: reveal.veil()
 
                 // One edge reveals the page and the glass together.
                 SettingsPages {

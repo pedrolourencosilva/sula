@@ -35,13 +35,13 @@ Item {
         scroll.target = to;
         scroll.start();
     }
-    QuickSpring { id: scroll; onValueChanged: if (running || value === target) view.contentY = value }
+    QuickSpring { id: scroll; moves: true; onValueChanged: if (running || value === target) view.contentY = value }
     Connections {
         target: Emoji
         function onSelectedChanged() { grid.reveal(); }
         function onResultsChanged() { scroll.stop(); view.contentY = 0; across.snap(); down.snap(); }
     }
-    Spring { id: edge; target: grid.viewHeight }   // moves with the glass
+    Spring { id: edge; moves: true; target: grid.viewHeight }   // moves with the glass
 
     ListView {
         id: view
@@ -68,8 +68,8 @@ Item {
             radius: Theme.tileRadius
             color: Theme.highlight
             scale: push.factor
-            QuickSpring { id: across; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell; onTargetChanged: quick = Emoji.keyed }
-            QuickSpring { id: down; target: chosen.row < 0 ? 0 : grid.tops[chosen.row]; onTargetChanged: quick = Emoji.keyed }
+            QuickSpring { id: across; moves: true; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell; onTargetChanged: quick = Emoji.keyed }
+            QuickSpring { id: down; moves: true; target: chosen.row < 0 ? 0 : grid.tops[chosen.row]; onTargetChanged: quick = Emoji.keyed }
             PressSpring { id: push; held: mouse.pressed && mouse.on }
         }
         delegate: Item {

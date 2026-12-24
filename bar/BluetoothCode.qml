@@ -8,7 +8,7 @@ Item {
     property real turn: 1        // 0: the lists show, 1: this does
     property real startY: 10     // where the name leaves from
     property real startInk: Theme.text.a   // and how strong it is there
-    readonly property real shift: (startY - 10) * (1 - turn)
+    readonly property real shift: (startY - 10) * (Accessibility.reduceMotion ? 0 : 1 - turn)
     readonly property real shown: Math.max(0, Math.min(1, turn * 2 - 1))   // after the lists: never two texts over each other
 
     readonly property string kind: BluetoothLink.kind
@@ -157,7 +157,7 @@ Item {
         y: page.plain ? head.y + (head.height - height) / 2 : plate.y + (plate.height - height) / 2
         visible: drawn.value > 0.01
         opacity: Math.min(1, drawn.value) * page.shown
-        scale: 0.5 + 0.5 * drawn.value
+        scale: 0.5 + 0.5 * drawn.still(1)
     }
     Wheel {
         x: page.plain ? head.x + head.width - width : plate.x + plate.width - width - 12
