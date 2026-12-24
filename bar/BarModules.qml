@@ -21,8 +21,7 @@ Item {
     property var full: ({})            // the same with nothing cut
     function measure(key, size) {
         sizes = Object.assign({}, sizes, { [key]: size });
-        if (key === "appName") appShown = size > 0;
-        if (key === "tray") trayShown = size > 0;
+        if (size > 0 !== !!present[key]) present = Object.assign({}, present, { [key]: size > 0 });
         if (size > 0 && Arrange.leaving !== key && !Arrange.tight[Arrange.zoneOf(key)]) full = Object.assign({}, full, { [key]: size });
     }
     function total(list) { return list.reduce((sum, key) => sum + (sizes[key] ?? 0), 0); }
@@ -63,14 +62,15 @@ Item {
     readonly property real rightStart: length - 8 - taken(Arrange.layout.right)
 
     // Set as the widths come, not bound to them: a width hangs on its lead, which hangs on these.
-    property bool appShown: false
-    property bool trayShown: false
+    property var present: ({})
+    // The same space between any two, whatever the order: what the margins of both leave to fill.
+    readonly property var margins: ({ workspaces: 3, appName: 0, tray: 5 })   // the others have 8
     function leadOf(key) {
-        if (key === "workspaces") return 5;
-        if (key === "appName") return 16;
-        if (key === "tray") return appShown ? 11 : 13;
-        if (key === "media") return trayShown ? 3 : 8;
-        return 0;
+        const list = Arrange.layout[Arrange.zoneOf(key)] ?? [];
+        const before = list.slice(0, Math.max(0, list.indexOf(key))).filter(other => present[other]).pop();
+        if (before === undefined) return 0;
+        const space = before === "workspaces" ? 19 : 16;   // the pill looks closer than it is
+        return Math.max(0, space - (margins[before] ?? 8) - (margins[key] ?? 8));
     }
 
     // --- dragging ---

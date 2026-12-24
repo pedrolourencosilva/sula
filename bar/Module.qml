@@ -36,8 +36,9 @@ Item {
     }
 
     readonly property bool upright: Place.upright
-    readonly property int leadX: upright ? 0 : lead
-    readonly property int leadY: upright ? lead : 0
+    readonly property real leadX: upright ? 0 : space.value
+    readonly property real leadY: upright ? space.value : 0
+    Spring { id: space; moves: true; target: module.lead; onTargetChanged: if (!module.editable) snap() }   // another neighbour, as the bar is edited
     x: upright ? 0 : across.value
     y: upright ? across.value : 0
     z: carried ? 3 : 1
@@ -53,8 +54,8 @@ Item {
     Rectangle {
         x: module.leadX + (module.upright ? 4 : 0)
         y: module.leadY + (module.upright ? 0 : 4) + 2 * lift.value
-        width: parent.width - module.leadX - (module.upright ? 8 : 0)
-        height: parent.height - module.leadY - (module.upright ? 0 : 8)
+        width: module.upright ? parent.width - 8 : module.size - module.lead
+        height: module.upright ? module.size - module.lead : parent.height - 8
         radius: 7
         color: module.row.plate
         border { width: 1; color: Theme.outline }
@@ -65,8 +66,8 @@ Item {
         id: holder
         x: module.leadX
         y: module.leadY + 2 * lift.value
-        width: parent.width - module.leadX
-        height: parent.height - module.leadY
+        width: module.upright ? parent.width : module.size - module.lead
+        height: module.upright ? module.size - module.lead : parent.height
         scale: 1 - module.leave   // it stays inside the room that closes, off the ones beside it
         transformOrigin: module.upright ? Item.Top : Item.Left
         Loader {

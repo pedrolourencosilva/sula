@@ -21,6 +21,7 @@ BarItem {
     color: dimmedInk
     visible: title !== ""
     icon: playing ? Icons.music : Icons.pause
+    iconTrim: 5   // both are narrow: else the empty part of the box adds to the space
     named: true
     limit: 130
     text: line
