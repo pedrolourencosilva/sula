@@ -61,7 +61,7 @@ Item {
             x: line.inset
             anchors.verticalCenter: parent.verticalCenter
             path: line.icon
-            color: Theme.dimmed
+            color: BarTone.lit(glow.value)
         }
         IconImage {
             visible: line.image !== ""
@@ -78,7 +78,7 @@ Item {
             width: Math.max(0, (readout.visible ? readout.x : end.x) - x - end.spacing)
             spacing: 2
             Label { width: parent.width; text: line.text; font.weight: Theme.normalWeight; elide: Text.ElideRight }
-            Label { visible: text !== ""; width: parent.width; text: line.note; color: Theme.dimmed; wrapMode: Text.Wrap }
+            Label { visible: text !== ""; width: parent.width; text: line.note; color: BarTone.lit(glow.value); wrapMode: Text.Wrap }
         }
         Row {
             id: end
@@ -90,7 +90,7 @@ Item {
             anchors { right: end.left; rightMargin: end.width > 0 ? end.spacing : 0; verticalCenter: parent.verticalCenter }
             width: Math.min(implicitWidth, line.width / 2)
             visible: text !== "" && opacity > 0
-            color: Theme.dimmed
+            color: BarTone.lit(glow.value)
             elide: Text.ElideMiddle
             horizontalAlignment: Text.AlignRight
             opacity: Math.max(0, Math.min(1, arrived.value))
@@ -109,7 +109,7 @@ Item {
             path: Icons.chevronRight
             size: Theme.smallIconSize
             rotation: line.unfolds ? 90 : 0
-            color: Theme.dimmed
+            color: BarTone.lit(glow.value)
         }
     }
     Item {

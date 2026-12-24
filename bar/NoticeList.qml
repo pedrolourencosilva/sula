@@ -160,7 +160,7 @@ ColumnLayout {
                             anchors.right: parent.right
                             opacity: 1 - cross.opacity
                             text: line.today ? Qt.formatTime(line.modelData.time, "HH:mm") : Qt.formatDate(line.modelData.time, "dd/MM")
-                            color: Theme.dimmed
+                            color: BarTone.lit(glow.value)
                         }
                         CloseButton {
                             id: cross
@@ -175,7 +175,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: line.modelData.body.replace(/\s+/g, " ")
-                    color: Theme.dimmed
+                    color: BarTone.lit(glow.value)
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }

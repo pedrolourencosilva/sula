@@ -23,6 +23,8 @@ Singleton {
 
     function glass(c, alpha) { return Qt.rgba(c.r, c.g, c.b, 1 - through * (1 - alpha)); }
     function lit(t) { return Qt.alpha(Theme.text, Theme.dimmed.a + (Theme.text.a - Theme.dimmed.a) * Math.max(0, Math.min(1, t))); }   // from dimmed to the text, under the pointer
+    // The same for a colour that may be dimmed: under the pointer it is as strong as the text, or the box takes its contrast away.
+    function raise(c, t) { return Qt.alpha(c, Math.max(c.a, c.a + (Theme.text.a - c.a) * Math.max(0, Math.min(1, t)))); }
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
 
     // The colours: the base, what opens over it when solid and with glass, and the dark of the tooltips.
@@ -72,8 +74,14 @@ Singleton {
         const all = edges[side] ?? [];
         return all.slice(Math.max(0, Math.floor(from * all.length)), Math.max(1, Math.ceil(to * all.length)));
     }
+    function contrast(ink, alpha, under) {
+        const over = under.map((c, i) => [ink.r, ink.g, ink.b][i] * alpha + c * (1 - alpha));
+        const a = luminance(...over) + 0.05, b = luminance(...under) + 0.05;
+        return Math.max(a, b) / Math.min(a, b);
+    }
     // The box under the pointer, on what has this ink: Theme.highlight is of the theme's, and is lost where the ink is the other.
-    function hover(ink) { return Theme.ink(Theme.strong ? 0.22 : 0.14, Theme.strong ? 0.18 : 0.1, 1 - ink.hslLightness); }
+    function hover(ink) { return Theme.ink(0.14, Theme.strong ? 0.12 : 0.1, 1 - ink.hslLightness); }
+    function alert(ink) { return Theme.alertOn(1 - ink.hslLightness); }   // the red beside this ink
     // Under a module lifted or hovered while the bar is edited: the other tone of its ink, which may not be that of the material.
     function editPlate(ink) { return Qt.alpha(ink.hslLightness < 0.5 ? Theme.paperPopup : Theme.darkPopup, Theme.editPlate.a); }
     // The least glass over `behind` (r, g, b, 0 to 1) that keeps Theme.dimmed readable.
@@ -81,10 +89,7 @@ Singleton {
         const ink = Theme.dimmedAtRest;
         for (let a = Theme.background.a; a < 1; a += 0.01) {
             const under = [glass.r, glass.g, glass.b].map((c, i) => c * a + behind[i] * (1 - a));
-            const over = under.map((c, i) => [ink.r, ink.g, ink.b][i] * ink.a + c * (1 - ink.a));   // white, or dark in Light
-            const a_ = luminance(...over) + 0.05, b_ = luminance(...under) + 0.05;
-            const ratio = Math.max(a_, b_) / Math.min(a_, b_);
-            if (ratio >= 4.5) return a;
+            if (contrast(ink, ink.a, under) >= 4.5) return a;   // white, or dark in Light
         }
         return 1;
     }

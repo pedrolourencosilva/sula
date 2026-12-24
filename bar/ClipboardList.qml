@@ -263,7 +263,7 @@ Item {
                 anchors.centerIn: parent
                 visible: row.entry?.glyph !== undefined && row.entry.kind !== "color"
                 path: row.entry?.pinned ? Icons.pin : row.entry?.glyph ?? ""
-                color: Theme.dimmed
+                color: BarTone.lit(chosen.value)
             }
             Rectangle {
                 anchors.centerIn: parent
@@ -289,6 +289,7 @@ Item {
                 }
             }
         }
+        QuickSpring { id: chosen; target: Clipboard.selected === row.at ? 1 : 0; onTargetChanged: quick = Clipboard.keyed }   // the box is on it
         // How far the text on the right stays from the edge: the arrow and the pin push it left, and it glides there.
         QuickSpring {
             id: slide; moves: true
@@ -310,7 +311,7 @@ Item {
             anchors { right: parent.right; rightMargin: slide.value }
             height: Theme.launcherRow
             text: row.entry?.detail ?? ""
-            color: Theme.dimmed
+            color: BarTone.lit(chosen.value)
         }
         Icon {   // an image or a colour keeps its own on the left
             id: pinned
@@ -318,7 +319,7 @@ Item {
             anchors { right: parent.right; rightMargin: 8 + (arrow.visible ? 24 : 0) }
             y: (Theme.launcherRow - height) / 2
             path: Icons.pin
-            color: Theme.dimmed
+            color: BarTone.lit(chosen.value)
         }
         Item {   // it unfolds
             id: arrow

@@ -7,15 +7,16 @@ RowLayout {
     property string when: ""
     property string title: ""
     property bool past: false
+    property real glow: 0   // the box under the pointer
     spacing: 10
     Label {
         visible: text !== ""
         text: parent.when
-        color: parent.past ? Theme.disabled : Theme.dimmed
+        color: BarTone.lit(parent.glow)
     }
     Label {
         text: parent.title
-        color: parent.past ? Theme.disabled : Theme.text
+        color: parent.past ? BarTone.lit(parent.glow) : Theme.text
         elide: Text.ElideRight
         Layout.fillWidth: true
     }

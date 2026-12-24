@@ -170,6 +170,7 @@ Item {
                 required property var modelData
                 required property int index
                 y: index * Theme.launcherRow
+                QuickSpring { id: chosen; target: search.selected === row.index ? 1 : 0; onTargetChanged: quick = search.keyed }   // the box is on it
                 width: list.width
                 height: Theme.launcherRow
                 Item {
@@ -188,7 +189,7 @@ Item {
                         width: Math.min(implicitWidth, parent.width / 2)
                         elide: Text.ElideRight
                         text: row.modelData.genericName
-                        color: Theme.dimmed
+                        color: BarTone.lit(chosen.value)
                     }
                 }
                 PressSpring { id: push; held: mouse.pressed; contentSize: row.width }

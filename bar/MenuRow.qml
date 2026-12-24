@@ -14,6 +14,8 @@ Item {
     property Component lead: null    // or something else in its place
     property string mark: ""         // an icon at the end
     property color color: Theme.text
+    readonly property color ink: BarTone.raise(color, highlight.value)       // under the pointer
+    readonly property color dimmedInk: BarTone.lit(highlight.value)
     property bool arrow: false
     property bool turned: false
     property bool active: false   // its right-click menu is open
@@ -65,7 +67,7 @@ Item {
             visible: active
             Layout.preferredWidth: Theme.iconSize    // a Shape's own size is not the icon's
             Layout.preferredHeight: Theme.iconSize
-            sourceComponent: Icon { path: row.icon; color: row.color }
+            sourceComponent: Icon { path: row.icon; color: row.ink }
         }
         Loader {
             active: row.iconSource !== ""
@@ -79,12 +81,13 @@ Item {
         }
         Label {
             text: row.text
-            color: row.color
+            color: row.ink
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
         StatusText {
             text: row.status
+            color: row.dimmedInk
             Layout.preferredWidth: implicitWidth
             Layout.maximumWidth: row.width * 0.6
         }
@@ -93,12 +96,12 @@ Item {
             visible: active
             Layout.preferredWidth: Theme.iconSize
             Layout.preferredHeight: Theme.iconSize
-            sourceComponent: Icon { path: row.mark; color: row.color }
+            sourceComponent: Icon { path: row.mark; color: row.ink }
         }
         Label {
             visible: row.arrow
             text: "›"
-            color: Theme.dimmed
+            color: row.dimmedInk
             rotation: turn.value
             Spring { id: turn; moves: true; target: row.turned ? 90 : 0 }
         }

@@ -19,7 +19,7 @@ Component { id: batteryMenu; BatteryMenu {} }
     visible: battery?.isPresent ?? false
     text: ModuleOptions.showBatteryPercentage ? charge + "%" : ""
     tooltip: [ModuleOptions.showBatteryPercentage ? "" : charge + "%", BatteryTime.text].filter(part => part).join("  ")
-    color: charge <= 15 && !charging ? Theme.alert : ink
+    color: charge <= 15 && !charging ? BarTone.alert(ink) : ink
     active: cell.menus.openItem === cell
     onLeftPressed: cell.menus.prepare(cell, batteryMenu)
     onLeftClicked: cell.menus.toggle(cell, batteryMenu)

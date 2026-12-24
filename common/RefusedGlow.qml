@@ -8,7 +8,7 @@ Rectangle {
 
     anchors.fill: parent
     radius: parent.radius
-    color: Theme.alert
+    color: Theme.refused
     opacity: Theme.refusedTint * Math.max(0, Math.min(1, strength.value))
     visible: opacity > 0.002
 

@@ -290,17 +290,17 @@ Item {
             spacing: 8
             Label {
                 text: menu.nameOf(row.modelData)
-                color: row.app ? Theme.text : Theme.disabled
+                color: row.app ? Theme.text : row.dimmedInk
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
             Label {
                 text: row.app ? Math.round(row.app.cpu) + "%" : ""
-                color: Theme.dimmed
+                color: row.dimmedInk
             }
             Label {
                 text: row.app ? menu.size(row.app.mib) : ""
-                color: Theme.dimmed
+                color: row.dimmedInk
                 horizontalAlignment: Text.AlignRight
                 Layout.preferredWidth: 58
             }

@@ -63,15 +63,15 @@ Singleton {
     function ink(a, light, turn = inkTurn) {
         return Qt.rgba(1 + (12/255 - 1) * turn, 1 + (16/255 - 1) * turn, 1 + (18/255 - 1) * turn, a + (light - a) * turn);
     }
-    readonly property color dimmedAtRest: ink(strong ? 0.85 : Options.liquid ? 0.75 : 0.60, strong ? 0.85 : 0.74, lightGlass ? 1 : 0)   // for what is worked out from it, once and not at each frame
+    readonly property color dimmedAtRest: ink(strong ? 0.92 : Options.liquid ? 0.75 : 0.60, strong ? 0.92 : 0.74, lightGlass ? 1 : 0)   // for what is worked out from it, once and not at each frame
     readonly property color hairline: ink(strong ? 0.18 : 0.07, strong ? 0.18 : 0.07)
     readonly property color outline: ink(strong ? 0.30 : 0.12, strong ? 0.30 : 0.12)
 
     readonly property color text: ink(strong ? 1 : 0.92, strong ? 1 : 0.9)
-    readonly property color dimmed: ink(strong ? 0.85 : Options.liquid ? 0.75 : 0.60, strong ? 0.85 : 0.74)   // stronger on the liquid glass, which is lighter
-    readonly property color disabled: ink(strong ? 0.55 : 0.35, strong ? 0.55 : 0.36)
+    readonly property color dimmed: ink(strong ? 0.92 : Options.liquid ? 0.75 : 0.60, strong ? 0.92 : 0.74)   // stronger on the liquid glass, which is lighter
+    readonly property color disabled: ink(strong ? 0.68 : 0.35, strong ? 0.65 : 0.36)   // only of what cannot be used: what is to be read is dimmed at least
     readonly property color inverse: ink(1, 1, 1 - inkTurn)   // text on something the colour of the text
-    readonly property color highlight: ink(strong ? 0.22 : 0.14, strong ? 0.18 : 0.1)
+    readonly property color highlight: ink(0.14, strong ? 0.12 : 0.1)   // no lighter with Increase contrast: under white text that takes contrast away (Pedro, 2026-12-24)
     // Only the Wallpaper material borrows the image hue for Settings controls.
     function settingsTinted() {
         return Options.materialOptic === "tinted" && !strong && WallpaperTint.known && WallpaperTint.saturation >= tintGrey;
@@ -82,7 +82,15 @@ Singleton {
     function settingsSelection(neutral) {
         return settingsTinted() ? Qt.alpha(settingsAccent(), 0.17) : neutral;
     }
-    readonly property color alert: "#ff6961"
+    // Red text and symbols, readable on each material (Pedro, 2026-12-24): dark on Light, lighter on the glass that gets lighter
+    readonly property color alert: alertOn(inkTurn)
+    readonly property color alertLight: Options.material === "dark" ? (strong ? "#ffa59e" : "#ff948d") : strong ? "#ffd0cb" : "#ffb4ad"
+    readonly property color alertDark: "#a3000d"
+    function alertOn(turn) {   // from 0, beside white text, to 1, beside dark text
+        const a = alertLight, b = alertDark;
+        return Qt.rgba(a.r + (b.r - a.r) * turn, a.g + (b.g - a.g) * turn, a.b + (b.b - a.b) * turn, 1);
+    }
+    readonly property color refused: "#ff6961"   // the glow in a field (RefusedGlow): nothing to read
 
     // The system's font, through fontconfig (Pedro, 2026-12-15): sula ships none of its own.
     readonly property string fontFamily: FontOptions.family   // "sans-serif" unless one was chosen
@@ -250,7 +258,7 @@ Singleton {
     readonly property real shakeDamping: 17
     readonly property real shakeSpeed: Accessibility.reduceMotion ? 0 : 620   // with reduced motion only the red glow shows
     // The red that comes and goes with the shake (RefusedGlow), on the usual spring.
-    readonly property real refusedTint: 0.4    // of `alert`, at its strongest
+    readonly property real refusedTint: 0.4    // of `refused`, at its strongest
     readonly property real refusedSpeed: 40    // the push that takes it there, in about 70 ms
     readonly property int passwordDot: 6       // what a password shows, each growing in (PasswordInput)
 

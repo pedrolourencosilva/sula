@@ -495,6 +495,7 @@ Scope {
                 height: Theme.launcherRow + Math.max(0, fold.value)
                 clip: fold.value > 0.5
 
+                QuickSpring { id: chosen; target: Launch.selected === row.index ? 1 : 0; onTargetChanged: quick = Launch.keyed }   // the box is on it
                 Spring { id: fold; moves: true; target: row.unfolded ? panel.actionsHeight(row.index) : 0 }
                 onResultChanged: fold.snap()   // another one, so nothing to fold
 
@@ -508,7 +509,7 @@ Scope {
                     Component {
                         id: glyph
                         Item {
-                            Icon { anchors.centerIn: parent; path: row.result?.glyph ?? ""; color: Theme.dimmed }
+                            Icon { anchors.centerIn: parent; path: row.result?.glyph ?? ""; color: BarTone.lit(chosen.value) }
                         }
                     }
                 }
@@ -533,7 +534,7 @@ Scope {
                     height: Theme.launcherRow
                     horizontalAlignment: Text.AlignRight
                     text: row.result?.detail ?? ""
-                    color: Theme.dimmed
+                    color: BarTone.lit(chosen.value)
                     elide: row.result?.kind === "file" ? Text.ElideMiddle : Text.ElideRight
                 }
                 Loader {   // a setting that is on or off

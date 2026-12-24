@@ -31,7 +31,7 @@ Grid {   // one line, or one column on an upright bar
                 radius: 4
                 scale: (1 + pulse.value) * push.factor
                 PressSpring { id: push; held: mouse.pressed; contentSize: stretch.value }
-                color: dot.modelData.urgent ? Theme.alert
+                color: dot.modelData.urgent ? BarTone.alert(row.ink)
                      : Qt.alpha(row.ink, strength.value)
 
                 // Urgent is not only red: the dot swells once when it turns urgent.

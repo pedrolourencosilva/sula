@@ -158,6 +158,7 @@ Item {
                 anchors { left: parent.left; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 when: menu.next ? Days.when(menu.next, menu.now) : ""
                 title: menu.next?.title ?? ""
+                glow: rowGlow.value
             }
             Label {
                 visible: menu.next === null
@@ -169,7 +170,7 @@ Item {
                 visible: menu.next !== null
                 anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
                 text: "›"
-                color: Theme.dimmed
+                color: BarTone.lit(rowGlow.value)
                 rotation: arrowTurn.value
                 Spring { id: arrowTurn; moves: true; target: menu.dayOpen ? 90 : 0 }
             }

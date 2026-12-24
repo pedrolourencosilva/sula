@@ -239,7 +239,7 @@ ShellRoot {
                         Label {
                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                             elide: Text.ElideRight
-                            color: Theme.disabled
+                            color: Theme.dimmed
                             visible: field.text === "" && !root.accepted && !root.checking
                             text: (root.flow?.inputPrompt ?? "").replace(/:\s*$/, "") || "Password"
                         }

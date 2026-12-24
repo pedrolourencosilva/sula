@@ -201,7 +201,7 @@ Scope {
                                         Binding on count { when: !row.modelData.leaving; value: row.modelData.list.length; restoreMode: Binding.RestoreNone }
                                         visible: count > 1
                                         text: count
-                                        color: Theme.dimmed
+                                        color: BarTone.lit(glow.value)
                                     }
                                     CloseButton {
                                         Layout.rightMargin: 5   // the circle ends 12 px inside the hover shade, as in the list
@@ -213,7 +213,7 @@ Scope {
                                     Layout.fillWidth: true
                                     visible: text !== ""
                                     text: row.modelData.popupBody
-                                    color: Theme.dimmed
+                                    color: BarTone.lit(glow.value)
                                     wrapMode: Text.Wrap
                                     elide: Text.ElideRight
                                     maximumLineCount: row.opened ? 8 : 2

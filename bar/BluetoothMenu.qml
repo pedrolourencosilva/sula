@@ -208,7 +208,7 @@ Item {
                     Label {
                         Layout.preferredHeight: Theme.menuRowHeight
                         text: "Looking for devices…"
-                        color: Theme.disabled
+                        color: Theme.dimmed
                     }
                     Label {
                         visible: menu.adapter?.discoverable ?? false
@@ -216,7 +216,7 @@ Item {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: "Visible as “" + (menu.adapter?.name ?? "") + "”"
-                        color: Theme.disabled
+                        color: Theme.dimmed
                     }
                 }
             }

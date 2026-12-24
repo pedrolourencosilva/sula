@@ -45,6 +45,6 @@ BarGroup {
         iconTrim: 5
         shown: ModuleOptions.statsShown.showTemperature
         text: Sensors.degrees + "°"
-        color: Sensors.degrees >= 90 ? Theme.alert : dimmedInk
+        color: Sensors.degrees >= 90 ? BarTone.alert(ink) : dimmedInk
     }
 }

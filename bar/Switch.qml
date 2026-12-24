@@ -12,6 +12,7 @@ Rectangle {
     implicitHeight: 18
     radius: height / 2
     color: Theme.highlight
+    border { width: Theme.strong ? 1 : 0; color: Theme.dimmed }   // Increase contrast: off, it is lost on the menu without it
     Spring { id: slide; moves: true; target: track.on ? 1 : 0 }
 
     Rectangle {
