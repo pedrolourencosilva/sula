@@ -9,7 +9,7 @@ import "calc.js" as Calc
 import "search.js" as Find
 
 // The launcher: where it is open, what it found and what is selected. It searches the apps;
-// "/" first searches files and "?" the web, and a sum shows its result. The clipboard history
+// ">" first searches the settings, "/" files and "?" the web, and a sum shows its result. The clipboard history
 // (Clipboard) opens in the same place, with the same field.
 Singleton {
     id: launch
@@ -55,6 +55,7 @@ Singleton {
         screenName = "";
         pause.stop();
         finder.running = false;
+        settings.wanted = false;
     }
     Connections {   // the screen was unplugged
         target: Quickshell
@@ -64,7 +65,7 @@ Singleton {
     // Searching
 
     readonly property var apps: DesktopEntries.applications.values.map(Find.prepare)
-    onAppsChanged: if (open && !/^[\/?]/.test(query)) update()   // installed or removed meanwhile
+    onAppsChanged: if (open && !/^[>\/?]/.test(query)) update()   // installed or removed meanwhile
     function type(text) {
         if (text === query) return;
         query = text;
@@ -73,7 +74,10 @@ Singleton {
     function update() {
         pause.stop();
         const rest = query.slice(1).trim();
-        if (query.startsWith("/")) {
+        if (query.startsWith(">")) {
+            settings.wanted = true;
+            list(findSettings(rest));
+        } else if (query.startsWith("/")) {
             if (rest.length > 1) pause.restart();   // what was there stays until the files come
             else list([...named(), { kind: "none", title: "Search files", glyph: Icons.file }]);
         } else if (query.startsWith("?")) {
@@ -118,6 +122,49 @@ Singleton {
         if (list.length === 0 && query.trim())
             return [{ kind: "none", title: "No apps", detail: "?  web    /  files", glyph: Icons.search }];
         return list;
+    }
+
+    // The settings, as their own search finds them. Made with the first ">", and gone when the launcher closes.
+    LazyLoader {
+        id: settings
+        property bool wanted: false
+        active: wanted
+        source: Qt.resolvedUrl("../bar/SettingsIndex.qml")
+        onItemChanged: if (item) { item.searching = true; launch.refresh(); }
+    }
+    readonly property var found: (settings.item?.findable ?? []).map(Find.prepare)
+    readonly property string foundIds: found.map(f => f.entry.id).join("\n")
+    onFoundIdsChanged: refresh()   // the system answers little by little what it has
+    // The same search again, with what was selected still selected and nothing scrolled.
+    property bool refreshing: false
+    function refresh() {
+        if (!open || !query.startsWith(">")) return;
+        const id = current?.entry?.id;
+        refreshing = true;
+        const now = findSettings(query.slice(1).trim());
+        const at = now.findIndex(result => result.entry?.id === id);
+        unfolded = -1;
+        action = -1;
+        results = now;
+        selected = Math.max(0, at);
+        refreshing = false;
+    }
+    function findSettings(text) {
+        const all = found.map(f => f.entry);
+        const uses = {};
+        for (const entry of all) uses[entry.id] = used[">" + entry.id];
+        let entries;
+        if (text) entries = Find.find(found, text, uses, Date.now());
+        else {   // those used the most, then the pages
+            const often = Find.find(found, "", uses, Date.now()).slice(0, 4);
+            entries = [...often, ...all.filter(entry => entry.genericName === "" && !often.includes(entry))];
+        }
+        if (entries.length === 0) return settings.item ? [{ kind: "none", title: "No settings", glyph: Icons.search }] : [];
+        return entries.map(entry => {
+            const toggle = settings.item.switchOf(entry.id);
+            const twice = entries.some(other => other !== entry && other.name === entry.name);
+            return { kind: "setting", title: entry.name, entry: entry, glyph: entry.icon, toggle: toggle, detail: toggle && !twice ? "" : entry.genericName };
+        });
     }
 
     Timer { id: pause; interval: 120; onTriggered: launch.findFiles() }
@@ -183,6 +230,15 @@ Singleton {
     function choose() {
         const result = current;
         if (!result || result.kind === "none") return;
+        if (result.kind === "setting") {
+            remember(">" + result.entry.id);
+            if (result.toggle) {   // and it stays open
+                const on = !result.toggle.on();
+                Cove.toggle(on);
+                result.toggle.set(on);
+                return;
+            }
+        }
         Cove.tap();
         if (result.kind === "app") {
             openApp(result.entry, action >= 0 ? result.actions[action] : null);
@@ -194,6 +250,7 @@ Singleton {
             Quickshell.clipboardText = result.text;
         }
         close();
+        if (result.kind === "setting") Settings.show(result.entry);
     }
     Component {
         id: browserLookup
@@ -235,7 +292,7 @@ Singleton {
         const clean = ["env", "-u", "MALLOC_CONF", ...command];   // scripts/start's, for sula alone
         Quickshell.execDetached(folder ? { command: clean, workingDirectory: folder } : { command: clean });
     }
-    // How much each app is used: { id: { count, time } }
+    // How much each app is used, and each setting from here (">" before its id): { id: { count, time } }
     property var used: ({})
     function remember(id) {
         const now = Date.now();

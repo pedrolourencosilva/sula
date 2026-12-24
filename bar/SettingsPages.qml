@@ -11,127 +11,19 @@ Item {
     readonly property int pad: Theme.settingsTileGap
     readonly property int headerHeight: Theme.settingsSwatch
     readonly property int rowHeight: Math.max(Theme.levelHeight, Theme.menuRowHeight)
-    readonly property var pages: [
-        { id: "general", name: "General", icon: Icons.tune, content: general },
-        { id: "accessibility", name: "Accessibility", icon: Icons.eye, content: accessibility },
-        { id: "appearance", name: "Appearance", icon: Icons.palette, content: appearance, groupStart: true },
-        { id: "bar-dock", name: "Bar & Dock", icon: Icons.widgets, content: barDock },
-        { id: "notifications", name: "Notifications", icon: Icons.bell, content: notifications },
-        { id: "displays", name: "Displays", icon: Icons.computer, content: displays, groupStart: true },
-        { id: "sound", name: "Sound", icon: Icons.volumeUp, content: sound },
-        { id: "input", name: "Keyboard & Mouse", icon: Icons.keyboard, content: input },
-        { id: "power", name: "Power & Lock", icon: Icons.lock, content: power },
-        { id: "about", name: "About", icon: Icons.sula, content: about, groupStart: true }
-    ]
+    readonly property var pages: index.pages
+    readonly property var contents: ({
+        "general": general, "accessibility": accessibility, "appearance": appearance, "bar-dock": barDock, "notifications": notifications,
+        "displays": displays, "sound": sound, "input": input, "power": power, "about": about
+    })
     readonly property var current: pages.find(page => page.id === Settings.page) ?? pages[2]
-
-    // What the search finds: the pages and what is in them, by the name written there. A line with the
-    // same name as another has its own `key`, given here after its words.
-    readonly property var findable: {
-        if (!search.searching) return [];
-        const list = pages.filter(p => p.id !== "power" || capabilities.power).map(p => ({ id: p.name, name: p.name, page: p.id, icon: p.icon, genericName: "", keywords: [] }));
-        const add = (page, section, name, icon, words, key, card) => {
-            const id = key ?? name;
-            if (!capabilities.available(id)) return;
-            let connector = "";
-            if (page === "displays" && section !== "Night light") {
-                const fits = o => capabilities.display(id, o);
-                const preferred = displayed?.id === "displays" ? content.item?.output : Displays.focusedOutput;
-                const output = fits(preferred) ? preferred : Displays.outputs.find(fits);
-                if (!output) return;
-                connector = output.connector;
-            }
-            const category = pages.find(p => p.id === page).name;
-            list.push({
-                id: id, connector: connector, name: name, page: page, card: card, icon: icon,
-                genericName: section ? category + " · " + section : category,
-                keywords: words.split(" ")
-            });
-        };
-        add("appearance", "", "Material", Icons.palette, "color colour liquid glass dark solid tone theme tint");
-        add("appearance", "Bar and menus", "Bar style", Icons.apps, "connected detached floating transparent strip layout");
-        add("appearance", "Bar and menus", "Glass clarity", Icons.eye, "frosted clear transparency opacity blur diffusion soft see through");
-        add("appearance", "Bar and menus", "Transparency", Icons.eye, "opacity solid clear see through glass");
-        add("appearance", "Bar and menus", "Blur", Icons.apps, "glass soft background");
-        add("appearance", "Text", "Font", Icons.text, "type letters family");
-        add("general", "Startup", "Startup apps", Icons.play, "autostart login startup");
-        add("general", "", "Open settings as", Icons.tune, "window menu");
-        add("general", "Calendar", "Calendars", Icons.calculate, "events agenda ical");
-        add("general", "Screenshots", "Save screenshots", Icons.save, "captures pictures clipboard copy file");
-        add("general", "Screenshots", "Screenshots folder", Icons.folder, "captures pictures");
-        add("general", "Clipboard", "Clear clipboard history", Icons.clear, "history delete copy");
-        add("general", "Clipboard", "Keep clipboard history", Icons.file, "copy paste");
-        add("accessibility", "", "Text size", Icons.text, "large small font");
-        add("accessibility", "", "Pointer size", Icons.mouse, "cursor size");
-        add("accessibility", "Effects", "Reduce motion", Icons.play, "animations");
-        add("accessibility", "Effects", "Reduce transparency", Icons.eye, "solid glass");
-        add("accessibility", "Effects", "Increase contrast", Icons.brightness, "text edges");
-        add("bar-dock", "", "Edit desktop", Icons.tune, "bar modules pieces move widgets clock calendar music system stats add remove join");
-        add("bar-dock", "Bar", "Bar position", Icons.tune, "side top bottom left right vertical edge panel");
-        add("bar-dock", "Dock", "Dock position", Icons.tune, "side top bottom left right vertical edge");
-        add("bar-dock", "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
-        add("bar-dock", "Dock", "Keep Dock visible", Icons.pin, "dock show hide auto keep");
-        add("bar-dock", "Dock", "Reserve screen space", Icons.makeRoom, "dock space reserve push");
-        add("bar-dock", "", "Switcher background", Icons.apps, "window switcher alt tab super");
-        add("displays", "Arrangement", "Mirror built-in display", Icons.devices, "monitor duplicate");
-        add("displays", "Arrangement", "Enable display", Icons.power, "monitor off");
-        add("displays", "Selected display", "Brightness", Icons.brightness, "light backlight");
-        add("displays", "Selected display", "Resolution", Icons.computer, "pixels monitor");
-        add("displays", "Selected display", "Refresh rate", Icons.speed, "hertz hz");
-        add("displays", "Selected display", "Scale", Icons.search, "size zoom");
-        add("displays", "", "Rotation", Icons.devices, "portrait turn");
-        add("displays", "Night light", "Night light", Icons.sleep, "warm blue evening");
-        add("displays", "Night light", "Colour temperature", Icons.temperature, "night colour temperature");
-        add("appearance", "Wallpaper", "Change wallpaper", Icons.image, "background image picture");
-        add("appearance", "Wallpaper", "Wallpaper rotation", Icons.coffee, "rotate hourly daily");
-        add("appearance", "Wallpaper", "Wallpaper options", Icons.tune, "pictures background");
-        add("appearance", "Wallpaper", "Wallpaper folder", Icons.folder, "wallpapers pictures", "Wallpaper folder", "Wallpaper options");
-        add("appearance", "Wallpaper", "Fade between wallpapers", Icons.play, "transition animation background", "Fade between wallpapers", "Wallpaper options");
-        add("appearance", "Wallpaper", "Wallpaper per display", Icons.computer, "monitor different", "Wallpaper per display", "Wallpaper options");
-        for (const app of capabilities.themeApps)
-            add("appearance", "App appearance", capabilities.themeName(app), Icons.apps,
-                "material theme " + (app === "kitty" ? "terminal" : app === "code" ? "editor" : ""), "app-theme-" + app, "App appearance");
-        add("appearance", "", "Match wallpaper brightness", Icons.brightness, "automatic light dark mode theme");
-        add("appearance", "", "App appearance", Icons.apps, "applications material theme colours");
-        add("appearance", "App appearance", "Theme", Icons.palette, "apps applications light dark wallpaper follow", "App theme", "App appearance");
-        add("appearance", "Wallpaper", "Wallpaper colours in apps", Icons.palette, "colors matugen theme follow", "Wallpaper colours in apps", "Wallpaper options");
-        add("notifications", "", "Popup position", Icons.bell, "position left right centre popup");
-        add("notifications", "Popups", "Popup display", Icons.computer, "screen monitor popup");
-        add("notifications", "Popups", "Popup duration", Icons.coffee, "duration time seconds");
-        add("notifications", "Popups", "Hide notification content", Icons.eyeOff, "private privacy");
-        add("notifications", "Interruptions", "Do not disturb", Icons.bellOff, "silence quiet");
-        add("notifications", "Interruptions", "Do not disturb while sharing", Icons.computer, "silence presentation");
-        add("notifications", "Interruptions", "App notifications", Icons.apps, "silence mute");
-        add("notifications", "Sula", "Update notifications", Icons.bolt, "updates version new");
-        add("sound", "Devices", "Output device", Icons.speaker, "speakers headphones");
-        add("sound", "Devices", "Input device", Icons.microphone, "microphone");
-        add("sound", "Sound effects", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
-        add("sound", "Sound effects", "Notification sound", Icons.bell, "audio chime");
-        add("sound", "Sound effects", "Sound effects volume", Icons.volumeDown, "sounds loudness");
-        add("power", "Power", "Power profile", Icons.speed, "performance battery saver");
-        add("power", "Idle timers", "Lock screen after", Icons.lock, "idle timeout");
-        add("power", "Idle timers", "Turn off display after", Icons.computer, "idle timeout dpms");
-        add("power", "Idle timers", "Sleep after", Icons.sleep, "suspend idle");
-        add("power", "Battery", "Battery charge limit", Icons.batteryLimit, "battery limit health");
-        add("input", "Keyboard", "Keyboard layouts", Icons.keyboard, "language keys");
-        add("input", "Keyboard", "Keyboard shortcuts", Icons.search, "keys bindings");
-        add("input", "Keyboard", "Key repeat", Icons.speed, "delay rate");
-        add("input", "Keyboard layouts", "Add a layout", Icons.keyboard, "language keys", "Add a layout", "Keyboard layouts");
-        add("input", "Mouse", "Natural scrolling", Icons.play, "mouse wheel direction", "Mouse natural scrolling");
-        add("input", "Touchpad", "Natural scrolling", Icons.play, "touchpad direction");
-        add("input", "Touchpad", "Tap to click", Icons.check, "tap");
-        add("input", "Touchpad", "Disable while typing", Icons.keyboard, "palm");
-        add("general", "Calendar", "Week starts on", Icons.calculate, "calendar monday sunday");
-        add("general", "Startup apps", "Add an app", Icons.play, "autostart login", "Add an app", "Startup apps");
-        add("general", "Calendar", "Add a calendar", Icons.calculate, "ical events", "Add a calendar", "Calendars");
-        add("general", "Clipboard", "Clear history", Icons.clear, "delete copy history", "Clear history", "Clear clipboard history");
-        add("about", "Sula", "Software update", Icons.bolt, "update install version check", "Software update");
-        for (const name of ["Sula", "Hyprland", "Quickshell", "Kernel", "Graphics"])
-            add("about", "System", name, Icons.computer, "system revision version");
-        return list;
+    readonly property var findable: index.findable
+    readonly property alias support: index.support
+    SettingsIndex {
+        id: index
+        searching: search.searching
+        output: settings.displayed?.id === "displays" ? content.item?.output ?? null : null
     }
-    readonly property alias support: capabilities
-    SettingsSupport { id: capabilities; searching: search.searching }
 
     property string found: ""
     property Item wanted: null
@@ -189,6 +81,7 @@ Item {
             if (search.shown === 1) settings.showPage();
         }
         function onAnchorChanged() { settings.showAnchor(); }
+        function onAskedChanged() { settings.answer(); }
     }
     // Change pages at the midpoint of the fade so the new controls are ready promptly.
     // Selecting the visible page again reverses the same spring from its current speed.
@@ -196,6 +89,13 @@ Item {
     Component.onCompleted: {
         displayed = current;
         showAnchor();
+        answer();
+    }
+    function answer() {   // the launcher found something in here
+        const entry = Settings.asked;
+        if (!entry) return;
+        Settings.asked = null;
+        go(entry);
     }
     function showPage() {
         if (displayed === current) return;
@@ -456,7 +356,7 @@ Item {
             Loader {
                 id: content
                 width: parent.width
-                sourceComponent: settings.displayed?.content ?? null
+                sourceComponent: settings.contents[settings.displayed?.id] ?? null
                 onLoaded: Qt.callLater(flick.reveal)
             }
         }

@@ -72,6 +72,13 @@ Scope {
     function close() { open = false; }
     Connections { target: Menus; function onLeft(screenName) { if (host.open && screenName === host.window.screen?.name) host.close(); } }
 
+    Connections {   // something in them was found in the launcher: here, or on the first bar when that screen has none
+        target: Settings
+        function onSummoned() {
+            const bar = Menus.bars.find(w => Hyprland.monitorFor(w.screen) === Hyprland.focusedMonitor) ?? Menus.bars[0];
+            if (!Settings.windowed && bar === host.window && !host.open) host.show();
+        }
+    }
     Connections {   // the launcher and the wallpaper picker take the bar's place
         target: Launch
         function onOpenChanged() { if (Launch.open) host.close(); }

@@ -10,6 +10,16 @@ Singleton {
     property string page: "appearance"
     property string anchor: ""
 
+    // Opens them at what was found (an entry of SettingsIndex), on the focused screen. SettingsPages takes `asked`.
+    property var asked: null
+    signal summoned()
+    function show(entry) {
+        select(entry.page);
+        asked = entry;
+        if (windowed) open = true;
+        summoned();
+    }
+
     function select(destination, setting = "") {
         anchor = "";
         page = destination;
