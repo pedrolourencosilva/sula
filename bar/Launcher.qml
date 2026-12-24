@@ -518,7 +518,7 @@ Scope {
                     color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
                     elide: Text.ElideRight
                 }
-                Spring { id: slide; target: 8 + (arrow.visible ? 24 : 0) }   // the arrow pushes the text beside it, which glides
+                Spring { id: slide; target: 8 + (arrow.visible ? panel.arrowWidth + 4 : 0) }   // the arrow pushes the text beside it, which glides; 8 to its hover box
                 Label {
                     id: detail
                     visible: text !== ""
