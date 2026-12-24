@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Writes names/: the emoji, the symbols and the words that find them and the units, from Unicode's own data (CLDR).
+
+scripts/unicode-names FOLDER     FOLDER keeps what is downloaded, about 30 MB, outside the repository.
+
+Run it for a new version of Unicode, or after adding a language to LANGUAGES. The data has a licence of its own:
+LICENSES/Unicode-3.0.txt.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import json
+import re
+import sys
+import unicodedata
+import urllib.request
+
+CLDR = "49.0.0"
+NEWEST = 16.0   # later emoji are not in every font yet
+LANGUAGES = "ar cs da de el en es fi fr he hi hu id it ja ko nl no pl pt ro ru sv tr uk vi zh".split()
+VARIANTS = {"pt": ["pt-PT"], "es": ["es-419"], "zh": ["zh-Hant"]}   # words of another country, added to those of the language
+SOURCE = "https://raw.githubusercontent.com/unicode-org/cldr-json/" + CLDR + "/cldr-json/"
+EMOJI = "https://www.unicode.org/Public/emoji/16.0/emoji-test.txt"
+
+UNITS = {   # sula's symbol: CLDR's name
+    "nm": "length-nanometer", "µm": "length-micrometer", "mm": "length-millimeter", "cm": "length-centimeter", "m": "length-meter",
+    "km": "length-kilometer", "in": "length-inch", "ft": "length-foot", "yd": "length-yard", "mi": "length-mile", "nmi": "length-nautical-mile",
+    "mg": "mass-milligram", "g": "mass-gram", "kg": "mass-kilogram", "t": "mass-tonne", "oz": "mass-ounce", "lb": "mass-pound", "st": "mass-stone",
+    "°C": "temperature-celsius", "°F": "temperature-fahrenheit", "K": "temperature-kelvin",
+    "ml": "volume-milliliter", "cl": "volume-centiliter", "dl": "volume-deciliter", "l": "volume-liter", "m³": "volume-cubic-meter",
+    "tsp": "volume-teaspoon", "tbsp": "volume-tablespoon", "fl oz": "volume-fluid-ounce", "cup": "volume-cup", "pt": "volume-pint",
+    "qt": "volume-quart", "gal": "volume-gallon",
+    "cm²": "area-square-centimeter", "m²": "area-square-meter", "km²": "area-square-kilometer", "ha": "area-hectare", "acre": "area-acre",
+    "sq in": "area-square-inch", "sq ft": "area-square-foot", "sq mi": "area-square-mile",
+    "km/h": "speed-kilometer-per-hour", "m/s": "speed-meter-per-second", "mph": "speed-mile-per-hour", "kn": "speed-knot",
+    "bit": "digital-bit", "B": "digital-byte", "kB": "digital-kilobyte", "MB": "digital-megabyte", "GB": "digital-gigabyte",
+    "TB": "digital-terabyte", "PB": "digital-petabyte",
+    "ms": "duration-millisecond", "s": "duration-second", "min": "duration-minute", "h": "duration-hour", "d": "duration-day",
+    "wk": "duration-week", "mo": "duration-month", "yr": "duration-year",
+}
+SYMBOLS = {
+    "Arrows": "→←↑↓↔↕↗↘↙↖⇒⇐⇑⇓⇔↩↪↵⇄⇧⌘⌥⏎⌫",
+    "Punctuation": "…–—·•‣«»‹›“”‘’„‚¿¡§¶†‡°′″‰※",
+    "Mathematics": "±×÷≠≈≡≤≥≪≫∞√∛∑∏∫∂∇∆∅∈∉∋⊂⊃⊆⊇∪∩∧∨¬∀∃∴∝∠⊥∥⊕⊗ℕℤℚℝℂ½⅓¼¾¹²³⁴ⁿ₀₁₂",
+    "Greek": "αβγδεζηθικλμνξοπρστυφχψωΓΔΘΛΞΠΣΦΨΩ",
+    "Currency and marks": "€£¥$¢₩₹₽₺₿©®™№✓✗✔✘★☆♥♪♫■□●○▲▼◆",
+}
+# What people call them, beyond their names
+ALSO = {"→": "right", "←": "left", "↑": "up", "↓": "down", "⇒": "implies", "⇔": "iff", "…": "ellipsis dots", "–": "en dash", "—": "em dash",
+        "≠": "not equal", "≈": "approximately almost", "≤": "less", "≥": "greater more", "✓": "tick yes", "✗": "cross no x", "×": "times",
+        "÷": "divide", "∈": "in belongs", "∀": "for all", "∃": "exists", "⌘": "command", "⌥": "option alt", "⇧": "shift", "°": "degrees"}
+GROUPS = {"Smileys & Emotion": "Faces", "People & Body": "People", "Animals & Nature": "Nature", "Food & Drink": "Food",
+          "Travel & Places": "Places", "Activities": "Activities", "Objects": "Objects", "Symbols": "Signs", "Flags": "Flags"}
+
+root = Path(__file__).resolve().parents[1]
+
+
+def plain(text):   # as plain() in common/search.js
+    return re.sub("[\u0300-\u036f]", "", unicodedata.normalize("NFD", text.lower()))
+
+
+def fetch(folder, url, name):
+    path = folder / name
+    if not path.exists():
+        with urllib.request.urlopen(url, timeout=60) as answer:
+            path.write_bytes(answer.read())
+    return path.read_text()
+
+
+def words(annotation, seen=()):
+    """The name first, then the other words, each once."""
+    found = []
+    for text in annotation.get("tts", []) + annotation.get("default", []):
+        for word in re.split(r"[\s:,|()“”\"«»·・、-]+", plain(text)):
+            if word and word not in found and word not in seen:
+                found.append(word)
+    return found
+
+
+def main(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    kinds = {"units": ("cldr-units-full/main/{}/units.json", ""), "annotations": ("cldr-annotations-full/annotations/{}/annotations.json", ""),
+             "derived": ("cldr-annotations-derived-full/annotationsDerived/{}/annotations.json", "")}
+    wanted = [(kind, language) for language in LANGUAGES + sum(VARIANTS.values(), []) for kind in kinds]
+    with ThreadPoolExecutor(6) as pool:
+        texts = list(pool.map(lambda w: fetch(folder, SOURCE + kinds[w[0]][0].format(w[1]), f"{w[0]}-{w[1]}.json"), wanted))
+    data = {w: json.loads(text) for w, text in zip(wanted, texts)}
+    test = fetch(folder, EMOJI, "emoji-test.txt")
+
+    # The emoji, in Unicode's order. Those with a skin tone are written only once, as able to take it.
+    tones = re.compile("[\U0001F3FB-\U0001F3FF]")
+    groups, group, toned = {}, None, set()
+    for line in test.splitlines():
+        if line.startswith("# group:"):
+            group = GROUPS.get(line.split(":", 1)[1].strip())
+        found = re.match(r"([0-9A-F ]+?)\s*; fully-qualified\s*# (\S+) E([\d.]+) (.+)", line)
+        if not found or not group or float(found[3]) > NEWEST:
+            continue
+        text = "".join(chr(int(code, 16)) for code in found[1].split())
+        if tones.search(text):
+            toned.add(tones.sub("", text).replace("\ufe0f", ""))
+        else:
+            groups.setdefault(group, []).append((text, found[4]))
+
+    def annotation(language, text):
+        bare = text.replace("\ufe0f", "")
+        for kind, key in (("annotations", "annotations"), ("derived", "annotationsDerived")):
+            entry = data[kind, language][key]["annotations"]
+            if bare in entry or text in entry:
+                return entry.get(bare) or entry[text]
+        return {}
+
+    def symbol(text):
+        name = unicodedata.name(text).lower()
+        name = re.sub(r"^greek (small|capital) letter (.+)$", lambda m: m[2] if m[1] == "small" else "capital " + m[2], name)
+        own = annotation("en", text).get("tts", [name])[0]
+        return name if "greek" in unicodedata.name(text).lower() else own
+
+    out = {"groups": []}
+    order = []
+    for name, items in groups.items():
+        out["groups"].append({"name": name, "items": []})
+        for text, label in items:
+            out["groups"][-1]["items"].append([text, label] + ([1] if text.replace("\ufe0f", "") in toned else []))
+            order.append((text, plain(label)))
+    for name, texts in SYMBOLS.items():
+        out["groups"].append({"name": name, "symbols": True, "items": []})
+        for text in texts:
+            label = symbol(text)
+            out["groups"][-1]["items"].append([text, label])
+            order.append((text, plain(label)))
+    names = root / "names"
+    for part in ("emoji", "units"):
+        (names / part).mkdir(parents=True, exist_ok=True)
+    (names / "emoji.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+    for language in LANGUAGES:
+        versions = [language] + VARIANTS.get(language, [])
+        lines = []   # one for each emoji, in the same order
+        for text, label in order:
+            found = []
+            for version in versions:
+                found += words(annotation(version, text), found)
+            if language == "en":
+                found += [w for w in re.split(r"[\s-]+", label + " " + ALSO.get(text, "")) if w and w not in found]
+            lines.append(" ".join(found))
+        (names / "emoji" / language).write_text("\n".join(lines) + "\n")
+
+        units = {}
+        for symbol_, key in UNITS.items():
+            found = []
+            for version in versions:
+                for width in ("long", "short", "narrow"):
+                    unit = data["units", version]["main"][version]["units"][width].get(key, {})
+                    for form, text in unit.items():
+                        if form != "displayName" and not form.startswith("unitPattern"):
+                            continue
+                        word = re.sub(r"\s+", " ", plain(re.sub("[\u200e\u200f\u061c]", "", text).replace("{0}", "")).replace("\u00a0", " ")).strip(" .")
+                        if word and word not in found:
+                            found.append(word)
+            units[symbol_] = found
+        (names / "units" / (language + ".json")).write_text(json.dumps(units, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+
+if len(sys.argv) != 2:
+    sys.exit(__doc__)
+main(Path(sys.argv[1]))

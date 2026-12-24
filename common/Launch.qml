@@ -6,10 +6,11 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import "calc.js" as Calc
+import "units.js" as Units
 import "search.js" as Find
 
 // The launcher: where it is open, what it found and what is selected. It searches the apps;
-// ">" first searches the settings, "/" files and "?" the web, and a sum shows its result. The clipboard history
+// ">" first searches the settings, "/" files and "?" the web, and a sum or a measure ("10 km") shows its result. The clipboard history
 // (Clipboard) opens in the same place, with the same field.
 Singleton {
     id: launch
@@ -153,6 +154,8 @@ Singleton {
             const text = String(sum).replace(".", query.includes(",") ? "," : ".");
             return [{ kind: "sum", title: text, detail: "Copy", glyph: Icons.calculate, text: text }, ...list];
         }
+        const measures = Units.looksLike(query) ? Units.find(query, units()) : null;
+        if (measures) return [...measures.map(m => ({ kind: "sum", title: m.text, detail: m.asked ? "Copy" : m.name, glyph: Icons.calculate, text: m.text })), ...list];
         if (list.length === 0 && query.trim())
             return [{ kind: "none", title: "No apps", detail: "?  web    /  files", glyph: Icons.search }];
         return list;
@@ -199,6 +202,15 @@ Singleton {
             const twice = entries.some(other => other !== entry && other.name === entry.name);
             return { kind: "setting", title: entry.name, entry: entry, glyph: entry.icon, toggle: toggle, detail: toggle && !twice ? "" : entry.genericName };
         });
+    }
+
+    property var knownUnits: null
+    function units() {   // the first measure reads their names
+        if (!knownUnits) {
+            const own = Names.languages.map(language => Names.parse("units/" + language + ".json"));
+            knownUnits = Units.prepare(own.map(file => file ?? {}), Names.languages.find(l => l !== "en") ?? "en");
+        }
+        return knownUnits;
     }
 
     Timer { id: pause; interval: 120; onTriggered: launch.findFiles() }
