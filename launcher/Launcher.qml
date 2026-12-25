@@ -6,12 +6,11 @@ import qs.common
 import qs.menus
 import qs.options
 import qs.pieces
-import qs.services
 import qs.state
 
-// The launcher, on one screen, and the clipboard history, which shares its field and glass. The middle of the bar turns into the field to write in, and what
-// it finds flows down under it. Where the bar does not show (over a full screen window), the field is in the
-// glass. Nothing exists while closed.
+// The launcher, on one screen, and the clipboard history and the emoji, which share its field and glass. The middle of the bar
+// turns into the field to write in, and what it finds flows down under it. Where the bar does not show (over a full screen
+// window), the field is in the glass. Nothing exists while closed.
 Scope {
     id: launcher
     required property var screen
@@ -86,29 +85,17 @@ Scope {
             onAbleChanged: if (able) ready = true
             readonly property int margin: Theme.shadowReach + Theme.shadowDrop   // for the shadow
             readonly property int gap: 8   // around the rows
-            readonly property int arrowWidth: 24
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
-            // The rows of the apps: all of them, and as many in sight as fit (with the actions unfolded).
-            readonly property real fullHeight: Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded)
-            // With more than fit, most of a row says so, which the soft edge leaves half seen. A long menu of an app scrolls too: the glass never leaves its window or the screen.
+            // For the rows of the apps: the glass never leaves its window or the screen.
             readonly property real room: Math.min(Theme.menuMaxHeight, screen.height - from - glass.offset - gap) - fieldHeight
-                - gap - (launcher.floating ? 0 : gap) - (Launch.query === "" ? Theme.launcherRow : 0)
-            readonly property real viewHeight: Math.min(fullHeight, (Theme.launcherAppRows + 0.7) * Theme.launcherRow + actionsHeight(Launch.unfolded), room)
-            readonly property real listHeight: Launch.mode === "emoji" ? (emoji.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
-                : Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
+                - around - (Launch.query === "" ? Theme.launcherRow : 0)
+            readonly property real around: gap + (launcher.floating ? 0 : gap)
+            readonly property real listHeight: Launch.mode === "emoji" ? (emoji.item?.wanted ?? 0) + around
+                : Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + around
                 : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
-                : viewHeight + gap + (launcher.floating ? 0 : gap) + (Launch.query === "" ? Theme.launcherRow : 0)   // the prefixes
+                : apps.viewHeight + around + (Launch.query === "" ? Theme.launcherRow : 0)   // the prefixes
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.grown())
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
-            function rowTop(index) { return index * Theme.launcherRow + (Launch.unfolded >= 0 && Launch.unfolded < index ? actionsHeight(Launch.unfolded) : 0); }
-            // The lines of an app's menu, and the room after them, which tells where it ends.
-            readonly property int lineHeight: Theme.menuRowHeight
-            readonly property int lineGap: gap
-            readonly property int lineTop: gap / 2   // between the app and the first
-            function actionsHeight(index) {
-                const lines = index < 0 ? 0 : Launch.results[index]?.lines?.length ?? 0;
-                return lines === 0 ? 0 : lineTop + lines * lineHeight + lineGap;
-            }
 
             Spring {
                 id: heightSpring; moves: true
@@ -215,228 +202,31 @@ Scope {
                         sourceComponent: LauncherField { swapped: launcher.swapped; picked: launcher.picked; turned: launcher.turned }
                     }
 
-                    Item {
+                    ResultList {
                         id: apps
                         anchors.fill: parent
+                        active: launcher.open && Launch.mode === "apps"
                         opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(launcher.swapped, launcher.picked)))
                         visible: opacity > 0
-
-                        Item {
-                            id: viewport
-                            x: panel.gap
-                            // Over the bar, the rows glide to the place of the prefixes as these leave.
-                            y: (launcher.floating ? panel.fieldHeight : panel.gap)
-                                + (launcher.side === "bottom" ? ((Launch.query === "" ? 1 : 0) - told.value) * Theme.launcherRow : 0)
-                            width: parent.width - 2 * panel.gap
-                            height: panel.viewHeight
-                            clip: true
-                            layer.enabled: edges.active
-                            layer.effect: edges.effect
-                            ScrollEdges { id: edges; parent: viewport.parent; viewport: rows; over: mouse; out: 8; onTaken: scroll.stop() }
-
-                            Rectangle {   // outside the ListView so its delegate culling cannot hide the highlight
-                                visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
-                                y: place.value
-                                width: viewport.width
-                                height: Math.max(0, tall.value)
-                                radius: Theme.tileRadius
-                                color: Theme.highlight
-                                QuickSpring {
-                                    id: place; moves: true; quick: true
-                                    // Keep the spring in viewport coordinates as the rows scroll past.
-                                    target: (mouse.following && mouse.hoverRow?.index === Launch.selected
-                                        ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
-                                        + (Launch.action >= 0 ? Theme.launcherRow + panel.lineTop + Launch.action * panel.lineHeight : 0)
-                                        - (scroll.quick && scroll.running ? scroll.target : rows.contentY)   // it stays still, and the rows go under it
-                                    // The row already moves with the wheel. Attach to it instead of chasing it.
-                                    onTargetChanged: if (mouse.wheeling) snap()
-                                }
-                                QuickSpring {
-                                    id: tall; moves: true; quick: true
-                                    target: Launch.action >= 0 ? panel.lineHeight : Theme.launcherRow
-                                }
-                            }
-                            // Only the rows in sight exist. The rest are reached by scrolling or with the keyboard.
-                            ListView {
-                                id: rows
-                                anchors.fill: parent
-                                model: Launch.results.length   // a number, so that the rows stay while typing
-                                cacheBuffer: 0
-                                boundsBehavior: Flickable.StopAtBounds
-                                onMovementStarted: scroll.stop()
-                                onContentYChanged: if (mouse.following && !scroll.running) Qt.callLater(mouse.followScroll)
-                                delegate: Result {}
-                            }
-                        }
-
-                        // Brings what the keyboard selected into view; the mouse does not, or the rows would run from it.
-                        property bool byMouse: false
-                        function reveal() {
-                            if (byMouse) return;
-                            mouse.following = false;
-                            mouse.wheeling = false;
-                            let start = panel.rowTop(Launch.selected);
-                            let end = start + Theme.launcherRow + (Launch.unfolded === Launch.selected ? panel.actionsHeight(Launch.selected) : 0);
-                            if (Launch.action >= 0) {
-                                start += Theme.launcherRow + panel.lineTop + Launch.action * panel.lineHeight;
-                                end = start + panel.lineHeight;
-                            }
-                            if (end - start > panel.viewHeight - 2 * edges.depth) end = start;   // it does not fit: from its start
-                            start -= edges.depth;
-                            end += edges.depth;
-                            const now = scroll.running ? scroll.target : rows.contentY;
-                            const to = Math.max(0, Math.min(panel.fullHeight - panel.viewHeight, start < now ? start : end > now + panel.viewHeight ? end - panel.viewHeight : now));
-                            if (to === rows.contentY && !scroll.running) return;
-                            if (!scroll.running) { scroll.value = rows.contentY; scroll.velocity = 0; }
-                            scroll.quick = Launch.keyed;
-                            scroll.target = to;
-                            scroll.start();
-                        }
-                        QuickSpring {
-                            id: scroll; moves: true
-                            onValueChanged: if (running || value === target) rows.contentY = value
-                        }
-                        Connections {
-                            target: Launch
-                            function onSelectedChanged() { apps.reveal(); }
-                            function onActionChanged() { apps.reveal(); }
-                            function onUnfoldedChanged() { apps.reveal(); }
-                            function onResultsChanged() {
-                                if (Launch.refreshing) return;
-                                mouse.following = false;
-                                mouse.wheeling = false;
-                                mouse.hoverRow = null;
-                                scroll.stop();
-                                rows.contentY = 0;
-                            }
-                        }
-
-                        MouseArea {
-                            id: mouse
-                            anchors.fill: viewport
-                            enabled: launcher.open && Launch.mode === "apps"
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            property point last: Qt.point(-1, -1)
-                            property bool following: false
-                            property bool wheeling: false
-                            property bool onArrow: false
-                            property Item hoverRow: null
-                            function pick(x, y) {
-                                const point = rows.contentItem.mapFromItem(mouse, x, y);
-                                const row = rows.itemAt(point.x, point.y);
-                                if (!row || row.index === undefined) return false;
-                                const below = point.y - row.y - Theme.launcherRow;
-                                apps.byMouse = true;
-                                following = true;
-                                hoverRow = row;
-                                onArrow = below < 0 && point.x > rows.width - panel.arrowWidth - 8 && Launch.canUnfold(row.result);
-                                Launch.select(row.index, below < 0 || row.index !== Launch.unfolded ? -1
-                                    : Math.min(Math.floor((below - panel.lineTop) / panel.lineHeight), row.result.lines.length - 1));
-                                apps.byMouse = false;
-                                return true;
-                            }
-                            function followScroll() {
-                                if (enabled && following && !scroll.running && last.x >= 0 && last.y >= 0 && last.y < height)
-                                    pick(last.x, last.y);
-                            }
-                            onWheel: wheel => {
-                                last = Qt.point(wheel.x, wheel.y);
-                                following = true;
-                                wheeling = true;
-                                scroll.stop();
-                                followScroll();
-                                place.snap();
-                                wheel.accepted = false;
-                            }
-                            // Ignore synthetic moves when the panel opens under a stationary pointer.
-                            onPositionChanged: e => {
-                                const now = Qt.point(e.x, e.y);
-                                if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) {
-                                    wheeling = false;
-                                    pick(e.x, e.y);
-                                }
-                                last = now;
-                            }
-                            onExited: {
-                                wheeling = false;
-                                onArrow = false;
-                                last = Qt.point(-1, -1);
-                            }
-                            onClicked: e => {
-                                if (!pick(e.x, e.y)) return;
-                                if (e.button === Qt.LeftButton && !onArrow) {
-                                    Launch.choose((e.modifiers & Qt.ShiftModifier) !== 0, true);
-                                    if (!Launch.open) second.restart();
-                                    return;
-                                }
-                                if (Launch.canUnfold(Launch.current)) Cove.tap();
-                                if (Launch.unfolded === Launch.selected) Launch.fold();
-                                else Launch.unfold(true);
-                            }
-                        }
+                        gap: panel.gap
+                        room: panel.room
+                        // Over the bar, the rows glide to the place of the prefixes as these leave.
+                        rowsTop: (launcher.floating ? panel.fieldHeight : panel.gap)
+                            + (launcher.side === "bottom" ? ((Launch.query === "" ? 1 : 0) - prefixes.told) * Theme.launcherRow : 0)
+                        onOpened: second.restart()
                     }
 
-                    Row {   // what each first character finds; a click writes it
+                    Prefixes {
                         id: prefixes
-                        readonly property real shown: Math.max(0, Math.min(1, launcher.side === "bottom" ? 2 * told.value - 1 : told.value)) * apps.opacity
-                        Spring { id: told; target: Launch.query === "" ? 1 : 0; onTargetChanged: if (reveal.value < 0.005) snap() }
-                        visible: shown > 0
-                        opacity: shown
+                        active: apps.active
+                        seen: apps.opacity
+                        still: reveal.value < 0.005
+                        below: launcher.side === "bottom"
+                        gap: panel.gap
+                        room: area.width - 2 * panel.gap
                         x: panel.gap
                         // Leaves with the edge of the glass, and is uncovered by it as it returns: never over the rows.
-                        y: launcher.side === "bottom" ? parent.height - panel.gap - height
-                            : Math.max(heightSpring.value - panel.gap - height, viewport.y + viewport.height)
-                        height: Theme.launcherRow
-                        // The first under the icons of the apps, the last up to the edge, and the same space between all
-                        spacing: Math.max(0, (area.width - 2 * panel.gap - Array.from(children).reduce((sum, item) => sum + item.width, 0)) / (Launch.prefixes.length - 1))
-                        Repeater {
-                            model: Launch.prefixes
-                            Item {
-                                id: prefix
-                                required property var modelData
-                                width: 10 + content.width + 10
-                                height: Theme.launcherRow
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: Theme.tileRadius
-                                    color: Theme.highlight
-                                    opacity: Math.max(0, Math.min(1, lit.value))
-                                    Spring { id: lit; target: touch.containsMouse ? 1 : 0 }
-                                }
-                                Item {
-                                    id: content
-                                    anchors.centerIn: parent
-                                    width: label.x + label.implicitWidth
-                                    height: parent.height
-                                    scale: touched.factor
-                                    PressSpring { id: touched; held: touch.pressed; heldScale: Theme.menuPressScale }
-                                    Rectangle {
-                                        id: key
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 20
-                                        height: 20
-                                        radius: 6
-                                        color: Theme.highlight
-                                        Label { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; text: prefix.modelData.key }
-                                    }
-                                    Label {
-                                        id: label
-                                        x: Theme.launcherIndent - panel.gap - 10   // the first one under the names of the apps
-                                        height: parent.height
-                                        text: prefix.modelData.name
-                                        color: Theme.dimmed
-                                    }
-                                }
-                                MouseArea {
-                                    id: touch
-                                    anchors.fill: parent
-                                    enabled: launcher.open && Launch.mode === "apps" && Launch.query === ""
-                                    hoverEnabled: true
-                                    onClicked: { Cove.tap(); Launch.type(prefix.modelData.key); }
-                                }
-                            }
-                        }
+                        y: below ? parent.height - panel.gap - height : Math.max(heightSpring.value - panel.gap - height, apps.rowsBottom)
                     }
 
                     Loader {
@@ -507,122 +297,6 @@ Scope {
                 function onQueryChanged() { contextMenu.open = false; }
             }
             ContextCatcher { id: backdrop; menu: contextMenu }
-
-            component Result: Item {
-                id: row
-                required property int index
-                readonly property var result: Launch.results[index] ?? null
-                readonly property bool unfolded: Launch.unfolded === index
-                width: rows.width
-                height: Theme.launcherRow + Math.max(0, fold.value)
-                clip: fold.value > 0.5
-
-                QuickSpring { id: chosen; quick: true; target: Launch.selected === row.index ? 1 : 0 }   // the box is on it
-                Spring { id: fold; moves: true; target: row.unfolded ? panel.actionsHeight(row.index) : 0 }
-                onResultChanged: fold.snap()   // another one, so nothing to fold
-
-                Loader {
-                    x: 8
-                    y: (Theme.launcherRow - height) / 2
-                    width: Theme.launcherIcon
-                    height: Theme.launcherIcon
-                    sourceComponent: (row.result?.icon ?? "") !== "" ? appIcon : glyph
-                    Component { id: appIcon; AppIcon { source: row.result?.icon ?? "" } }
-                    Component {
-                        id: glyph
-                        Item {
-                            Icon { anchors.centerIn: parent; path: row.result?.glyph ?? ""; color: BarTone.lit(chosen.value) }
-                        }
-                    }
-                }
-                Label {
-                    id: title
-                    x: Theme.launcherIndent - panel.gap
-                    width: Math.min(implicitWidth, row.width - x - 8 - (toggle.active ? toggle.width + 12 : 0) - (detail.visible ? 12 + Math.min(detail.implicitWidth, row.width * 0.4) : 0) - (slide.value - 8))
-                    height: Theme.launcherRow
-                    text: row.result?.title ?? ""
-                    color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
-                    elide: Text.ElideRight
-                }
-                QuickSpring {   // the arrow pushes the text beside it, as the selection moves; 8 to its hover box
-                    id: slide; moves: true; quick: true
-                    target: 8 + (arrow.visible ? panel.arrowWidth + 4 : 0)
-                }
-                Label {
-                    id: detail
-                    visible: text !== ""
-                    anchors { left: title.right; leftMargin: 12; right: parent.right; rightMargin: slide.value + (toggle.active ? toggle.width + 12 : 0) }
-                    height: Theme.launcherRow
-                    horizontalAlignment: Text.AlignRight
-                    text: row.result?.detail ?? ""
-                    color: BarTone.lit(chosen.value)
-                    elide: row.result?.kind === "file" ? Text.ElideMiddle : Text.ElideRight
-                }
-                Loader {   // a setting that is on or off
-                    id: toggle
-                    active: !!row.result?.toggle
-                    anchors { right: parent.right; rightMargin: 10 }
-                    y: (Theme.launcherRow - height) / 2
-                    sourceComponent: Switch { on: row.result?.toggle?.on() ?? false; activeColor: Theme.settingsAccent() }
-                }
-                Item {   // it has actions: clicked, they come out, as in the clipboard history
-                    id: arrow
-                    visible: Launch.selected === row.index && Launch.canUnfold(row.result)
-                    readonly property bool hovered: mouse.onArrow && Launch.selected === row.index
-                    anchors { right: parent.right; rightMargin: 4 }
-                    width: panel.arrowWidth
-                    height: Theme.launcherRow
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 24
-                        height: 24
-                        radius: 7
-                        color: Theme.highlight
-                        opacity: Math.max(0, Math.min(1, glow.value))
-                        Spring { id: glow; target: arrow.hovered ? 1 : 0 }
-                    }
-                    Label {
-                        anchors.centerIn: parent
-                        text: "›"
-                        color: BarTone.lit(glow.value)
-                        rotation: turn.value
-                        scale: push.factor
-                        Spring { id: turn; moves: true; target: row.unfolded ? 90 : 0 }
-                        PressSpring { id: push; held: arrow.hovered && mouse.pressed; contentSize: Theme.smallIconSize }
-                    }
-                }
-                Repeater {
-                    model: opened ? row.result?.lines ?? [] : []
-                    readonly property bool opened: fold.value > 0.5 || row.unfolded
-                    Item {
-                        id: line
-                        required property var modelData
-                        required property int index
-                        // How much of its line is uncovered: it comes in with the room for it, never cut in half.
-                        readonly property real out: Math.max(0, Math.min(1, (fold.value - panel.lineTop) / panel.lineHeight - index))
-                        x: title.x
-                        y: Theme.launcherRow + panel.lineTop + (index - 0.5 * (1 - out)) * panel.lineHeight
-                        width: row.width - x - 8
-                        height: panel.lineHeight
-                        opacity: out * out
-                        Label {
-                            width: parent.width - (where.text === "" ? 0 : where.width + 12)
-                            height: parent.height
-                            text: line.modelData.title
-                            elide: Text.ElideRight
-                        }
-                        Label {   // of a window
-                            id: where
-                            anchors.right: parent.right
-                            width: Math.min(implicitWidth, parent.width * 0.4)
-                            height: parent.height
-                            text: line.modelData.detail ?? ""
-                            color: Theme.dimmed
-                            elide: Text.ElideRight
-                        }
-                    }
-                }
-            }
         }
     }
 }
