@@ -77,14 +77,15 @@ Item {
         return BluetoothLink.device === device
             || BluetoothLink.asker === device && (BluetoothLink.phase === "ask" || BluetoothLink.phase === "wait");
     }
-    // Devices keep their place while they can be seen, but one that connects goes up to the connected
-    // ones at once (Pedro, 2026-12-22): its name flies there, and the other lines close up with the spring.
+    // Devices keep their place while they can be seen. One that connects goes up to the connected ones: its name flies
+    // there, and the other lines close up with the spring. With the pointer on the list it says "Connected" where it is,
+    // and goes once the pointer leaves (Pedro, 2026-12-25): another click would fall on the next device.
     function arrange() {
         if (turned && !coded) return;   // the name is on its way back to its line: once it is there
         const all = Bluetooth.devices.values;
         const byName = (a, b) => (b.paired - a.paired) || a.name.localeCompare(b.name);
         const top = shown.filter(d => all.includes(d) && (d.paired || d.connected));
-        const fresh = all.filter(d => d.connected && !top.includes(d) && !busy(d));
+        const fresh = hold.steady && !turned ? [] : all.filter(d => d.connected && !top.includes(d) && !busy(d));
         const flying = turned || !choosing ? null : fresh.find(d => others.includes(d)) ?? null;
         const from = flying ? placeOf(flying, rows) : -1;
         shown = top.concat(fresh.sort(byName));
@@ -269,7 +270,7 @@ Item {
         readonly property string lost: modelData?.lost ?? ""   // its name, once it is gone (ListHold)
         readonly property var device: lost ? null : modelData
         enabled: !lost
-        property string inUse: ""   // said of one connected that gives no battery
+        property string inUse: ""   // said of one that connected and waits to go up, in the place of its battery and of "more"
 
         // While it is the title of the code, the name is there and not here.
         text: menu.turned && device === BluetoothLink.asker || device && device === menu.flown ? "" : lost || (device?.name ?? "")
@@ -286,9 +287,10 @@ Item {
             : device.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
             : BluetoothLink.failed === device ? BluetoothLink.problem
             : !device.connected ? ""
+            : inUse !== "" ? inUse
             : /^phone/.test(device.icon) ? "Connected"   // its battery comes in steps of about 20 %: 100 for a phone that is not full
-            : device.batteryAvailable ? Math.round(device.battery * 100) + "%" : inUse
-        more: !!device && (device.paired || device.connected) && !menu.busy(device) && BluetoothLink.failed !== device   // what it is doing stays in sight
+            : device.batteryAvailable ? Math.round(device.battery * 100) + "%" : ""
+        more: !!device && (device.paired || device.connected) && !menu.busy(device) && BluetoothLink.failed !== device && !(device.connected && inUse !== "")   // what it is doing stays in sight
             && (device.state === BluetoothDeviceState.Connected || device.state === BluetoothDeviceState.Disconnected)
         active: menu.clicked !== null && menu.clicked === device
         onChosen: {
