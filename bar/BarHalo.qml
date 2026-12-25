@@ -20,7 +20,9 @@ Item {
             readonly property matrix4x4 needs: halo.needs
             // Soft anyway: both at one pixel per unit, whatever the scale of the screen, and enlarged smoothly
             readonly property size small: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
-            readonly property ShaderEffectSource source: ShaderEffectSource { sourceItem: halo.of; smooth: true; textureSize: small }
+            readonly property ShaderEffectSource source: taken
+            // A child, not only a property: outside the window's items, sula crashed when the screen went away
+            ShaderEffectSource { id: taken; visible: false; sourceItem: halo.of; smooth: true; textureSize: small }
             layer { enabled: true; smooth: true; textureSize: small }
             opacity: halo.strength
             fragmentShader: Qt.resolvedUrl("../common/halo.frag.qsb")
