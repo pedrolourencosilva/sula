@@ -41,12 +41,13 @@ Item {
             Column {
                 id: words
                 x: Theme.menuIndent
-                width: parent.width - x - cross.width - 10
+                width: parent.width - x - cross.width - 15
                 spacing: 2
                 Label { text: "Welcome to Sula"; font.weight: Theme.strongWeight }
                 Label { width: parent.width; text: "Here is where things are."; color: Theme.dimmed; wrapMode: Text.Wrap }
             }
-            CloseButton { id: cross; anchors.right: parent.right; shown: card.shown; onClicked: { Cove.tap(); FirstUse.close(); } }
+            CloseButton { id: cross; anchors { right: parent.right; rightMargin: 5 }   // as on what arrives above it
+                shown: card.shown; onClicked: { Cove.tap(); FirstUse.close(); } }
         }
         Rectangle { width: parent.width; height: 1; color: Theme.outline }
         Item { width: 1; height: 6 }
