@@ -12,7 +12,7 @@ Item {
         cpu: { name: "CPU", brief: "CPU", icon: Icons.cpu, glyph: "" },
         gpu: { name: "GPU", brief: "GPU", icon: Icons.gpu, glyph: "" },
         temperature: { name: "Temperature", brief: "Temp", icon: Icons.temperature, glyph: "" },
-        memory: { name: "Memory", brief: "RAM", icon: "", glyph: "􀫦" }
+        memory: { name: "Memory", brief: "Memory", icon: "", glyph: "􀫦" }
     })
     readonly property var available: ["cpu", "gpu", "temperature", "memory"].filter(name =>
         name === "gpu" ? Sensors.gpuAvailable : name === "temperature" ? Sensors.temperatureAvailable : true)

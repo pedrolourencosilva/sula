@@ -266,7 +266,7 @@ Singleton {
             const often = Find.find(found, "", uses, Date.now()).slice(0, 4);
             entries = [...often, ...all.filter(entry => entry.genericName === "" && !often.includes(entry))];
         }
-        if (entries.length === 0) return settings.item ? [{ kind: "none", title: "No settings", glyph: Icons.search }] : [];
+        if (entries.length === 0) return settings.item ? [{ kind: "none", title: "No results", glyph: Icons.search }] : [];
         return entries.map(entry => {
             const toggle = settings.item.switchOf(entry.id);
             const twice = entries.some(other => other !== entry && other.name === entry.name);
@@ -305,7 +305,7 @@ Singleton {
                 const home = Quickshell.env("HOME");
                 const found = Find.sortFiles(text.split("\n").filter(p => p), finder.text);
                 const own = launch.named();
-                launch.list(found.length + own.length === 0 ? [{ kind: "none", title: "No files", glyph: Icons.search }] : [...own, ...found.map(f => ({
+                launch.list(found.length + own.length === 0 ? [{ kind: "none", title: "No results", glyph: Icons.search }] : [...own, ...found.map(f => ({
                     kind: "file", title: f.name, path: f.path, glyph: f.path.endsWith("/") ? Icons.folder : Icons.file,
                     detail: f.path.replace(/\/[^/]*\/?$/, "").replace(home, "~")
                 }))]);

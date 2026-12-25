@@ -126,7 +126,7 @@ Item {
         visible: Emoji.results.length === 0
         x: 8
         height: Theme.launcherRow
-        text: "No emoji"
+        text: "No results"
         color: Theme.dimmed
     }
     Item {   // what it is, and what Enter does

@@ -135,7 +135,7 @@ Singleton {
         const found = entries.filter(e => parts.every(p => e.words.includes(p)));
         results = missing ? [{ kind: "none", key: "", title: "Clipboard history needs cliphist and wl-clipboard", glyph: Icons.warning }]
             : found.length > 0 ? found
-            : [{ kind: "none", key: "", title: query.trim() ? "No matches" : "Nothing copied yet", glyph: query.trim() ? Icons.search : Icons.text }];
+            : [{ kind: "none", key: "", title: query.trim() ? "No results" : "Nothing copied yet", glyph: query.trim() ? Icons.search : Icons.text }];
         selected = Math.max(0, Math.min(selected, results.length - 1));
     }
 
