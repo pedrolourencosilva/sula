@@ -64,6 +64,7 @@ Scope {
         add("general", "Screenshots", "Screenshots folder", Icons.folder, "captures pictures");
         add("general", "Clipboard", "Clear clipboard history", Icons.clear, "history delete copy");
         add("general", "Clipboard", "Clipboard history", Icons.file, "keep copy paste");
+        add("general", "Clipboard", "Open clipboard history", Icons.clipboard, "show see paste");
         add("accessibility", "", "Text size", Icons.text, "large small font");
         add("accessibility", "", "Pointer size", Icons.mouse, "cursor size");
         add("accessibility", "Effects", "Reduce motion", Icons.motion, "animations");

@@ -86,6 +86,13 @@ Column {
                 on: Options.clipboardRecording
                 onToggled: value => Clipboard.setRecording(value)
             }
+            SettingLine {
+                view: page.view
+                text: "Open clipboard history"
+                icon: Icons.clipboard
+                value: Shortcuts.keysOf("clipboard")
+                onChosen: { Cove.tap(); Clipboard.toggle(); }
+            }
             SettingGroup {
                 view: page.view
                 text: "Clear clipboard history"

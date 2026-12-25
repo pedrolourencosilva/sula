@@ -35,7 +35,7 @@ Singleton {
         { id: "welcome", name: "Get started", icon: Icons.sula, words: ["welcome", "getting started", "help", "tips", "tour", "introduction", "first steps", "keyboard shortcuts"],
             run: () => FirstUse.welcome() },
         { id: "clipboard", name: "Open clipboard history", icon: Icons.clipboard, shortcut: "clipboard", words: ["clipboard", "clipboard history", "copy history", "paste history", "clipboard manager"],
-            can: () => has("cliphist", "wl-copy", "wl-paste"), stays: true, run: () => Clipboard.toggle() },
+            instead: ["Open clipboard history"], can: () => has("cliphist", "wl-copy", "wl-paste"), stays: true, run: () => Clipboard.toggle() },
         { id: "emoji", name: "Emoji and symbols", icon: Icons.mood, shortcut: "emoji", words: ["emoji", "emojis", "symbols", "emoticons", "smileys", "special characters", "character map"],
             stays: true, run: () => Emoji.toggle() },
         { id: "screenshot", name: "Take a screenshot", icon: Icons.captureRegion, shortcut: "screenshot", words: ["screenshot", "screen shot", "screen capture", "capture region", "capture area", "snip", "snipping tool", "print screen", "grab screen"],

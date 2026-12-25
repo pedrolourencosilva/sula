@@ -347,7 +347,7 @@ Singleton {
 
     // Opening what is selected
 
-    // An open app shows its menu; with Shift, or closed, it opens.
+    // An app opens, or goes to its last used window; with Shift, an open one shows its menu.
     function choose(shift, byMouse) {
         const result = current;
         if (!result || result.kind === "none") return;
