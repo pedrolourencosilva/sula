@@ -65,6 +65,15 @@ ShellRoot {
     MenuShortcut { name: "calendar" }
     MenuShortcut { name: "notices" }
     MenuShortcut { name: "settings" }
+    GlobalShortcut {   // the same key again is Done
+        appid: "sula"; name: "edit"
+        onPressed: {
+            if (Arrange.editing) { Arrange.stop(); return; }
+            if (Screenshot.shown || Sketch.open || colorPicker.open) return;
+            Launch.close();
+            Arrange.find("");
+        }
+    }
     // The window switcher: Super+Tab and Super+Shift+Tab
     GlobalShortcut { appid: "sula"; name: "switcher"; onPressed: Switcher.next(1, true) }
     GlobalShortcut { appid: "sula"; name: "switcher-back"; onPressed: Switcher.next(-1, true) }

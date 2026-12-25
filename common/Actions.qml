@@ -48,7 +48,7 @@ Singleton {
             stays: true, run: () => Launch.showExamples() },
         { id: "wallpapers", name: "Change wallpaper", icon: Icons.image, shortcut: "wallpapers", words: ["wallpaper", "wallpapers", "background", "desktop background"],
             instead: ["Change wallpaper"], stays: true, run: () => Wallpapers.toggle() },
-        { id: "edit", name: "Edit bar & widgets", icon: Icons.tune, words: ["edit desktop", "edit bar and widgets", "edit widgets", "widgets", "add widgets", "desktop widgets", "edit bar", "edit the bar", "customise bar", "customize bar", "customise desktop", "customize desktop", "bar modules", "add module", "remove module", "move icons", "rearrange"],
+        { id: "edit", name: "Edit bar & widgets", icon: Icons.tune, shortcut: "edit", words: ["edit desktop", "edit bar and widgets", "edit widgets", "widgets", "add widgets", "desktop widgets", "edit bar", "edit the bar", "customise bar", "customize bar", "customise desktop", "customize desktop", "bar modules", "add module", "remove module", "move icons", "rearrange"],
             can: () => Menus.bars.length > 0, instead: ["Edit bar & widgets"], run: () => Arrange.find("") },
         { id: "control", name: "Open control centre", icon: Icons.widgets, shortcut: "control", words: ["control centre", "control center", "quick settings", "airplane mode", "keep awake", "power off", "power menu", "shut down", "restart", "reboot", "log out", "sign out", "sleep", "lock"],
             can: () => inBar("control"), instead: ["module control"], run: () => Menus.asked("control") },

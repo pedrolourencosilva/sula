@@ -93,6 +93,12 @@ A click on sula's mark, at the left of the bar, opens the settings. They can als
 hl.bind("SUPER + I", hl.dsp.global("sula:settings"), { description = "Settings" })
 ```
 
+Edit bar & widgets can have one too; the same key again ends it:
+
+```lua
+hl.bind("SUPER + SHIFT + E", hl.dsp.global("sula:edit"))
+```
+
 The choices are kept in `~/.config/sula/` (`options.json`, `media.json`, `wallpaper.json`, `widgets.json`), which can be edited by hand.
 
 ## Volume and brightness keys
@@ -124,7 +130,7 @@ hl.bind("SUPER + G", hl.dsp.global("sula:control"))    -- control centre
 hl.bind("SUPER + N", hl.dsp.global("sula:network"))
 hl.bind("SUPER + M", hl.dsp.global("sula:media"))      -- only while something plays
 hl.bind("SUPER + K", hl.dsp.global("sula:calendar"))
-hl.bind("SUPER + I", hl.dsp.global("sula:notices"))    -- notifications
+hl.bind("SUPER + SHIFT + N", hl.dsp.global("sula:notices"))    -- notifications
 ```
 
 The same key again closes it.

@@ -9,13 +9,13 @@ Singleton {
 
     readonly property var actions: [
         "volume", "microphone", "brightness", "capslock", "launcher", "clipboard",
-        "wallpapers", "control", "network", "media", "calendar", "notices", "settings",
+        "wallpapers", "control", "network", "media", "calendar", "notices", "settings", "edit",
         "switcher", "switcher-back", "screenshot", "color-picker", "emoji"
     ]
     // What the person sees of them. The others are keys of the keyboard's own (volume, brightness…).
     readonly property var names: ({
         launcher: "Launcher", clipboard: "Clipboard", emoji: "Emoji", wallpapers: "Wallpapers", control: "Control centre",
-        network: "Network", media: "Media", calendar: "Calendar", notices: "Notifications", settings: "Settings",
+        network: "Network", media: "Media", calendar: "Calendar", notices: "Notifications", settings: "Settings", edit: "Edit bar & widgets",
         switcher: "Next window", "switcher-back": "Previous window", screenshot: "Screenshot", "color-picker": "Colour picker"
     })
     readonly property var keyNames: ({ space: "Space", return: "Return", tab: "Tab", backspace: "Backspace", print: "Print",
