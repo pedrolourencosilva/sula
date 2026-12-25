@@ -170,7 +170,7 @@ Item {
                 radius: 7
                 color: Theme.highlight
                 opacity: rowGlow.value
-                QuickSpring { id: rowGlow; target: nextMouse.containsMouse && !Menus.keyed && menu.next || nextRow.picked ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+                QuickSpring { id: rowGlow; quick: true; target: nextMouse.containsMouse && !Menus.keyed && menu.next || nextRow.picked ? 1 : 0 }
             }
             EventLine {
                 id: nextLine

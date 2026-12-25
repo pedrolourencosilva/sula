@@ -31,7 +31,7 @@ Item {
         color: Theme.highlight
         opacity: chosen.value
         visible: opacity > 0.01
-        QuickSpring { id: chosen; target: slider.picked ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+        QuickSpring { id: chosen; quick: true; target: slider.picked ? 1 : 0 }
     }
     Rectangle {
         id: track

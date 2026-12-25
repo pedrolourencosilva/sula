@@ -28,7 +28,7 @@ Item {
     opacity: enabled ? 1 : 0.4
 
     Spring { id: lit; target: tile.on ? 1 : 0 }
-    QuickSpring { id: hover; target: tile.pointed ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+    QuickSpring { id: hover; quick: true; target: tile.pointed ? 1 : 0 }
 
     Rectangle {
         anchors.fill: parent

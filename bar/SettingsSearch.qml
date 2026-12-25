@@ -20,7 +20,6 @@ Item {
     readonly property var results: query === "" ? [] : Find.find(prepared, query, {}, Date.now())
     // Keep the rows and their scroll position until the closing spring has hidden them.
     property var visibleResults: []
-    property bool keyed: false   // while the keyboard moves the selection
     property int selected: 0
     onResultsChanged: {
         if (query === "") return;
@@ -102,12 +101,10 @@ Item {
                 if (!search.searching && search.keys?.(e)) { e.accepted = true; return; }
                 const count = search.results.length;
                 e.accepted = true;
-                search.keyed = true;   // see Launch
                 if (e.key === Qt.Key_Down && count > 0) search.selected = (search.selected + 1) % count;
                 else if (e.key === Qt.Key_Up && count > 0) search.selected = (search.selected + count - 1) % count;
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) search.choose(search.results[search.selected]);
                 else e.accepted = false;
-                search.keyed = false;
             }
             Label {
                 visible: input.text === ""   // where what is written will be
@@ -164,7 +161,7 @@ Item {
             height: Theme.launcherRow
             radius: Theme.settingsRadius
             color: Theme.settingsSelection(Theme.highlight)
-            QuickSpring { id: place; moves: true; target: search.selected * Theme.launcherRow; onTargetChanged: quick = search.keyed }
+            QuickSpring { id: place; moves: true; quick: true; target: search.selected * Theme.launcherRow }
         }
         Repeater {
             model: search.visibleResults
@@ -173,7 +170,7 @@ Item {
                 required property var modelData
                 required property int index
                 y: index * Theme.launcherRow
-                QuickSpring { id: chosen; target: search.selected === row.index ? 1 : 0; onTargetChanged: quick = search.keyed }   // the box is on it
+                QuickSpring { id: chosen; quick: true; target: search.selected === row.index ? 1 : 0 }   // the box is on it
                 width: list.width
                 height: Theme.launcherRow
                 Item {

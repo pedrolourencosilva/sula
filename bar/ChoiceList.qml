@@ -100,7 +100,7 @@ Item {
                 color: Theme.highlight
                 opacity: glow.value
                 transform: Scale { origin.y: highlight.height / 2; yScale: push.factor }
-                QuickSpring { id: glow; target: option.pointed || pointer.pressed ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+                QuickSpring { id: glow; quick: true; target: option.pointed || pointer.pressed ? 1 : 0 }
                 PressSpring { id: push; held: pointer.pressed; heldScale: Theme.menuPressScale }
             }
             IconImage {

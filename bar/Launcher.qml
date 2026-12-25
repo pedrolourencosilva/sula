@@ -235,19 +235,18 @@ Scope {
                                 radius: Theme.tileRadius
                                 color: Theme.highlight
                                 QuickSpring {
-                                    id: place; moves: true
+                                    id: place; moves: true; quick: true
                                     // Keep the spring in viewport coordinates as the rows scroll past.
                                     target: (mouse.following && mouse.hoverRow?.index === Launch.selected
                                         ? mouse.hoverRow.y : panel.rowTop(Launch.selected))
                                         + (Launch.action >= 0 ? Theme.launcherRow + panel.lineTop + Launch.action * panel.lineHeight : 0)
                                         - (scroll.quick && scroll.running ? scroll.target : rows.contentY)   // it stays still, and the rows go under it
                                     // The row already moves with the wheel. Attach to it instead of chasing it.
-                                    onTargetChanged: { quick = Launch.keyed || scroll.quick && scroll.running; if (mouse.wheeling) snap(); }
+                                    onTargetChanged: if (mouse.wheeling) snap()
                                 }
                                 QuickSpring {
-                                    id: tall; moves: true
+                                    id: tall; moves: true; quick: true
                                     target: Launch.action >= 0 ? panel.lineHeight : Theme.launcherRow
-                                    onTargetChanged: quick = Launch.keyed
                                 }
                             }
                             // Only the rows in sight exist. The rest are reached by scrolling or with the keyboard.
@@ -518,7 +517,7 @@ Scope {
                 height: Theme.launcherRow + Math.max(0, fold.value)
                 clip: fold.value > 0.5
 
-                QuickSpring { id: chosen; target: Launch.selected === row.index ? 1 : 0; onTargetChanged: quick = Launch.keyed }   // the box is on it
+                QuickSpring { id: chosen; quick: true; target: Launch.selected === row.index ? 1 : 0 }   // the box is on it
                 Spring { id: fold; moves: true; target: row.unfolded ? panel.actionsHeight(row.index) : 0 }
                 onResultChanged: fold.snap()   // another one, so nothing to fold
 
@@ -545,10 +544,9 @@ Scope {
                     color: row.result?.kind === "none" ? Theme.dimmed : Theme.text
                     elide: Text.ElideRight
                 }
-                QuickSpring {   // the arrow pushes the text beside it, which glides with the pointer; 8 to its hover box
-                    id: slide; moves: true
+                QuickSpring {   // the arrow pushes the text beside it, as the selection moves; 8 to its hover box
+                    id: slide; moves: true; quick: true
                     target: 8 + (arrow.visible ? panel.arrowWidth + 4 : 0)
-                    onTargetChanged: quick = Launch.keyed
                 }
                 Label {
                     id: detail

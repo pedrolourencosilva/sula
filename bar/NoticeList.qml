@@ -147,7 +147,7 @@ ColumnLayout {
                 radius: 7
                 color: Theme.highlight
                 opacity: glow.value
-                QuickSpring { id: glow; target: hover.inside && !Menus.keyed || line.picked || line.asked ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+                QuickSpring { id: glow; quick: true; target: hover.inside && !Menus.keyed || line.picked || line.asked ? 1 : 0 }
             }
             MouseArea {
                 anchors { fill: parent; leftMargin: -8; rightMargin: -8 }

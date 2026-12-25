@@ -133,8 +133,8 @@ Scope {
                     height: panel.cell
                     radius: Theme.tileRadius + 4
                     color: Theme.highlight
-                    QuickSpring { id: across; moves: true; target: chosen.column * (panel.cell + panel.gap); onTargetChanged: quick = Switcher.keyed }
-                    QuickSpring { id: down; moves: true; target: chosen.line * (panel.cell + panel.gap); onTargetChanged: quick = Switcher.keyed }
+                    QuickSpring { id: across; moves: true; quick: true; target: chosen.column * (panel.cell + panel.gap) }
+                    QuickSpring { id: down; moves: true; quick: true; target: chosen.line * (panel.cell + panel.gap) }
                 }
 
                 Repeater {

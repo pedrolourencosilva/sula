@@ -119,9 +119,8 @@ Item {
             radius: Theme.tileRadius
             color: Theme.highlight
             QuickSpring {
-                id: place; moves: true
+                id: place; moves: true; quick: true
                 target: list.rowTop(Clipboard.selected) - (scroll.quick && scroll.running ? scroll.target : view.contentY)   // it stays still, and the rows go under it
-                onTargetChanged: quick = Clipboard.keyed || scroll.quick && scroll.running
             }
         }
         Repeater {
@@ -201,7 +200,7 @@ Item {
             radius: Theme.tileRadius
             color: Theme.highlight
             opacity: Math.max(0, Math.min(1, light.value))
-            Spring { id: light; target: clearMouse.containsMouse ? 1 : 0 }
+            QuickSpring { id: light; quick: true; target: clearMouse.containsMouse ? 1 : 0 }
         }
         Item {
             x: 8
@@ -298,12 +297,11 @@ Item {
                 }
             }
         }
-        QuickSpring { id: chosen; target: Clipboard.selected === row.at ? 1 : 0; onTargetChanged: quick = Clipboard.keyed }   // the box is on it
+        QuickSpring { id: chosen; quick: true; target: Clipboard.selected === row.at ? 1 : 0 }   // the box is on it
         // How far the text on the right stays from the edge: the arrow and the pin push it left, and it glides there.
         QuickSpring {
-            id: slide; moves: true
+            id: slide; moves: true; quick: true
             target: 8 + (arrow.visible ? 24 : 0) + (dots.visible ? 24 : 0) + (pinned.visible ? 24 : 0)
-            onTargetChanged: quick = Clipboard.keyed
         }
         Label {
             id: title

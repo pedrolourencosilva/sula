@@ -331,7 +331,7 @@ PopupWindow {
                             yScale: push.factor
                         }
                         PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
-                        QuickSpring { id: glow; target: mouse.containsMouse && !Menus.keyed || menu.picked === line.index ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+                        QuickSpring { id: glow; quick: true; target: mouse.containsMouse && !Menus.keyed || menu.picked === line.index ? 1 : 0 }
                     }
                     Label {
                         visible: text !== ""
@@ -391,7 +391,7 @@ PopupWindow {
                             radius: Theme.contextRowRadius
                             color: Theme.highlight
                             opacity: Math.max(lit.value, menu.marked === piece.modelData ? 0.5 : 0)
-                            QuickSpring { id: lit; target: spot.containsMouse && !Menus.keyed || menu.picked === menu.commands.length + piece.index ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+                            QuickSpring { id: lit; quick: true; target: spot.containsMouse && !Menus.keyed || menu.picked === menu.commands.length + piece.index ? 1 : 0 }
                         }
                         Label {
                             anchors.centerIn: parent

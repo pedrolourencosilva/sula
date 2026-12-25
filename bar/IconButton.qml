@@ -23,7 +23,7 @@ Item {
         radius: width / 2
         color: Theme.highlight
         opacity: hover.value
-        QuickSpring { id: hover; target: button.pointed ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+        QuickSpring { id: hover; quick: true; target: button.pointed ? 1 : 0 }
     }
     PressSpring { id: push; held: buttonMouse.pressed; contentSize: button.size; symbol: button.path }
     Icon {

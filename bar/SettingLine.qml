@@ -55,7 +55,7 @@ Item {
             color: Theme.highlight
             opacity: glow.value
             transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
-            QuickSpring { id: glow; target: line.clickable && line.pointed || line.found ? 1 : 0; onTargetChanged: quick = Menus.keyed }
+            QuickSpring { id: glow; quick: true; target: line.clickable && line.pointed || line.found ? 1 : 0 }
             PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
         }
         MouseArea {

@@ -75,8 +75,8 @@ Item {
             radius: Theme.tileRadius
             color: Theme.highlight
             scale: push.factor
-            QuickSpring { id: across; moves: true; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell; onTargetChanged: quick = Emoji.keyed }
-            QuickSpring { id: down; moves: true; target: chosen.row < 0 ? 0 : grid.tops[chosen.row]; onTargetChanged: quick = Emoji.keyed }
+            QuickSpring { id: across; moves: true; quick: true; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell }
+            QuickSpring { id: down; moves: true; quick: true; target: chosen.row < 0 ? 0 : grid.tops[chosen.row] }
             PressSpring { id: push; held: mouse.pressed && mouse.on }
         }
         Rectangle {   // "more", in the corner of the one under the pointer or picked with the arrows
@@ -91,7 +91,7 @@ Item {
             border { width: 1; color: Theme.outline }
             visible: chosen.visible && opacity > 0
             opacity: Math.max(0, Math.min(1, there.value))
-            QuickSpring { id: there; target: mouse.containsMouse && mouse.on || grid.arrowed ? 1 : 0; onTargetChanged: quick = Emoji.keyed }
+            QuickSpring { id: there; quick: true; target: mouse.containsMouse && mouse.on || grid.arrowed ? 1 : 0 }
             Icon { anchors.centerIn: parent; size: Theme.smallIconSize; path: Icons.more; color: BarTone.lit(mouse.onDots ? 1 : 0) }
         }
         delegate: Item {
