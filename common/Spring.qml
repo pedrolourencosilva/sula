@@ -11,7 +11,7 @@ FrameAnimation {
     property real stiffness: Theme.springStiffness   // only the shake of a wrong password has others
     property real damping: Theme.springDamping
 
-    property bool moves: false   // a place, a size or an angle, not a fade: with Reduce motion it is there at once (Pedro, 2026-12-24)
+    property bool moves: false   // a place, a size or an angle, not a fade: with Reduce motion it is there at once
 
     function snap() { stop(); velocity = 0; value = target; }
     // For one spring that both moves and fades something. With Reduce motion only the fade is left:

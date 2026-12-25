@@ -5,12 +5,12 @@ import qs.options
 
 // Everything that defines the look lives here: one colour, two weights, three intensities.
 Singleton {
-    // Accessibility (Pedro, 2026-12-18): text can be larger; what holds text grows with it, never smaller.
+    // Accessibility: text can be larger; what holds text grows with it, never smaller.
     readonly property real textScale: Accessibility.textScale
     readonly property real grow: Math.max(1, textScale)
     readonly property int barHeight: Math.round(32 * grow)
     readonly property color background: Qt.rgba(12/255, 16/255, 18/255, 0.38)
-    readonly property real darkLeast: 0.72   // the least the Dark material covers, as Apple's dark glass (Pedro, 2026-12-21)
+    readonly property real darkLeast: 0.72   // the least the Dark material covers, as Apple's dark glass
     readonly property color panel: Qt.rgba(20/255, 24/255, 27/255, 0.72)  // menus and tooltips
     readonly property color menuGlass: Qt.rgba(12/255, 16/255, 18/255, 0.78)   // bottom of a bar menu
     readonly property color menuPopup: Qt.rgba(72/255, 84/255, 98/255, 0.5)   // over a bar menu: a step lighter, not darker
@@ -45,19 +45,19 @@ Singleton {
     // Without transparency (Options.tone; BarTone gives them out): the bar and its menus, then what opens over them.
     readonly property color dark: "#0c1012"
     readonly property color darkPopup: "#1c2226"
-    readonly property color paper: "#f4f6f7"        // Light without the glass (Reduce transparency), round 8's colour
+    readonly property color paper: "#f4f6f7"        // Light without the glass (Reduce transparency)
     readonly property color paperPopup: "#ffffff"   // a step above it, as darkPopup above dark
-    readonly property real tintLightness: 0.17        // the wallpaper's hue, this dark (Pedro, 2026-12-21: 0.11 read as Dark),
-    readonly property real tintPopupLightness: 0.25   // a step above tintLightness, as darkPopup above dark (Pedro, 2026-12-21)
+    readonly property real tintLightness: 0.17        // the wallpaper's hue, this dark (0.11 reads as Dark),
+    readonly property real tintPopupLightness: 0.25   // a step above tintLightness, as darkPopup above dark
     readonly property real tintSaturation: 0.6        // and at most this strong: it covers large areas
     readonly property real tintLeastSaturation: 0.35  // and at least this, so it never reads as Dark,
     readonly property real tintGrey: 0.05             // unless the wallpaper is grey: then it stays grey
     readonly property real sharpAlpha: 0.94           // the least dense any glass gets without blur: the text behind must not read
-    // Increase contrast (Pedro, 2026-12-18): the same white, stronger.
+    // Increase contrast: the same white, stronger.
     readonly property bool strong: Accessibility.increaseContrast
-    // Light (the Material, or the trial Options.liquidOptic "light"; Pedro 2026-12-21): dark text, the ink of round 8's light mode
+    // Light (the Material, or Options.liquidOptic "light"): dark text
     readonly property bool lightGlass: Options.light || Options.liquid && Options.liquidOptic === "light"
-    // From white to dark and back on the spring, with the glass under it (Pedro, 2026-12-22)
+    // From white to dark and back on the spring, with the glass under it
     Spring { id: inked; target: lightGlass ? 1 : 0 }
     // In the middle of the way, quicker than the glass: at the same pace both are the same grey there, with no text to read
     readonly property real inkTurn: Math.max(0, Math.min(1, (inked.value - 0.35) / 0.3))
@@ -72,7 +72,7 @@ Singleton {
     readonly property color dimmed: ink(strong ? 0.92 : Options.liquid ? 0.75 : 0.60, strong ? 0.92 : 0.74)   // stronger on the liquid glass, which is lighter
     readonly property color disabled: ink(strong ? 0.68 : 0.35, strong ? 0.65 : 0.36)   // only of what cannot be used: what is to be read is dimmed at least
     readonly property color inverse: ink(1, 1, 1 - inkTurn)   // text on something the colour of the text
-    readonly property color highlight: ink(0.14, strong ? 0.12 : 0.1)   // no lighter with Increase contrast: under white text that takes contrast away (Pedro, 2026-12-24)
+    readonly property color highlight: ink(0.14, strong ? 0.12 : 0.1)   // no lighter with Increase contrast: under white text that takes contrast away
     // Only the Wallpaper material borrows the image hue for Settings controls.
     function settingsTinted() {
         return Options.materialOptic === "tinted" && !strong && WallpaperTint.known && WallpaperTint.saturation >= tintGrey;
@@ -83,7 +83,7 @@ Singleton {
     function settingsSelection(neutral) {
         return settingsTinted() ? Qt.alpha(settingsAccent(), 0.17) : neutral;
     }
-    // Red text and symbols, readable on each material (Pedro, 2026-12-24): dark on Light, lighter on the glass that gets lighter
+    // Red text and symbols, readable on each material: dark on Light, lighter on the glass that gets lighter
     readonly property color alert: alertOn(inkTurn)
     readonly property color alertLight: Options.material === "dark" ? (strong ? "#ffa59e" : "#ff948d") : strong ? "#ffd0cb" : "#ffb4ad"
     readonly property color alertDark: "#a3000d"
@@ -93,12 +93,12 @@ Singleton {
     }
     readonly property color refused: "#ff6961"   // the glow in a field (RefusedGlow): nothing to read
 
-    // The system's font, through fontconfig (Pedro, 2026-12-15): sula ships none of its own.
+    // The system's font, through fontconfig: sula ships none of its own.
     readonly property string fontFamily: FontOptions.family   // "sans-serif" unless one was chosen
     // Text and symbol sizes. App icons use launcherIcon, dockIcon and switcherIcon.
     readonly property int fontSize: Math.round(13 * textScale)
     readonly property int largeFontSize: Math.round(16 * textScale)   // lyrics, the calendar's arrows
-    readonly property int codeFontSize: Math.round(30 * textScale)   // only the codes to pair Bluetooth devices (Pedro, 2026-12-22)
+    readonly property int codeFontSize: Math.round(30 * textScale)   // only the codes to pair Bluetooth devices
     readonly property int smallIconSize: 15
     readonly property int iconSize: 17
     readonly property int largeIconSize: 24   // previous and next
@@ -107,7 +107,7 @@ Singleton {
     // their filled area in the 24-unit grid (lan: 33 % against 16–23 %). The list is `Icons.dense`.
     readonly property int denseIconSize: smallIconSize
     readonly property int menuRadius: 16
-    // Elevation (Pedro, 2026-12-21, after macOS): the higher a piece sits, the larger, softer and
+    // Elevation (after macOS): the higher a piece sits, the larger, softer and
     // lower its shadow. Each level is a wide shadow plus the same short one at the edge (contact).
     // With the outline on top, the two together have to stay under 0.35 (the ignore_alpha of
     // the blur rule), or Hyprland would blur them: a bright line.
@@ -149,8 +149,7 @@ Singleton {
     readonly property int noticeWidth: 320   // the notifications that arrive
     readonly property int noticeGap: 16      // between them
     readonly property int noticeListHeight: 420   // the history, before it scrolls
-    readonly property int noticeTime: 5000   // how long they stay, in ms
-    // Screenshots (Pedro, 2026-12-23)
+    // Screenshots
     readonly property int shotWidth: 248     // the small one that stays after a shot, at most; three quarters of it high
     readonly property var shotColors: ["#ff5a52", "#ffd23f", "#ffffff", "#14181b"]   // to draw on one: one of them shows on any image
     readonly property int shotStroke: 4      // what is drawn
@@ -193,32 +192,26 @@ Singleton {
     readonly property int authHold: 700    // how long it stays after a right password, for the check, in ms
     readonly property int sectionGap: 16   // between sections of a menu
     readonly property int settingsMargin: 20
-    readonly property int settingsHero: 220    // the picture at the top of a page
-    readonly property int settingsWindowWidth: 840   // or in a window of their own
+    readonly property int settingsWindowWidth: 840   // the settings in a window of their own
     readonly property int settingsWindowHeight: 680  // all of Appearance, with no scrolling
-    readonly property int settingsWindowMargin: 32
-    readonly property int settingsWindowHero: 250
     readonly property int settingsSearch: 200        // the width of the field to search in
     readonly property int settingsFound: 1600        // how long what was searched for stays lit, in ms
-    readonly property int settingsTile: 116    // the main menu: the height of a block
-    readonly property int settingsTileGap: 12  // between blocks; their corners are menuRadius
+    readonly property int settingsTileGap: 12  // between the blocks of a page; their corners are menuRadius
     readonly property color settingsTileColor: Qt.rgba(1, 1, 1, (strong ? 0.14 : 0.09) + ((strong ? 0.75 : 0.55) - (strong ? 0.14 : 0.09)) * inkTurn)   // with no outline: the tone alone draws them; whiter on the light glass
     readonly property int settingsRadius: 12   // of the pictures to choose: smaller than a block, so less round
     readonly property int settingsGap: 34      // between sections: the space alone tells them apart
     readonly property int settingsSwatch: 56   // the height of a colour to choose
     readonly property int settingsPicture: 78  // and of a picture
-    // The settings' pages (design of 2026-12-17, .claude/docs/settings.md)
-    readonly property int settingsBlock: 92       // the height of a block that opens something
+    // The settings' pages: the height
     readonly property int settingsChoice: 96      // of the drawn choices
     readonly property int settingsMaterial: 124   // and of the materials
-    readonly property int settingsBanner: 196     // of the preview at the top of a page
     readonly property int settingsItem: 52        // of a line in a list that unfolds, and of a field
     readonly property int settingsButton: 28      // of a segmented button and a key
     readonly property int settingsButtonRadius: 8
     readonly property int settingsAction: 34      // of the button that stands out: Edit bar
     readonly property int settingsInset: 16       // what is inside a line or a block, from its sides
     readonly property int settingsLinePad: 10     // above and below what a line holds
-    // The widgets on the desktop (Pedro, 2026-12-22): plates on a grid, and the only text of other sizes
+    // The widgets on the desktop: plates on a grid, and the only text of other sizes
     readonly property int widgetCell: 164         // a small one; wide and large take two cells and the gap
     readonly property int widgetGap: 16           // between them, and inside; twice that to the edge of the screen
     readonly property int widgetSmallDigits: 26
@@ -233,9 +226,8 @@ Singleton {
     readonly property int contextAppIcon: 18      // in the header
     readonly property int contextGap: 9           // where a separator goes
     // Edit desktop
-    readonly property real editDesktop: 0.74      // the size of the desktop meanwhile, at most (Pedro, 2026-12-22)
-    readonly property real editPile: 0.62         // and of the widgets to add, under it (Pedro, 2026-12-22)
-    readonly property int moduleMenuWidth: 260    // a module's settings
+    readonly property real editDesktop: 0.74      // the size of the desktop meanwhile, at most
+    readonly property real editPile: 0.62         // and of the widgets to add, under it
     readonly property int editDoneWidth: 168
     readonly property int editDoneHeight: 44
     readonly property real editShade: 0.6         // over the screen, all but the bar
@@ -247,18 +239,18 @@ Singleton {
     readonly property int switcherGap: 6      // between cards
     readonly property int switcherPadding: 12
     readonly property int switcherTitle: 52   // the room under the cards, for the name of the chosen one
-    readonly property int switcherWait: 150   // Super held this long shows it, in ms: a quicker tap changes window with nothing drawn (Pedro, 2026-12-25)
+    readonly property int switcherWait: 150   // Super held this long shows it, in ms: a quicker tap changes window with nothing drawn
 
     readonly property real pressScale: 0.90   // held scale at largeIconSize
     readonly property real menuPressScale: 0.92
     readonly property real pressInkLimit: 1.2   // largest multiplier from the symbol's fill
 
     // Same spring as the windows in Hyprland: 0.4 s, almost no bounce.
-    // Reduce motion (Pedro, 2026-12-18): quicker (about 0.1 s) and with no bounce; still interruptible. Only fades and
-    // colours are left (2026-12-24): what moves is at its place at once (`moves`, `still`, `grown` and `veil` in Spring).
+    // Reduce motion: quicker (about 0.1 s) and with no bounce; still interruptible. Only fades and
+    // colours are left: what moves is at its place at once (`moves`, `still`, `grown` and `veil` in Spring).
     readonly property real springStiffness: Accessibility.reduceMotion ? 900 : 247
     readonly property real springDamping: Accessibility.reduceMotion ? 60 : 28
-    // What the keyboard moves, and the label after another one (Pedro, 2026-12-24): nine tenths there in about 50 ms, no bounce.
+    // What the keyboard moves, and the label after another one: nine tenths there in about 50 ms, no bounce.
     readonly property real quickStiffness: 6000
     readonly property real quickDamping: 155
     // The shake of a wrong password, as people know it from everywhere: about three swings in half a
