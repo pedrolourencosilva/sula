@@ -347,7 +347,7 @@ Scope {
                             color: Theme.highlight
                             scale: dropped.factor
                             PressSpring { id: dropped; held: drop.pressed; contentSize: leaving.width }
-                            Label { id: discard; anchors.centerIn: parent; text: "Discard?"; font.weight: Theme.strongWeight }
+                            Label { id: discard; anchors.centerIn: parent; text: "Discard"; font.weight: Theme.strongWeight }
                             MouseArea { id: drop; anchors.fill: parent; enabled: Sketch.sure; hoverEnabled: true; onClicked: { Cove.tap(); Sketch.leave(); } }
                         }
                     }

@@ -224,7 +224,7 @@ Item {
             id: ask
             x: Theme.launcherIndent - 8
             height: parent.height
-            text: clearAll.pins ? "Clear all but pinned?" : "Clear all now?"
+            text: clearAll.pins ? "Clear all but pinned" : "Clear all now"
             opacity: Math.max(0, Math.min(1, asked.value))
             Spring { id: asked; target: clearAll.sure ? 1 : 0 }
         }

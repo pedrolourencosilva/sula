@@ -185,7 +185,7 @@ Item {
                     MenuRow {
                         required property var modelData
                         text: modelData.name
-                        question: modelData.name + " now?"
+                        question: modelData.name + " now"
                         asking: menu.sure === modelData.name
                         onPointedChanged: if (!pointed && asking) menu.sure = ""
                         tapSound: !(modelData.logout && asking)
