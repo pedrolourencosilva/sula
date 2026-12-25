@@ -16,6 +16,8 @@ Scope {
     property string title: ""
     property string body: ""
     property string icon: ""    // of the app
+    // Who sent it, where there is no icon to say so
+    readonly property string sentBy: icon === "" && !own && title !== app ? app : ""
     property bool own: false    // sent by Sula itself: its mark, not an icon from the theme
     property string image: ""   // what it shows: a face, a picture
     property bool critical: false
@@ -51,8 +53,10 @@ Scope {
 
         // Apps mix the two up: a file is a picture, a name is an icon.
         const given = [source.image, source.appIcon].map(s => s.replace("image://icon/", "")).filter(s => s !== "");
+        const bare = s => s.replace(/^file:\/\//, "");
+        const isIcon = s => entry?.icon && bare(s) === bare(entry.icon);   // some desktop entries give theirs as a file
         const isPicture = s => s.startsWith("/") || s.startsWith("file:") || s.startsWith("image://qsimage");
-        image = given.find(isPicture) ?? "";
+        image = given.find(s => isPicture(s) && !isIcon(s)) ?? "";
         if (image.startsWith("/")) image = "file://" + image.split("/").map(encodeURIComponent).join("/");
         const named = given.filter(s => !isPicture(s));
         icon = [entry?.icon ?? "", ...named].filter(s => s !== "").map(s => Quickshell.iconPath(s, true)).find(s => s !== "") ?? "";

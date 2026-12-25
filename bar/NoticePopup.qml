@@ -19,8 +19,15 @@ Scope {
     onWelcomeChanged: if (welcome) greeting = true
     readonly property bool fullscreen: (groups.length > 0 || welcome) && Notices.fullscreenOn(screen)
     // A menu that needs the room: they go back up until it closes.
-    readonly property bool blocked: menus.some(menu => menu.joined && (loose ? position === Place.bar && menu.joinLeft < screen.height / 2
-        : menu.joinRight + 2 * Theme.menuRadius > joinLeft && menu.joinLeft - 2 * Theme.menuRadius < joinRight))
+    readonly property bool blocked: menus.some(menu => menu.joined && over(menu))
+    function over(menu) {
+        return loose ? position === Place.bar && menu.joinLeft < screen.height / 2
+            : menu.joinRight + 2 * Theme.menuRadius > joinLeft && menu.joinLeft - 2 * Theme.menuRadius < joinRight;
+    }
+    // The glass of a menu is drawn with a picture of the screen, taken as it is made: one that comes here waits until these are
+    // out of sight, or they would stay in it, as a stain, while it is open (Pedro, 2026-12-25).
+    readonly property bool asideFor: Options.liquid && loader.item !== null && menus.some(menu => menu.made && over(menu))
+    readonly property bool clears: asideFor && !loader.item.unseen
     readonly property bool loose: Place.upright
     readonly property string side: loose ? "top" : Place.bar
 
@@ -47,6 +54,19 @@ Scope {
                 for (let i = 0; i < rows.count; i++) most = Math.max(most, rows.itemAt(i)?.seen ?? 0);
                 return most;
             }
+            QuickSpring { id: sight; quick: true; target: popup.asideFor ? 0 : 1 }
+            property int blank: 0   // frames drawn with nothing in them
+            readonly property bool unseen: glassHeight <= 0 || sight.value <= 0 && blank >= 2
+            Connections {
+                target: area.Window.window
+                enabled: popup.asideFor && !panel.unseen
+                function onFrameSwapped() {
+                    if (sight.value > 0) return;
+                    panel.blank++;
+                    area.Window.window.update();
+                }
+            }
+            Connections { target: popup; function onAsideForChanged() { panel.blank = 0; } }
             readonly property real grown: Math.max(0, Math.min(1, column.height / Theme.noticeGap / 4))
             readonly property real glassHeight: column.height + Theme.noticeGap * grown
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
@@ -83,7 +103,7 @@ Scope {
                 l: panel.margin
                 r: l + Theme.noticeWidth
                 b: panel.glassHeight
-                opacity: panel.veil
+                opacity: panel.veil * Math.max(0, sight.value)
                 c: panel.corner
             }
 
@@ -94,6 +114,7 @@ Scope {
                 width: Theme.noticeWidth
                 height: panel.glassHeight
                 clip: true
+                opacity: Math.max(0, sight.value)
                 HoverHandler { id: hover }
 
                 Column {
@@ -142,6 +163,16 @@ Scope {
                 required property var modelData
                 readonly property var notice: modelData.face
                 property bool opened: false   // it was pointed at: shows everything
+                // It unfolds under the pointer, and with the bar at the bottom its buttons come up right where that is: they are not
+                // for a click until the pointer moves again. Before that, it opens the notification, as it would have.
+                property bool armed: false
+                property point rested: Qt.point(-1, -1)
+                onOpenedChanged: if (!opened) { armed = false; rested = Qt.point(-1, -1); }
+                function follow(at) {
+                    if (armed || !opened || full.running || presence.running) return;
+                    if (rested.x < 0) rested = at;
+                    else if (Math.abs(at.x - rested.x) + Math.abs(at.y - rested.y) > 3) armed = true;
+                }
 
                 width: column.width
                 height: Math.max(0, presence.grown() * full.value)
@@ -170,7 +201,19 @@ Scope {
                     Menus.opened(closer);
                     commands.offer(row.notice, x, y, () => row && swipe.throwOut());
                 }
-                HoverHandler { id: pointed; onHoveredChanged: if (hovered) row.opened = true }
+                Binding { target: row.modelData; property: "pointed"; value: panel.hovered || commands.open }
+                HoverHandler {
+                    id: pointed
+                    onHoveredChanged: if (hovered) row.opened = true
+                    onPointChanged: if (hovered) row.follow(point.scenePosition)
+                }
+                Connections {   // it has unfolded: from here
+                    target: full
+                    function onRunningChanged() {
+                        if (full.running) { row.armed = false; row.rested = Qt.point(-1, -1); }
+                        else if (pointed.hovered) row.follow(pointed.point.scenePosition);
+                    }
+                }
                 // All fold together, when the pointer leaves the glass: nothing moves under it.
                 Connections { target: panel; function onDesertedChanged() { if (panel.deserted) row.opened = false; } }
 
@@ -200,8 +243,8 @@ Scope {
                                 return;
                             }
                             Cove.tap();
+                            Notices.leave(row.modelData);   // the others of its app were not opened: they stay in the list
                             row.notice.open();
-                            Notices.dismiss(row.modelData);
                         }
                     }
 
@@ -243,67 +286,90 @@ Scope {
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
                                     }
-                                    Label {   // how many the app sent
-                                        property int count: 1
-                                        Binding on count { when: !row.modelData.leaving; value: row.modelData.list.length; restoreMode: Binding.RestoreNone }
-                                        visible: count > 1
-                                        text: count
+                                    Item {   // how many the app sent, or "more" and the cross under the pointer
+                                        id: end
+                                        readonly property bool lit: (pointed.hovered || commands.open && commands.notice === row.notice) && !swipe.out
+                                        readonly property real wide: 2 * Theme.iconSize + 13
+                                        Spring { id: room; moves: true; target: end.lit ? 1 : 0 }
+                                        visible: implicitWidth > 0.5
+                                        readonly property real rest: many.count > 1 ? many.implicitWidth : 0
+                                        implicitWidth: rest + (Math.max(rest, wide) - rest) * Math.max(0, room.value)
+                                        implicitHeight: title.implicitHeight
+                                        Label {
+                                            id: many
+                                            property int count: 1
+                                            Binding on count { when: !row.modelData.leaving; value: row.modelData.list.length; restoreMode: Binding.RestoreNone }
+                                            anchors.right: parent.right
+                                            visible: count > 1
+                                            opacity: 1 - dots.opacity
+                                            text: count
+                                            color: BarTone.lit(glow.value)
+                                        }
+                                        MoreButton {
+                                            id: dots
+                                            anchors { right: parent.right; rightMargin: Theme.iconSize + 8; verticalCenter: parent.verticalCenter }
+                                            shown: end.lit
+                                            onClicked: { const p = mapToItem(null, width / 2, popup.side === "bottom" ? -8 : height + 8); row.offer(p.x, p.y); }
+                                        }
+                                        CloseButton {
+                                            anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }   // the circle ends 12 px inside the hover shade, as in the list
+                                            shown: pointed.hovered && !swipe.out
+                                            onClicked: swipe.throwOut()
+                                        }
+                                    }
+                                }
+                                RowLayout {
+                                    spacing: 10
+                                    visible: body.text !== "" || picture.there
+                                    NoticeWords {
+                                        id: body
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignTop
+                                        lead: row.modelData.popupSender
+                                        said: row.modelData.popupBody
                                         color: BarTone.lit(glow.value)
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: row.opened ? 8 : 2
                                     }
-                                    MoreButton {
-                                        shown: (pointed.hovered || commands.open && commands.notice === row.notice) && !swipe.out
-                                        onClicked: { const p = mapToItem(null, width / 2, popup.side === "bottom" ? -8 : height + 8); row.offer(p.x, p.y); }
+                                    ClippingRectangle {   // under the title: the cross is in the same corner in all of them
+                                        id: frame
+                                        visible: picture.there
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 2
+                                        Layout.preferredWidth: 40
+                                        Layout.preferredHeight: 40
+                                        radius: 8
+                                        color: Theme.highlight
+                                        Image {
+                                            id: picture
+                                            readonly property bool there: row.modelData.popupImage !== "" && status !== Image.Error
+                                            anchors.fill: parent
+                                            source: row.modelData.popupImage
+                                            sourceSize: Qt.size(80, 80)
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                        }
                                     }
-                                    CloseButton {
-                                        Layout.rightMargin: 5   // the circle ends 12 px inside the hover shade, as in the list
-                                        shown: pointed.hovered && !swipe.out
-                                        onClicked: swipe.throwOut()
-                                    }
-                                }
-                                Label {
-                                    Layout.fillWidth: true
-                                    visible: text !== ""
-                                    text: row.modelData.popupBody
-                                    color: BarTone.lit(glow.value)
-                                    wrapMode: Text.Wrap
-                                    elide: Text.ElideRight
-                                    maximumLineCount: row.opened ? 8 : 2
-                                }
-                            }
-                            ClippingRectangle {
-                                visible: row.modelData.popupImage !== "" && picture.status !== Image.Error
-                                Layout.alignment: Qt.AlignTop
-                                Layout.preferredWidth: 40
-                                Layout.preferredHeight: 40
-                                radius: 8
-                                color: Theme.highlight
-                                Image {
-                                    id: picture
-                                    anchors.fill: parent
-                                    source: row.modelData.popupImage
-                                    sourceSize: Qt.size(80, 80)
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
                                 }
                             }
                         }
 
                         Unfold {
                             open: row.opened && row.modelData.popupActions.length > 0
-                            contentHeight: 8 + Theme.menuRowHeight
-                            Row {
+                            contentHeight: 8 + buttons.implicitHeight
+                            NoticeActions {
                                 id: buttons
-                                readonly property int count: Math.min(3, row.modelData.popupActions.length)
                                 x: 8 + Theme.menuIndent
                                 y: 8
                                 width: parent.width - x - 8
-                                spacing: 6
-                                Repeater {
-                                    model: row.modelData.popupActions.slice(0, 3)
-                                    Button {
-                                        group: row.modelData
-                                        width: (buttons.width - (buttons.count - 1) * buttons.spacing) / buttons.count
-                                    }
+                                enabled: row.armed   // else the press goes on to the notification
+                                usable: row.armed && !row.modelData.leaving
+                                actions: row.modelData.popupActions
+                                onChosen: action => {
+                                    const notice = row.notice;
+                                    Notices.leave(row.modelData);
+                                    notice.run(action);
+                                    notice.dismiss();
                                 }
                             }
                         }
@@ -315,35 +381,6 @@ Scope {
                     anchors.fill: parent
                     enabled: !row.modelData.leaving
                     onThrown: Notices.dismiss(row.modelData)
-                }
-            }
-
-            component Button: Rectangle {
-                id: button
-                required property var modelData   // the action
-                property var group
-                height: Theme.menuRowHeight
-                radius: 7
-                color: Theme.highlight
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 7
-                    color: Theme.highlight
-                    opacity: lit.value
-                    Spring { id: lit; target: buttonMouse.containsMouse ? 1 : 0 }
-                }
-                Label {
-                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                    horizontalAlignment: Text.AlignHCenter
-                    text: button.modelData?.text ?? ""
-                    elide: Text.ElideRight
-                }
-                MouseArea {
-                    id: buttonMouse
-                    anchors.fill: parent
-                    enabled: !button.group.leaving
-                    hoverEnabled: true
-                    onClicked: { Cove.tap(); button.modelData.invoke(); Notices.dismiss(button.group); }
                 }
             }
         }

@@ -145,7 +145,7 @@ Singleton {
         show(notice, true);
     }
     function remove(notice) {
-        all = all.filter(n => n !== notice);
+        if (all.includes(notice)) all = all.filter(n => n !== notice);
         for (const group of shown) {
             if (!group.list.includes(notice)) continue;
             group.list = group.list.filter(n => n !== notice);
@@ -154,7 +154,12 @@ Singleton {
         }
         if (!shown.some(g => g.face === notice)) notice.destroy(1000);
     }
-    function clear() { [...all].forEach(n => n.dismiss()); }
+    function clear() { dismissAll(all); }
+    function dismissAll(list) {   // out of the list in one go: one by one, a group would count down as it closes
+        const going = [...list];
+        all = all.filter(n => !going.includes(n));
+        going.forEach(n => n.dismiss());
+    }
 
     function show(notice, fresh = false) {
         const silenced = silencedAppIds.has(notice.key);
@@ -183,8 +188,20 @@ Singleton {
 
         const group = groupComponent.createObject(notices, { key: notice.key, screenName: screen.name, face: notice, list: [notice] });
         shown = [...shown, group];
+        trim(group);
+    }
+    // Three at most. Under the pointer none leaves, or another would take its place as it is clicked: a couple more fit until
+    // the pointer goes, and what comes after those is only in the list.
+    function trim(fresh = null) {
         const staying = shown.filter(g => !g.leaving);
-        if (staying.length > 3) leave(staying.find(g => !g.face.critical && g !== group) ?? staying[0]);
+        if (staying.some(g => g.pointed)) {
+            if (fresh && staying.length > 5 && !fresh.face.critical) leave(fresh);
+            return;
+        }
+        for (let over = staying.length - 3; over > 0; over--) {
+            const now = shown.filter(g => !g.leaving);
+            leave(now.find(g => !g.face.critical && g !== fresh) ?? now[0]);
+        }
     }
     Timer { id: chime; interval: 800 }   // one sound for a burst
 
@@ -204,7 +221,7 @@ Singleton {
     }
     function dismiss(group) {
         leave(group);
-        [...group.list].forEach(n => n.dismiss());
+        dismissAll(group.list);
     }
     function gone(group) {   // its glass is back in the bar
         if (!shown.includes(group)) return;
@@ -243,8 +260,11 @@ Singleton {
             property var face: null   // the one that shows
             property bool leaving: false
             property bool held: false   // the pointer is on it, or a menu is over it
+            property bool pointed: false   // the pointer is on the glass, or its right click menu is open
+            onPointedChanged: if (!pointed) Qt.callLater(notices.trim)
 
             readonly property string popupApp: face?.app ?? ""
+            readonly property string popupSender: notices.popupHideText ? "" : (face?.sentBy ?? "")
             readonly property string popupTitle: notices.popupHideText ? popupApp : (face?.title ?? "")
             readonly property string popupBody: notices.popupHideText ? "" : (face?.body ?? "")
             readonly property string popupImage: notices.popupHideText ? "" : (face?.image ?? "")
