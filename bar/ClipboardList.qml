@@ -8,7 +8,7 @@ import qs.common
 Item {
     id: list
     readonly property real fullHeight: Clipboard.results.length * Theme.launcherRow + (unfoldedFold?.wanted ?? 0)
-    readonly property real viewHeight: Math.min(Theme.launcherRows * Theme.launcherRow, fullHeight)
+    readonly property real viewHeight: Math.min((Theme.launcherRows + 0.7) * Theme.launcherRow, fullHeight)   // most of one more row, as in the launcher
     readonly property bool canClear: Clipboard.query === "" && Clipboard.entries.some(e => !e.pinned)
     readonly property real wanted: viewHeight + (canClear ? Theme.sectionGap + Theme.launcherRow : 0)   // the height it needs
     height: wanted
@@ -186,8 +186,14 @@ Item {
         }
     }
 
-    Item {   // deletes all but what is pinned
+    Item {   // deletes all but what is pinned, at a second click, as the power actions (ControlMenu)
         id: clearAll
+        readonly property bool pins: Clipboard.entries.some(e => e.pinned)
+        property bool sure: false
+        property real askedAt: 0
+        onSureChanged: if (sure) { askedAt = Date.now(); doubt.restart(); }
+        Timer { id: doubt; interval: 4000; onTriggered: clearAll.sure = false }
+        Connections { target: list; function onCanClearChanged() { clearAll.sure = false; } }
         y: edge.value + Theme.sectionGap
         width: parent.width
         height: Theme.launcherRow
@@ -212,13 +218,28 @@ Item {
             x: Theme.launcherIndent - 8
             height: parent.height
             text: "Clear all"
+            opacity: 1 - ask.opacity
+        }
+        Label {
+            id: ask
+            x: Theme.launcherIndent - 8
+            height: parent.height
+            text: clearAll.pins ? "Clear all but pinned?" : "Clear all now?"
+            opacity: Math.max(0, Math.min(1, asked.value))
+            Spring { id: asked; target: clearAll.sure ? 1 : 0 }
         }
         MouseArea {
             id: clearMouse
             anchors.fill: parent
             enabled: Clipboard.open && list.canClear
             hoverEnabled: true
-            onClicked: { Cove.tap(); Clipboard.clear(); }
+            onContainsMouseChanged: if (!containsMouse) clearAll.sure = false
+            onClicked: {
+                if (!clearAll.sure) clearAll.sure = true;
+                else if (Date.now() - clearAll.askedAt > 400) { clearAll.sure = false; Clipboard.clear(); }   // a double click is not an answer
+                else return;
+                Cove.tap();
+            }
         }
     }
 
