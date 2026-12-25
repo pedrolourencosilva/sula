@@ -7,6 +7,8 @@ Item {
     id: settings
     // Of the window: that of `Screen` is rounded up (2 at 1.5), and what is drawn at another size comes out soft
     readonly property real outputScale: QsWindow.window?.devicePixelRatio ?? Screen.devicePixelRatio
+    readonly property real density: Math.max(0.1, scale * outputScale)   // pixels of the display in one of its own
+    function whole(v) { return Math.round(v * density) / density; }
     signal closed()
 
     readonly property int pad: Theme.settingsTileGap
@@ -245,8 +247,9 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         layer.enabled: ends.active
+        layer.textureSize: ends.texture
         layer.effect: ends.effect
-        ScrollEdges { id: ends; viewport: sidebar }
+        ScrollEdges { id: ends; viewport: sidebar; zoom: Settings.zoom }
 
         Label {
             id: longest
@@ -414,10 +417,11 @@ Item {
         onContentHeightChanged: catchUp()
         Spring { id: scroll; moves: true; onValueChanged: flick.contentY = Math.max(0, Math.min(flick.scrollEnd, value)) }
         onMovementStarted: { settings.wanted = null; scroll.stop(); }
-        x: sidebar.width
-        y: headerHeight
-        width: settings.width - x
-        height: settings.height - y
+        // It ends in whole pixels of the display: its picture is drawn as it is, not stretched by a part of one
+        x: settings.whole(sidebar.width)
+        y: settings.whole(headerHeight)
+        width: settings.whole(settings.width - x)
+        height: settings.whole(settings.height - y)
         contentHeight: body.y + body.height + Theme.settingsGap
         opacity: Math.max(0, Math.min(1, pageIn.value)) * (1 - search.shown)
         visible: opacity > 0
@@ -427,9 +431,8 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
-        readonly property real density: Math.max(1, settings.scale) * settings.outputScale
         layer.enabled: edges.active
-        layer.textureSize: Qt.size(Math.ceil(width * density), Math.ceil(height * density))
+        layer.textureSize: Qt.size(Math.round(width * settings.density), Math.round(height * settings.density))
         layer.effect: edges.effect
         ScrollEdges { id: edges; viewport: flick; onTaken: { settings.wanted = null; scroll.stop(); } }
         PointHandler { acceptedButtons: Qt.LeftButton; onActiveChanged: if (active) settings.inside = true }   // the arrows go on from what was clicked
@@ -449,7 +452,7 @@ Item {
                 width: parent.width
                 active: settings.displayed?.id === "appearance"
                 visible: active
-                sourceComponent: SettingsPreview {}
+                sourceComponent: SettingsPreview { rasterDensity: settings.density }
             }
             Loader {
                 id: content
@@ -468,8 +471,9 @@ Item {
         active: true
         keys: settings.takeKey
         margin: Theme.settingsMargin
-        listX: sidebar.width + margin
-        listY: headerHeight + Theme.settingsInset
+        whole: settings.whole
+        listX: settings.whole(sidebar.width + margin)
+        listY: settings.whole(headerHeight + Theme.settingsInset)
         field { x: cross.x - pad - Theme.contextPadding - search.field.width; y: (headerHeight - search.field.height) / 2 }
         onChosen: entry => settings.go(entry)
     }

@@ -37,8 +37,13 @@ LazyLoader {
                 readonly property real area: window.fullscreen ? 0.85 : 1
                 readonly property real fit: area * Math.min(Math.max(1, parent.width) / Theme.settingsWindowWidth,
                     Math.max(1, parent.height) / Theme.settingsWindowHeight)
-                anchors.centerIn: parent
+                // On a whole pixel of the display, or what is drawn as a picture comes out soft
+                function onPixel(v) { return Math.round(v * outputScale) / outputScale; }
+                x: onPixel((parent.width - width * fit) / 2)
+                y: onPixel((parent.height - height * fit) / 2)
+                transformOrigin: Item.TopLeft
                 scale: fit
+                onFitChanged: Settings.zoom = fit
                 width: area * parent.width / fit
                 height: area * parent.height / fit
                 onClosed: Settings.open = false

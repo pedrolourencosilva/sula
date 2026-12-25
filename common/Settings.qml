@@ -11,6 +11,9 @@ Singleton {
     property bool open: false
     property string page: "appearance"
     property string anchor: ""
+    // How much larger than its size the window draws them (full screen): what is kept as a picture has to be made that much larger
+    property real zoom: 1
+    onOpenChanged: if (!open) zoom = 1
 
     // Opens them at what was found (an entry of SettingsIndex), on the focused screen. SettingsPages takes `asked`.
     property var asked: null

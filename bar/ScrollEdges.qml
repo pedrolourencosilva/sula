@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 import qs.common
 
 // Softens where a list is cut (a design rule: every list that scrolls has it). In the list:
@@ -16,6 +17,11 @@ Rectangle {
     required property Flickable viewport
     property Item over: viewport
     property int out: 0   // how far the glass goes on past the list: the line is by its side, off the rows
+    property real zoom: 1   // how much larger than its size the list is drawn: with it, `layer.textureSize: edges.texture`
+    readonly property size texture: {   // empty: the size Qt gives it
+        const density = zoom * (QsWindow.window?.devicePixelRatio ?? 1);
+        return zoom === 1 ? Qt.size(0, 0) : Qt.size(Math.max(1, Math.round(width * density)), Math.max(1, Math.round(height * density)));
+    }
     signal taken()   // the line is dragged
     // What does not fit gets the layer and the line. They go a step later, never while the list changes size: Qt was still
     // telling its size to what they had just taken away, and the shell fell with them (2026-12-24).

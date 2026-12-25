@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Widgets
 import qs.common
 
 // The answers of a choice from a long or open list: the current one stronger than the others (Pedro, 2026-12-24: no tick),
@@ -77,8 +76,9 @@ Item {
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: edges.active
+        layer.textureSize: edges.texture
         layer.effect: edges.effect
-        ScrollEdges { id: edges; viewport: view }
+        ScrollEdges { id: edges; viewport: view; zoom: Settings.zoom }
         model: list.shown
         delegate: Item {
             id: option
@@ -103,13 +103,14 @@ Item {
                 QuickSpring { id: glow; quick: true; target: option.pointed || pointer.pressed ? 1 : 0 }
                 PressSpring { id: push; held: pointer.pressed; heldScale: Theme.menuPressScale }
             }
-            IconImage {
+            AppIcon {
                 id: art
                 visible: list.pictured
                 x: Theme.settingsTileGap
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.largeIconSize
                 height: width
+                zoom: Settings.zoom
                 source: option.modelData.icon ? Launch.iconOf(option.modelData.icon) : ""
             }
             Label {

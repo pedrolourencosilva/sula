@@ -12,6 +12,7 @@ Item {
     property real margin: 0
     property alias field: box     // to place it
     signal chosen(var entry)
+    property var whole: v => v   // to whole pixels of the display
     property var keys: null   // what the keys do while nothing is searched for: true when it took one
     readonly property alias typing: input
 
@@ -119,15 +120,16 @@ Item {
         id: list
         x: search.listX
         y: search.listY
-        width: parent.width - x - search.margin
-        height: parent.height - y
+        width: search.whole(parent.width - x - search.margin)
+        height: search.whole(parent.height - y)
         opacity: search.shown
         visible: opacity > 0
         enabled: search.searching
         clip: true
         layer.enabled: edges.active
+        layer.textureSize: edges.texture
         layer.effect: edges.effect
-        ScrollEdges { id: edges; viewport: list; onTaken: scroll.stop() }
+        ScrollEdges { id: edges; viewport: list; zoom: Settings.zoom; onTaken: scroll.stop() }
         contentHeight: search.visibleResults.length * Theme.launcherRow
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds

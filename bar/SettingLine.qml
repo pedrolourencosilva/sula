@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Widgets
 import qs.common
 
 // One setting of a page: an icon, its name with the explanation under it, and what sets it at the
@@ -72,12 +71,13 @@ Item {
             path: line.icon
             color: BarTone.lit(glow.value)
         }
-        IconImage {
+        AppIcon {
             visible: line.image !== ""
             x: line.inset
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.iconSize
             height: width
+            zoom: Settings.zoom
             source: line.image
         }
         Column {

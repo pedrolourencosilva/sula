@@ -16,8 +16,9 @@ Flickable {
     interactive: contentHeight > height
     boundsBehavior: Flickable.StopAtBounds
     layer.enabled: edges.active
+    layer.textureSize: edges.texture
     layer.effect: edges.effect
-    ScrollEdges { id: edges; viewport: list }
+    ScrollEdges { id: edges; viewport: list; zoom: Settings.zoom }
     clip: true
     Column {
         id: lines

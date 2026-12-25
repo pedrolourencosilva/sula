@@ -11,8 +11,9 @@ Item {
     property real rasterDensity: 0
 
     layer.enabled: true
-    layer.textureSize: rasterDensity > 0
+    readonly property size raster: rasterDensity > 0
         ? Qt.size(Math.ceil(width * rasterDensity), Math.ceil(height * rasterDensity)) : Qt.size(0, 0)
+    layer.textureSize: raster
     layer.effect: MultiEffect { maskEnabled: true; maskSource: mask; maskSpreadAtMin: 1; maskThresholdMin: 0.5 }
 
     Item {
@@ -22,6 +23,7 @@ Item {
         height: fade.height
         visible: false
         layer.enabled: true
+        layer.textureSize: fade.raster
         Rectangle {
             anchors.fill: parent
             radius: fade.radius

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Effects
-import Quickshell.Widgets
 import qs.common
 
 // A panel of a material over a piece of the wallpaper; liquid with the real glass. A solid one shows as see-through as
@@ -14,7 +13,7 @@ Item {
     readonly property color ink: light ? Theme.dark : Theme.paperPopup
     readonly property real through: light ? 1 : Options.choice("solidTransparency")
 
-    ClippingRectangle {
+    SharpClip {
         id: frame
         anchors { fill: parent; margins: 6 }
         radius: Theme.menuRadius - 6
@@ -23,7 +22,7 @@ Item {
         Item {
             id: plateArea
             anchors { fill: parent; leftMargin: 26; rightMargin: 26; topMargin: 16; bottomMargin: 16 }
-            ClippingRectangle {   // what is behind, blurred
+            SharpClip {   // what is behind, blurred
                 visible: !sample.glass
                 anchors.fill: parent
                 radius: 12
