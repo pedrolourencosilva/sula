@@ -7,6 +7,7 @@ import Quickshell
 // opened, and waited 30 to 50 ms for it (measured 2026-12-22). About 4 MB, only with Liquid.
 Singleton {
     readonly property int width: 1280
+    readonly property int fineWidth: 2560   // where it is drawn large; read only while it is
     readonly property string source: address(WallpaperFile.path)
     function address(path) { return path === "" ? "" : "file://" + path.split("/").map(encodeURIComponent).join("/"); }
     readonly property Image kept: Image {

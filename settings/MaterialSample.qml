@@ -29,6 +29,7 @@ Item {
                 radius: 12
                 color: "transparent"
                 WallpaperPicture {
+                    blurred: true
                     x: -plateArea.x - frame.width; y: -plateArea.y - frame.height
                     width: frame.width * 3; height: frame.height * 3
                     layer.enabled: true
