@@ -42,13 +42,14 @@ Singleton {
     function undo() { if (canUndo && !saving) at--; }
     function redo() { if (canRedo && !saving) at++; }
 
-    // With something drawn, the first time only asks; a few seconds, or drawing on, take the question back
+    // With something drawn, the first time only asks. It waits for an answer: only drawing on, or another tool, takes the question back
     property bool sure: false
     property real askedAt: 0
-    onSureChanged: if (sure) { askedAt = Date.now(); doubt.restart(); }
+    onSureChanged: if (sure) askedAt = Date.now()
     onAtChanged: sure = false
     onStatesChanged: sure = false
-    Timer { id: doubt; interval: 4000; onTriggered: sketch.sure = false }
+    onToolChanged: sure = false
+    onInkChanged: sure = false
     function leave() {
         if (!open || saving) return;
         if (canUndo && !sure) sure = true;

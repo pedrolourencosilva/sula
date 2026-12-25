@@ -197,6 +197,7 @@ Scope {
                 }
 
                 onPressed: e => {
+                    Sketch.sure = false;
                     if (writing) { write(); return; }
                     from = pixel(e.x, e.y);
                     if (Sketch.tool === "crop") {
@@ -336,24 +337,7 @@ Scope {
                     Tool { path: Icons.undo; label: "Undo"; usable: Sketch.canUndo; onPicked: Sketch.undo() }
                     Tool { path: Icons.redo; label: "Redo"; usable: Sketch.canRedo; onPicked: Sketch.redo() }
                     Gap {}
-                    Item {   // Cancel, which turns into the question where it is
-                        id: leaving
-                        width: Theme.settingsAction + (discard.implicitWidth + 2 * Theme.settingsInset - Theme.settingsAction) * ask.value
-                        height: Theme.settingsAction
-                        Spring { id: ask; target: Sketch.sure ? 1 : 0 }
-                        Tool { visible: opacity > 0; opacity: Math.max(0, 1 - 2 * ask.value); path: Icons.close; label: "Cancel"; onPicked: Sketch.leave() }
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: opacity > 0
-                            opacity: Math.max(0, Math.min(1, 2 * ask.value - 1))
-                            radius: Theme.menuRadius - Theme.contextPadding
-                            color: Theme.highlight
-                            scale: dropped.factor
-                            PressSpring { id: dropped; held: drop.pressed; contentSize: leaving.width }
-                            Label { id: discard; anchors.centerIn: parent; text: "Discard"; font.weight: Theme.strongWeight }
-                            MouseArea { id: drop; anchors.fill: parent; enabled: Sketch.sure; hoverEnabled: true; onClicked: { Cove.tap(); Sketch.leave(); } }
-                        }
-                    }
+                    Tool { id: leaving; path: Icons.close; label: "Cancel"; onPicked: Sketch.leave() }
                     Item { width: 4; height: 1 }
                     Rectangle {
                         id: button
@@ -369,9 +353,65 @@ Scope {
                     }
                 }
             }
+
+            PopupGlass {   // the question, out of Cancel: away from the image when there is room
+                id: question
+                readonly property real gap: 8
+                readonly property bool below: plate.y >= plate.under && plate.y + plate.height + gap + height + Shot.margin <= win.height
+                readonly property real middle: plate.x + tools.x + leaving.x + leaving.width / 2
+                visible: Sketch.sure || ask.value > 0
+                screen: win.screen
+                place: Qt.point(x, y)
+                radius: Theme.menuRadius
+                width: inner.implicitWidth + 2 * Theme.contextPadding
+                height: inner.implicitHeight + 2 * Theme.contextPadding
+                x: Math.round(Math.max(Shot.margin, Math.min(win.width - width - Shot.margin, middle - width / 2)))
+                y: Math.round(below ? plate.y + plate.height + gap : plate.y - gap - height)
+                opacity: Math.max(0.0015, Math.min(1, ask.value))
+                transform: Scale {
+                    origin { x: question.middle - question.x; y: question.below ? -question.gap : question.height + question.gap }
+                    xScale: 0.7 + 0.3 * ask.still(1)   // as the right click menus
+                    yScale: xScale
+                }
+                Spring { id: ask; target: Sketch.sure && win.open && question.ready ? 1 : 0 }
+                MouseArea { anchors.fill: parent; hoverEnabled: true }
+                Column {
+                    id: inner
+                    x: Theme.contextPadding
+                    y: Theme.contextPadding
+                    spacing: Theme.contextPadding
+                    Label {
+                        width: answers.width
+                        height: Theme.menuRowHeight
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "Discard your changes?"
+                        font.weight: Theme.strongWeight
+                    }
+                    Row {
+                        id: answers
+                        spacing: Theme.contextPadding
+                        readonly property real each: Math.max(keep.least, drop.least)
+                        Answer { id: keep; width: parent.each; text: "Keep editing"; onChosen: Sketch.sure = false }
+                        Answer { id: drop; width: parent.each; text: "Discard"; onChosen: Sketch.leave() }
+                    }
+                }
+            }
         }
     }
 
+    component Answer: Rectangle {
+        id: answer
+        property alias text: words.text
+        readonly property real least: words.implicitWidth + 2 * Theme.settingsInset
+        signal chosen()
+        height: Theme.settingsAction
+        radius: Theme.menuRadius - Theme.contextPadding
+        color: Theme.highlight
+        scale: dip.factor
+        PressSpring { id: dip; held: touch.pressed; contentSize: answer.width }
+        Label { id: words; anchors.centerIn: parent; font.weight: Theme.strongWeight }
+        MouseArea { id: touch; anchors.fill: parent; enabled: Sketch.sure; hoverEnabled: true; onClicked: { Cove.tap(); answer.chosen(); } }
+    }
     component Gap: Item {
         width: 13
         height: Theme.settingsAction
