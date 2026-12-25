@@ -26,13 +26,13 @@ with tempfile.TemporaryDirectory() as tmp:
     apps.mkdir(parents=True)
     for id, name in APPS.items():
         (apps / (id + ".desktop")).write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
-    for directory in ("bar", "common", "scripts", "lock", "names"):
+    for directory in sorted({path.parent.name for path in root.glob("*/*.qml")} - {"sddm"}) + ["scripts", "lock", "names"]:
         shutil.copytree(root / directory, home / directory)
     (home / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
-import qs.bar
 import qs.common
+import qs.settings   // Launch reads the list of the settings from there
 
 ShellRoot {
     Timer {

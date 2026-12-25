@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.common
+import qs.menus
 
 // RAM usage, CPU, GPU and temperature: the ones chosen, as one button.
 BarGroup {

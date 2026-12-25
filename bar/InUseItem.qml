@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.menus
 
 // A symbol for each of the microphone, the camera and the screen, only while an app uses it (InUse). One button.
 BarGroup {

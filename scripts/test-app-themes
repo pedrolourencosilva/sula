@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
-    for folder in ("bar", "common", "scripts", "apps"):
+    for folder in sorted({path.parent.name for path in ROOT.glob("*/*.qml")} - {"sddm"}) + ["scripts", "apps"]:
         shutil.copytree(ROOT / folder, home / folder)
     own = home / ".config/sula"
     own.mkdir(parents=True)
@@ -22,8 +22,8 @@ with tempfile.TemporaryDirectory() as tmp:
     (home / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
-import qs.bar
 import qs.common
+import qs.settings
 ShellRoot {
     SettingsSupport { id: support; searching: false }
     readonly property string request: Wallpapers.themeRequest

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.menus
 
 // Pieces of the bar that open the same menu, as one button: one highlight, one label, one press. The pieces are
 // BarItems that only show; the menu hangs from the middle of them all.

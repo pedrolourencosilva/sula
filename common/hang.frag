@@ -50,7 +50,7 @@ layout(std140, binding = 0) uniform buf {
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D screenshot;
-layout(binding = 3) uniform sampler2D softScreenshot;   // the screen blurred once, read whole (bar/Softened.qml)
+layout(binding = 3) uniform sampler2D softScreenshot;   // the screen blurred once, read whole (pieces/Softened.qml)
 
 vec2 onto(vec2 p, vec4 map) { return clamp(map.xy + (turned > 0.0 ? p.yx : p) * map.zw, 0.0, 1.0); }   // to a picture
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);

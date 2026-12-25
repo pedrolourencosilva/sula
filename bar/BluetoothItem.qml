@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Bluetooth
 import qs.common
+import qs.menus
 
 // Bluetooth in the bar.
 BarItem {

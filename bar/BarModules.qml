@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell.Hyprland
 import qs.common
+import qs.edit
+import qs.menus
 
 // The modules of the bar, each placed where BarLayout has it: left, centre or right. One of each,
 // never made anew when they move.

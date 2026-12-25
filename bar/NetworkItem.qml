@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Networking
 import qs.common
+import qs.menus
 
 // The network in use, in the bar.
 BarItem {

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // The region screenshot (Print). The screen freezes, so menus and tooltips stay in the shot; a drag
-// picks the region and on release grim copies it. The windows are bar/ScreenshotWindow.qml.
+// picks the region and on release grim copies it. The windows are screenshot/ScreenshotWindow.qml.
 // Escape, a right click or a click that does not drag gives up.
 Singleton {
     id: shot

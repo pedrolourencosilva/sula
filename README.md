@@ -296,8 +296,11 @@ Only one program can show them: the first to start. Do not run another notificat
 ## Layout
 
 - `shell.qml`: entry point
-- `common/`: the theme and shared pieces
-- `bar/`: the status bar, the dock and the other windows
+- `common/`: the theme, the services and the state of the shell
+- `pieces/`: what the windows share: the glass, buttons, sliders
+- `bar/`, `menus/`: the status bar and what opens from it
+- `launcher/`, `dock/`, `notices/`, `screenshot/`, `widgets/`, `settings/`: one window or more each (`dock/` has the window switcher too)
+- `edit/`: "Edit bar & widgets"
 - `scripts/`: what runs outside the shell (screenshots)
 - `lock/`: the configs of hyprlock and hypridle
 - `sddm/`: the login screen

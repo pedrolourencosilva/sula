@@ -12,19 +12,20 @@ with tempfile.TemporaryDirectory() as tmp:
                XDG_RUNTIME_DIR=tmp, DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
     for key in ("CONFIG", "CACHE", "DATA", "STATE"):
         env["XDG_" + key + "_HOME"] = str(home / key.lower())
-    for directory in ("bar", "common", "scripts", "lock"):
+    for directory in sorted({path.parent.name for path in root.glob("*/*.qml")} - {"sddm"}) + ["scripts", "lock"]:
         shutil.copytree(root / directory, home / directory)
     for name, anchor, code in [
         ("SettingsSearch", "id: search", "property alias testQuery: input.text"),
         ("SettingsPages", "id: settings", "property alias query: search.testQuery\n    property alias testPage: content.item\n    property alias viewport: flick\n    property alias searchBox: search")
     ]:
-        path = home / "bar" / (name + ".qml")
+        path = home / "settings" / (name + ".qml")
         path.write_text(path.read_text().replace(anchor, anchor + "\n    " + code, 1))
     (home / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
-import qs.bar
 import qs.common
+import qs.menus
+import qs.settings
 
 ShellRoot {
     FloatingWindow {

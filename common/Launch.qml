@@ -227,7 +227,7 @@ Singleton {
         id: settings
         property bool wanted: false
         active: wanted
-        source: Qt.resolvedUrl("../bar/SettingsIndex.qml")
+        source: Qt.resolvedUrl("../settings/SettingsIndex.qml")
         onItemChanged: {
             if (!item) return;
             item.support.pages = false;

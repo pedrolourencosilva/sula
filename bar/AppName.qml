@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import qs.common
+import qs.pieces
 
 // Name of the app in use on this screen. Empty when there are no windows.
 Item {

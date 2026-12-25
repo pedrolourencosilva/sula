@@ -1,5 +1,7 @@
 import QtQuick
 import qs.common
+import qs.menus
+import qs.notices
 
 // Notifications in the bar.
 BarItem {

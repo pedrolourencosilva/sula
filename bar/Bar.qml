@@ -4,6 +4,12 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
+import qs.edit
+import qs.launcher
+import qs.menus
+import qs.notices
+import qs.pieces
+import qs.settings
 
 // The glass strip. The blur comes from a Hyprland layer rule (see README).
 PanelWindow {

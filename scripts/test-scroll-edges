@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for name, text in FILES.items():
         (home / name).write_text(text)
     for name in ("ScrollEdges", "ScrollLine"):
-        (home / (name + ".qml")).write_text((root / "bar" / (name + ".qml")).read_text().replace("import qs.common", 'import "qs"'))
+        (home / (name + ".qml")).write_text((root / "pieces" / (name + ".qml")).read_text().replace("import qs.common", 'import "qs"'))
     text = (root / "common" / "ScrollLines.qml").read_text()
     (home / "qs" / "ScrollLines.qml").write_text(text.replace("import Quickshell\n", "").replace("\nSingleton {", "\nQtObject {"))
     env = dict(os.environ, MALLOC_PERTURB_="165", QT_QPA_PLATFORM="offscreen")

@@ -11,7 +11,7 @@ import Quickshell.Io
 import Quickshell.Services.Polkit
 import Quickshell.Wayland
 import qs.common
-import qs.bar
+import qs.pieces
 
 // Asks for the password when an app needs root (mounting a disk, restarting into another system).
 // A process of its own, started by a user unit, so that a crash of sula cannot take it down. Glass

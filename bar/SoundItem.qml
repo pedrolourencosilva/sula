@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Services.Pipewire
 import qs.common
+import qs.menus
 
 // The volume in the bar.
 BarItem {

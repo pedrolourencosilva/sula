@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // The screenshot that was just taken: it shrinks from where it was on the screen to a corner, and stays there for a
-// moment (bar/ShotPreview.qml). One at a time: a new one takes the place of the one before. Nothing exists while there is none.
+// moment (screenshot/ShotPreview.qml). One at a time: a new one takes the place of the one before. Nothing exists while there is none.
 Singleton {
     id: shot
 
@@ -19,7 +19,7 @@ Singleton {
     property bool aloft: false       // its small copy is drawn, on its way to the corner
     property bool returning: false   // from the editor: its image is still there, to be taken over
     property rect origin             // where the editor takes it from
-    // The screen is frozen under it while it moves or is drawn on (bar/ShotBackdrop.qml).
+    // The screen is frozen under it while it moves or is drawn on (screenshot/ShotBackdrop.qml).
     property bool settled: false     // in the corner
     property bool dimmed: false      // the editor's shade is there, or still going out
     readonly property bool still: here && !settled || editing || dimmed

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.menus
 
 // The track playing. While paused it stays, with the pause symbol, until the app closes.
 BarItem {

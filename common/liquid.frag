@@ -1,5 +1,5 @@
 #version 440
-// The clear glass of the dock and the window switcher (bar/AppGlass.qml): what is behind it shows through, sharp and live.
+// The clear glass of the dock and the window switcher (pieces/AppGlass.qml): what is behind it shows through, sharp and live.
 // Only a little of the bar's colour, the light on its round edge, and its shadow. It reads no picture.
 // After a change, both: /usr/lib/qt6/bin/qsb --qt6 -o common/liquid.frag.qsb common/liquid.frag
 //                       /usr/lib/qt6/bin/qsb --qt6 -DTURN -o common/liquidturn.frag.qsb common/liquid.frag
@@ -26,7 +26,7 @@ layout(std140, binding = 0) uniform buf {
     float half_;      // half the smaller side: the bend scales with it, as measured at 2:34 of WWDC25 session 219
     vec2 place;       // the glass's top left on the screen
     vec4 wall;        // the wallpaper as the screen crops it: uv = wall.xy + screen point * wall.zw
-    float behindOn;   // 0 the wallpaper, 1 the windows' picture, blurred (bar/Underneath.qml); between, on a spring
+    float behindOn;   // 0 the wallpaper, 1 the windows' picture, blurred (pieces/Underneath.qml); between, on a spring
     vec4 behindMap;   // uv = behindMap.xy + screen point * behindMap.zw
     float painted;    // trial, the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
                       // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's light Regular (dockOptic "light")
