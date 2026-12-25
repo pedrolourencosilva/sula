@@ -46,6 +46,7 @@ Item {
         values: Hyprland.toplevels.values.filter(window => {
             const ipc = window.lastIpcObject, at = ipc?.at, size = ipc?.size;
             if (!window.wayland || !window.workspace || window.workspace !== under.monitor?.activeWorkspace || !at || !size || ipc.hidden) return false;
+            if (size[0] < 1 || size[1] < 1) return false;   // Hyprland gives a crowded one a negative size, and a capture of it ends the shell
             const x = at[0] - under.screen.x, y = at[1] - under.screen.y;
             return y + size[1] > under.part.y && y < under.part.y + under.part.height && x < under.part.x + under.part.width && x + size[0] > under.part.x;
         }).sort((a, b) => (a.lastIpcObject.floating ? 1 : 0) - (b.lastIpcObject.floating ? 1 : 0))
