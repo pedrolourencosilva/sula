@@ -281,7 +281,16 @@ Singleton {
         }
     }
 
+    // With no images, a folder is asked for, and the picker comes back with what is in it
+    readonly property bool bare: entries.length === 0 && !lister.running && WallpaperFile.folderReady
+    function chooseFolder() {
+        if (FolderChooser.busy || WallpaperFile.folderBusy) return;
+        Cove.tap();
+        Launch.close();
+        FolderChooser.choose("Choose a wallpaper folder", effectiveFolder, path => { WallpaperFile.setFolder(path); if (!Launch.open) toggle(); });
+    }
     function choose(connector = "") {
+        if (open && bare) { chooseFolder(); return false; }
         if (!current) return false;
         if (WallpaperFile.perDisplay) {
             if (!WallpaperFile.assign(connector, current.path)) return false;

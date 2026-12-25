@@ -183,11 +183,33 @@ Scope {
                         text: Wallpapers.current?.name ?? ""
                         color: Theme.dimmed
                     }
-                    Label {
+                    Column {
                         visible: Wallpapers.results.length === 0
                         anchors.centerIn: parent
-                        text: Wallpapers.entries.length > 0 ? "No matches" : "No images in " + Wallpapers.folder
-                        color: Theme.dimmed
+                        spacing: Theme.contextGap
+                        Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Wallpapers.entries.length > 0 ? "No results" : "No images in " + Wallpapers.folder
+                            color: Theme.dimmed
+                        }
+                        Item {   // the way out, also with Enter
+                            id: choice
+                            visible: Wallpapers.bare
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: words.implicitWidth + 2 * Theme.settingsInset
+                            height: Theme.settingsAction
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Theme.tileRadius
+                                color: Theme.highlight
+                                opacity: 0.6 + 0.4 * lit.value
+                                scale: push.factor
+                                Spring { id: lit; target: touch.containsMouse ? 1 : 0 }
+                                PressSpring { id: push; held: touch.pressed; contentSize: choice.width }
+                            }
+                            Label { id: words; anchors.centerIn: parent; text: "Choose folder…"; font.weight: Theme.strongWeight }
+                            MouseArea { id: touch; anchors.fill: parent; enabled: strip.open; hoverEnabled: true; onClicked: Wallpapers.chooseFolder() }
+                        }
                     }
 
                     // Dragging: the strip follows the pointer; on release the speed carries it on and it
