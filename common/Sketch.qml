@@ -29,6 +29,7 @@ Singleton {
         states = [{ marks: [], crop: null }];
         tool = "arrow";
         saving = false;
+        sure = false;
         open = true;
     }
     function put(state) {
@@ -40,6 +41,18 @@ Singleton {
     function undo() { if (canUndo && !saving) at--; }
     function redo() { if (canRedo && !saving) at++; }
 
+    // With something drawn, the first time only asks (Pedro, 2026-12-25); a few seconds, or drawing on, take the question back
+    property bool sure: false
+    property real askedAt: 0
+    onSureChanged: if (sure) { askedAt = Date.now(); doubt.restart(); }
+    onAtChanged: sure = false
+    onStatesChanged: sure = false
+    Timer { id: doubt; interval: 4000; onTriggered: sketch.sure = false }
+    function leave() {
+        if (!open || saving) return;
+        if (canUndo && !sure) sure = true;
+        else if (!canUndo || Date.now() - askedAt > 400) cancel();   // a double press is not an answer
+    }
     function cancel() { if (open && !saving) close(false); }
     function done() {
         if (!open || saving) return;

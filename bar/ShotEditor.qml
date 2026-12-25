@@ -257,7 +257,7 @@ Scope {
                 focus: true
                 Keys.onPressed: e => {
                     const ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier;
-                    if (e.key === Qt.Key_Escape) Sketch.cancel();
+                    if (e.key === Qt.Key_Escape) { if (!e.isAutoRepeat) Sketch.leave(); }
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) Sketch.done();
                     else if (ctrl && e.key === Qt.Key_Z) shift ? Sketch.redo() : Sketch.undo();
                     else if (ctrl && e.key === Qt.Key_Y) Sketch.redo();
@@ -319,7 +319,9 @@ Scope {
                                 anchors.centerIn: parent
                                 width: 16; height: 16; radius: 8
                                 color: swatch.modelData
-                                border { width: 1; color: Theme.outline }
+                                // One as dark, or as light, as the plate gets a line that shows
+                                readonly property bool lost: Math.abs(color.hslLightness - (Theme.lightGlass ? 1 : 0)) < 0.25
+                                border { width: 1; color: lost ? Theme.dimmed : Theme.outline }
                                 scale: dip.factor + 0.12 * over.value
                                 PressSpring { id: dip; held: dab.pressed; contentSize: 16 }
                                 Spring { id: over; target: dab.containsMouse && !swatch.chosen ? 1 : 0 }
@@ -331,7 +333,24 @@ Scope {
                     Tool { path: Icons.undo; label: "Undo"; usable: Sketch.canUndo; onPicked: Sketch.undo() }
                     Tool { path: Icons.redo; label: "Redo"; usable: Sketch.canRedo; onPicked: Sketch.redo() }
                     Gap {}
-                    Tool { path: Icons.close; label: "Cancel"; onPicked: Sketch.cancel() }
+                    Item {   // Cancel, which turns into the question where it is
+                        id: leaving
+                        width: Theme.settingsAction + (discard.implicitWidth + 2 * Theme.settingsInset - Theme.settingsAction) * ask.value
+                        height: Theme.settingsAction
+                        Spring { id: ask; target: Sketch.sure ? 1 : 0 }
+                        Tool { visible: opacity > 0; opacity: Math.max(0, 1 - 2 * ask.value); path: Icons.close; label: "Cancel"; onPicked: Sketch.leave() }
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: opacity > 0
+                            opacity: Math.max(0, Math.min(1, 2 * ask.value - 1))
+                            radius: Theme.menuRadius - Theme.contextPadding
+                            color: Theme.highlight
+                            scale: dropped.factor
+                            PressSpring { id: dropped; held: drop.pressed; contentSize: leaving.width }
+                            Label { id: discard; anchors.centerIn: parent; text: "Discard?"; font.weight: Theme.strongWeight }
+                            MouseArea { id: drop; anchors.fill: parent; enabled: Sketch.sure; hoverEnabled: true; onClicked: { Cove.tap(); Sketch.leave(); } }
+                        }
+                    }
                     Item { width: 4; height: 1 }
                     Rectangle {
                         id: button
