@@ -164,13 +164,11 @@ Item {
         Loader {
             active: item.lead !== null && !item.upright
             visible: active
-            y: words.y   // a symbol that is a character
             height: parent.height
             sourceComponent: item.lead
         }
         Item {   // the text; where it changes, the former end fades out of the place of the new one
             id: words
-            y: -TextLine.lift(height)
             visible: item.text !== "" || item.fading
             readonly property string line: item.text   // inside a Loader, `item` is not this one
             readonly property int count: item.count

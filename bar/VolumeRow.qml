@@ -29,10 +29,12 @@ RowLayout {
         id: mute
         visible: row.iconOn !== "" || row.appIcon !== ""
         Layout.preferredWidth: Theme.iconSize
-        Layout.preferredHeight: Theme.iconSize
+        Layout.preferredHeight: Theme.iconSize + Theme.iconSize % 2   // even, as in Icon
 
         Rectangle {
-            anchors { fill: parent; margins: -5 }
+            anchors { centerIn: parent; alignWhenCentered: false }
+            width: Theme.iconSize + 10
+            height: width
             radius: 7
             color: Theme.highlight
             opacity: lit.value
@@ -40,7 +42,7 @@ RowLayout {
         }
         PressSpring { id: push; held: muteMouse.pressed; contentSize: Theme.iconSize; symbol: row.appIcon === "" ? row.iconOn : "" }
         Loader {
-            anchors.fill: parent
+            anchors { centerIn: parent; alignWhenCentered: false }
             scale: push.factor
             sourceComponent: row.appIcon !== "" ? own : symbol
             Component {

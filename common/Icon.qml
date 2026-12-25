@@ -11,7 +11,13 @@ Item {
     property real trim: 0   // empty grid units to cut from each side, for narrow shapes
 
     width: size * (24 - 2 * trim) / 24
-    height: size
+    // An even height, and no rounding by the anchors: a symbol of 15 or 17 in an even row went half a pixel up in one place
+    // and down in another, off the middle of its text. The larger ones are buttons, with no text beside them.
+    height: size + size % 2
+    implicitWidth: width
+    implicitHeight: size + size % 2
+    anchors.alignWhenCentered: false
+    readonly property real drop: (height - size) / 2 - (size <= Theme.iconSize ? TextLine.rise : 0)
 
     property string shown: ""
     property string leaving: ""
@@ -53,7 +59,7 @@ Item {
         width: icon.size
         height: icon.size   // explicit: Shape derives its implicit size from the path
         preferredRendererType: Shape.CurveRenderer
-        transform: Translate { x: -icon.trim * icon.size / 24 + glyph.inset; y: glyph.inset }
+        transform: Translate { x: -icon.trim * icon.size / 24 + glyph.inset; y: glyph.inset + icon.drop }
 
         ShapePath {
             fillColor: Qt.rgba(icon.color.r, icon.color.g, icon.color.b, icon.color.a * glyph.strength)

@@ -58,7 +58,8 @@ Item {
         property color color: Theme.text
         width: size
         height: size
-        Icon { visible: path !== ""; path: system.about[parent.name].icon; size: parent.size; color: parent.color }
+        anchors.alignWhenCentered: false
+        Icon { anchors.verticalCenter: parent.verticalCenter; visible: path !== ""; path: system.about[parent.name].icon; size: parent.size; color: parent.color }
         Label { anchors.centerIn: parent; text: system.about[parent.name].glyph; font.pixelSize: Math.round(parent.size * Theme.fontSize / Theme.iconSize); color: parent.color }
     }
     component Number: Label {

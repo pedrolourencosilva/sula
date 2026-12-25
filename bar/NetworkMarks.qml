@@ -12,6 +12,7 @@ Row {
     readonly property int size: Theme.smallIconSize
 
     spacing: 6
+    height: size + size % 2   // even, and in the middle of the text, as in Icon
 
     Drawing {
         visible: marks.locked
@@ -24,6 +25,7 @@ Row {
     }
 
     component Drawing: Shape {   // on a grid of 16
+        anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: -TextLine.rise; alignWhenCentered: false }
         width: marks.size
         height: marks.size
         preferredRendererType: Shape.CurveRenderer

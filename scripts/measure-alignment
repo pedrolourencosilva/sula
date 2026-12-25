@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Prints where each shape of a strip of a screenshot begins, ends and has its middle, to a fraction of a pixel.
+Usage: scripts/measure-alignment shot.png scale x0 x1 y0 y1   (logical pixels; needs Pillow and NumPy)"""
+import sys
+import numpy as np
+from PIL import Image
+
+if len(sys.argv) != 7:
+    sys.exit(__doc__)
+scale, x0, x1, y0, y1 = map(float, sys.argv[2:])
+left, top = round(x0 * scale), round(y0 * scale)
+strip = np.asarray(Image.open(sys.argv[1]).convert("L")).astype(float)[top:round(y1 * scale), left:round(x1 * scale)]
+back = np.median(strip)
+strip = np.abs(strip - back)   # dark on light too
+ink = np.clip((strip - 20) / max(1, np.percentile(strip, 99.7) - 20), 0, 1)
+columns = [*(ink.max(0) > 0.3), False]
+start = None
+for x, on in enumerate(columns):
+    if on and start is None:
+        start = x
+    elif not on and start is not None:
+        rows = ink[:, start:x].max(1)
+        seen = np.where(rows > 0.12)[0]
+        first = (top + seen[0] + 1 - rows[seen[0]]) / scale
+        last = (top + seen[-1] + rows[seen[-1]]) / scale
+        print(f"x {(left + start) / scale:7.1f}  width {(x - start) / scale:5.1f}  top {first:7.2f}  bottom {last:7.2f}  middle {(first + last) / 2:7.2f}")
+        start = None

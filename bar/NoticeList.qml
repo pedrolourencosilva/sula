@@ -54,7 +54,7 @@ ColumnLayout {
                     }
                 }
                 Badge {
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors { verticalCenter: parent.verticalCenter; alignWhenCentered: false }
                     notice: app.mine[0] ?? null
                 }
                 Label {
@@ -159,16 +159,18 @@ ColumnLayout {
                 }
             }
             Loader {
-                y: 6
+                y: words.y + title.parent.y + title.y + (title.height - Theme.iconSize) / 2   // the middle of the title
                 active: line.alone
                 sourceComponent: Badge { notice: line.modelData }
             }
             ColumnLayout {
+                id: words
                 anchors { fill: parent; leftMargin: Theme.menuIndent; rightMargin: 2; topMargin: 4; bottomMargin: 4 }
                 spacing: 0
                 RowLayout {
                     spacing: 10
                     Label {
+                        id: title
                         Layout.fillWidth: true
                         text: line.modelData.title
                         elide: Text.ElideRight

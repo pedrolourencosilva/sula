@@ -85,8 +85,7 @@ Item {
         Loader {
             active: row.icon !== ""
             visible: active
-            Layout.preferredWidth: Theme.iconSize    // a Shape's own size is not the icon's
-            Layout.preferredHeight: Theme.iconSize
+            Layout.preferredWidth: Theme.iconSize
             sourceComponent: Icon { path: row.icon; color: row.ink }
         }
         Loader {
@@ -120,7 +119,6 @@ Item {
             active: row.mark !== ""
             visible: active
             Layout.preferredWidth: Theme.iconSize
-            Layout.preferredHeight: Theme.iconSize
             sourceComponent: Icon { path: row.mark; color: row.ink }
         }
         Loader {

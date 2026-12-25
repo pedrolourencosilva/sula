@@ -32,10 +32,10 @@ Item {
             anchors.centerIn: parent
             spacing: 8
             Item {
-                anchors.verticalCenter: parent.verticalCenter
+                anchors { verticalCenter: parent.verticalCenter; alignWhenCentered: false }
                 width: Theme.smallIconSize
                 height: width
-                Icon { size: Theme.smallIconSize; path: pill.icon; color: Theme.inverse; opacity: 1 - wheel.opacity }
+                Icon { anchors.verticalCenter: parent.verticalCenter; size: Theme.smallIconSize; path: pill.icon; color: Theme.inverse; opacity: 1 - wheel.opacity }
                 Wheel { id: wheel; turning: pill.waiting; ink: Theme.inverse }
             }
             Label { anchors.verticalCenter: parent.verticalCenter; text: pill.text; font.weight: Theme.strongWeight; color: Theme.inverse }

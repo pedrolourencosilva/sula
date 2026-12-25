@@ -218,6 +218,7 @@ Scope {
                                 Layout.alignment: Qt.AlignTop
                                 Layout.preferredWidth: Theme.iconSize
                                 Layout.preferredHeight: Theme.iconSize
+                                transform: Translate { y: title.parent.y + title.y + (title.height - Theme.iconSize) / 2 }   // the middle of the title
                                 sourceComponent: row.notice.critical ? bell : row.modelData.popupOwn ? mark : row.modelData.popupIcon !== "" ? appIcon : bell
                                 Component { id: mark; Icon { path: Icons.sula } }
                                 Component { id: appIcon; MonoIcon { size: Theme.iconSize; source: row.modelData.popupIcon } }
@@ -235,6 +236,7 @@ Scope {
                                 RowLayout {
                                     spacing: 10
                                     Label {
+                                        id: title
                                         Layout.fillWidth: true
                                         text: row.modelData.popupTitle
                                         font.weight: Theme.strongWeight
