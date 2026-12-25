@@ -48,7 +48,9 @@ Item {
     }
     function offer() {   // against its "more"
         const row = Emoji.rowOf(Emoji.selected);
-        if (row >= 0) menuWanted(Emoji.current, (Emoji.selected - Emoji.rows[row].from + 0.5) * cell + Theme.launcherRow / 2 - Theme.iconSize / 2, tops[row] - view.contentY + Theme.iconSize);
+        if (row < 0) return;
+        const middle = (Emoji.selected - Emoji.rows[row].from + 0.5) * cell;
+        menuWanted(Emoji.current, middle + Theme.launcherRow / 2 - Theme.iconSize / 2, tops[row] - view.contentY + Theme.iconSize);
     }
     Spring { id: edge; moves: true; target: grid.viewHeight }   // moves with the glass
 

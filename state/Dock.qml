@@ -43,7 +43,11 @@ Singleton {
     function entry(key) { return running[key]?.entry ?? entries[key] ?? null; }
     function windows(key) { return running[key]?.windows ?? []; }
     function name(key) { return key === finder ? "Search" : AppNames.of(key); }
-    function icon(key) { return key === finder ? Qt.resolvedUrl("../common/search.svg") : key === AppNames.own ? Qt.resolvedUrl("../common/settings.svg") : Launch.iconOf(entry(key)?.icon || key); }
+    function icon(key) {
+        if (key === finder) return Qt.resolvedUrl("../common/search.svg");
+        if (key === AppNames.own) return Qt.resolvedUrl("../common/settings.svg");
+        return Launch.iconOf(entry(key)?.icon || key);
+    }
 
     // Opening and going to windows
 
@@ -123,7 +127,15 @@ Singleton {
         command: [Quickshell.shellDir + "/scripts/tray-apps"]
         stdout: StdioCollector { onStreamFinished: dock.trayApps = JSON.parse(text || "[]") }
     }
-    Timer { id: trayChange; interval: 300; onTriggered: { if (!trayReader.wanted) return; if (trayReader.running) restart(); else trayReader.running = true; } }   // time for the icon to have a name
+    Timer {
+        id: trayChange
+        interval: 300   // time for the icon to have a name
+        onTriggered: {
+            if (!trayReader.wanted) return;
+            if (trayReader.running) restart();
+            else trayReader.running = true;
+        }
+    }
     Connections {
         target: SystemTray.items
         function onValuesChanged() { trayChange.restart(); }

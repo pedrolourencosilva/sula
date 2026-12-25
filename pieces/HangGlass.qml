@@ -66,7 +66,7 @@ ShaderEffect {
     readonly property real blend: Theme.liquidBlend
     readonly property real cap: Theme.liquidCap
     readonly property real lift: Options.lightLift
-    readonly property color stain: opticName === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
+    readonly property color stain: BarTone.stain(opticName)
     readonly property real loaded: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
     // Detached: the wallpaper comes in over the fallback on the spring, with no jump. Connected keeps it as it was.
     Spring { id: reveal; target: glass.loaded }

@@ -134,7 +134,12 @@ Item {
                                     border { width: 1; color: Theme.outline }
                                 }
                             }
-                            Mini { id: front; look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0]); place: Qt.rect(pile.x + piles.edit.inset.x, piles.line + piles.edit.inset.y, 0, 0); scale: 1 + 0.05 * lit.value }
+                            Mini {
+                                id: front
+                                look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0])
+                                place: Qt.rect(pile.x + piles.edit.inset.x, piles.line + piles.edit.inset.y, 0, 0)
+                                scale: 1 + 0.05 * lit.value
+                            }
                         }
                         Label {
                             anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
@@ -215,7 +220,13 @@ Item {
                             y: -piles.around
                             width: piles.edit.whole(small.width + 2 * piles.around)
                             height: piles.edit.whole(small.height + 2 * piles.around)
-                            Mini { id: small; x: piles.around; y: piles.around; look: Widgets.look(loader.modelData.kind, one.modelData); place: Qt.rect(one.toX + piles.edit.inset.x, one.toY + piles.edit.inset.y, 0, 0) }
+                            Mini {
+                                id: small
+                                x: piles.around
+                                y: piles.around
+                                look: Widgets.look(loader.modelData.kind, one.modelData)
+                                place: Qt.rect(one.toX + piles.edit.inset.x, one.toY + piles.edit.inset.y, 0, 0)
+                            }
                         }
                         RectangularShadow {   // the name may fall on the wallpaper, on a small screen
                             anchors.fill: called

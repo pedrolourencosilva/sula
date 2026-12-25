@@ -61,7 +61,6 @@ Item {
     onTurnChanged: if (turn === 1) Qt.callLater(settle)
     readonly property bool pictured: reads && screen !== null && place.x >= 0 && wallImage.status === Image.Ready
     function paintOf(look) { return ({ light: 3, dark: 4, tinted: 4 })[look] ?? (look !== "solid" ? 0 : BarTone.tinted ? 2 : 1); }
-    function stainOf(look) { return look === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1); }   // "tinted": the dark glass goes to the wallpaper's colour
     property rect underPart: Qt.rect(place.x - 48, place.y - 48, width + 96, height + 96)
     readonly property bool overWindows: pictured && !free && (under.item?.ready ?? false)
     readonly property bool bends: clear
@@ -122,11 +121,11 @@ Item {
             readonly property real clearOptic: plate.bends ? 1 : 0
             readonly property real painted: plate.painted
             readonly property real lift: Options.lightLift
-            readonly property color stain: plate.stainOf(plate.look)
+            readonly property color stain: BarTone.stain(plate.look)
             readonly property real turn: plate.turn
             readonly property real paintedFrom: plate.paintOf(plate.lookFrom)
             readonly property real clearFrom: plate.lookFrom === "clear" ? 1 : 0
-            readonly property color stainFrom: plate.stainOf(plate.lookFrom)
+            readonly property color stainFrom: BarTone.stain(plate.lookFrom)
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))
             readonly property Item behind: under.item?.picture ?? wallImage
             readonly property vector4d behindMap: Qt.vector4d(-plate.underPart.x / plate.underPart.width, -plate.underPart.y / plate.underPart.height,

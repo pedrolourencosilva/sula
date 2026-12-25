@@ -210,7 +210,13 @@ Scope {
                         Slide { id: slideX }
                         Slide { id: slideY }
                         transform: Translate { x: slideX.value; y: slideY.value }
-                        Label { id: name; anchors.centerIn: parent; text: Arrange.names[chip.modelData]; color: host.light(BarTone.lit(lit.value)); Spring { id: lit; target: chip.lit ? 1 : 0 } }
+                        Label {
+                            id: name
+                            anchors.centerIn: parent
+                            text: Arrange.names[chip.modelData]
+                            color: host.light(BarTone.lit(lit.value))
+                            Spring { id: lit; target: chip.lit ? 1 : 0 }
+                        }
                         MouseArea {
                             id: chipMouse
                             anchors.fill: parent

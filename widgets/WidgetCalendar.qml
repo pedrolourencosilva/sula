@@ -152,7 +152,9 @@ Item {
                 spacing: Theme.widgetGap / 2
                 WeekDays { id: header; width: parent.width }
                 Dates {   // as tall as there is room for, up to square
-                    readonly property int rows: Math.ceil(((calendar.month.getDay() - Days.first + 7) % 7 + new Date(calendar.month.getFullYear(), calendar.month.getMonth() + 1, 0).getDate()) / 7)
+                    readonly property int before: (calendar.month.getDay() - Days.first + 7) % 7   // empty, in the first week
+                    readonly property int days: new Date(calendar.month.getFullYear(), calendar.month.getMonth() + 1, 0).getDate()
+                    readonly property int rows: Math.ceil((before + days) / 7)
                     readonly property real room: parent.parent.height - grid.y - header.height - grid.spacing
                         - (Agenda.configured ? foot.height + Theme.widgetGap / 2 : 0)
                     width: parent.width

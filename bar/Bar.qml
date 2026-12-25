@@ -100,7 +100,10 @@ PanelWindow {
             anchors.fill: parent
             active: strip.shaded > 0 || Options.floatingBar && (edit.near || edit.editing)
             opacity: Math.max(0.0015, edit.veil)   // as EditDesktop: drawn before it is asked for
-            sourceComponent: EditBackdrop { screen: bar.modelData; from: Qt.point(Place.bar === "right" ? bar.modelData.width - Theme.barHeight : 0, Place.bar === "bottom" ? bar.modelData.height - Theme.barHeight : 0) }
+            sourceComponent: EditBackdrop {
+                screen: bar.modelData
+                from: Qt.point(Place.bar === "right" ? screen.width - Theme.barHeight : 0, Place.bar === "bottom" ? screen.height - Theme.barHeight : 0)
+            }
         }
 
         BarLift { id: lift; monitor: bar.monitor; kept: Arrange.editing || launcher.open || menuHost.open || Menus.barHeld === bar.modelData.name }
@@ -243,7 +246,9 @@ PanelWindow {
                     target: Menus
                     function onOverBar(ask) {
                         if (ask.screen !== bar.screen || !right.enabled) return;
-                        const spot = right.mapFromItem(null, ask.at.x - (Place.bar === "right" ? bar.screen.width - bar.width : 0), ask.at.y - (Place.bar === "bottom" ? bar.screen.height - bar.height : 0));
+                        const x = ask.at.x - (Place.bar === "right" ? bar.screen.width - bar.width : 0);
+                        const y = ask.at.y - (Place.bar === "bottom" ? bar.screen.height - bar.height : 0);
+                        const spot = right.mapFromItem(null, x, y);
                         if (!right.contains(spot)) return;
                         ask.taken = true;
                         right.find(spot.x, spot.y);

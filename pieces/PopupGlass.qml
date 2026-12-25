@@ -75,7 +75,7 @@ Rectangle {
             readonly property real optic: box.optic
             readonly property real cap: Theme.liquidCap
             readonly property real lift: Options.lightLift
-            readonly property color stain: Options.liquidOptic === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
+            readonly property color stain: BarTone.stain(Options.liquidOptic)
             fragmentShader: Qt.resolvedUrl("../common/thick.frag.qsb")
         }
     }

@@ -227,7 +227,10 @@ PopupWindow {
         height: menu.boxHeight
         opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, menu.seen)) * menu.fade   // as GlassReady.unseen
         scale: 0.7 + 0.3 * reveal.still(1)
-        transformOrigin: menu.level ? (menu.back ? Item.Right : Item.Left) : menu.back ? Item.TopRight : menu.centred ? (menu.up ? Item.Bottom : Item.Top) : menu.up ? Item.BottomLeft : Item.TopLeft
+        transformOrigin: menu.level ? (menu.back ? Item.Right : Item.Left)
+            : menu.back ? Item.TopRight
+            : menu.centred ? (menu.up ? Item.Bottom : Item.Top)
+            : menu.up ? Item.BottomLeft : Item.TopLeft
 
         Loader {
             anchors.fill: parent
@@ -245,7 +248,7 @@ PopupWindow {
                 readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5, dark: 6, tinted: 7 })[Options.liquidOptic] ?? 0
                 readonly property real cap: Theme.liquidCap
                 readonly property real lift: Options.lightLift
-                readonly property color stain: Options.liquidOptic === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1)   // "tinted": the dark glass goes to the wallpaper's colour
+                readonly property color stain: BarTone.stain(Options.liquidOptic)
                 readonly property vector3d shade: Qt.vector3d(Theme.smallShadowStrength, Theme.smallShadowReach, Theme.smallShadowDrop)
                 readonly property vector3d contact: Qt.vector3d(Theme.contactShadowStrength, Theme.contactShadowReach, Theme.contactShadowDrop)
                 fragmentShader: Qt.resolvedUrl("../common/thick.frag.qsb")
@@ -294,7 +297,15 @@ PopupWindow {
                     source: menu.appIcon
                 }
                 Icon { visible: menu.appIcon === "" && menu.symbol !== ""; x: 10; y: (Theme.menuRowHeight - height) / 2; path: menu.symbol; size: Theme.smallIconSize }
-                Label { visible: text !== ""; x: 10; width: Theme.smallIconSize; height: Theme.menuRowHeight; horizontalAlignment: Text.AlignHCenter; text: menu.letters[""] ?? ""; font.pixelSize: Theme.smallIconSize }
+                Label {
+                    visible: text !== ""
+                    x: 10
+                    width: Theme.smallIconSize
+                    height: Theme.menuRowHeight
+                    horizontalAlignment: Text.AlignHCenter
+                    text: menu.letters[""] ?? ""
+                    font.pixelSize: Theme.smallIconSize
+                }
                 Label {
                     id: name
                     x: 8 + Theme.menuIndent

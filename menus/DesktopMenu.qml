@@ -96,11 +96,15 @@ Scope {
                 return;
             }
             const holds = box => at.x >= box.x && at.x < box.x + box.width && at.y >= box.y && at.y < box.y + box.height;
-            if (Dock.over(screen, at) || Place.edge(screen) > 0 && holds(Place.box(Place.bar, 0, 0, Place.upright ? screen.height : screen.width, Theme.barHeight, screen.width, screen.height))) return;
+            const bar = Place.box(Place.bar, 0, 0, Place.upright ? screen.height : screen.width, Theme.barHeight, screen.width, screen.height);
+            if (Dock.over(screen, at) || Place.edge(screen) > 0 && holds(bar)) return;
             for (const plate of Widgets.plates(Widgets.shown(screen))) {
                 const box = Widgets.box(plate, screen);
                 if (!holds(box)) continue;
-                const near = member => { const p = Widgets.inside(member); return Math.hypot(Math.max(0, box.x + p.x - at.x, at.x - box.x - p.x - p.width), Math.max(0, box.y + p.y - at.y, at.y - box.y - p.y - p.height)); };
+                const near = member => {   // how far from it the click was
+                    const p = Widgets.inside(member), x = box.x + p.x, y = box.y + p.y;
+                    return Math.hypot(Math.max(0, x - at.x, at.x - x - p.width), Math.max(0, y - at.y, at.y - y - p.height));
+                };
                 host.ask(screen, ask.at, plate.members.reduce((best, member) => near(member) < near(best) ? member : best).widget);
                 return;
             }

@@ -52,7 +52,8 @@ PanelWindow {
     readonly property real folded: Math.min(Theme.dockMarkSlot / Theme.dockSlot, fit)   // the line of marks, beside the icons at full size
 
     readonly property int reach: Theme.dockFloat + Theme.dockHeight - Math.round(Theme.dockIcon * (1 - fit))   // how high it gets
-    readonly property bool free: !Dock.over(screen, Place.box(side, (screenLength - length * fit) / 2 - Theme.dockPadding, 0, length * fit + 2 * Theme.dockPadding, reach, screen.width, screen.height))
+    readonly property bool free: !Dock.over(screen, Place.box(side, (screenLength - length * fit) / 2 - Theme.dockPadding, 0,
+        length * fit + 2 * Theme.dockPadding, reach, screen.width, screen.height))   // no window over it
     // The ink of the marks: on the wallpaper white or dark by the light of it there, as the floating bar's; over a window,
     // or on a solid plate, that of the theme. A window mostly ends above the line of marks.
     BarTone.Tint {
@@ -152,7 +153,14 @@ PanelWindow {
     Spring { id: notice; moves: true; target: panel.feels && hover.hovered ? 1 : 0 }
     ClickGuard {}
     FreeUploads { inside: area; running: true }
-    HoverHandler { id: hover; onHoveredChanged: panel.feel(); onPointChanged: { panel.feel(); if (hovered && panel.zooms) panel.pointer = panel.on(point.position); } }   // of the whole window, but the mask leaves only the area
+    HoverHandler {   // of the whole window, but the mask leaves only the area
+        id: hover
+        onHoveredChanged: panel.feel()
+        onPointChanged: {
+            panel.feel();
+            if (hovered && panel.zooms) panel.pointer = panel.on(point.position);
+        }
+    }
 
     // The apps that show, with the closed ones on their way out. Only ever added to at the end: where
     // each one goes is worked out apart, so that none is made again when the order changes.
