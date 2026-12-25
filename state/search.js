@@ -87,3 +87,6 @@ function sortFiles(paths, text) {
         .map(f => Object.assign(f, { start: plain(f.name).startsWith(wanted) ? 0 : 1 }))
         .sort((a, b) => a.start - b.start || a.path.length - b.path.length);
 }
+
+// Of what has points, the `count` with the most.
+function best(all, count) { return all.filter(m => m.points > 0).sort((a, b) => b.points - a.points).slice(0, count); }

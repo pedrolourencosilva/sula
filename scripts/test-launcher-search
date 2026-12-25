@@ -83,7 +83,7 @@ ShellRoot {
                 }
                 if (step === steps.length) {
                     Launch.close();
-                    if (Launch.all.length > 0) throw new Error("The settings are still loaded");
+                    if (Launch.settings.all.length > 0) throw new Error("The settings are still loaded");
                     console.log("Launcher search passed");
                     Qt.quit();
                     return;
