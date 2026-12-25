@@ -29,7 +29,7 @@ Singleton {
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
 
     // The colours: the base, what opens over it when solid and with glass, and the dark of the tooltips.
-    readonly property bool tinted: Options.tone === "wallpaper" && !Options.liquidChosen && WallpaperTint.known   // Liquid has its own, dark (Pedro, 2026-12-21)
+    readonly property bool tinted: Options.tone === "wallpaper" && !Options.liquidChosen && WallpaperTint.known   // Liquid has its own, dark
     function tint(lightness) {
         const found = Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation);
         return Qt.hsla(WallpaperTint.hue, WallpaperTint.saturation < Theme.tintGrey ? found : Math.max(Theme.tintLeastSaturation, found), lightness, 1);
@@ -56,10 +56,10 @@ Singleton {
 
     function linear(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
     function luminance(r, g, b) { return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b); }
-    // The ink of the floating bar: one for the whole bar (Pedro, 2026-12-22), never a mix of colours.
+    // The ink of the floating bar: one for the whole bar, never a mix of colours.
     // Chosen by the average light of the wallpaper along the bar, as macOS does. But dark only where it can be read all along:
-    // else white with a shadow, as light behind dark text looked like a glow (Pedro, 2026-12-24).
-    // From one to the other on the spring, as the text of the Material (Pedro, 2026-12-23).
+    // else white with a shadow, as light behind dark text looked like a glow.
+    // From one to the other on the spring, as the text of the Material.
     readonly property color barInk: Options.floatingBar && cells.length > 0 ? barInked.now : Theme.text
     Tint { id: barInked; to: tone.barInkAtRest }
     readonly property color barInkAtRest: {
@@ -79,7 +79,7 @@ Singleton {
         const all = edges[side] ?? [];
         return all.slice(Math.max(0, Math.floor(from * all.length)), Math.max(1, Math.ceil(to * all.length)));
     }
-    // The shadow behind the text of the floating bar (Pedro, 2026-12-24): one ink cannot be readable all along a wallpaper with
+    // The shadow behind the text of the floating bar: one ink cannot be readable all along a wallpaper with
     // light and dark parts. In each of the 16 parts as dense as its dimmed ink needs (barDimmed), so it may be nowhere.
     readonly property var shadeAtRest: Options.floatingBar ? cells.map(cell => shadeOver(cell)) : []
     property var shadeFrom: []
@@ -99,8 +99,7 @@ Singleton {
         const n = Array.from({ length: 16 }, (_, i) => shadeAt(i));
         return Qt.matrix4x4(n[0], n[4], n[8], n[12], n[1], n[5], n[9], n[13], n[2], n[6], n[10], n[14], n[3], n[7], n[11], n[15]);   // by rows; the shader reads columns
     }
-    // Where the wallpaper asks for it, the dimmed ink of the bar is nearly white: a stronger ink needs a fainter shadow
-    // (Pedro, 2026-12-24: of four, the least noticeable one).
+    // Where the wallpaper asks for it, the dimmed ink of the bar is nearly white: a stronger ink needs a fainter shadow.
     readonly property real liftedAlpha: Math.max(0.9, Theme.dimmedAtRest.a)
     Spring {
         id: lifted
@@ -145,7 +144,7 @@ Singleton {
         return sum + (y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y) / all.length;
     }, 0)
     readonly property real least: blurred ? 0 : Theme.sharpAlpha
-    // Dark stays dark at the most transparency, as Apple's dark glass: not the wallpaper's colour (Pedro, 2026-12-21)
+    // Dark stays dark at the most transparency, as Apple's dark glass: not the wallpaper's colour
     readonly property real floor: Options.tone === "dark" && !Options.liquid ? Theme.darkLeast : Theme.background.a
     Spring { id: bar; target: Math.max(tone.floor, tone.least, ...tone.cells.map(c => tone.needed(base.to, c))) }
     Spring { id: page; target: Math.max(tone.floor, tone.least, ...tone.all.map(c => tone.needed(base.to, c))) }
@@ -181,7 +180,7 @@ Singleton {
     }
 
     // What follows from it, Light and Dark too (Automatic), waits until the new wallpaper has faded in and then turns on the
-    // springs (Pedro, 2026-12-23): together, the widgets drew at each frame of the fade, and each time Hyprland blurred the
+    // springs: together, the widgets drew at each frame of the fade, and each time Hyprland blurred the
     // screen again. The process that draws the wallpaper says when (DesktopMenu has the socket).
     property bool fading: false
     property var held: null   // measured, and not in use yet

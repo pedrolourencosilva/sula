@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 
+// Where sound comes out and goes in, and which one is in use.
 Scope {
     id: root
 

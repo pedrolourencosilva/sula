@@ -22,7 +22,7 @@ Rectangle {
     readonly property color disabled: Qt.rgba(1, 1, 1, 0.35)
     readonly property color highlight: Qt.rgba(1, 1, 1, 0.14)
     readonly property color alert: "#ff6961"
-    // The system's font (Pedro, 2026-12-15), as fontconfig gives it to the chosen person: the greeter runs
+    // The system's font, as fontconfig gives it to the chosen person: the greeter runs
     // as another user, who does not see their fontconfig, so lock-screen leaves the families in
     // /var/lib/sula/<user>/font as names of empty files: "text@<family>", and "display@<family>" for the
     // time. Without them, this user's own.

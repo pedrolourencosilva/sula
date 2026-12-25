@@ -103,11 +103,10 @@ Scope {
     // down again on the same page.
     property bool away: false
     // The same while the bar is edited: up into the bar, and down again at Done. Kept meanwhile, with the picture
-    // its glass has from before the dark: made again, it waited for the dark to go and came with a stutter
-    // (Pedro, 2026-12-22).
+    // its glass has from before the dark: made again, it waited for the dark to go and came with a stutter.
     property bool aside: false   // until it is back: the dark waits for it (EditShade)
     // It goes up once the desktop has covered the windows: with them still in sight, the first five frames, the fastest,
-    // came at half the rate (measured 2026-12-23).
+    // came at half the rate (measured).
     property bool waiting: false
     Timer { id: late; interval: 150; onTriggered: host.leave() }
     function leave() { if (waiting) { waiting = false; close(); } }
@@ -142,7 +141,7 @@ Scope {
     }
 
     // The bar goes to another side: back into it first, and out of it again there, on the same page. Made unseen while the
-    // bar comes in, it comes out once bar and dock are still: with them moving, its first five frames were uneven (measured 2026-12-23).
+    // bar comes in, it comes out once bar and dock are still: with them moving, its first five frames were uneven (measured).
     property bool following: false
     Connections {
         target: Place
@@ -198,7 +197,7 @@ Scope {
             WlrLayershell.namespace: "sula-menu"   // to share its blur rule
             WlrLayershell.layer: host.aside || host.dark || Arrange.near === host.window.screen.name ? WlrLayer.Overlay : WlrLayer.Top   // over the dark of the editing
             // The keyboard only after the first frame: taken as the layer maps, Hyprland drew at half
-            // the rate for the first quarter second of the reveal (measured 2026-12-21).
+            // the rate for the first quarter second of the reveal (measured).
             WlrLayershell.keyboardFocus: !host.open || !ready ? WlrKeyboardFocus.None
                 : host.called && host.here ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
             mask: Region { item: host.open ? footprint : null }
@@ -244,7 +243,7 @@ Scope {
                 SettingsPages {
                     id: pages
                     // One picture while it moves: the glass is large, and drawing the page again on top of it lost
-                    // frames in the first third of the way (2026-12-22). Its last touches show as it arrives.
+                    // frames in the first third of the way. Its last touches show as it arrives.
                     layer.enabled: true
                     layer.live: !panel.moving   // not `reveal` here: the page has a function of that name
                     x: Place.bar === "right" ? parent.width - width : 0   // uncovered from the side of the bar

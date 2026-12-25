@@ -21,8 +21,8 @@ TEXT_HEX = "##ffffffeb"
 DISABLED_HEX = "##ffffff59"
 ALERT = "rgba(255, 105, 97, 1.0)"
 BRIGHTNESS = "0.55"   # of the wallpaper; less, with the dimmed text at 0.75, over a very light one (see brighten())
-# The system's font, through fontconfig (Pedro, 2026-12-15). hyprlock's sizes are in device pixels, so a
-# rule of fontconfig by size (Pedro's fonts.conf: SF Pro Display from 15 pt) would see the scale: main()
+# The system's font, through fontconfig. hyprlock's sizes are in device pixels, so a
+# rule of fontconfig by size (another cut of a font from 15 pt) would see the scale: main()
 # asks for the families at sula's own sizes instead, text at 11 pt and the time at 100.
 FONT = "sans-serif"
 TIME_FONT = "sans-serif"

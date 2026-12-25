@@ -89,7 +89,7 @@ Item {
         color: field.dimmedInk
         font.weight: Theme.strongWeight
     }
-    component Prompt: Label {   // that this is written in: the magnifier and what it searches (Pedro, 2026-12-24). What is written starts where the word does
+    component Prompt: Label {   // that this is written in: the magnifier and what it searches. What is written starts where the word does
         property real shown: 1
         visible: input.text === ""
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }

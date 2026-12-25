@@ -221,7 +221,7 @@ Singleton {
 
     // Where so many cells, held at a point, would join a plate as long as one of their sides: the one they cover most,
     // by a quarter of a cell or more, up to all of it, on the side they are moved towards. Against it, or a little over
-    // it, they only stand side by side: joining from the edge made plates nobody wanted (Pedro, 2026-12-23).
+    // it, they only stand side by side: joining from the edge made plates nobody wanted.
     function joint(cells, at, plates, screen) {
         const [columns, rows] = cells, width = span(columns), height = span(rows), last = lastCell(cells, screen);
         const into = Theme.widgetCell * 0.25, level = Theme.widgetCell * 0.4;

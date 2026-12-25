@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.options
 
+// Night light, through hyprsunset: on, off or by the time of the sun.
 Singleton {
     id: root
 
@@ -17,7 +18,7 @@ Singleton {
     readonly property var appliedTemperature: state.applied
     readonly property string error: state.failure || (mode === "night" ? Sun.error : "")
     // At night, a choice by hand in the control centre holds until the next sunset or sunrise, also across a restart; then the
-    // schedule goes on (Pedro, 2026-12-24). A later boundary than the one kept means that it is over.
+    // schedule goes on. A later boundary than the one kept means that it is over.
     readonly property var held: {
         const kept = Options.stored("nightLightHeld");
         return mode === "night" && kept && Sun.known && Math.abs(Sun.boundary - kept.until) < 600000 ? kept : null;

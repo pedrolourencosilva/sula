@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+// Which app opens what: the browser, files, images and the like. Read and set with xdg-settings and xdg-mime.
 Scope {
     id: root
 

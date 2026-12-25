@@ -4,7 +4,7 @@ import qs.pieces
 import qs.services
 import qs.state
 
-// The answers of a choice from a long or open list: the current one stronger than the others (Pedro, 2026-12-24: no tick),
+// The answers of a choice from a long or open list: the current one stronger than the others (no tick),
 // a field to filter them when there are many, the rest scrolls.
 Item {
     id: list

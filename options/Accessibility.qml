@@ -1,6 +1,7 @@
 pragma Singleton
 import Quickshell
 
+// What the Accessibility page sets: motion, transparency, contrast, and the size of text and pointer.
 Singleton {
     readonly property bool reduceMotion: Options.stored("reduceMotion") ?? Options.defaults.reduceMotion
     readonly property bool reduceTransparency: Options.stored("reduceTransparency") ?? Options.defaults.reduceTransparency

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+// The font of sula: the one chosen, or the generic family of the system when it is missing.
 Singleton {
     id: root
 

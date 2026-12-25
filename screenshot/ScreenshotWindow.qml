@@ -102,7 +102,7 @@ LazyLoader {
                         border { width: 1; color: win.ink }
                     }
 
-                    PopupGlass {   // the size of the image, in its own pixels, and what Shift does (Pedro, 2026-12-24); under the selection, or over it at the bottom
+                    PopupGlass {   // the size of the image, in its own pixels, and what Shift does; under the selection, or over it at the bottom
                         id: plate
                         readonly property real ratio: win.modelData.devicePixelRatio
                         readonly property bool wanted: win.region.width > 0 && win.region.height > 0

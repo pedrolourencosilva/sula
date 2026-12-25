@@ -1,7 +1,7 @@
 import QtQuick
 
 // A text that may be long, in a view that shows a little of it. Qt draws all the letters of a Text at once, in sight or not,
-// and 10,000 of them stop the motion for 0.3 s (2026-12-24). In short pieces, only the ones near the view are drawn.
+// and 10,000 of them stop the motion for 0.3 s. In short pieces, only the ones near the view are drawn.
 Column {
     id: long
     property string text: ""

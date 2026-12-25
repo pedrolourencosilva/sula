@@ -16,11 +16,11 @@ ShaderEffect {
     readonly property real separate: detached ? 1 : 0
     property bool windows: false     // shows the windows behind, and not only the wallpaper
     property real diffuseBevel: 0
-    // Trial optics (common/hang.frag): "stock" the glass as it was, "regular", "clear", "regular4", "regular4soft", "light" or "dark" (Options.liquidOptic)
+    // The optic (common/hang.frag), by name: "stock" the plain liquid glass, "regular", "clear", "regular4", "regular4soft", "light" or "dark" (Options.liquidOptic)
     property string opticName: Options.liquidOptic
     property real extent: 0          // how large the piece is: its width, or the height of a control
     readonly property real optic: ({ regular: 1, clear: 2, regular4: 3, regular4soft: 4, light: 5, dark: 6, tinted: 7 })[opticName] ?? 0
-    // Another material comes in over the one before on the spring, as the text changes its colour with it (Pedro, 2026-12-22).
+    // Another material comes in over the one before on the spring, as the text changes its colour with it.
     // Both are drawn only meanwhile. Back to the one before half way: from where it was.
     property real opticFrom: 0
     property real opticLast: -1
@@ -125,7 +125,7 @@ ShaderEffect {
             }
         }
     }
-    // For the trial optics, the picture of the screen blurred once (Softened), as it comes.
+    // For the optics, the picture of the screen blurred once (Softened), as it comes.
     readonly property Item softScreenshot: softGlance.item
     Loader {
         id: softGlance

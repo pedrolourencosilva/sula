@@ -4,7 +4,7 @@ import qs.services
 import qs.state
 
 // The buttons an app puts in its notification, as they arrive and in the list. Side by side with the same width while every name
-// fits; else each as wide as its name asks, and what does not fit goes to another line (Pedro, 2026-12-25).
+// fits; else each as wide as its name asks, and what does not fit goes to another line.
 Item {
     id: box
     property var actions: []

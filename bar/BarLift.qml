@@ -3,7 +3,7 @@ import Quickshell.Hyprland
 import qs.common
 
 // The floating bar leaves by its edge while the windows of another workspace slide across it, and comes back as they
-// settle (Pedro, 2026-12-23). Several changes in a row: it stays out until the last. `value`: 0 in its place, 1 out.
+// settle. Several changes in a row: it stays out until the last. `value`: 0 in its place, 1 out.
 Spring {
     id: lift
     required property var monitor

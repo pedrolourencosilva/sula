@@ -17,7 +17,7 @@ Scope {
     readonly property point inset: desk.item ? Place.inset(screen, desk.item.width, desk.item.height) : Qt.point(0, 0)   // where these windows start
     property real room: screen.width - (Place.upright ? Place.edge(screen) : 0)   // the width there is for the boxes
     // The settings come back over the dark, which goes once they are there: with every frame of it the whole
-    // screen is drawn again, and both at once lost half the frames (measured 2026-12-22).
+    // screen is drawn again, and both at once lost half the frames (measured).
     property bool held: false
     Spring { id: shade; target: (host.editing || host.held) && (desk.item?.ready ?? false) ? 1 : 0 }
     readonly property real shown: Math.max(0, Math.min(1, shade.value))
@@ -68,7 +68,7 @@ Scope {
     }
 
     // Made a little at a time while it is only offered: at once, it stopped the menu it is offered in for 200 ms as that
-    // opened (measured 2026-12-23). Asked for before it is ready, the rest at once.
+    // opened (measured). Asked for before it is ready, the rest at once.
     onEditingChanged: if (editing) for (const part of [desk, offers, finish]) if (!part.item) part.active = true
     LazyLoader {
         id: desk

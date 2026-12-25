@@ -113,7 +113,7 @@ Item {
                     }
                     Spring { id: turn; moves: true; target: entry.turned ? 90 : 0 }
                     Spring { id: aside; moves: true; target: entry.picked && !cross.shown ? 0 : 1 }   // with the keys there is no cross
-                    CloseButton {   // the rest of the text and the buttons of the app (Pedro, 2026-12-25)
+                    CloseButton {   // the rest of the text and the buttons of the app
                         symbol: Icons.chevronRight
                         anchors { right: dots.left; rightMargin: 3; verticalCenter: parent.verticalCenter }
                         rotation: turn.value

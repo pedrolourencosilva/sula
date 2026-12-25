@@ -10,7 +10,7 @@ import "search.js" as Find
 
 // The window switcher (Super+Tab): the windows, most recent first, and the one chosen. It asks
 // Hyprland for them only when it opens; letting go of Super goes to the chosen one. A quick tap goes to the window before with
-// nothing drawn and no sound (Pedro, 2026-12-25): it shows once Super is held for `Theme.switcherWait`, or at a second Tab.
+// nothing drawn and no sound: it shows once Super is held for `Theme.switcherWait`, or at a second Tab.
 Singleton {
     id: switcher
 

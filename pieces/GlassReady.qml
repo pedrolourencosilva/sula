@@ -3,7 +3,7 @@ import qs.options
 
 // Says when a window's glass can start to move. Its first frame must be on the screen and, with the
 // liquid glass, the pictures of what is behind on the GPU: coming during the move, they took two to
-// four frames from it (measured 2026-12-22).
+// four frames from it (measured).
 Item {
     id: start
     required property MenuGlass plate

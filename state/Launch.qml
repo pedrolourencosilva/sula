@@ -94,7 +94,7 @@ Singleton {
         show("apps");
     }
     // Sums and measures need no prefix, so nothing shows that they are there: found by name, it shows some, and one chosen is
-    // written in the field (Pedro, 2026-12-24).
+    // written in the field.
     property bool exampling: false
     function showExamples() {
         const answer = text => {

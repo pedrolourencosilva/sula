@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+// What the About page tells of the machine and of the programs sula runs on.
 Scope {
     id: root
 

@@ -3,7 +3,7 @@ import Quickshell
 import qs.common
 
 // The label of something under the pointer: it comes out of it after a moment (at once after another one: Tips), and goes back into it. Only for what is not
-// on the screen already (Pedro, 2026-12-23); a name counts when the symbol is not enough to tell: an app, a tool.
+// on the screen already; a name counts when the symbol is not enough to tell: an app, a tool.
 Scope {
     id: tip
     required property Item item

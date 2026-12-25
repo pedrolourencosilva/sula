@@ -6,6 +6,7 @@ import qs.common
 import qs.options
 import qs.pieces
 
+// The colour picker: a glass over the frozen screens, and the colour under the pointer copied with a click.
 Scope {
     id: picker
     property bool open: false
@@ -17,7 +18,7 @@ Scope {
 
     signal zoomed(int steps)   // with the keys: the screen under the pointer may not be the one that has the keyboard
 
-    // That the wheel zooms is told until it is used once, and each time only for a moment (Pedro, 2026-12-24).
+    // That the wheel zooms is told until it is used once, and each time only for a moment.
     property bool telling: false
     onOpenChanged: telling = open && !Options.zoomKnown
     Timer { interval: 4000; running: picker.telling; onTriggered: picker.telling = false }

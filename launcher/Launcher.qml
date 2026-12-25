@@ -79,7 +79,7 @@ Scope {
 
         PanelWindow {
             id: panel
-            // The apps lose no frames as they open (measured 2026-12-22), so they wait for the first one only.
+            // The apps lose no frames as they open (measured), so they wait for the first one only.
             // Once ready it stays so, whatever it turns into.
             property bool ready: false
             readonly property bool able: Launch.mode === "apps" ? start.shown : start.ready
@@ -152,7 +152,7 @@ Scope {
                 // A new grab, which starts again with only the writer, gives the keyboard back.
                 property bool retaking: false
                 // Floating, only near the end of the reveal: taken while the glass moves, Hyprland
-                // drew at half the rate (measured 2026-12-21).
+                // drew at half the rate (measured).
                 active: launcher.open && !retaking && (reveal.value > 0.9 || !launcher.floating)
                 // Opened over a menu, its window ends this grab when it goes, some 0.4 s later: it is taken once more.
                 property bool firm: !Launch.over
@@ -205,7 +205,7 @@ Scope {
                     height: panel.fieldHeight + panel.listHeight
                     opacity: Math.max(Launch.mode === "apps" ? 0 : start.unseen, Math.min(1, reveal.value * 1.6 - 0.6))
                     // The history is drawn once and moves as a picture. Drawing its rows again at every frame of
-                    // the fade took 5 to 8 ms of the 8 there are, and it often fell to half the rate (2026-12-22).
+                    // the fade took 5 to 8 ms of the 8 there are, and it often fell to half the rate.
                     layer.enabled: Launch.mode !== "apps" && reveal.value < 1
 
                     Loader {

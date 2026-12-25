@@ -14,7 +14,7 @@ Item {
 
     anchors.fill: parent
     z: 1   // over the list, to see what comes before the list takes it
-    WheelHandler {   // it only looks. Never give one a `parent`: Qt falls (2026-12-25)
+    WheelHandler {   // it only looks. Never give one a `parent`: Qt falls
         acceptedDevices: PointerDevice.TouchPad
         blocking: false
         onWheel: event => glide.touched(event)

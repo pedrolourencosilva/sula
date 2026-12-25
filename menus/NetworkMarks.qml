@@ -3,7 +3,7 @@ import QtQuick.Shapes
 import qs.common
 
 // What a network of the list shows at its end: a lock when it will ask for a password, and how strong it is. Thin lines and not
-// the filled symbols of the rest (Pedro, 2026-12-24): there is one on each line, and full ones weighed more than the names.
+// the filled symbols of the rest: there is one on each line, and full ones weighed more than the names.
 Row {
     id: marks
     property bool locked: false

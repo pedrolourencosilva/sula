@@ -32,8 +32,8 @@ Singleton {
         }
         return found;
     }
-    // Not an app: it opens the launcher. Saved with the pinned ones, but always first, in a section of its own; there on a new
-    // installation (Pedro, 2026-12-24)
+    // Not an app: it opens the launcher. Saved with the pinned ones, but always first, in a section of its own; a new
+    // installation has it
     readonly property string finder: "sula:search"
     readonly property bool finding: pinned.includes(finder)
     readonly property var fixed: pinned.filter(key => key !== finder && (entries[key] || running[key]))   // not the uninstalled ones

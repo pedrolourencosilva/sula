@@ -128,7 +128,7 @@ Singleton {
     function unfold() {}
     function fold() {}
 
-    // Skin tones: each emoji keeps its own (Pedro, 2026-12-24)
+    // Skin tones: each emoji keeps its own
 
     readonly property var tones: ({ "Default": "", "Light": "\u{1F3FB}", "Medium light": "\u{1F3FC}", "Medium": "\u{1F3FD}", "Medium dark": "\u{1F3FE}", "Dark": "\u{1F3FF}" })
     function toned(item, tone) {

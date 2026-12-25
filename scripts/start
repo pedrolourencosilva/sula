@@ -3,7 +3,7 @@
 # MALLOC_CONF tunes jemalloc, which Quickshell is built with: 2 arenas instead of 4 per CPU, no cache for
 # each of its ~60 threads, and memory freed for 1 s goes back to the system, through a thread of its own,
 # as otherwise that waits for the next allocation. It must be set before the process starts, so it cannot
-# live in shell.qml. Measured on 2026-12-16 against 4 arenas and 3 s: 20 to 30 MB of PSS less, and 3 %
+# live in shell.qml. Measured against 4 arenas and 3 s: 20 to 30 MB of PSS less, and 3 %
 # more CPU while something moves. Huge pages are turned off by no-hugepages.
 here=$(dirname "$(readlink -f "$0")")
 # Only the first start in this compositor session, never a QML reload or scripts/restart.
@@ -15,8 +15,8 @@ fi
 if [ "$1" = --restart ]; then shift; fi
 export MALLOC_CONF="${MALLOC_CONF:-narenas:2,tcache:false,dirty_decay_ms:1000,muzzy_decay_ms:0,background_thread:true}"
 export QML_IMPORT_PATH="$here/../native/build${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-# Quickshell 0.3.2 has a way of its own to come back, but loses the path of the config and stays down (measured on
-# 2026-12-24). It is off here, or some day there would be two bars. The system still keeps the crash: coredumpctl.
+# Quickshell 0.3.2 has a way of its own to come back, but loses the path of the config and stays down (measured).
+# It is off here, or some day there would be two bars. The system still keeps the crash: coredumpctl.
 export QS_DISABLE_CRASH_HANDLER=1
 falls=0
 while :; do

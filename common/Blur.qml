@@ -10,11 +10,11 @@ import qs.options
 // through it, never the windows behind, and no opacity for every window is added to it.
 // With the liquid glass, the dock and the switcher ask for blur themselves, only over a window (BackgroundEffect).
 // The widgets move by themselves: Hyprland's own move, under the desktop being edited, had it blur the wallpaper again on every
-// frame, for half a second after each drop (measured 2026-12-22: 40 to 110 ms of GPU in every 140).
+// frame, for half a second after each drop (measured: 40 to 110 ms of GPU in every 140).
 // The layer under a menu that takes the clicks outside it is as large as the screen and shows nothing: Hyprland's fade of it
-// drew the whole screen again on every frame while the menu came, half of all that opening one cost (measured 2026-12-23).
+// drew the whole screen again on every frame while the menu came, half of all that opening one cost (measured).
 // A layer with nothing to blur has no `xray` either: one layer with it, on any screen, and Hyprland blurs the wallpaper of every
-// screen again at each change of it, with nobody to show it (measured 2026-12-23: 3.1 to 1.4 ms a frame on an empty 1080p screen).
+// screen again at each change of it, with nobody to show it (measured: 3.1 to 1.4 ms a frame on an empty 1080p screen).
 // The password prompt has no shaders (polkit.qml): flat, it asks for the blur of what is behind it, with every material.
 // The bar changes size when it goes to another side: Hyprland's stretch of that is off while it does.
 // No `order` in a rule for the menus: it also stacks them, under the catcher, which then takes their clicks.

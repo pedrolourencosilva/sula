@@ -4,7 +4,7 @@ import Quickshell.Wayland
 
 // A picture of a screen, laid over it. The windows above it are as large as the screen and see-through, so Hyprland drew
 // everything under them again at each of their frames: on a 4K screen 7.9 ms of GPU of the 8.3 there are at 120 Hz. This one
-// is opaque and hides all that from it: 2.7 ms (measured 2026-12-23).
+// is opaque and hides all that from it: 2.7 ms (measured).
 // An opaque window is black until it has the picture, which only comes to one that is shown: it waits past the corner of the screen
 // with one pixel in it. It cannot grow there instead, Hyprland stretches the first picture for a frame.
 PanelWindow {

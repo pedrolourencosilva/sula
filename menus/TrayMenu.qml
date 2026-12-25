@@ -4,7 +4,7 @@ import qs.common
 import qs.pieces
 import "trayOpen.js" as TrayOpen
 
-// The menu of a tray icon. Scrolls when it would not fit. On top, a line that opens the app, when its own menu has none (Pedro, 2026-12-24).
+// The menu of a tray icon. Scrolls when it would not fit. On top, a line that opens the app, when its own menu has none.
 Item {
     id: menu
 

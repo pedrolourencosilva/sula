@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "ics.js" as Ics
 
+// The events of the calendars: read from their addresses, kept, and told to the menus and widgets.
 Singleton {
     id: agenda
 

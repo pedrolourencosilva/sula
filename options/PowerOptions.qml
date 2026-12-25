@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+// The power profile of the system (saver, balanced, performance), read and set only while something holds it.
 Scope {
     id: root
 

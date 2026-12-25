@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
+// The keyboards, mice and touchpads, and what Hyprland has set for them.
 Scope {
     id: root
 

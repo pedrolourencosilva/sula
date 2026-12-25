@@ -44,7 +44,7 @@ void main() {
     vec2 p = qt_TexCoord0 * size - vec2(size.x / 2.0, topRoom);
     float off = edge(p);
     if (off <= -0.5) { fragColor = vec4(0.0); return; }   // under the glass, most of it: not seen
-    // The window starts at the bar's edge, so the shadow cannot go on above it: it used to stop
+    // The window starts at the bar's edge, so the shadow cannot go on above it: it would stop
     // there in a straight line. It gets shorter towards that edge instead, down to nothing, and
     // its outer edge bends round the corner of the glass.
     float down = clamp((p.y + topRoom) / (reach + drop), 0.0, 1.0);

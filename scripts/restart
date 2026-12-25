@@ -2,7 +2,7 @@
 # Restarts sula's shell (shell.qml) once, leaving the wallpaper and the password prompt alone.
 #   scripts/restart
 # Why not `qs kill`: Quickshell 0.3.2 segfaults while it tears down its Wayland objects on the way out
-# (every `qs kill` since 2026-12-11 left a report in ~/.cache/quickshell/crashes), and its crash handler
+# (every `qs kill` leaves a report in ~/.cache/quickshell/crashes), and its crash handler
 # starts the shell again in the same process. Starting it by hand after that gave two bars. A process
 # killed with SIGKILL cannot run that handler. Nothing in sula saves anything when it closes.
 shell="$HOME/.config/quickshell/sula/shell.qml"

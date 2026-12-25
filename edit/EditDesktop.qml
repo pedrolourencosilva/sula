@@ -21,7 +21,7 @@ Item {
     required property bool editing
     readonly property point inset: Place.inset(screen, width, height)   // where this starts on the screen
     readonly property bool loaded: paper.status !== Image.Loading || late
-    // Made as it is offered (Arrange.near), and drawn once out of sight before it moves: the first frame of all of it took 65 to 130 ms (measured 2026-12-22)
+    // Made as it is offered (Arrange.near), and drawn once out of sight before it moves: the first frame of all of it took 65 to 130 ms (measured)
     readonly property bool ready: drawn > 1 && complete
     property int drawn: 0
     Connections {
@@ -29,7 +29,7 @@ Item {
         function onFrameSwapped() { if (edit.complete) { if (edit.loaded) edit.drawn++; edit.Window.window.update(); } }
     }
     // Only offered, its widgets and piles come one on each frame: all at once they stopped the menu, and the light under
-    // the pointer, for 130 ms and then 80 (measured 2026-12-23). Asked for, the rest at once.
+    // the pointer, for 130 ms and then 80 (measured). Asked for, the rest at once.
     property var queue: []   // the keys to come
     readonly property bool complete: queue.length === 0 && piles.there >= piles.count
     onCompleteChanged: if (complete) Window.window?.update()
@@ -71,7 +71,7 @@ Item {
 
     Loader { id: covers; anchors.fill: parent; source: "EditCovers.qml"; onLoaded: item.active = Qt.binding(() => edit.veil >= 1) }   // not there without the native module
     // Only around the desktop: drawn under it too, it and the shadow took a third of what sula spends on each frame of the
-    // move, when the GPU has none to spare (measured 2026-12-23, 4K).
+    // move, when the GPU has none to spare (measured, 4K).
     Item {
         id: hole   // in whole pixels of the screen, or at a scale of 1.5 a line of what is behind shows between two pieces; and inside the corners
         function up(at) { return Math.ceil(at * edit.density - 0.01) / edit.density; }

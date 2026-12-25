@@ -39,7 +39,7 @@ Scope {
         id: go
         target: genie.up ? 1 : 0
         // Once arrived: it is out of sight under the desktop, and Hyprland does so much as a window goes that it
-        // stopped the way up for 40 to 60 ms (measured 2026-12-23).
+        // stopped the way up for 40 to 60 ms (measured).
         onRunningChanged: if (!running && genie.up) genie.window.visible = false
         onValueChanged: if (genie.leaving && value < 0.002) genie.landed()
     }
@@ -88,7 +88,7 @@ Scope {
         }
     }
     // The desktop comes over the windows first, under the picture, which waits for it: with three layers of the whole
-    // screen over all that and its blur, the first six frames of the way up took 15 to 36 ms (measured 2026-12-23).
+    // screen over all that and its blur, the first six frames of the way up took 15 to 36 ms (measured).
     property bool waiting: false
     Timer { id: rise; interval: 150; onTriggered: genie.lift() }   // no bar on that screen
     function lift() {

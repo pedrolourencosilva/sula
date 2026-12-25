@@ -6,14 +6,14 @@ import qs.common
 import qs.options
 
 // The box of everything small that pops up: the right click menus and the names in the dock.
-// With the trial optic R4 (Options.liquidOptic) and where it is on the screen known (`screen`, `place`), it is Apple's
-// dark Regular, as the right click menus: a picture of what is behind, taken as it shows, blurred and toned by thick.frag.
+// With one of the measured optics (Options.liquidOptic) and where it is on the screen known (`screen`, `place`), it is Apple's
+// Regular, as the right click menus: a picture of what is behind, taken as it shows, blurred and toned by thick.frag.
 Rectangle {
     id: box
     property color tint: BarTone.popup
     property var screen: null
     property point place: Qt.point(-1, -1)   // its top left on the screen
-    property int blurMax: 16   // of the picture behind, with the trial optic: about 6 px, as Apple's small pieces
+    property int blurMax: 16   // of the picture behind, with an optic: about 6 px, as Apple's small pieces
     readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5, dark: 6, tinted: 7 })[Options.liquidOptic] ?? 0
     readonly property bool apple: Options.liquid && optic > 0 && screen !== null && place.x >= 0
     readonly property bool ready: !apple || (capture.item?.hasContent ?? false)   // the picture it draws with is here
@@ -28,7 +28,7 @@ Rectangle {
     Loader {   // what is behind, as it was when this showed
         id: capture
         // Only while its window is on the screen: a hidden one is `visible` too, and the dock's names held a picture per monitor
-        // from the start. Coming back from sleep, Quickshell 0.3.2 took it again with the monitor gone, and crashed (2026-12-22).
+        // from the start. Coming back from sleep, Quickshell 0.3.2 took it again with the monitor gone, and crashed.
         active: box.apple && box.visible && (box.QsWindow.window?.visible ?? false)
         sourceComponent: Item {
             readonly property bool hasContent: view.hasContent

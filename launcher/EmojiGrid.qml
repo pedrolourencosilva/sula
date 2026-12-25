@@ -17,7 +17,7 @@ Item {
     readonly property real viewHeight: Emoji.results.length === 0 ? Theme.launcherRow : Math.min(Theme.launcherAppRows * Theme.launcherRow, fullHeight)
     readonly property real wanted: viewHeight + (Emoji.results.length === 0 ? 0 : Theme.launcherRow)
     height: wanted
-    signal menuWanted(var item, real x, real y)   // paste, and the skin tones: a right click, "more", or holding it down as on macOS (Pedro, 2026-12-24)
+    signal menuWanted(var item, real x, real y)   // paste, and the skin tones: a right click, "more", or holding it down as on macOS
     property bool arrowed: false   // the one selected was reached with the keys
 
     Component.onDestruction: Emoji.forget()

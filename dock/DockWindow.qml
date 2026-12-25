@@ -44,7 +44,7 @@ PanelWindow {
     readonly property real length: keys.length * Theme.dockSlot + gaps(keys.length - 1)
     function offset(index) { return (index + 0.5) * Theme.dockSlot + gaps(index); }
 
-    // With more than fit on the screen, everything shrinks until it does, as in macOS (Pedro, 2026-12-25). There is room left for
+    // With more than fit on the screen, everything shrinks until it does, as in macOS. There is room left for
     // what grows under the pointer, and at both ends for a bar that crosses there.
     readonly property real most: screenLength - 2 * (Theme.dockFloat + Theme.dockPadding) - (Theme.dockZoom - 1) * Theme.dockReach
         - (Place.upright !== upright ? 2 * Place.edge(screen) : 0)
@@ -130,7 +130,7 @@ PanelWindow {
     WlrLayershell.namespace: "sula-dock-plate"
     WlrLayershell.keyboardFocus: menu.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None   // its grab gives it the keys; Exclusive ends the grab
     MenuShortcuts { on: menu.open; onPressed: name => menu.take(name) }
-    // Folded, the room at each side of the marks feels the pointer come along the edge, and they grow (Pedro, 2026-12-24). Only
+    // Folded, the room at each side of the marks feels the pointer come along the edge, and they grow. Only
     // over the wallpaper: a window that reaches the edge keeps its clicks.
     readonly property bool feels: !grown && !marks.covered
     mask: Region { item: area; Region { item: panel.feels ? sides : null } }

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
+// The keyboard shortcuts of sula: their names, their keys, what they clash with, and their bindings in Hyprland.
 Singleton {
     id: root
 

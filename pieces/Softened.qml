@@ -1,6 +1,6 @@
 import QtQuick
 
-// A picture blurred once (common/soften.frag), for the trial optics of the liquid glass (HangGlass): about
+// A picture blurred once (common/soften.frag), for the measured optics of the liquid glass (HangGlass): about
 // 6.5 px of the screen, small. Drawn when the picture comes, not at every frame.
 ShaderEffectSource {
     id: softened

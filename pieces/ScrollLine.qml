@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// Where a long list is, and how long (Pedro, 2026-12-24): a thin line at its side, there while it scrolls or the pointer
+// Where a long list is, and how long: a thin line at its side, there while it scrolls or the pointer
 // moves over it (not over a list inside it, which has its own), and gone a moment later. Under the pointer it thickens, and can be dragged.
 // Made by ScrollEdges, only for what does not fit.
 Item {

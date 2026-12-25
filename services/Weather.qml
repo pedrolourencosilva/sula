@@ -16,7 +16,7 @@ Singleton {
     readonly property bool wanted: BarLayout.isPlaced("weather") || widgets > 0
 
     // --- where ---
-    // Chosen by hand, or null: the city that names the system's time zone (Pedro, 2026-12-23). Never by IP.
+    // Chosen by hand, or null: the city that names the system's time zone. Never by IP.
     readonly property var place: {
         const one = choices.current.place;
         return one && typeof one.name === "string" && Number.isFinite(one.latitude) && Number.isFinite(one.longitude) ? one : null;

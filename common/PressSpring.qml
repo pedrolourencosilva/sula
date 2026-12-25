@@ -1,5 +1,6 @@
 import QtQuick
 
+// What a press does to a button or a symbol: it shrinks while held, and springs back.
 Spring {
     id: push
     required property bool held

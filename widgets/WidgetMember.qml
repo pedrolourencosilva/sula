@@ -17,7 +17,7 @@ Item {
     width: at.width
     height: at.height
 
-    // A click opens the menu about the same, in the bar (Pedro, 2026-12-23); out of the plate when the bar has no such item
+    // A click opens the menu about the same, in the bar; out of the plate when the bar has no such item
     readonly property Component menu: ({ clock: calendarMenu, calendar: calendarMenu, music: mediaMenu, system: systemMenu, weather: weatherMenu })[widget.kind] ?? null
     readonly property bool opens: menu !== null && (widget.kind !== "music" || (Players.current?.trackTitle ?? "") !== "")
     onOpensChanged: if (!opens) menus.close()

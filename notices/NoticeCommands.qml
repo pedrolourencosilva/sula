@@ -4,7 +4,7 @@ import qs.menus
 import qs.state
 
 // The right click menu of a notification, in the history and as it arrives: as everywhere, the right button opens a menu
-// (Pedro, 2026-12-24). The middle button, a drag and the cross still put it away at once.
+//. The middle button, a drag and the cross still put it away at once.
 ContextMenu {
     id: menu
     property var notice: null

@@ -24,7 +24,7 @@ Item {
     property bool choosingPower: false
     onChoosingPowerChanged: sure = ""
 
-    // Logging out, restarting and shutting down ask first, in their own line (Pedro, 2026-12-24): a second click does it.
+    // Logging out, restarting and shutting down ask first, in their own line: a second click does it.
     // Leaving the line, or a few seconds, takes the question back. A double click is not an answer.
     property string sure: ""
     property real askedAt: 0

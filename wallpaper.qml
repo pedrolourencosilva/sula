@@ -96,7 +96,7 @@ ShellRoot {
     }
 
     // Hyprland blurs the whole screen again each time the surface of a background layer changes: done for every frame, that was
-    // most of a change (measured 2026-12-23: 30 frames a second on three screens, and 80 without it). The surfaces inside a layer
+    // most of a change (measured: 30 frames a second on three screens, and 80 without it). The surfaces inside a layer
     // do not count. So the layer is one point, in the last corner, and the picture hangs back from it over the screen: from any
     // other corner Hyprland squeezes it into the layer. The glass of the windows follows when that point changes: a few times in a fade (`follow`),
     // and once more when all is still.

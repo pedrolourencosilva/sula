@@ -145,7 +145,7 @@ PopupWindow {
     property point cursor      // where it opens, on the screen
     property bool waited: false
     readonly property bool liquid: Options.liquid
-    readonly property bool apple: ["regular4", "regular4soft", "light", "dark", "tinted"].includes(Options.liquidOptic)   // trial optic (thick.frag)
+    readonly property bool apple: ["regular4", "regular4soft", "light", "dark", "tinted"].includes(Options.liquidOptic)   // drawn by thick.frag
     readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
     Timer { running: (menu.open || menu.coming) && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
 

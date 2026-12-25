@@ -1,4 +1,4 @@
-"""Qt and KDE programs. Only colours, except the widget style (Pedro, 2026-12-22): Kvantum where it is
+"""Qt and KDE programs. Only colours, except the widget style: Kvantum where it is
 installed with the KvLibadwaita theme, and Fusion, which every Qt has, elsewhere.
 
 Qt programs get the colours through qt5ct and qt6ct, when the session uses them. KDE programs choose a
@@ -151,7 +151,7 @@ def kvantum_theme(p, drawing, config):
             "disabled.text.color": faded(p), "link.color": p.accent, "link.visited.color": p.dimmed,
             "transparent_dolphin_view": "false"}.items():   # its files on the content, its sidebar on the bars
         config = re.sub(rf"^{re.escape(key)}=.*$", f"{key}={value}", config, flags=re.M)
-    # The corners of menus, as the windows' (Pedro, 2026-12-22)
+    # The corners of menus, as the windows'
     config = re.sub(r"^\[Menu\]\n(?:(?!\[).*\n)*", lambda menu: re.sub(
         r"^(frame\.(?:top|bottom|left|right))=.*$", r"\1=14", menu[0], flags=re.M), config, flags=re.M)
     return drawing, config

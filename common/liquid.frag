@@ -22,15 +22,15 @@ layout(std140, binding = 0) uniform buf {
     float ground;     // how much more of `tint` is under that text
     vec2 size;
     vec4 tint;        // the bar's colour. a: how solid
-    float clearOptic; // trial (Options.dockOptic "clear"): Apple's Clear, what is behind bent at the edge
+    float clearOptic; // Options.dockOptic "clear": Apple's Clear, what is behind bent at the edge
     float half_;      // half the smaller side: the bend scales with it, as measured at 2:34 of WWDC25 session 219
     vec2 place;       // the glass's top left on the screen
     vec4 wall;        // the wallpaper as the screen crops it: uv = wall.xy + screen point * wall.zw
     float behindOn;   // 0 the wallpaper, 1 the windows' picture, blurred (pieces/Underneath.qml); between, on a spring
     vec4 behindMap;   // uv = behindMap.xy + screen point * behindMap.zw
-    float painted;    // trial, the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
+    float painted;    // the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
                       // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's light Regular (dockOptic "light")
-    vec4 hue;         // trial black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
+    vec4 hue;         // black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
     vec4 stain;       // dark: what it goes to, black or the wallpaper's colour ("tinted")
     float lift;       // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
     float turn;       // while the material changes: how far the new look is over the one before, which is these three
@@ -101,7 +101,7 @@ void draw() {
             }
         near /= 9.0; around /= 9.0;
         bool night = paintedNow > 3.5;   // the same made dark (hang.frag darkGlass), under the cap white names need
-        float l = dot(near, Y), wide = dot(around, Y), ls = dot(stainNow.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much (Pedro, 2026-12-21) */, 0.36) + 0.4 * (l - wide), 0.0)
+        float l = dot(near, Y), wide = dot(around, Y), ls = dot(stainNow.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much */, 0.36) + 0.4 * (l - wide), 0.0)
                                                                  : max(1.0 - lift * (1.0 - wide), 0.78) + 0.4 * (l - wide);
         vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15 + (night ? (stainNow.rgb - ls) * lift : vec3(0.0));
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));

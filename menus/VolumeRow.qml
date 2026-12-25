@@ -28,7 +28,7 @@ RowLayout {
         Cove.toggle(!mute);
     }
 
-    Item {   // mutes: the box says that it can be clicked (Pedro, 2026-12-24)
+    Item {   // mutes: the box says that it can be clicked
         id: mute
         visible: row.iconOn !== "" || row.appIcon !== ""
         Layout.preferredWidth: Theme.iconSize

@@ -25,7 +25,7 @@ Scope {
             readonly property int cell: Theme.switcherCell
             readonly property int pad: Theme.switcherPadding
             readonly property int gap: Theme.switcherGap
-            // A line under each row for the titles of the windows of the same app, when there are any (Pedro, 2026-12-25)
+            // A line under each row for the titles of the windows of the same app, when there are any
             readonly property int caption: Switcher.titled ? Math.ceil(metrics.height) + (Switcher.glass ? 0 : 4) : 0
             readonly property int line: cell + caption
             FontMetrics { id: metrics; font { family: Theme.fontFamily; pixelSize: Theme.fontSize } }
@@ -63,7 +63,7 @@ Scope {
 
             // Over a window the glass blurs, as the dock's
             // Only once grown: Hyprland redoes the blur on every frame the glass moves, which held the
-            // opening at half the rate (measured 2026-12-21). It stays on while closing, until 0.15.
+            // opening at half the rate (measured). It stays on while closing, until 0.15.
             property bool blurring: false
             readonly property bool grown: Switcher.open && reveal.value > 0.98
             onGrownChanged: if (grown) blurring = true

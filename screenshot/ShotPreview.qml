@@ -255,7 +255,7 @@ Scope {
                             onPositionChanged: nest.lost = false
                             property bool closing: false
                             onPressed: closing = menu.open
-                            onClicked: {   // against the button (Pedro, 2026-12-23)
+                            onClicked: {   // against the button
                                 if (closing) menu.open = false;
                                 else menu.ask(mapToItem(null, width / 2, Shot.atTop ? height + menu.gap : -menu.gap), true);
                             }

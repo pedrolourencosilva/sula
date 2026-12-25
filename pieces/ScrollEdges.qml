@@ -8,10 +8,10 @@ import qs.common
 //     layer.effect: edges.effect
 //     ScrollEdges { id: edges; viewport: list }
 // It also keeps the wheel to the list: at its end, the rest of the same scroll does not go on to the page it is in
-// (Pedro, 2026-12-24). That one scrolls after a pause, or with the pointer off the list, as in browsers.
+//. That one scrolls after a pause, or with the pointer off the list, as in browsers.
 // It goes on after the fingers on a touchpad (ScrollGlide), and it draws where the list is (ScrollLine). Where something over the list takes the pointer, `over` is that.
 // Only fade the edges that have more content beyond them, and only as much as there is left to scroll: on a spring of its
-// own, it was still leaving after the list had stopped at its end (Pedro, 2026-12-24).
+// own, it was still leaving after the list had stopped at its end.
 Rectangle {
     id: mask
     required property Flickable viewport
@@ -24,7 +24,7 @@ Rectangle {
     }
     signal taken()   // the line is dragged
     // What does not fit gets the layer and the line. They go a step later, never while the list changes size: Qt was still
-    // telling its size to what they had just taken away, and the shell fell with them (2026-12-24).
+    // telling its size to what they had just taken away, and the shell fell with them.
     readonly property bool long: viewport.contentHeight > viewport.height
     property bool active: false
     onLongChanged: if (long) active = true; else Qt.callLater(settle)

@@ -23,7 +23,7 @@ Item {
     property bool keepsPicture: false
     property bool waits: false   // for the notifications to be out of that picture (NoticePopup.clears)
     property bool diffuseBevel: false
-    property string optic: Options.liquidOptic   // trial optics: see HangGlass
+    property string optic: Options.liquidOptic   // see HangGlass
     property real extent: r - l                  // stays as it opens: the width
     // How high it sits, by its shadow (Theme): high for settings, the launcher and the password prompt.
     property bool high: false

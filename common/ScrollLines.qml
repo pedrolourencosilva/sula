@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// The long lists under the pointer: of one inside another, only the inner one shows its line (Pedro, 2026-12-24).
+// The long lists under the pointer: of one inside another, only the inner one shows its line.
 Singleton {
     property var pointed: []
     function point(list, on) {

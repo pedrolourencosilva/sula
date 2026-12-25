@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+// The brightness of a screen: its own backlight, or an external one over the video cable.
 Singleton {
     id: root
 

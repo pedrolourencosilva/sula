@@ -210,7 +210,7 @@ Scope {
 
             // Takes the keyboard while open, for Escape and for what the menu types in. Only after
             // the first frame: taken as the layer maps, Hyprland drew at half the rate for the
-            // first quarter second of the reveal (measured 2026-12-21).
+            // first quarter second of the reveal (measured).
             readonly property bool typing: body.item?.wantsKeyboard ?? false
             // One that came by itself takes it only after a click in it, to write, and then keeps it: with no
             // catcher under it, the window under the pointer would take it back.

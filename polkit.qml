@@ -1,4 +1,4 @@
-// Light on purpose (measured on 2026-12-11, PSS after the first request): without the theme of the
+// Light on purpose (measured, PSS after the first request): without the theme of the
 // platform 20 MB less, and drawn by the CPU, without loading the graphics driver, 40 MB less. It
 // looks the same.
 //@ pragma Env QT_QPA_PLATFORMTHEME=
@@ -59,7 +59,7 @@ ShellRoot {
             nudge.start();
             root.refused();
         }
-        // Measured 2026-12-14: on a right password the flow ends first and only then turns
+        // Measured: on a right password the flow ends first and only then turns
         // isSuccessful, in the same moment, before it is gone; no authenticationSucceeded comes.
         function onIsSuccessfulChanged() {
             if (!root.flow?.isSuccessful) return;
@@ -106,7 +106,7 @@ ShellRoot {
             anchors { top: side === "top"; bottom: side === "bottom" }
             margins.top: from
             implicitWidth: Theme.authWidth + 2 * margin
-            readonly property bool detached: loose || !panel.overFullscreen   // apart from the bar in every style: flat, a seam showed where they met (Pedro, 2026-12-23)
+            readonly property bool detached: loose || !panel.overFullscreen   // apart from the bar in every style: flat, a seam showed where they met
             implicitHeight: content.implicitHeight + margin + glass.offset
             exclusionMode: overFullscreen || loose ? ExclusionMode.Ignore : ExclusionMode.Normal   // no zone set: that would make it Normal
             WlrLayershell.layer: WlrLayer.Overlay

@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 
 // The second line of a notification, after a name: who sent it, when its app has no icon, or the title of the last one of a
-// group. A long name is cut first, so that there is always room for what was said (Pedro, 2026-12-25).
+// group. A long name is cut first, so that there is always room for what was said.
 Label {
     id: words
     property string lead: ""

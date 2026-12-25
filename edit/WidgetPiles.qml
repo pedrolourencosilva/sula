@@ -78,7 +78,7 @@ Item {
     }
 
     // Each pile is one picture, drawn before it is asked for (never quite unseen) and again only when something in it changes: put
-    // together as they came in, their glass and text stopped the first frame of the move for 40 ms (measured 2026-12-23).
+    // together as they came in, their glass and text stopped the first frame of the move for 40 ms (measured).
     // Not one for all of them: fading the others drew every plate again on every frame.
     Item {
         id: strip
@@ -99,7 +99,7 @@ Item {
                 y: strip.above
                 width: piles.face
                 height: piles.face
-                // Under the pointer the front one rises and the plates behind come out a little, as they do all the way with a click (Pedro, 2026-12-23):
+                // Under the pointer the front one rises and the plates behind come out a little, as they do all the way with a click:
                 // no light on it as elsewhere: with Light that is dark, and the plate looked turned off
                 Spring { id: lit; target: over.containsMouse && !over.taken ? 1 : 0 }
                 Spring { id: dim; target: Arrange.pile === "" || pile.open ? 1 : Theme.disabled.a }

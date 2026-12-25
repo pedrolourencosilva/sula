@@ -2,6 +2,7 @@ import QtQuick
 import qs.common
 import qs.pieces
 
+// The choice of what is behind the icons, for the dock and for the switcher.
 PictureChoice {
     id: choice
     required property bool switcher

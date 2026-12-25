@@ -26,7 +26,7 @@ Scope {
     property var turns: ({})   // by name: the widgets of the screen with it changed
     property var without: []   // and without it
 
-    // What the piece of the bar has to set, here too (Pedro, 2026-12-24)
+    // What the piece of the bar has to set, here too
     readonly property var options: module ? ModuleOptions.items[module] ?? [] : []
 
     property var showNext: null   // the menu's own `next`, while there is one

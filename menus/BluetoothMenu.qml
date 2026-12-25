@@ -81,7 +81,7 @@ Item {
     }
     // Devices keep their place while they can be seen. One that connects goes up to the connected ones: its name flies
     // there, and the other lines close up with the spring. With the pointer on the list it says "Connected" where it is,
-    // and goes once the pointer leaves (Pedro, 2026-12-25): another click would fall on the next device.
+    // and goes once the pointer leaves: another click would fall on the next device.
     function arrange() {
         if (turned && !coded) return;   // the name is on its way back to its line: once it is there
         const all = Bluetooth.devices.values;

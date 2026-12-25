@@ -171,7 +171,7 @@ Singleton {
         function onDiscoveringChanged() { link.scan(); }
     }
 
-    // New devices find this computer only while the list shows (Pedro, 2026-12-22), and if it can answer
+    // New devices find this computer only while the list shows, and if it can answer
     // them. BlueZ ends it by itself after three minutes, whatever happens to sula.
     property bool exposed: false   // by us: other programs do it too
     function expose() {

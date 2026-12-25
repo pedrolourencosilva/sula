@@ -38,7 +38,7 @@ Singleton {
         else devices.running = true;
     }
 
-    // Of two layouts of the same language the variant is told too: "US" and "US intl" (Pedro, 2026-12-23).
+    // Of two layouts of the same language the variant is told too: "US" and "US intl".
     function described(keyboard) {
         const codes = keyboard.layout.split(",").map(code => code.trim());
         const variants = keyboard.variant.split(",").map(variant => variant.trim());

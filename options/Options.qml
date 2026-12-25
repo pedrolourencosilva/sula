@@ -3,11 +3,12 @@ import QtQuick
 import Quickshell
 import qs.common
 
+// What was chosen in the settings (options.json), read by everything that draws. Each value has its default here.
 Singleton {
     readonly property alias ready: file.ready
     readonly property alias saving: file.saving
     readonly property alias error: file.error
-    // Reduce transparency (Pedro, 2026-12-18): what is drawn is solid, what was chosen stays saved. The
+    // Reduce transparency: what is drawn is solid, what was chosen stays saved. The
     // `...Chosen` ones are for the settings, which show the choice; everything else draws what follows.
     readonly property bool solid: Accessibility.reduceTransparency
     readonly property string dockChosen: choice("dock")
@@ -15,7 +16,7 @@ Singleton {
     readonly property bool dockOpenOnFreeScreen: file.document.dockOpenOnFreeScreen !== false
     readonly property bool dockEnabled: choice("dockEnabled")
     readonly property bool dockAlwaysOpen: file.document.dockAlwaysOpen === true
-    // Trial, options.json only: the Liquid dock and switcher as black glass with no white, this dark (Theme.liquidDim if unset)
+    // options.json only: the Liquid dock and switcher as black glass with no white, this dark (Theme.liquidDim if unset)
     readonly property real dockTint: typeof file.document.dockTint === "number" ? Math.max(0, Math.min(1, file.document.dockTint)) : -1
     readonly property bool dockMakeRoom: file.document.dockMakeRoom === true   // with it always open, windows end above it
     readonly property string switcherChosen: choice("switcher")
@@ -23,7 +24,7 @@ Singleton {
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
     readonly property string barStyle: choice("barStyle")
     readonly property string barSide: choice("barSide")     // Place has where they are now
-    // Never on the side of the bar (Pedro, 2026-12-23): from there it goes to the opposite one.
+    // Never on the side of the bar: from there it goes to the opposite one.
     readonly property string dockSide: choice("dockSide") !== barSide ? choice("dockSide")
         : ({ top: "bottom", bottom: "top", left: "right", right: "left" })[barSide]
     readonly property bool floatingBar: barStyle === "floating"
@@ -35,7 +36,7 @@ Singleton {
     readonly property bool usesGlassClarity: liquidChosen && !lightChosen
     readonly property real glassClarity: choice("glassClarity")
     readonly property bool blurChosen: choice("blur")
-    // Dark and Wallpaper (Pedro, 2026-12-21) are glass too, the liquid glass made dark or in the wallpaper's colour:
+    // Dark and Wallpaper are glass too, the liquid glass made dark or in the wallpaper's colour:
     // drawn by the same glass, so `liquid` is on for every Material; Reduce transparency keeps their solid colours.
     readonly property bool liquid: !solid
     readonly property real transparency: solid ? 0 : usesGlassClarity ? 1 : transparencyChosen
@@ -43,17 +44,18 @@ Singleton {
     readonly property string settings: choice("settings")
     readonly property string material: lightChosen ? "light" : liquidChosen ? "liquid" : tone
     readonly property bool automatic: choice("automatic")
-    // Light (Pedro, 2026-12-21): the fourth Material, the liquid glass in Apple's light Regular with dark text. Kept with
+    // Light: the fourth Material, the liquid glass in Apple's light Regular with dark text. Kept with
     // Reduce transparency, as a solid light colour.
     readonly property bool lightChosen: liquidChosen && choice("light")
     readonly property bool light: lightChosen
-    // Trial optics of the liquid glass, with no switch in the settings: options.json only (glass.md). Light sets all three.
+    // The optics of the liquid glass (common/hang.frag). Every Material but Liquid sets all three; under Liquid only
+    // options.json can, as no page offers them.
     readonly property string materialOptic: light ? "light" : liquidChosen ? "" : tone === "wallpaper" ? "tinted" : "dark"
     readonly property string liquidOptic: materialOptic || choice("liquidOptic")
     readonly property string levelOptic: materialOptic || choice("levelOptic")
-    readonly property string dockOptic: materialOptic || choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher (glass.md); "light": Apple's light Regular; "dark": the same model, dark
-    // How much of the dark behind the light glass keeps: Apple 0.47; Pedro chose 0.75, less white (2026-12-21).
-    // options.json can still try others ("lightLift")
+    readonly property string dockOptic: materialOptic || choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher; "light": Apple's light Regular; "dark": the same model, dark
+    // How much of the dark behind the light glass keeps: Apple 0.47; 0.75 here, less white.
+    // options.json can try others ("lightLift")
     readonly property real lightLift: typeof file.document.lightLift === "number" ? Math.max(0.3, Math.min(0.9, file.document.lightLift)) : 0.75
     // Keep the existing interface-sound binding while callers migrate to Cove.
     readonly property bool sounds: choice("interfaceSounds")

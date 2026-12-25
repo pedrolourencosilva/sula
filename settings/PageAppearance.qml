@@ -92,7 +92,7 @@ Column {
                         visible: page.view.support.available("App appearance")
                         text: "App appearance"
                         icon: Icons.apps
-                        // Liquid has no look of its own in the apps yet: not offered (Pedro, 2026-12-22)
+                        // Liquid has no look of its own in the apps yet: not offered
                         readonly property var themes: [
                             { value: "", name: "Follow Sula" }, { value: "dark", name: "Dark" },
                             { value: "light", name: "Light" }, { value: "wallpaper", name: "Wallpaper" }]

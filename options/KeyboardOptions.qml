@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
+// The layouts of the keyboard: those that exist, those in use, and what is given to Hyprland.
 Singleton {
     id: root
 

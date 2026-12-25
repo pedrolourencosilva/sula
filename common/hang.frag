@@ -30,7 +30,7 @@ layout(std140, binding = 0) uniform buf {
     float diffuseBevel;  // the wider, softer refraction of the settings panel
     float opticFrom;  // while the material changes: the optic before, and how far the new one is over it
     float turn;
-    float optic;      // 0 the glass above; trial (Options.liquidOptic): 1 regular, 2 clear, 3/4 dark Regular (R4), 5 light Regular
+    float optic;      // 0 the glass above; 1 regular, 2 clear, 3 and 4 dark Regular, 5 light Regular, 6 and 7 the same made dark (Options.liquidOptic)
     float thick;      // regular: 0 for a control or the bar, 1 for the settings panel
     float half_;      // clear: half the height of the piece
     float softLod;    // regular: how far apart the reads of the blurred pictures are for the largest pieces, in pixels
@@ -55,7 +55,7 @@ layout(binding = 3) uniform sampler2D softScreenshot;   // the screen blurred on
 vec2 onto(vec2 p, vec4 map) { return clamp(map.xy + (turned > 0.0 ? p.yx : p) * map.zw, 0.0, 1.0); }   // to a picture
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 // The optic being drawn. With TURN (hangturn.frag.qsb, only while the material changes) `opticFrom` is drawn too: in one
-// shader for both, the settings lost twice the frames as they opened, with nothing to blend (2026-12-22).
+// shader for both, the settings lost twice the frames as they opened, with nothing to blend.
 #ifdef TURN
 float now;
 #else
@@ -118,9 +118,9 @@ float needed(vec3 c) {   // how much of the bar's colour this needs over it, for
     return mix(clamp((light - kept) / max(light - 0.6 * dark, 0.02), 0.0, 1.0), 1.0, tint.a);
 }
 
-// The trial optics (regular and clear). Fitted to Apple's WWDC25 "Meet Liquid Glass": the edge bends what is behind
+// The regular and clear optics, which only options.json offers. Fitted to Apple's WWDC25 "Meet Liquid Glass": the edge bends what is behind
 // inwards, most at the rim, as the split at 2:34; the regular face is blurred once, its colour kept as the light is held
-// under the text. Numbers here until Pedro picks one: then they go to Theme.
+// under the text. Their numbers are here and not in Theme, as no material uses them.
 vec3 softBoth(vec2 p, float s) {   // the wallpaper by the bar from its mipmap; the screen from its picture blurred once
     if (clarity()) return both(p, faceMip - 0.8, s);
     if (s <= 0.0) return paper(p, 3.5);
@@ -140,8 +140,8 @@ vec3 vivid(vec3 c, vec3 was, float veil) {   // under the veil, the colour of wh
 }
 // Apple's light Regular (optic 5), measured on session 219 (the panel over grey and black, 4:26; the menu over the flower,
 // 7:16; the edit menu over a white page, 14:00): the light of what is far around lifted towards white, 1 - 0.47 of what
-// is left; the light of what is near kept at 0.15 of how it differs from that (0.4 here: Pedro chose to see more of what is
-// behind, 2026-12-21); its colour at 0.55, and 0.15 of the colour
+// is left; the light of what is near kept at 0.15 of how it differs from that (0.4 here, to see more of what is
+// behind); its colour at 0.55, and 0.15 of the colour
 // far around (the flower's yellow warms the whole menu). Dark text reads on it.
 vec3 lightGlass(vec3 near, vec3 around) {
     // Large pieces are thicker glass (Apple): the settings panel keeps Apple's 0.15 of what is near, so a busy page
@@ -153,13 +153,13 @@ vec3 lightGlass(vec3 near, vec3 around) {
     if (hi > 1.0) o = L + (o - L) * ((1.0 - L) / max(hi - L, 1e-4));
     return o;
 }
-// The same model made dark (optic 6, a trial, Pedro 2026-12-21): the mirror of the light glass, what is far around
-// keeps 1 - lift of its light (Apple's dark Regular kept more and looked grey to Pedro), never past the cap white text
+// The same model made dark (optic 6): the mirror of the light glass, what is far around
+// keeps 1 - lift of its light (Apple's dark Regular keeps more and looks grey), never past the cap white text
 // needs; what is near and the colour as the light glass. White text reads on it.
 vec3 darkGlass(vec3 near, vec3 around) {
     // "tinted" (optic 7): it goes towards the wallpaper's colour instead of black, the same share
     float ls = dot(stain.rgb, LUMA);
-    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much (Pedro, 2026-12-21) */, cap) + mix(0.4, 0.15, thick) * (l - wide), 0.0);
+    float l = dot(near, LUMA), wide = dot(around, LUMA), L = max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much */, cap) + mix(0.4, 0.15, thick) * (l - wide), 0.0);
     vec3 o = L + (near - l) * 0.55 + (around - wide) * 0.15 + (stain.rgb - ls) * lift;
     float lo = min(o.r, min(o.g, o.b)), hi = max(o.r, max(o.g, o.b));
     if (lo < 0.0) o = L + (o - L) * (L / max(L - lo, 1e-4));

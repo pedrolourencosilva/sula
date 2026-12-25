@@ -12,7 +12,7 @@ Item {
     clip: true
 
     // Blurred and darkened small, once, and kept as a picture: the effect alone put the blur together again at the size
-    // of the screen on every frame, more than half of what editing cost (measured 2026-12-22, 4K: 3.2 ms, 1.8 of it this).
+    // of the screen on every frame, more than half of what editing cost (measured, 4K: 3.2 ms, 1.8 of it this).
     Item {
         readonly property real times: backdrop.screen.width / width
         width: 320

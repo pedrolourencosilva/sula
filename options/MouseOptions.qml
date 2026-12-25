@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import qs.services
 
+// What the Input page sets of the mouse.
 Singleton {
     readonly property bool ready: Options.ready && InputDevices.hardwareReady && InputDevices.ready
     readonly property bool available: ready && InputDevices.hasMouse && typeof naturalScroll === "boolean"

@@ -14,7 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 whole;    // size of what is behind
     float through; // of the liquid: 0 solid, 1 all glass
     vec4 tint;     // of the colour, as BarTone.popup
-    float optic;   // trial (Options.liquidOptic): 3 Apple's dark Regular (R4), 4 the same with a softer rim, 5 the light Regular; else this glass
+    float optic;   // Options.liquidOptic: 3 Apple's dark Regular, 4 the same with a softer rim, 5 the light Regular, 6 and 7 the same made dark; else this glass
     float cap;     // Theme.liquidCap: the most light left behind the white text
     vec4 stain;    // dark: what it goes to, black or the wallpaper's colour ("tinted")
     float lift;    // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
@@ -43,7 +43,8 @@ void main() {
     n /= max(length(n), 0.001);
     if (optic > 4.5) {
         // Apple's light Regular, as hang.frag: what is far around lifted towards white, 1 - 0.47 of what is left; what is
-        // near kept at 0.4 of how it differs (Apple 0.15; Pedro chose to see more); its colour at 0.55, and 0.15 of the colour far around; a rim of the glass made lighter, towards a warm white.
+        // near kept at 0.4 of how it differs (Apple 0.15; more here, to see more of it); its colour at 0.55, and 0.15 of the colour
+        // far around; a rim of the glass made lighter, towards a warm white.
         const vec3 Y = vec3(0.299, 0.587, 0.114);
         float depth = -d, w = 13.0, t = clamp(depth / w, 0.0, 1.0), v = 1.0 - t;
         float shift = depth < w ? 5.0 * pow(v, 1.67) + 2.5 * exp(-depth / 1.6) : 0.0;
@@ -53,7 +54,7 @@ void main() {
             for (int j = -1; j <= 1; j++) around += texture(behind, (origin + size * (0.5 + 0.4 * vec2(i, j))) / whole).rgb;
         around /= 9.0;
         bool night = optic > 5.5;   // the same made dark (hang.frag darkGlass)
-        float l = dot(b, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much (Pedro, 2026-12-21) */, cap) + 0.4 * (l - wide), 0.0)
+        float l = dot(b, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much */, cap) + 0.4 * (l - wide), 0.0)
                                                               : max(1.0 - lift * (1.0 - wide), 0.78) + 0.4 * (l - wide);
         vec3 c = L + (b - l) * 0.55 + (around - wide) * 0.15 + (night ? (stain.rgb - ls) * lift : vec3(0.0));
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));

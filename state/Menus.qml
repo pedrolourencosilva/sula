@@ -21,7 +21,7 @@ Singleton {
     // A shortcut asks for a menu by name; the bar of the focused screen opens it.
     signal asked(string name)
 
-    // A widget asks the bar of its screen for the item with the same menu (Pedro, 2026-12-23): the one that has it fills
+    // A widget asks the bar of its screen for the item with the same menu: the one that has it fills
     // in `ask` (MenuHost.offer). None, when it is not in the bar.
     signal sought(var ask)
     function seek(name, screen) {
@@ -38,7 +38,7 @@ Singleton {
     signal barPressed(var screen, var at, string module)
     property string barHeld: ""   // the screen whose bar has it open
 
-    // A right click outside a menu closes it and opens the one of what is there, as in macOS (Pedro, 2026-12-23). In the same window
+    // A right click outside a menu closes it and opens the one of what is there, as in macOS. In the same window
     // the click goes on by itself; one that a catcher took is told here. An icon of the dock, the bar or the desktop: not an app's window.
     signal overDock(var ask)
     signal overBar(var ask)
@@ -50,7 +50,7 @@ Singleton {
         if (!ask.taken) overDesktop(ask);
     }
 
-    // Another workspace is on this screen: what was opened over the last one closes (Pedro, 2026-12-23)
+    // Another workspace is on this screen: what was opened over the last one closes
     signal left(string screenName)
     Variants {
         model: Hyprland.monitors.values

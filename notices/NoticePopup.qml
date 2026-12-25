@@ -30,7 +30,7 @@ Scope {
             : menu.joinRight + 2 * Theme.menuRadius > joinLeft && menu.joinLeft - 2 * Theme.menuRadius < joinRight;
     }
     // The glass of a menu is drawn with a picture of the screen, taken as it is made: one that comes here waits until these are
-    // out of sight, or they would stay in it, as a stain, while it is open (Pedro, 2026-12-25).
+    // out of sight, or they would stay in it, as a stain, while it is open.
     readonly property bool asideFor: Options.liquid && loader.item !== null && menus.some(menu => menu.made && over(menu))
     readonly property bool clears: asideFor && !loader.item.unseen
     readonly property bool loose: Place.upright

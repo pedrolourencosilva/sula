@@ -20,7 +20,7 @@ Singleton {
     Kept { id: dock; name: "dock" }
     Kept { id: bar; name: "bar-layout.json" }
 
-    // The dock stays open, over the windows, or its marks would look like decoration (Pedro, 2026-12-24)
+    // The dock stays open, over the windows, or its marks would look like decoration
     property bool begun: false
     function begin() {
         if (!fresh || begun || !Options.ready) return;

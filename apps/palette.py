@@ -61,7 +61,7 @@ def current_line(p):
 
 def tinted(hue, saturation):
     """Dark, in the wallpaper's hue. The numbers follow tint() in BarTone.qml and the tint values in
-    Theme.qml: the bars are sula's own colour and the content the same one, darker (Pedro, 2026-12-22)."""
+    Theme.qml: the bars are sula's own colour and the content the same one, darker."""
     if saturation < .05:   # a grey wallpaper stays grey
         return DARK
 
@@ -89,7 +89,7 @@ def from_wallpaper(state):
 
 def material(options, chosen=None):
     """The programs' own theme when one is chosen, or else sula's. Liquid has no look of its own in
-    them yet (Pedro, 2026-12-22): Dark stands in for it."""
+    them yet: Dark stands in for it."""
     if chosen in ("dark", "light", "wallpaper"):
         return chosen
     if options.get("liquid") is True:

@@ -16,7 +16,7 @@ Item {
     Spring { id: trimmed; moves: true; target: item.iconTrim; onTargetChanged: if (!item.settled) snap() }
     property Component lead: null   // or something else, before the text
     property string text: ""
-    // What the bar does not show already, and never only the name of the item: else none (Pedro, 2026-12-23)
+    // What the bar does not show already, and never only the name of the item: else none
     property string tooltip: ""
     property int count: -1   // the number in both that turns as it changes (Counted)
     readonly property color ink: parent?.barInk ?? Theme.text

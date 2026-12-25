@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import qs.common
 import qs.services
 
+// Gives Hyprland what sula sets of it, all through one place, and again after it reads its own config.
 Singleton {
     id: root
 

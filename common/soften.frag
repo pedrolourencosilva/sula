@@ -1,5 +1,5 @@
 #version 440
-// One blur of a picture, read whole (level 0): its smaller levels can keep an older picture. For the trial optics
+// One blur of a picture, read whole (level 0): its smaller levels can keep an older picture. For the measured optics
 // of the liquid glass (pieces/Softened.qml). Build: /usr/lib/qt6/bin/qsb --qt6 -o soften.frag.qsb soften.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;

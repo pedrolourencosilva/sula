@@ -1,4 +1,4 @@
-"""zathura: only the frame round the document (Pedro, 2026-12-22). The page keeps its colours.
+"""zathura: only the frame round the document. The page keeps its colours.
 
 sula's line goes at the end of zathurarc, as the last value wins there. How see-through each background
 is stays the person's: it is read from their own files and kept in sula's colours."""

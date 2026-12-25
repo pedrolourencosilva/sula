@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+// The programs that start with the session: listed, added, turned off.
 Scope {
     id: root
 
