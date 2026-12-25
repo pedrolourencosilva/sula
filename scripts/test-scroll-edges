@@ -18,7 +18,7 @@ Spring 1.0 Spring.qml
 """,
     "qs/Theme.qml": """pragma Singleton
 import QtQml
-QtObject { property int settingsMargin: 20; property int scrollLine: 3; property int scrollLineHeld: 7; property int scrollLineGap: 3; property int scrollLineLeast: 28 }
+QtObject { property int settingsMargin: 20; property int scrollLine: 3; property int scrollLineHeld: 7; property int scrollLineGap: 3; property int scrollLineLeast: 28; property real scrollFriction: 3; property int scrollRecent: 80; property int scrollLeast: 12 }
 """,
     "qs/BarTone.qml": """pragma Singleton
 import QtQml
@@ -55,8 +55,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (home / "qs").mkdir()
     for name, text in FILES.items():
         (home / name).write_text(text)
-    for name in ("ScrollEdges", "ScrollLine"):
-        (home / (name + ".qml")).write_text((root / "pieces" / (name + ".qml")).read_text().replace("import qs.common", 'import "qs"'))
+    for name in ("ScrollEdges", "ScrollGlide", "ScrollLine"):
+        (home / (name + ".qml")).write_text((root / "pieces" / (name + ".qml")).read_text()
+            .replace("import qs.common", 'import "qs"').replace("import Quickshell\n", "").replace("QsWindow.window?.devicePixelRatio ?? 1", "1"))
     text = (root / "common" / "ScrollLines.qml").read_text()
     (home / "qs" / "ScrollLines.qml").write_text(text.replace("import Quickshell\n", "").replace("\nSingleton {", "\nQtObject {"))
     env = dict(os.environ, MALLOC_PERTURB_="165", QT_QPA_PLATFORM="offscreen")

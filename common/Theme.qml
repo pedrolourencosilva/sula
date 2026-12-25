@@ -136,6 +136,9 @@ Singleton {
     readonly property int scrollLineHeld: 7    // under the pointer, to be dragged
     readonly property int scrollLineGap: 3     // from the side of the list
     readonly property int scrollLineLeast: 28  // the shortest, in a very long list
+    readonly property real scrollFriction: 3   // how fast a list slows down after the fingers leave the touchpad: a third of its speed is left after 0.37 s
+    readonly property int scrollRecent: 80     // ms: how long before that counts for its speed
+    readonly property int scrollLeast: 12      // pixels a second: slower than this, it stands still
     readonly property int menuListHeight: 210   // a long list scrolls; half a row hints at more
     readonly property int lyricsHeight: 132
     readonly property real lyricsLead: 0.15   // a line starts to light up this early, in seconds

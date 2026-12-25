@@ -9,7 +9,7 @@ import qs.common
 //     ScrollEdges { id: edges; viewport: list }
 // It also keeps the wheel to the list: at its end, the rest of the same scroll does not go on to the page it is in
 // (Pedro, 2026-12-24). That one scrolls after a pause, or with the pointer off the list, as in browsers.
-// And it draws where the list is (ScrollLine). Where something over the list takes the pointer, `over` is that.
+// It goes on after the fingers on a touchpad (ScrollGlide), and it draws where the list is (ScrollLine). Where something over the list takes the pointer, `over` is that.
 // Only fade the edges that have more content beyond them, and only as much as there is left to scroll: on a spring of its
 // own, it was still leaving after the list had stopped at its end (Pedro, 2026-12-24).
 Rectangle {
@@ -53,6 +53,7 @@ Rectangle {
         onWheel: e => { e.accepted = hold.running; if (hold.running) hold.restart(); }
     }
 
+    ScrollGlide { parent: mask.over; viewport: mask.viewport }
     Loader {
         parent: mask.over
         anchors.fill: parent
