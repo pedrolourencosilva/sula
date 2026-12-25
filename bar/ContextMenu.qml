@@ -3,7 +3,6 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Widgets
 import qs.common
 
 // A command or a few, offered at the pointer. Opened by a right click. Over them, whose menu it is.
@@ -26,6 +25,8 @@ PopupWindow {
     property var letters: ({})      // a character in place of the symbol, by command; "" is the title's
     property var switches: ({})     // of commands that turn something on and off: { on, set }. The menu stays
     property var notes: ({})        // at the right of a command: its keys
+    property var labels: ({})       // what a command is shown as, when that is not its name: the title of a window
+    property string strong: ""      // the command that is the one in use
     property string side: "top"    // of the screen it comes from: it opens away from it
     readonly property bool up: side === "bottom"
     readonly property bool back: side === "right"
@@ -282,7 +283,7 @@ PopupWindow {
                 Layout.fillWidth: true
                 implicitWidth: Theme.menuIndent + name.width + aside.implicitWidth + 36
                 implicitHeight: Theme.menuRowHeight + Theme.contextGap
-                IconImage {
+                AppIcon {
                     visible: menu.appIcon !== ""
                     x: 9; y: (Theme.menuRowHeight - height) / 2
                     width: Theme.contextAppIcon; height: width
@@ -310,7 +311,7 @@ PopupWindow {
                     required property int index
                     Layout.fillWidth: true
                     readonly property var toggle: menu.switches[modelData] ?? null
-                    implicitWidth: Theme.menuIndent + label.implicitWidth + 20 + (toggle ? 30 + Theme.menuIndent : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
+                    implicitWidth: Theme.menuIndent + label.wide + 20 + (toggle ? 30 + Theme.menuIndent : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
                     implicitHeight: modelData ? Theme.menuRowHeight : Theme.contextGap
 
                     Rectangle {
@@ -346,7 +347,16 @@ PopupWindow {
                         path: menu.symbolOf(line.modelData)
                         size: Theme.smallIconSize
                     }
-                    Label { id: label; x: 8 + Theme.menuIndent; height: parent.height; text: line.modelData }
+                    Label {
+                        id: label
+                        readonly property real wide: line.modelData in menu.labels ? Math.min(Math.ceil(implicitWidth), Theme.contextWidth) : implicitWidth
+                        x: 8 + Theme.menuIndent
+                        width: wide
+                        height: parent.height
+                        elide: Text.ElideRight
+                        text: menu.labels[line.modelData] ?? line.modelData
+                        font.weight: line.modelData !== "" && line.modelData === menu.strong ? Theme.strongWeight : Theme.normalWeight
+                    }
                     Label { id: keys; anchors { right: parent.right; rightMargin: 10 } height: parent.height; text: menu.notes[line.modelData] ?? ""; color: BarTone.lit(glow.value) }
                     Loader {
                         active: line.toggle !== null
