@@ -54,6 +54,8 @@ Singleton {
             can: () => inBar("control"), instead: ["module control"], run: () => Menus.asked("control") },
         { id: "calendar", name: "Open calendar", icon: Icons.calendar, shortcut: "calendar", words: ["calendar", "agenda", "events", "month"],
             can: () => inBar("clock"), run: () => Menus.asked("calendar") },
+        { id: "notices", name: "Open notifications", icon: Icons.bell, shortcut: "notices", words: ["notifications", "notification centre", "notification center", "notification history", "alerts"],
+            can: () => inBar("notices"), instead: ["module notices"], run: () => Menus.asked("notices") },
         { id: "weather", name: "Weather", icon: Icons.partlyCloudy, words: ["forecast", "weather forecast", "temperature outside", "rain", "city"],
             can: () => inBar("weather"), instead: ["module weather"], run: () => Menus.asked("weather") },
         { id: "network", name: "Networks", icon: Icons.wifi, shortcut: "network", words: ["wifi", "wi-fi", "network", "internet", "ethernet", "connect to wifi", "forget network"],

@@ -63,6 +63,7 @@ ShellRoot {
     MenuShortcut { name: "network" }
     MenuShortcut { name: "media" }
     MenuShortcut { name: "calendar" }
+    MenuShortcut { name: "notices" }
     MenuShortcut { name: "settings" }
     // The window switcher: Super+Tab and Super+Shift+Tab
     GlobalShortcut { appid: "sula"; name: "switcher"; onPressed: Switcher.next(1, true) }

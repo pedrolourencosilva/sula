@@ -12,4 +12,8 @@ BarItem {
     active: item.menus.openItem === item
     onLeftPressed: item.menus.prepare(item, noticeMenu)
     onLeftClicked: item.menus.toggle(item, noticeMenu)
+    Connections {
+        target: Menus
+        function onAsked(name) { item.menus.answer(name, "notices", item, noticeMenu); }
+    }
 }

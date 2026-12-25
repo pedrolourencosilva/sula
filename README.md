@@ -124,6 +124,7 @@ hl.bind("SUPER + G", hl.dsp.global("sula:control"))    -- control centre
 hl.bind("SUPER + N", hl.dsp.global("sula:network"))
 hl.bind("SUPER + M", hl.dsp.global("sula:media"))      -- only while something plays
 hl.bind("SUPER + K", hl.dsp.global("sula:calendar"))
+hl.bind("SUPER + I", hl.dsp.global("sula:notices"))    -- notifications
 ```
 
 The same key again closes it.
