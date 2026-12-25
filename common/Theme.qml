@@ -243,6 +243,7 @@ Singleton {
     readonly property int switcherGap: 6      // between cards
     readonly property int switcherPadding: 12
     readonly property int switcherTitle: 52   // the room under the cards, for the name of the chosen one
+    readonly property int switcherWait: 150   // Super held this long shows it, in ms: a quicker tap changes window with nothing drawn (Pedro, 2026-12-25)
 
     readonly property real pressScale: 0.90   // held scale at largeIconSize
     readonly property real menuPressScale: 0.92

@@ -1,15 +1,17 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
 
 // The selected icon grows on the shelf or without a background. On glass a highlight slides
-// to it. The switcher grows in with the spring. Nothing exists while closed.
+// to it. The switcher grows in with the spring. Nothing exists while closed. It takes the keyboard from the start, not
+// drawn yet (`Switcher.shown`): only what is drawn waits, and with it the pointer, which goes to the windows meanwhile.
 Scope {
     id: root
     property string pendingAddress: ""
 
-    Spring { id: reveal; target: Switcher.open ? 1 : 0 }
+    Spring { id: reveal; target: Switcher.shown && Switcher.open ? 1 : 0 }
 
     LazyLoader {
         active: Switcher.open || root.pendingAddress !== "" || reveal.value > 0.005
@@ -48,7 +50,7 @@ Scope {
             WlrLayershell.namespace: "sula-switcher"
             // Exclusive: it has to see Super being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-            mask: Switcher.open ? null : emptyMask
+            mask: Switcher.open && Switcher.shown ? null : emptyMask
             Region { id: emptyMask }
 
             // Over a window the glass blurs, as the dock's
@@ -72,7 +74,7 @@ Scope {
             ClickGuard {}
             MouseArea {
                 anchors.fill: parent
-                enabled: Switcher.open
+                enabled: Switcher.open && Switcher.shown
                 onClicked: Switcher.close()
             }
 
@@ -81,7 +83,14 @@ Scope {
                 anchors.fill: parent
                 focus: true
                 // Wait for Wayland to acknowledge the release before asking Hyprland to focus a window.
-                Window.onActiveChanged: if (!Window.active) panel.focusChosenWindow()
+                Window.onActiveChanged: if (Window.active) stillHeld.running = true; else panel.focusChosenWindow()
+                // A tap can be over before the keyboard is here, and Super was let go with nobody to hear it: the switcher stayed open.
+                // Asked once, as the keyboard comes. A Hyprland that cannot tell counts as held.
+                Process {
+                    id: stillHeld
+                    command: ["hyprctl", "eval", 'error(tostring(hl.is_key_down("Super_L") or hl.is_key_down("Super_R")))']
+                    stdout: StdioCollector { onStreamFinished: if (Switcher.open && /: false\s*$/.test(text)) panel.choose() }
+                }
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                         const backwards = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier);
