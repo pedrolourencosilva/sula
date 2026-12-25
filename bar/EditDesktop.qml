@@ -69,12 +69,14 @@ Item {
     // Only around the desktop: drawn under it too, it and the shadow took a third of what sula spends on each frame of the
     // move, when the GPU has none to spare (measured 2026-12-23, 4K).
     Item {
-        id: hole   // in whole pixels, and inside the corners
-        readonly property real inset: Math.ceil(view.radius * desktop.scale)
-        x: Math.max(0, Math.ceil(desktop.x))
-        y: Math.max(0, Math.ceil(desktop.y))
-        width: Math.max(0, Math.min(edit.width, Math.floor(desktop.x + desktop.width * desktop.scale)) - x)
-        height: Math.max(0, Math.min(edit.height, Math.floor(desktop.y + desktop.height * desktop.scale)) - y)
+        id: hole   // in whole pixels of the screen, or at a scale of 1.5 a line of what is behind shows between two pieces; and inside the corners
+        function up(at) { return Math.ceil(at * edit.density - 0.01) / edit.density; }
+        function down(at) { return Math.floor(at * edit.density + 0.01) / edit.density; }
+        readonly property real inset: up(view.radius * desktop.scale)
+        x: Math.max(0, up(desktop.x))
+        y: Math.max(0, up(desktop.y))
+        width: Math.max(0, Math.min(edit.width, down(desktop.x + desktop.width * desktop.scale)) - x)
+        height: Math.max(0, Math.min(edit.height, down(desktop.y + desktop.height * desktop.scale)) - y)
     }
     component Around: Item {   // what is outside the desktop, in four pieces
         id: around
