@@ -3,8 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 import qs.common
 import qs.pieces
+import qs.state
 
-// The region screenshot (common/Screenshot.qml): the screen where Print was pressed freezes, then the
+// The region screenshot (state/Screenshot.qml): the screen where Print was pressed freezes, then the
 // shade, outline and dimensions are drawn over it. Drawn by the GPU, so only the
 // selection changes while dragging (slurp redrew a whole 4K screen in the CPU on every move).
 // Nothing exists while closed.

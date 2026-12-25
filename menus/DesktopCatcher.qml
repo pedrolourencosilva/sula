@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.common
+import qs.state
 
 // While a right click menu that holds the clicks is open (HyprlandFocusGrab, which this has to be in): one on the free desktop closes
 // it, and with the right button opens the menu of what is there. The grab alone eats the click. Under the windows, over the widgets.

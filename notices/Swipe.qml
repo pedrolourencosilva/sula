@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // Goes inside something that can be thrown out to the right, as large as it: with the mouse, with two fingers on
 // the touchpad, or by calling throwOut(). What shows has to move by `offset`.

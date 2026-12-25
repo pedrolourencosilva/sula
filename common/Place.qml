@@ -1,6 +1,8 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.options
+import qs.state
 
 // On which side of the screen the bar and the dock are: "top", "bottom", "left" or "right", the same on every screen.
 // What comes out of them is worked out as if they were on top: `along` the bar, from the left or the top of the screen,

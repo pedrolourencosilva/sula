@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.common
+import qs.services
+import qs.state
 
 // A choice of looks: each answer is a picture with its name in it. The outline slides to the chosen one.
 Item {

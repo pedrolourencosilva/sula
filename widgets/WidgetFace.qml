@@ -1,5 +1,4 @@
 import QtQuick
-import qs.common
 
 // What a widget shows, without its plate.
 Loader {

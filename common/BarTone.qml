@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.options
 
 // The glass of the bar, its menus and what opens over them, as chosen in the settings: a colour
 // (Options.tone) and how much shows through it (Options.transparency: 0 is solid, 1 the most that

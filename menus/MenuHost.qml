@@ -3,7 +3,10 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
+import qs.options
 import qs.pieces
+import qs.services
+import qs.state
 
 // The menus of the bar: glass that flows out of it, beside the item clicked. Or of a widget, out of it.
 // Nothing exists while closed.

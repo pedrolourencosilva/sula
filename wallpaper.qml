@@ -11,6 +11,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
+import qs.options
 
 // Draws the wallpaper, on every screen. A process of its own, which sula starts (Wallpapers), so
 // that it stays there if the bar crashes. It shows the image named in WallpaperFile, and follows it.

@@ -2,6 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.common
+import qs.options
+import qs.services
+import qs.state
 
 // What the settings hold: the pages, what is in each and which of it this machine has. The search in the settings
 // and the launcher find it here; neither has a list of its own. Nothing is asked of the system until something is

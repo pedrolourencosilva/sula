@@ -296,7 +296,10 @@ Only one program can show them: the first to start. Do not run another notificat
 ## Layout
 
 - `shell.qml`: entry point
-- `common/`: the theme, the services and the state of the shell
+- `common/`: the look: the theme, the spring, text and icons
+- `services/`: what the system tells and does: sound, screens, Bluetooth, weather
+- `options/`: what the user chose, and how it is saved and applied
+- `state/`: what the shell is showing: the open menu, the launcher, the notifications
 - `pieces/`: what the windows share: the glass, buttons, sliders
 - `bar/`, `menus/`: the status bar and what opens from it
 - `launcher/`, `dock/`, `notices/`, `screenshot/`, `widgets/`, `settings/`: one window or more each (`dock/` has the window switcher too)

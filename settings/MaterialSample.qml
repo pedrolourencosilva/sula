@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import qs.common
+import qs.options
 import qs.pieces
 
 // A panel of a material over a piece of the wallpaper; liquid with the real glass. A solid one shows as see-through as

@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 import zlib
 
+from fixture import flat
+
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = b"fake screenshot"
@@ -127,7 +129,7 @@ cat > "$HOME/copied"
     options.write_text(json.dumps({"screenshotFolder": str(chosen)}))
 
     for name in ("Options", "ChoicesFile", "Screenshot", "Accessibility"):
-        shutil.copy(ROOT / "common" / (name + ".qml"), common)
+        flat(next(ROOT.glob("*/" + name + ".qml")), common)
     (common / "Cove.qml").write_text("""
 pragma Singleton
 import Quickshell

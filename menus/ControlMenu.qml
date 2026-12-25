@@ -8,6 +8,8 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.common
 import qs.pieces
+import qs.services
+import qs.state
 
 // Three sections: switches, brightness and volume, locking and power.
 Item {

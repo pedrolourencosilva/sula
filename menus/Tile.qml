@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.common
+import qs.services
+import qs.state
 
 // A button that stays on or off: white when on.
 Item {

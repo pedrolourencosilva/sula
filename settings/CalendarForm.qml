@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // The address of a calendar. Enter or "Add"; while it is checked a wheel turns, and one that is
 // refused shakes, as a wrong password does. The name comes from the calendar itself.

@@ -3,6 +3,8 @@ import QtQuick.Layouts
 import qs.common
 import qs.menus
 import qs.pieces
+import qs.services
+import qs.state
 
 // Two sections: do not disturb, and the notifications kept.
 Item {

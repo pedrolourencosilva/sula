@@ -1,5 +1,7 @@
 import QtQuick
 import qs.common
+import qs.options
+import qs.services
 
 Column {
     id: page

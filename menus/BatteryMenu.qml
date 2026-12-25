@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.common
 import qs.pieces
+import qs.services
 
 // Two sections: battery and charge limit, power mode (where there is a power-profiles service).
 Item {

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
 import qs.menus
+import qs.services
 
 // The calendar on the desktop: the "next" event, the "week" with what is coming, or the "month". Without a
 // calendar added, the week and the month show only the days.

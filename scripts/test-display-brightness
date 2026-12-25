@@ -11,9 +11,11 @@ export SULA_BRIGHTNESS_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/sys/fake"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$root/common/Backlight.qml" "$fixture/common/"
+cp "$root/services/Backlight.qml" "$fixture/common/"
+sed -i '/^import qs\./d' "$fixture/common/"*.qml   # one flat folder: it has no others to import from
 sed "s|/sys/class/backlight/|$fixture/sys/|g" \
-    "$root/common/DisplayBrightness.qml" > "$fixture/common/DisplayBrightness.qml"
+    "$root/services/DisplayBrightness.qml" > "$fixture/common/DisplayBrightness.qml"
+sed -i '/^import qs\./d' "$fixture/common/DisplayBrightness.qml"
 
 cat > "$fixture/common/Displays.qml" <<'QML'
 pragma Singleton

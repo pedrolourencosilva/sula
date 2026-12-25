@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
+import qs.options
 import qs.pieces
 
 Scope {

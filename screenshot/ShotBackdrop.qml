@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import qs.common
+import qs.state
 
 // The screen, frozen under the screenshot while it moves and while it is drawn on: not for how it looks, but so that both
 // are smooth (FrozenScreen).

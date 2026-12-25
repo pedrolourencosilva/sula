@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // A choice from a list: the line with its value and "⌄", which unfolds under it.
 SettingLine {

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import qs.common
+import qs.options
 
 // What is behind the desktop while it is edited: its wallpaper, soft and dark. The part of the screen from
 // `from`, for the bar to go on with the same.

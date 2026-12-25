@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.common
+import qs.options
 
 // The box of everything small that pops up: the right click menus and the names in the dock.
 // With the trial optic R4 (Options.liquidOptic) and where it is on the screen known (`screen`, `place`), it is Apple's

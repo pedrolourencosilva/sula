@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import qs.common
+import qs.services
 
 // One dot per workspace on this screen; the active one stretches into a pill.
 Grid {   // one line, or one column on an upright bar

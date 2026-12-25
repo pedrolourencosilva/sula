@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.common
 import qs.pieces
+import qs.state
 
 // A piece of the bar: icon, text, hover highlight, tooltip and clicks.
 Item {

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Networking
 import qs.common
 import qs.pieces
+import qs.services
 
 // The cable, the Wi-Fi network (opens the list of the others) and the VPNs.
 Item {

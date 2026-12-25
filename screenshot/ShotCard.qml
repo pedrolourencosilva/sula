@@ -3,6 +3,8 @@ import QtQuick.Effects
 import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
+import qs.options
+import qs.state
 
 // The small screenshot: the image, a light edge and a shadow. `rested` goes from 0, the image as it is on the screen, to 1.
 Item {

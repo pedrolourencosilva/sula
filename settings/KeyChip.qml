@@ -2,6 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.common
+import qs.options
+import qs.services
 
 // The keys of one shortcut, as a key to click. A click waits for the new keys (the modifiers show as
 // they go down); Escape or another click gives up. Keys that are refused shake the key, with a soft red

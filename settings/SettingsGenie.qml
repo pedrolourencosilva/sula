@@ -5,6 +5,9 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
+import qs.options
+import qs.services
+import qs.state
 
 // The settings window going up into the bar for the Edit bar, and coming back at Done. A picture of it
 // is put on a layer in its place, the window is unmapped and the picture bends into the bar; the way

@@ -6,7 +6,10 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
 import qs.menus
+import qs.options
 import qs.pieces
+import qs.services
+import qs.state
 
 // The notifications that just arrived: one piece of glass that flows out of the bar (at
 // the right end, or where the settings say), and grows as more come. With an upright bar it is loose, in the top corner. Nothing exists while there are none.

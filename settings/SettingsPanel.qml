@@ -4,7 +4,10 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 import qs.menus
+import qs.options
 import qs.pieces
+import qs.services
+import qs.state
 
 // The settings as a menu: glass that comes out of the bar at the mark, as the other menus do at their item, one piece with it, as
 // large as the window. It closes as a menu does: a click outside, the mark, Escape, its cross or

@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import tempfile
 
+from fixture import flat, flattened
+
 ROOT = Path(__file__).resolve().parents[1]
 SHELL = """
 import QtQuick
@@ -70,8 +72,8 @@ with tempfile.TemporaryDirectory() as directory:
         (home / folder).mkdir(parents=True)
     (home / "runtime").chmod(0o700)
     for name in ("ChoicesFile.qml", "Options.qml", "Accessibility.qml"):
-        shutil.copy(ROOT / "common" / name, home / "common")
-    cove = (ROOT / "common/Cove.qml").read_text()
+        flat(next(ROOT.glob("*/" + name)), home / "common")
+    cove = flattened(ROOT / "services/Cove.qml")
     cove = "\n".join(line for line in cove.splitlines()
                      if not line.startswith(("import Quickshell.Services.", "import Quickshell.Bluetooth")))
     cove = cove.replace("UPower.displayDevice", "null").replace("UPower.onBattery", "false")

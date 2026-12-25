@@ -8,7 +8,8 @@ export XDG_CACHE_HOME="$fixture/cache" XDG_DATA_HOME="$fixture/data" XDG_STATE_H
 export QT_QPA_PLATFORM=offscreen PATH="$fixture:$PATH" PIPEWIRE_RUNTIME_DIR="$fixture"
 unset DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS
 mkdir "$fixture/common"
-cp "$root/common/ScreenSharing.qml" "$fixture/common/"
+cp "$root/services/ScreenSharing.qml" "$fixture/common/"
+sed -i '/^import qs\./d' "$fixture/common/"*.qml   # one flat folder: it has no others to import from
 cat > "$fixture/busctl" <<'SH'
 #!/bin/sh
 echo probe >> "$HOME/probes"

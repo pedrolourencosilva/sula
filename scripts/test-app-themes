@@ -23,7 +23,10 @@ with tempfile.TemporaryDirectory() as tmp:
 import QtQuick
 import Quickshell
 import qs.common
+import qs.options
+import qs.services
 import qs.settings
+import qs.state
 ShellRoot {
     SettingsSupport { id: support; searching: false }
     readonly property string request: Wallpapers.themeRequest

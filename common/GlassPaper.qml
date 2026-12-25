@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.options
 
 // The small wallpaper the liquid glass draws with, kept read. Every glass asks for this same source and
 // width, so Qt gives them this one: with nothing holding it, each menu read the picture again as it

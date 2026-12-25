@@ -3,6 +3,8 @@ import Quickshell.Io
 import Quickshell.Widgets
 import qs.common
 import qs.pieces
+import qs.services
+import qs.state
 
 // The clipboard history, in the launcher's glass. Only the rows in sight exist: a few, which
 // take turns as it scrolls.

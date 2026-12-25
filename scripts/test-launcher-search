@@ -32,7 +32,10 @@ with tempfile.TemporaryDirectory() as tmp:
 import QtQuick
 import Quickshell
 import qs.common
+import qs.options
+import qs.services
 import qs.settings   // Launch reads the list of the settings from there
+import qs.state
 
 ShellRoot {
     Timer {

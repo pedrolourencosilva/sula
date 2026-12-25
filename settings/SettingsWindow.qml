@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
 import qs.common
+import qs.services
+import qs.state
 
 // The settings in a window of their own: it can be moved, stays while other apps are used and is in
 // the dock and the switcher. Its normal size is fixed, and that makes Hyprland float it, in the middle,

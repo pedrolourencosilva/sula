@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
-import qs.common
 
 // What is under a strip of the screen with no sula in it: the wallpaper and the windows there, each window captured on
 // its own (a capture of the screen would hold the dock itself), then blurred once. Taken again only when the windows

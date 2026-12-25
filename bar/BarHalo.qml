@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.options
 
 // The dark shadow behind what the floating bar shows (halo.frag), where the wallpaper needs it. Drawn again only when the bar
 // changes, and there is none at all over a wallpaper that needs none.

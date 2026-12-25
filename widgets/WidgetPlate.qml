@@ -1,5 +1,4 @@
 import QtQuick
-import qs.common
 
 // A widget alone on its plate, with room around it for the shadow: in "Edit bar & widgets" and its piles.
 // On the desktop, WidgetWindow.

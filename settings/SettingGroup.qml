@@ -1,5 +1,5 @@
 import QtQuick
-import qs.common
+import qs.services
 
 // A group can stay open while a choice inside it unfolds.
 SettingLine {

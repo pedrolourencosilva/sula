@@ -3,6 +3,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
+import qs.options
+import qs.state
 
 // The right click menu of the desktop: of a widget (its other versions, "Remove"), of the bar or one of its modules, or
 // of the wallpaper, which is another process and asks from there. On the screen being edited, only of its widgets, as they

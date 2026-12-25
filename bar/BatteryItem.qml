@@ -2,7 +2,9 @@ import QtQuick
 import Quickshell.Services.UPower
 import qs.common
 import qs.menus
+import qs.options
 import qs.pieces
+import qs.services
 
 // The battery in the bar.
 BarItem {

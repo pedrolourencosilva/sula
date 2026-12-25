@@ -1,7 +1,9 @@
 import QtQuick
 import qs.common
-import "../common/search.js" as Find
 import qs.pieces
+import qs.services
+import qs.state
+import "../state/search.js" as Find
 
 // The search of the settings: a field beside the title and results beside the navigation. Same matching as the launcher's. The arrows and Enter work too.
 Item {

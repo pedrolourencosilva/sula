@@ -10,7 +10,8 @@ export QT_QPA_PLATFORM=offscreen
 unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$tmp/common" "$tmp/scripts"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$repo/common/PowerOptions.qml" "$tmp/common/"
+cp "$repo/options/PowerOptions.qml" "$tmp/common/"
+sed -i '/^import qs\./d' "$tmp/common/"*.qml   # one flat folder: it has no others to import from
 cp "$repo/scripts/power-profiles" "$tmp/scripts/"
 
 cat > "$tmp/fake.py" <<'PY'

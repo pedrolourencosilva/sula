@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.common
 import qs.pieces
+import qs.services
 
 // Three sections: volume and microphone, output and input, volume of each app.
 Item {

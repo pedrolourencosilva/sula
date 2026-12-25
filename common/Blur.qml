@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.options
 
 // The blur is Hyprland's, from the layer rules in its config. Turned off in the settings, or with
 // nothing to show through, sula adds a rule of its own that takes it from its layers only. The rule

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import qs.common
 import qs.pieces
+import qs.services
 
 // The switch, the devices connected, and a line that opens the list of the others. While a device pairs
 // with a code, the menu gives way to it (BluetoothCode): its line rises to be the title, and goes back after.

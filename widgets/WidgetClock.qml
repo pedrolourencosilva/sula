@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.common
+import qs.options
+import qs.services
 
 // The time on the desktop: "digital", with the date, "stacked" or "hands". No seconds.
 Item {

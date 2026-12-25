@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import qs.common
 
 // A picture of a screen, laid over it. The windows above it are as large as the screen and see-through, so Hyprland drew
 // everything under them again at each of their frames: on a 4K screen 7.9 ms of GPU of the 8.3 there are at 120 Hz. This one

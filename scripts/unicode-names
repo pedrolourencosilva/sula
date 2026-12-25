@@ -54,7 +54,7 @@ GROUPS = {"Smileys & Emotion": "Faces", "People & Body": "People", "Animals & Na
 root = Path(__file__).resolve().parents[1]
 
 
-def plain(text):   # as plain() in common/search.js
+def plain(text):   # as plain() in state/search.js
     return re.sub("[\u0300-\u036f]", "", unicodedata.normalize("NFD", text.lower()))
 
 

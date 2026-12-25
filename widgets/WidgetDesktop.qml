@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import qs.common
+import qs.state
 
 // The plates of a screen (a widget, or some joined), one window each. Each keeps its window while it lasts, also when it is changed or
 // another goes; one taken away keeps it until it is out of sight.

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Effects
-import qs.common
 
 // What is inside ends in the glass under it, as `strength` goes from 0 to 1, and has round corners
 // while it is a block. Drawn again only when something in it changes.

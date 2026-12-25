@@ -5,6 +5,7 @@ import Quickshell.Services.SystemTray
 import qs.common
 import qs.menus
 import qs.pieces
+import qs.services
 
 // The tray. A click opens the menu; a middle click opens the app, as does a line in the menu. The right button is the bar's (Bar), as on every module.
 Grid {   // one line, or one column on an upright bar

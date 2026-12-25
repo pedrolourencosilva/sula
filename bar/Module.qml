@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.state
 
 // A piece of the bar, placed by BarModules. While the bar is edited it is picked up and dragged.
 // Taken out of the bar it is not loaded.

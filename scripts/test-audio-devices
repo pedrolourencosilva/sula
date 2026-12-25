@@ -9,7 +9,8 @@ export QT_QPA_PLATFORM=offscreen PATH="$fixture:$PATH" PIPEWIRE_RUNTIME_DIR="$fi
 unset DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS
 mkdir "$fixture/common" "$fixture/fake"
 sed 's|^import Quickshell.Services.Pipewire$|import "../fake"|' \
-    "$root/common/AudioDevices.qml" > "$fixture/common/AudioDevices.qml"
+    "$root/services/AudioDevices.qml" > "$fixture/common/AudioDevices.qml"
+sed -i '/^import qs\./d' "$fixture/common/AudioDevices.qml"
 cat > "$fixture/fake/PwNodeType.qml" <<'QML'
 import QtQml
 QtObject {

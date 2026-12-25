@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.options
 
 // Everything that defines the look lives here: one colour, two weights, three intensities.
 Singleton {

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.options
 
 // What the keyboard types: the layouts, the first one is the one in use. The last one stays.
 Column {

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
-import "../common/displayGeometry.js" as Geometry
+import qs.services
+import "../services/displayGeometry.js" as Geometry
 
 Column {
     id: page

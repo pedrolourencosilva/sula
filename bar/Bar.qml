@@ -8,8 +8,11 @@ import qs.edit
 import qs.launcher
 import qs.menus
 import qs.notices
+import qs.options
 import qs.pieces
+import qs.services
 import qs.settings
+import qs.state
 
 // The glass strip. The blur comes from a Hyprland layer rule (see README).
 PanelWindow {

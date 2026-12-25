@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.common
+import qs.services
 
 // The layouts of the keyboard; a click types in that one.
 Item {

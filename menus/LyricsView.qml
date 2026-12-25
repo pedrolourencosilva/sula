@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // The lyrics, following the music. Scroll to look around, click a line to go there.
 Item {

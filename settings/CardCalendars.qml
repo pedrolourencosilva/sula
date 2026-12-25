@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.common
+import qs.services
 
 // The calendars: their names, and the field to add one by its address, which is a secret.
 Column {

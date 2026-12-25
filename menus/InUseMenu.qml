@@ -3,6 +3,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.common
+import qs.services
+import qs.state
 
 // The apps that use the microphone, the camera or the screen, and for how long. A click goes to the app's window.
 Item {

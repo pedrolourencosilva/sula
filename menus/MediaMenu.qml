@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.pieces
+import qs.services
 
 // What is playing, the controls, and the lyrics on request.
 Item {

@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.common
+import qs.options
+import qs.services
+import qs.state
 
 // The page and search share the same capability checks. Device subscriptions
 // outside the current page live only while a query is being edited.

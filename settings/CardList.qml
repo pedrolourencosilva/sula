@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
 import qs.pieces
+import qs.state
 
 // The items of a list that is added to and taken from, scrolling when long, so that what adds
 // stays in sight.

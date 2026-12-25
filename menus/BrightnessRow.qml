@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.pieces
+import qs.services
 
 // Brightness of the laptop's screen: icon, slider and percentage.
 RowLayout {

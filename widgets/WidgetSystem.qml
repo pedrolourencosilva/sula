@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // The computer on the desktop, in numbers: "one" of them, "four", or a "list". What it does not have is left out.
 Item {

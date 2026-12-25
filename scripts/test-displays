@@ -11,8 +11,10 @@ export SULA_DISPLAYS_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common" "$fixture/Fixture"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$root/common/displayGeometry.js" "$root/common/ChoicesFile.qml" "$fixture/common/"
-sed 's/^import Quickshell.Hyprland$/import Fixture/' "$root/common/Displays.qml" > "$fixture/common/Displays.qml"
+cp "$root/services/displayGeometry.js" "$root/options/ChoicesFile.qml" "$fixture/common/"
+sed -i '/^import qs\./d' "$fixture/common/"*.qml   # one flat folder: it has no others to import from
+sed 's/^import Quickshell.Hyprland$/import Fixture/' "$root/services/Displays.qml" > "$fixture/common/Displays.qml"
+sed -i '/^import qs\./d' "$fixture/common/Displays.qml"
 
 cat > "$fixture/Fixture/qmldir" <<'STUB'
 module Fixture
@@ -233,7 +235,8 @@ echo "Displays fixtures passed"
 mkdir -p "$HOME/.config/sula"
 sed 's/^import Quickshell.Hyprland$/import Fixture/
     /shortcuts: Shortcuts.overrideScript/d; /blur: Blur.script,/d; /pointerSize: Accessibility/d; /mouseScroll: MouseOptions/d; /: TouchpadOptions.overrideScript/d' \
-    "$root/common/SettingsApply.qml" > "$fixture/common/SettingsApply.qml"
+    "$root/options/SettingsApply.qml" > "$fixture/common/SettingsApply.qml"
+sed -i '/^import qs\./d' "$fixture/common/SettingsApply.qml"
 cat > "$fixture/common/KeyboardOptions.qml" <<'QML'
 pragma Singleton
 import QtQml

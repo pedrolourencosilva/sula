@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Save a screenshot and copy it to the clipboard. Hyprland only.
 #   screenshot region  -> drag to select; on release it is copied. Print does this in sula
-#                         (common/Screenshot.qml); this one, with slurp, is for when sula is not running
+#                         (state/Screenshot.qml); this one, with slurp, is for when sula is not running
 #   screenshot screen  -> the focused screen, whole
-# Both also show it in sula, when it is running (common/Shot.qml). With "Save screenshots" off in the
+# Both also show it in sula, when it is running (state/Shot.qml). With "Save screenshots" off in the
 # settings it is only copied. For sula alone:
 #   screenshot geometry "X,Y WxH"   -> takes it; prints "grabbed" once the screen was read, and where the image is at the end
 #   screenshot keep IMAGE           -> saves one that was only copied, and prints where

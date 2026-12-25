@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
 import qs.pieces
+import qs.services
 
 // On or off: always this, a line with the switch at the right. All of it is clicked.
 SettingLine {

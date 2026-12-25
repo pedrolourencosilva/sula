@@ -11,7 +11,8 @@ export QT_QPA_PLATFORM=offscreen SULA_ABOUT_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$root/common/About.qml" "$fixture/common/"
+cp "$root/services/About.qml" "$fixture/common/"
+sed -i '/^import qs\./d' "$fixture/common/"*.qml   # one flat folder: it has no others to import from
 
 qs_bin=$(command -v qs)
 timeout_bin=$(command -v timeout)

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // A small button in the line of a list: brings back what was just taken out, or what `text` says.
 Item {

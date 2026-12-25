@@ -2,14 +2,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import qs.common
 import qs.bar
+import qs.common
 import qs.dock
 import qs.launcher
 import qs.menus
 import qs.notices
+import qs.options
 import qs.screenshot
+import qs.services
 import qs.settings
+import qs.state
 import qs.widgets
 
 // Start with: qs -c sula

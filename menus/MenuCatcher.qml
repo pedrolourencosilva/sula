@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.common
+import qs.state
 
 // A click anywhere else on this screen closes the menu, and with the right button opens the one of what is there;
 // the other screens go on as usual. It also keeps the pointer off the windows, which would take the keyboard, and

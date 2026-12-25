@@ -1,5 +1,7 @@
 import QtQuick
 import qs.common
+import qs.options
+import qs.services
 
 // What a device that pairs with a code asks: the number to compare, to type on it or to write here.
 // Alone in a menu when the other side starts, or in the Bluetooth menu in place of its lists (`turn`).

@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.common
 import qs.pieces
+import qs.services
 
 // One prompt on every remaining screen. All of them share the same deadline.
 PanelWindow {

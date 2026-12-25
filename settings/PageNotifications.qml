@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
 import qs.common
+import qs.services
+import qs.state
 
 Column {
     id: page

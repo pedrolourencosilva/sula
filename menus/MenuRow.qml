@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.pieces
+import qs.services
+import qs.state
 
 // A line of a menu to click: icon (optional), text, a short status and an arrow.
 Item {

@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell.Widgets
-import qs.common
 
 // An app's icon, drawn in the colour of the bar's own icons.
 Item {

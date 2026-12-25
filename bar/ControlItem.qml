@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
 import qs.menus
+import qs.state
 
 // The control centre in the bar.
 BarItem {

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // The weather on the desktop: "now", now and the next "hours", the next "days", or "all" of it.
 Item {

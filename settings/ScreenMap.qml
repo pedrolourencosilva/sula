@@ -1,7 +1,8 @@
 import QtQuick
 import Quickshell
 import qs.common
-import "../common/displayGeometry.js" as Geometry
+import qs.services
+import "../services/displayGeometry.js" as Geometry
 
 // The screens as they stand, to scale. A click picks one, and the outline slides to it. Dragging
 // moves it: it goes against the nearest side of another, never over one, and an outline shows where

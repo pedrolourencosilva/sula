@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // What this is. An update shows here only when there is one: a button to install it.
 Column {

@@ -1,6 +1,9 @@
 import QtQuick
 import Quickshell
 import qs.common
+import qs.options
+import qs.services
+import qs.state
 
 SettingSection {
     id: page

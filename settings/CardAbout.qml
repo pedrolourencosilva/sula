@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // What sula is running on. A line with nothing to say is left out.
 SettingRows {

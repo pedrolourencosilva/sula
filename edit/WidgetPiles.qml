@@ -2,6 +2,9 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.common
+import qs.options
+import qs.services
+import qs.state
 import qs.widgets
 
 // The widgets to add, under the desktop being edited: a pile of small plates for each kind. A click spreads its

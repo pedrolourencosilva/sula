@@ -16,7 +16,8 @@ sed -e "s|/proc/|$fixture/proc/|g" -e "s|/sys/|$fixture/sys/|g" \
     -e 's/2000 : 5000/80 : 160/' \
     -e '/if (!load.cpuActive) return;/a\            console.info("CPU sample");' \
     -e '/if (!load.gpuActive) return;/a\            console.info("GPU sample");' \
-    "$root/common/Sensors.qml" > "$fixture/common/Sensors.qml"
+    "$root/services/Sensors.qml" > "$fixture/common/Sensors.qml"
+sed -i '/^import qs\./d' "$fixture/common/Sensors.qml"
 mkdir -p "$fixture/proc" "$fixture/sys/class/drm/card0/device"
 cat > "$fixture/proc/meminfo" <<'MEMINFO'
 MemTotal:       4194304 kB

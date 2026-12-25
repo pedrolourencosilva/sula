@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Networking
 import qs.common
 import qs.pieces
+import qs.services
 
 // CPU, graphics, temperature and memory; more behind a line; and the apps that use the most.
 // What the computer does not have is left out.

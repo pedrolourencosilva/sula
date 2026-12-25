@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
 import qs.menus
+import qs.services
 
 // The keyboard's layout, only for who has more than one.
 BarItem {

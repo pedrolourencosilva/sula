@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Widgets
 import qs.common
 import qs.pieces
+import qs.services
 
 // The track on the desktop: its "cover" alone, or the "track" with its name and the controls, wide or large.
 // No progress: every redraw down here has a cost. With no player, a dimmed symbol.

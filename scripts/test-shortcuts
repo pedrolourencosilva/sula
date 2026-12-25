@@ -12,7 +12,8 @@ unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATU
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
 chmod 700 "$XDG_RUNTIME_DIR"
 # Replace only the Hyprland event source. The Process and Qt key constants are real.
-sed '/^import Quickshell.Hyprland$/d' "$root/common/Shortcuts.qml" > "$fixture/common/Shortcuts.qml"
+sed '/^import Quickshell.Hyprland$/d' "$root/options/Shortcuts.qml" > "$fixture/common/Shortcuts.qml"
+sed -i '/^import qs\./d' "$fixture/common/Shortcuts.qml"
 cat > "$fixture/common/Hyprland.qml" <<'QML'
 pragma Singleton
 import QtQml

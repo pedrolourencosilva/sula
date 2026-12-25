@@ -4,7 +4,10 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 import qs.menus
+import qs.options
 import qs.pieces
+import qs.services
+import qs.state
 
 // The launcher, on one screen, and the clipboard history, which shares its field and glass. The middle of the bar turns into the field to write in, and what
 // it finds flows down under it. Where the bar does not show (over a full screen window), the field is in the

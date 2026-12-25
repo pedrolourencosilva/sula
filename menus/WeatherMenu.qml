@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.pieces
+import qs.services
+import qs.state
 
 // Now, the next hours and the next days; and where, which can be written here.
 Item {
