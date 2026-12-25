@@ -42,10 +42,8 @@ Item {
 
     // Networks already in the list keep their place, so nothing moves under the pointer.
     function arrange() {
-        const kept = others.filter(n => available.includes(n));
-        const fresh = available.filter(n => !kept.includes(n));
-        fresh.sort((a, b) => (b.known - a.known) || (b.signalStrength - a.signalStrength));
-        others = kept.concat(fresh);
+        const sorted = [...available].sort((a, b) => (b.known - a.known) || (b.signalStrength - a.signalStrength));
+        others = hold.merge(others, sorted, n => wifi?.networks.values.includes(n) ?? false);
         if (asking && !others.includes(asking)) asking = null;
     }
 
@@ -157,6 +155,7 @@ Item {
                     climbs: menu.climbs
                     busy: contextMenu.open
                     wanted: Math.min(rows.implicitHeight + (menu.others.length > 0 ? 0 : Theme.menuRowHeight), Theme.menuListHeight)
+                    onSteadyChanged: if (!steady) menu.arrange()
                 }
 
                 ColumnLayout {
@@ -245,7 +244,9 @@ Item {
     component NetworkRow: Item {
         id: entry
         required property var modelData
-        readonly property var network: modelData
+        readonly property string lost: modelData?.lost ?? ""   // its name, once it is gone (ListHold)
+        readonly property var network: lost ? null : modelData
+        enabled: !lost
         readonly property bool typing: network !== null && menu.asking === network
         property string problem: ""
         // A password was sent: the field stays, with the wheel, until the network answers. Joined,
@@ -302,7 +303,7 @@ Item {
             }
         }
         RowMotion { id: motion; row: entry; still: wifiList.open && Math.abs(wifiList.offset) < 0.5; fades: still }
-        opacity: motion.shown
+        opacity: lost ? 1 : motion.shown
         transform: Translate { y: motion.offset }
         Spring { id: turn; target: entry.typing ? 1 : 0 }   // 0 = name, 1 = password
         Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
@@ -313,10 +314,12 @@ Item {
             visible: opacity > 0.01
             enabled: !entry.typing
             opacity: Math.max(0, Math.min(1, 1 - turn.value))
-            text: entry.network?.name ?? ""
-            color: Theme.dimmed
+            text: entry.lost || (entry.network?.name ?? "")
+            color: entry.lost ? motion.fading : Theme.dimmed
             status: entry.network?.state === ConnectionState.Connecting ? "Connecting…" : entry.problem
-            trail: Component {
+            trail: entry.lost ? null : marks
+            Component {
+                id: marks
                 NetworkMarks {
                     locked: entry.network !== null && !entry.network.known && !menu.isOpen(entry.network)
                     strength: entry.network?.signalStrength ?? 0

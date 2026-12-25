@@ -98,8 +98,7 @@ Item {
         }
 
         const rest = all.filter(d => !shown.includes(d) && (d.paired || (choosing ? canPair(d) : others.includes(d))));
-        const kept = others.filter(d => rest.includes(d));
-        others = kept.concat(rest.filter(d => !kept.includes(d)).sort(byName));
+        others = hold.merge(others, rest.sort(byName), d => all.includes(d));
     }
 
     function offer(device, row, x, y) {
@@ -192,7 +191,7 @@ Item {
                 layer.enabled: edges.active
                 layer.effect: edges.effect
                 ScrollEdges { id: edges; viewport: view }
-                ListHold { id: hold; climbs: menu.climbs; busy: contextMenu.open; wanted: Math.min(rows.implicitHeight, Theme.menuListHeight) }
+                ListHold { id: hold; climbs: menu.climbs; busy: contextMenu.open; wanted: Math.min(rows.implicitHeight, Theme.menuListHeight); onSteadyChanged: if (!steady) menu.arrange() }
 
                 ColumnLayout {
                     id: rows
@@ -202,7 +201,7 @@ Item {
                     Repeater {
                         model: ScriptModel { values: menu.others }
                         DeviceRow {
-                            color: device?.paired ? Theme.text : Theme.dimmed
+                            color: lost ? leaving : device?.paired ? Theme.text : Theme.dimmed
                             inUse: "Connected"
                             fades: list.open && Math.abs(list.offset) < 0.5
                         }
@@ -267,16 +266,19 @@ Item {
     component DeviceRow: MenuRow {
         id: entry
         required property var modelData
-        readonly property var device: modelData
+        readonly property string lost: modelData?.lost ?? ""   // its name, once it is gone (ListHold)
+        readonly property var device: lost ? null : modelData
+        enabled: !lost
         property string inUse: ""   // said of one connected that gives no battery
 
         // While it is the title of the code, the name is there and not here.
-        text: menu.turned && device === BluetoothLink.asker || device && device === menu.flown ? "" : device?.name ?? ""
+        text: menu.turned && device === BluetoothLink.asker || device && device === menu.flown ? "" : lost || (device?.name ?? "")
 
         // One that comes while the list is open fades in, and one that leaves or comes above moves this one with the spring.
         property bool fades: false
         RowMotion { id: motion; row: entry; fades: entry.fades }
-        opacity: motion.shown
+        readonly property color leaving: motion.fading
+        opacity: lost ? 1 : motion.shown
         transform: Translate { y: motion.offset }
         status: !device ? ""
             : device.pairing || BluetoothLink.device === device && !device.paired ? "Pairing…"
