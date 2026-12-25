@@ -72,13 +72,12 @@ Singleton {
 
     readonly property var defaults: ({
         dockEnabled: true, dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false, light: false,
-        barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true, windowTransparency: true, windowBlur: true,
+        barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "", welcome: false, zoomKnown: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
-        lidActions: ["sleep", "sleep"],
         automatic: false, automaticFor: undefined, nightLightMode: "off", nightLightHeld: undefined, nightLightTemperature: 4500, noticeScreen: "",
         noticePosition: "right", noticeDuration: 5, noticeHideText: false, noticeSilencedApps: [],
         noticeQuietWhileSharing: false, keyboardLayouts: undefined,
@@ -89,8 +88,6 @@ Singleton {
 
     function valid(key, value) {
         switch (key) {
-        case "lidActions": return Array.isArray(value) && value.length === 2
-            && value.every(action => ["sleep", "lock", "nothing"].includes(action));
         case "dock":
         case "switcher": return ["none", "shelf", "glass"].includes(value);
         case "barStyle": return ["connected", "detached", "floating"].includes(value);
@@ -150,8 +147,6 @@ Singleton {
         case "dockOpenOnFreeScreen":
         case "dockAlwaysOpen":
         case "dockMakeRoom":
-        case "windowTransparency":
-        case "windowBlur":
         case "liquid":
         case "automatic":
         case "light":
