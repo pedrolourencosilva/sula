@@ -45,6 +45,7 @@ Item {
         return null;
     }
     function opener(item, all) {   // the line that unfolded the list it is in
+        if (item.opener !== undefined) return item.opener;
         const fold = foldOf(item);
         if (!fold) return null;
         for (let i = all.indexOf(item) - 1; i >= 0; i--) if (all[i].turned === true && foldOf(all[i]) !== fold) return all[i];
@@ -71,6 +72,7 @@ Item {
         const all = stops(root), next = all[all.indexOf(picked) + by];
         if (next && together(next, picked)) { pick(next); return true; }
         if (picked.arrow === true && picked.turned === (by < 0)) { picked.press(); return true; }
+        if (picked.folds === true && picked.turned === (by < 0)) { picked.fold(); return true; }   // one that also opens something
         if (by > 0 && picked.more === true) { picked.offer(); return true; }
         if (by < 0) { const line = opener(picked, all); if (line) { line.press(); pick(line); return true; } }
         return false;
