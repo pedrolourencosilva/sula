@@ -7,7 +7,8 @@ import qs.menus
 
 // The screenshot that was just taken (common/Shot.qml): it shrinks from where it was to a corner of its screen, and
 // waits there. Two windows: one as large as the screen, only while it moves, and a small one for the rest, so that a
-// 4K buffer is not held for the seconds it stays. A click edits it, a drag takes it to an app, or out by the near edge.
+// 4K buffer is not held for the seconds it stays. A click edits it, a drag takes it to an app, or out by the near edge
+// (and on, to an app on the screen past that edge).
 Scope {
     id: preview
     property bool flying: false
@@ -109,6 +110,11 @@ Scope {
                 function onFrameSwapped() { preview.nested = true; }
             }
 
+            function neighbour(y) {   // whether a screen goes on past the near edge, there
+                const s = screen, edge = Shot.atLeft ? s.x : s.x + s.width, at = s.y + (Shot.atTop ? 0 : s.height - high) + y;
+                return Quickshell.screens.some(one => one !== s && Math.abs((Shot.atLeft ? one.x + one.width : one.x) - edge) < 2
+                    && at >= one.y && at < one.y + one.height);
+            }
             readonly property bool open: Shot.here && preview.landed
             function edit() {   // from where the image is, not the plate it may be on
                 Cove.tap();
@@ -184,11 +190,20 @@ Scope {
                         if (!sliding && dx > dy) { sliding = true; last = dx; when = Date.now(); speed = 0; }
                         if (sliding) {
                             const time = Math.max(1, Date.now() - when);
-                            speed = (dx - last) / time * 1000;
+                            const step = dx - last;
+                            speed = step / time * 1000;
                             last = dx;
                             when = Date.now();
                             out.hold(dx);
-                        } else carry.Drag.active = true;
+                            // About to go out to another screen: from here it is taken to an app. It cannot wait for the
+                            // edge, past which Hyprland gives the pointer to what is there.
+                            const left = Shot.atLeft ? now.x : nest.wide - now.x;
+                            if (left > Math.max(24, 3 * Math.abs(step)) || !nest.neighbour(now.y)) return;
+                            sliding = false;
+                            nest.lost = true;   // it is not told that the pointer left
+                            carry.crossed = Date.now();
+                        }
+                        carry.Drag.active = true;
                     }
                     onReleased: e => {
                         if (!sliding) return;
@@ -211,7 +226,15 @@ Scope {
                     Drag.imageSource: picture
                     property url picture
                     Drag.onDragStarted: Shot.lent = true
-                    Drag.onDragFinished: action => { if (action !== Qt.IgnoreAction) Shot.leave(); }
+                    property real crossed: 0   // when it was taken on to another screen
+                    Drag.onDragFinished: action => {
+                        // Let go at once with nobody to take it, it was thrown out by the edge
+                        const thrown = Date.now() - crossed < 300;
+                        crossed = 0;
+                        out.velocity = thrown ? mouse.speed : 0;
+                        if (action !== Qt.IgnoreAction || thrown) Shot.leave();
+                        out.start();
+                    }
                 }
                 Row {
                     anchors.centerIn: parent
