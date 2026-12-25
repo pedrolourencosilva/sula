@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
-import Quickshell.Widgets
 import qs.common
 
 // The launcher, on one screen, and the clipboard history, which shares its field and glass. The middle of the bar turns into the field to write in, and what
@@ -86,7 +85,10 @@ Scope {
             readonly property real fieldHeight: launcher.floating ? Theme.launcherField : 0
             // The rows of the apps: all of them, and as many in sight as fit (with the actions unfolded).
             readonly property real fullHeight: Launch.results.length * Theme.launcherRow + actionsHeight(Launch.unfolded)
-            readonly property real viewHeight: Math.min(fullHeight, Theme.launcherAppRows * Theme.launcherRow + actionsHeight(Launch.unfolded))
+            // With more than fit, most of a row says so, which the soft edge leaves half seen. A long menu of an app scrolls too: the glass never leaves its window or the screen.
+            readonly property real room: Math.min(Theme.menuMaxHeight, screen.height - from - glass.offset - gap) - fieldHeight
+                - gap - (launcher.floating ? 0 : gap) - (Launch.query === "" ? Theme.launcherRow : 0)
+            readonly property real viewHeight: Math.min(fullHeight, (Theme.launcherAppRows + 0.7) * Theme.launcherRow + actionsHeight(Launch.unfolded), room)
             readonly property real listHeight: Launch.mode === "emoji" ? (emoji.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
                 : Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + gap + (launcher.floating ? 0 : gap)
                 : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
@@ -274,6 +276,7 @@ Scope {
                                 start += Theme.launcherRow + panel.lineTop + Launch.action * panel.lineHeight;
                                 end = start + panel.lineHeight;
                             }
+                            if (end - start > panel.viewHeight - 2 * edges.depth) end = start;   // it does not fit: from its start
                             start -= edges.depth;
                             end += edges.depth;
                             const now = scroll.running ? scroll.target : rows.contentY;
@@ -527,7 +530,7 @@ Scope {
                     width: Theme.launcherIcon
                     height: Theme.launcherIcon
                     sourceComponent: (row.result?.icon ?? "") !== "" ? appIcon : glyph
-                    Component { id: appIcon; IconImage { source: row.result?.icon ?? "" } }
+                    Component { id: appIcon; AppIcon { source: row.result?.icon ?? "" } }
                     Component {
                         id: glyph
                         Item {

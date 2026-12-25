@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 import qs.common
 
 // A line of a menu to click: icon (optional), text, a short status and an arrow.
@@ -91,7 +90,7 @@ Item {
         Loader {
             active: row.iconSource !== ""
             visible: active
-            sourceComponent: IconImage { implicitSize: 16; source: row.iconSource; opacity: row.enabled ? 1 : 0.4 }
+            sourceComponent: AppIcon { implicitSize: 16; source: row.iconSource; opacity: row.enabled ? 1 : 0.4 }
         }
         Loader {
             active: row.lead !== null

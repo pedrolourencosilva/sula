@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
-import Quickshell.Widgets
 import qs.common
 
 // A small picture of the desktop, with the glass, the dock and the window switcher as chosen: it
@@ -160,7 +159,7 @@ Item {
         }
         Repeater {
             model: Dock.keys.slice(0, 3)
-            IconImage {
+            AppIcon {
                 required property string modelData
                 required property int index
                 x: 2 * mini.unit + index * switcher.cell + (switcher.cell - width) / 2
@@ -168,6 +167,7 @@ Item {
                     + shelf.value * ((switcher.cell - height * scale) / 2 - switcher.cell * Theme.dockEdge / Theme.switcherCell)
                 width: 7 * mini.unit
                 height: width
+                zoom: Theme.dockZoom
                 scale: index === 1 ? 1 + (Theme.dockZoom - 1) * switcher.clear : 1
                 source: Dock.icon(modelData)
             }
@@ -205,7 +205,7 @@ Item {
             spacing: 2 * mini.unit
             Repeater {
                 model: Dock.keys.slice(0, 5)
-                IconImage {
+                AppIcon {
                     required property string modelData
                     width: 7 * mini.unit
                     height: width

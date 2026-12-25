@@ -84,7 +84,7 @@ Item {
         x: input.x + input.contentWidth + 2
         anchors.verticalCenter: parent.verticalCenter
         text: field.source.completion
-        color: Qt.alpha(field.ink, Theme.disabled.a)
+        color: field.dimmedInk
         font.weight: Theme.strongWeight
     }
     component Prompt: Label {   // that this is written in: the magnifier and what it searches (Pedro, 2026-12-24). What is written starts where the word does
