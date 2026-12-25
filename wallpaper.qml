@@ -177,7 +177,7 @@ ShellRoot {
                 blurred = -glassStep * root.windows.indexOf(win) / root.windows.length;
                 shown.forEach(i => i.freeze());   // never two moving: this one starts from what is on screen
                 shown = [...shown, image];
-                still.restart();
+                settling.restart();
                 image.enter(shown.length > 1 && WallpaperFile.transition !== "none");
                 uploads.restart();   // the image is on the GPU: 64 MB on three screens
             }
@@ -252,7 +252,7 @@ ShellRoot {
             }
             Rectangle { id: point; property bool odd: false; anchors.fill: parent; color: odd ? "#010101" : "black" }
             // Started by what changes the picture, never by its frames: a change of the point has the window inside draw too.
-            Timer { id: still; interval: 100; onTriggered: point.odd = !point.odd }
+            Timer { id: settling; interval: 100; onTriggered: point.odd = !point.odd }
 
             Component {
                 id: snapshot
@@ -297,7 +297,7 @@ ShellRoot {
                         id: fade
                         onRunningChanged: if (!running && value === 1) win.settled(image)
                         onValueChanged: {
-                            still.restart();
+                            settling.restart();
                             if (!running && value === 1) win.settled(image);
                             else if (running) win.follow(value);
                         }
