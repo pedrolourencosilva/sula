@@ -20,6 +20,7 @@ Item {
     property var clicked: null      // device whose right-click menu is open
     // Read by MenuHost.
     readonly property var popup: contextMenu
+    property bool climbs: false   // set by it: there is no room below (ListHold)
     readonly property bool wantsKeyboard: page.wantsKeyboard
     function closing() { page.closing(); }
     function reopened() { page.reopened(); }
@@ -179,7 +180,7 @@ Item {
             id: list
             transform: Translate { y: connected.offset + line.offset }
             open: menu.choosing
-            contentHeight: Math.min(rows.implicitHeight, Theme.menuListHeight)
+            contentHeight: hold.height
 
             Flickable {
                 id: view
@@ -191,6 +192,7 @@ Item {
                 layer.enabled: edges.active
                 layer.effect: edges.effect
                 ScrollEdges { id: edges; viewport: view }
+                ListHold { id: hold; climbs: menu.climbs; busy: contextMenu.open; wanted: Math.min(rows.implicitHeight, Theme.menuListHeight) }
 
                 ColumnLayout {
                     id: rows

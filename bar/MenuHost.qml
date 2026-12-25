@@ -232,6 +232,12 @@ Scope {
                 }
             }
             Binding { target: body.item?.popup ?? null; property: "fade"; value: body.opacity }
+            Binding {   // a long list may not fit below: growing, it goes up (ListHold)
+                target: body.item?.climbs !== undefined ? body.item : null
+                property: "climbs"
+                value: host.place ? panel.above || host.place.y + host.place.height + Theme.menuListHeight > panel.screen.height
+                    : host.side === "bottom" || host.upright && host.center + Theme.menuListHeight > panel.room
+            }
             Binding { target: body.item?.popup ?? null; property: "origin"; value: Qt.point(panel.at.x, panel.at.y) }
 
             ClickGuard {}

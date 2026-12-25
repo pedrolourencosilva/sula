@@ -22,6 +22,7 @@ Item {
     // Both read by MenuHost.
     readonly property bool wantsKeyboard: asking !== null
     readonly property var popup: contextMenu
+    property bool climbs: false   // set by it: there is no room below (ListHold)
 
     implicitWidth: 280
     implicitHeight: column.implicitHeight + 20
@@ -129,7 +130,7 @@ Item {
             id: wifiList
             transform: Translate { y: network.offset }
             open: menu.choosing
-            contentHeight: Math.min(rows.implicitHeight + (menu.others.length > 0 ? 0 : Theme.menuRowHeight), Theme.menuListHeight)
+            contentHeight: hold.height
 
             Label {
                 visible: opacity > 0.01
@@ -151,6 +152,12 @@ Item {
                 layer.enabled: edges.active
                 layer.effect: edges.effect
                 ScrollEdges { id: edges; viewport: view }
+                ListHold {
+                    id: hold
+                    climbs: menu.climbs
+                    busy: contextMenu.open
+                    wanted: Math.min(rows.implicitHeight + (menu.others.length > 0 ? 0 : Theme.menuRowHeight), Theme.menuListHeight)
+                }
 
                 ColumnLayout {
                     id: rows
