@@ -503,15 +503,7 @@ Scope {
                 target: Launch.source
                 function onQueryChanged() { contextMenu.open = false; }
             }
-            MouseArea {   // while it is open, a press anywhere else closes it; the right button goes on, to what has a menu there
-                id: backdrop
-                anchors.fill: parent
-                enabled: contextMenu.open
-                hoverEnabled: enabled
-                acceptedButtons: Qt.AllButtons
-                onPressed: e => { contextMenu.open = false; e.accepted = e.button !== Qt.RightButton; }
-                onWheel: contextMenu.open = false
-            }
+            ContextCatcher { id: backdrop; menu: contextMenu }
 
             component Result: Item {
                 id: row

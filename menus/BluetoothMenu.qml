@@ -255,14 +255,7 @@ Item {
         }
         onOpenChanged: if (!open) menu.clicked = null
     }
-    MouseArea {   // while it is open, a press anywhere else closes it; the right button goes on, to what has a menu there
-        anchors.fill: parent
-        enabled: contextMenu.open
-        hoverEnabled: enabled
-        acceptedButtons: Qt.AllButtons
-        onPressed: e => { contextMenu.open = false; e.accepted = e.button !== Qt.RightButton; }
-        onWheel: contextMenu.open = false
-    }
+    ContextCatcher { menu: contextMenu }
 
     // Left click connects or disconnects, right click or "more" has the rest.
     component DeviceRow: MenuRow {

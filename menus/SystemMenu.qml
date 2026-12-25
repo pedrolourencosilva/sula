@@ -228,14 +228,7 @@ Item {
         onChosen: command => menu.end(menu.clicked, command === "Force quit")
         onOpenChanged: if (!open) menu.clicked = null
     }
-    MouseArea {   // while it is open, a press anywhere else closes it; the right button goes on, to what has a menu there
-        anchors.fill: parent
-        enabled: contextMenu.open
-        hoverEnabled: enabled
-        acceptedButtons: Qt.AllButtons
-        onPressed: e => { contextMenu.open = false; e.accepted = e.button !== Qt.RightButton; }
-        onWheel: contextMenu.open = false
-    }
+    ContextCatcher { menu: contextMenu }
 
     component Stat: RowLayout {
         id: stat
