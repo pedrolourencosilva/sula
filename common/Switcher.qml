@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import "search.js" as Find
 
 // The window switcher (Super+Tab): the windows, most recent first, and the one chosen. It asks
 // Hyprland for them only when it opens; letting go of Super goes to the chosen one. A quick tap goes to the window before with
@@ -55,6 +56,14 @@ Singleton {
         if (window.class === AppNames.own) return Dock.icon(window.class);
         return Launch.iconOf(Dock.entryOf(window.class)?.icon || window.class);
     }
+    // The windows of an app with more than one here are told apart by their titles
+    readonly property var repeated: {
+        const count = {};
+        for (const window of windows) count[window.class] = (count[window.class] ?? 0) + 1;
+        return count;
+    }
+    readonly property bool titled: Object.values(repeated).some(n => n > 1)
+    function titleOf(window) { return repeated[window.class] > 1 ? Find.shortTitle(window.title, nameOf(window)) : ""; }
     function nameOf(window) {
         if (window.class === AppNames.own) return AppNames.of(window.class);
         return Dock.entryOf(window.class)?.name || window.class;

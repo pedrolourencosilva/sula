@@ -21,12 +21,16 @@ Scope {
             readonly property int cell: Theme.switcherCell
             readonly property int pad: Theme.switcherPadding
             readonly property int gap: Theme.switcherGap
+            // A line under each row for the titles of the windows of the same app, when there are any (Pedro, 2026-12-25)
+            readonly property int caption: Switcher.titled ? Math.ceil(metrics.height) + (Switcher.glass ? 0 : 4) : 0
+            readonly property int line: cell + caption
+            FontMetrics { id: metrics; font { family: Theme.fontFamily; pixelSize: Theme.fontSize } }
             // Breaks into rows when they do not fit, with room left at the sides.
             readonly property int count: Switcher.windows.length
             readonly property int perRow: Math.max(1, Math.min(count, Math.floor((width - 160 - 2 * pad + gap) / (cell + gap))))
             readonly property int rows: Math.ceil(count / perRow)
             readonly property real glassWidth: perRow * (cell + gap) - gap + 2 * pad
-            readonly property real glassHeight: rows * (cell + gap) - gap + pad + Theme.switcherTitle
+            readonly property real glassHeight: rows * (line + gap) - gap + pad + Theme.switcherTitle
 
             function choose() {
                 root.pendingAddress = Switcher.current?.address ?? "";
@@ -135,15 +139,16 @@ Scope {
                     id: chosen
                     visible: Switcher.glass
                     readonly property int column: Switcher.selected % panel.perRow
-                    readonly property int line: Math.floor(Switcher.selected / panel.perRow)
+                    readonly property int row: Math.floor(Switcher.selected / panel.perRow)
                     x: panel.pad + across.value
                     y: panel.pad + down.value
                     width: panel.cell
-                    height: panel.cell
+                    height: Math.max(0, tall.value)
                     radius: Theme.tileRadius + 4
                     color: Theme.highlight
                     QuickSpring { id: across; moves: true; quick: true; target: chosen.column * (panel.cell + panel.gap) }
-                    QuickSpring { id: down; moves: true; quick: true; target: chosen.line * (panel.cell + panel.gap) }
+                    QuickSpring { id: tall; moves: true; quick: true; target: Switcher.current && Switcher.titleOf(Switcher.current) !== "" ? panel.line : panel.cell }
+                    QuickSpring { id: down; moves: true; quick: true; target: chosen.row * (panel.line + panel.gap) }
                 }
 
                 Repeater {
@@ -152,7 +157,7 @@ Scope {
                         required property int index
                         readonly property int cards: Math.min(panel.perRow, panel.count - index * panel.perRow)
                         width: cards * (panel.cell + panel.gap) - panel.gap + 2 * panel.pad
-                        y: panel.pad + index * (panel.cell + panel.gap) + panel.cell - height
+                        y: panel.pad + index * (panel.line + panel.gap) + panel.cell - height
                         bend: reveal.value
                     }
                 }
@@ -169,27 +174,47 @@ Scope {
                             required property var modelData
                             required property int index
                             width: panel.cell
-                            height: panel.cell
+                            height: panel.line
                             Spring { id: grow; moves: true; target: !Switcher.glass && card.index === Switcher.selected ? Theme.dockZoom : 1 }
-                            Image {
-                                // Drawn at the grown size, with its shadow, and made smaller: sharp at
-                                // both sizes, and growing only scales it, so it costs nothing.
-                                anchors.centerIn: parent
-                                // Keep the bottom of the enlarged icon on its own shelf.
-                                anchors.verticalCenterOffset: Switcher.shelf
-                                    ? (panel.cell - Theme.switcherIcon * grow.value) / 2 - Theme.dockEdge : 0
-                                width: Theme.switcherIcon * Theme.dockZoom
-                                height: width
-                                scale: grow.value / Theme.dockZoom
-                                sourceSize: Qt.size(3 * width, 3 * height)   // above the pixels it is drawn with (scale 1.5)
-                                source: Switcher.iconOf(card.modelData)
-                                asynchronous: true
-                                smooth: true
-                                mipmap: true
-                                layer.enabled: !Switcher.glass
-                                layer.smooth: true
-                                layer.mipmap: true
-                                layer.effect: DockShadow {}
+                            Item {
+                                id: picture
+                                width: panel.cell; height: panel.cell
+                                Image {
+                                    id: image
+                                    // Drawn at the grown size, with its shadow, and made smaller: sharp at
+                                    // both sizes, and growing only scales it, so it costs nothing.
+                                    anchors.centerIn: parent
+                                    // Keep the bottom of the enlarged icon on its own shelf.
+                                    anchors.verticalCenterOffset: Switcher.shelf
+                                        ? (panel.cell - Theme.switcherIcon * grow.value) / 2 - Theme.dockEdge : 0
+                                    width: Theme.switcherIcon * Theme.dockZoom
+                                    height: width
+                                    scale: grow.value / Theme.dockZoom
+                                    sourceSize: Qt.size(3 * width, 3 * height)   // above the pixels it is drawn with (scale 1.5)
+                                    source: Switcher.iconOf(card.modelData)
+                                    asynchronous: true
+                                    smooth: true
+                                    mipmap: true
+                                    layer.enabled: !Switcher.glass
+                                    layer.smooth: true
+                                    layer.mipmap: true
+                                    layer.effect: DockShadow {}
+                                }
+                                Loader {   // one with no icon: the symbol the dock gives it, on a plate, to show over any window
+                                    active: image.source.toString() === "" || image.status === Image.Error
+                                    anchors.centerIn: image
+                                    scale: image.scale
+                                    sourceComponent: Rectangle {
+                                        width: 0.8 * image.width; height: width   // as the icons, which leave room around them
+                                        radius: 0.22 * width
+                                        color: Qt.alpha(Options.light ? Theme.paperPopup : BarTone.popup, 1)
+                                        border { width: 1; color: Theme.outline }
+                                        Icon { anchors.centerIn: parent; path: Icons.apps; size: 0.7 * parent.width }
+                                        layer.enabled: !Switcher.glass
+                                        layer.smooth: true
+                                        layer.effect: DockShadow {}
+                                    }
+                                }
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -201,6 +226,31 @@ Scope {
                     }
                 }
 
+                Item {   // the titles of the windows of the same app, in one layer
+                    visible: Switcher.titled
+                    anchors.fill: parent
+                    layer.enabled: visible && !Switcher.glass
+                    layer.effect: DockShadow { shadowOpacity: 1; shadowVerticalOffset: 1 }
+                    Repeater {
+                        model: Switcher.titled ? Switcher.windows : []
+                        Label {
+                            required property var modelData
+                            required property int index
+                            readonly property bool chosen: index === Switcher.selected
+                            x: panel.pad + index % panel.perRow * (panel.cell + panel.gap)
+                            y: panel.pad + Math.floor(index / panel.perRow) * (panel.line + panel.gap) + panel.cell - (Switcher.glass ? 12 : 4)
+                            width: panel.cell
+                            height: Math.ceil(metrics.height)
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: Switcher.titleOf(modelData)
+                            color: chosen || !Switcher.glass ? Theme.text : Theme.dimmed
+                            font.weight: chosen ? Theme.strongWeight : Theme.normalWeight
+                            style: Switcher.glass ? Text.Normal : Text.Outline
+                            styleColor: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass
+                        }
+                    }
+                }
                 Column {   // keep the names readable even over a white window
                     visible: Switcher.current !== null
                     layer.enabled: visible
