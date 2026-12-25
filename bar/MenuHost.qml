@@ -164,7 +164,7 @@ Scope {
             visible: true
             color: "transparent"
             property bool overFullscreen: false   // the bar is not there: it comes out of the edge
-            property bool overEdit: false         // the boxes of "Edit desktop" are in the upper layer: it goes there, over them
+            property bool overEdit: false         // the boxes of "Edit bar & widgets" are in the upper layer: it goes there, over them
             Component.onCompleted: {
                 overFullscreen = host.passive && Notices.fullscreenOn(screen);
                 overEdit = Arrange.screen === screen.name;

@@ -70,7 +70,7 @@ Scope {
         add("accessibility", "Effects", "Reduce motion", Icons.motion, "animations");
         add("accessibility", "Effects", "Reduce transparency", Icons.opacity, "solid glass");
         add("accessibility", "Effects", "Increase contrast", Icons.brightness, "text edges");
-        add("bar-dock", "", "Edit desktop", Icons.tune, "customise customize personalise bar modules pieces move rearrange widgets add remove join");
+        add("bar-dock", "", "Edit bar & widgets", Icons.tune, "desktop customise customize personalise bar modules pieces move rearrange widgets add remove join");
         add("bar-dock", "Bar", "Bar position", Icons.tune, "side top bottom left right vertical edge panel");
         add("bar-dock", "Dock", "Enable Dock", Icons.apps, "enable dock show hide turn off disable remove");
         add("bar-dock", "Dock", "Dock position", Icons.tune, "side top bottom left right vertical edge");
@@ -135,7 +135,7 @@ Scope {
         for (const id in Shortcuts.names)
             add("input", "Keyboard shortcuts", Shortcuts.names[id] + " shortcut", Icons.keyboard, "keys binding hotkey", "Shortcut " + id, "Keyboard shortcuts");
 
-        // What is set where it is, in "Edit desktop": the modules of the bar, with the options of each, and the widgets.
+        // What is set where it is, in "Edit bar & widgets": the modules of the bar, with the options of each, and the widgets.
         const place = (id, name, icon, where, words, can, open) => list.push({ id: id, name: name, icon: icon, genericName: where, category: where,
             keywords: words.split(" "), can: can, open: open });
         const modules = { search: "launcher apps find open magnifier", workspaces: "desktops spaces", appName: "current window title name", tray: "system tray background apps icons", media: "player song now playing media",

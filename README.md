@@ -65,7 +65,7 @@ hl.layer_rule({ match = { namespace = "^(sula-dock-bare)$" }, blur = true, blur_
 ## Widgets
 
 Clocks, the calendar, the music, the system and the weather can sit on the desktop, behind the windows. There are none at first: right click
-the desktop, or open Settings, Bar & Dock, and choose Edit desktop. Drag one from the piles at the bottom. Let it go against
+the desktop, or open Settings, Bar & Dock, and choose Edit bar & widgets. Drag one from the piles at the bottom. Let it go against
 another to join them in one plate; pull it out to separate them, or drag the plate by the bar on its upper edge. A right click on a
 widget changes its version and size, or removes it.
 
@@ -74,7 +74,7 @@ desktop needs sula to draw the wallpaper, and a Hyprland bind on the same button
 
 ### Weather
 
-It is off at first, and nothing is asked of the network until it is in use. Add it to the bar, or as a widget, in Edit desktop.
+It is off at first, and nothing is asked of the network until it is in use. Add it to the bar, or as a widget, in Edit bar & widgets.
 The forecast comes from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), free for non-commercial use. It is for the city of the
 system's time zone, or for one chosen in the menu, kept in `~/.config/sula/weather.json`. Only coordinates rounded to about 11 km
 are sent, and the names you search for.
@@ -200,7 +200,7 @@ While sula runs, the shot then shrinks to a corner and stays there a few seconds
 
 The editor crops, draws arrows, boxes, lines and text, and blurs what should not be read. Let go of the selection with Shift held to go straight to it. Enter keeps the changes, in the place of the shot and in the clipboard; Escape leaves it as it was. It needs Python 3.
 
-Build the optional Wayland module to keep the pointer inside that monitor until you finish or cancel, and to make Edit desktop smoother over see-through windows. It needs a C/C++ toolchain, CMake, pkg-config, Qt 6.10 or later (Gui private headers, Qml and WaylandClient), Wayland client headers, wayland-scanner and wayland-protocols. Build it again when Qt updates. It is loaded only when one of them opens.
+Build the optional Wayland module to keep the pointer inside that monitor until you finish or cancel, and to make Edit bar & widgets smoother over see-through windows. It needs a C/C++ toolchain, CMake, pkg-config, Qt 6.10 or later (Gui private headers, Qml and WaylandClient), Wayland client headers, wayland-scanner and wayland-protocols. Build it again when Qt updates. It is loaded only when one of them opens.
 
 ```sh
 cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release

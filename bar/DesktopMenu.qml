@@ -185,7 +185,7 @@ Scope {
                 }
                 notes: ({ "Search": Shortcuts.keysOf("launcher") })
                 commands: {
-                    const edit = !host.desk && Menus.bars.some(bar => bar.screen?.name === host.screen?.name) ? ["Edit desktop"] : [];   // it is done from the bar
+                    const edit = !host.desk && Menus.bars.some(bar => bar.screen?.name === host.screen?.name) ? ["Edit bar & widgets"] : [];   // it is done from the bar
                     if (host.module !== null) return host.module && host.module !== "mark"
                         ? [...host.options.map(one => one.name), ...(host.options.length ? [""] : []), ...edit, "Remove"] : ["Search", "", ...edit];
                     if (!host.widget) return ["Search", "", ...edit, "Change wallpaper"];
@@ -193,7 +193,7 @@ Scope {
                     return [...versions, ...(versions.length ? [""] : []), ...edit, "Remove"];
                 }
                 onChosen: command => host.choose(command)
-                onThereChanged: if (there && commands.includes("Edit desktop")) Arrange.expect(host.screen.name); else Arrange.unexpect()
+                onThereChanged: if (there && commands.includes("Edit bar & widgets")) Arrange.expect(host.screen.name); else Arrange.unexpect()
                 Component.onDestruction: { Arrange.unexpect(); host.showNext = null; }
                 onOpenChanged: if (!open) host.close()
                 Component.onCompleted: host.showNext = next

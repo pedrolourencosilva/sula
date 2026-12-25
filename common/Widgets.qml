@@ -20,7 +20,7 @@ Singleton {
     })
     readonly property var values: ["cpu", "gpu", "temperature", "memory"]
 
-    // What is offered, in order: the first one is the face of its pile in "Edit desktop".
+    // What is offered, in order: the first one is the face of its pile in "Edit bar & widgets".
     readonly property var catalog: [
         { kind: "clock", name: "Clock", symbol: Icons.clock, versions: [
             { name: "Digital", version: "digital", size: "small" }, { name: "Stacked", version: "stacked", size: "small" },

@@ -5,7 +5,7 @@ import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Services.UPower
 
-// The bar being arranged ("Edit desktop", with the widgets: EditDesktop): on which screen, and what is being dragged. Where the modules
+// The bar being arranged ("Edit bar & widgets", with the widgets: EditDesktop): on which screen, and what is being dragged. Where the modules
 // are is kept by BarLayout; while one is carried, `order` shows where it would go.
 Singleton {
     id: arrange
@@ -16,7 +16,7 @@ Singleton {
     property string pile: ""          // the kind of widget whose versions are spread out
     property string over: ""          // the screen whose real desktop is out of sight, under the one being edited
     property string veiled: ""        // the screen whose windows are out of sight under it: sooner than `over`
-    // The screen where "Edit desktop" is offered: Edit is made there, unseen, so that the click only has to move it.
+    // The screen where "Edit bar & widgets" is offered: Edit is made there, unseen, so that the click only has to move it.
     // Made after the click, it took 280 to 530 ms to start (measured 2026-12-23).
     property string near: ""
     function expect(on) { if (on) { apart.stop(); near = on; } }
@@ -76,7 +76,7 @@ Singleton {
     property bool window: false
     property var genie: null   // SettingsGenie, while there is a settings window
 
-    function aim() { genie?.prepare(); }     // "Edit desktop" pressed
+    function aim() { genie?.prepare(); }     // "Edit bar & widgets" pressed
     function unaim() { genie?.drop(); }      // and let go elsewhere
     // `piece`: the module whose menu opens once it is there
     function ask(on, piece) {

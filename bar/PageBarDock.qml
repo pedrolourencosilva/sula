@@ -8,7 +8,7 @@ Column {
 
     PillButton {   // the one thing here that opens something of its own: the white of "Done"
         id: edit
-        text: "Edit desktop"
+        text: "Edit bar & widgets"
         icon: Icons.tune
         onChosen: { Cove.tap(); Arrange.ask(page.Screen.name); }
         Connections {
@@ -23,7 +23,7 @@ Column {
         // then only with the pointer.
         Timer { running: true; interval: 150; onTriggered: { Arrange.expect(page.Screen.name); rest.restart(); } }
         Timer { id: rest; interval: 10000; onTriggered: if (!edit.pointer.containsMouse) Arrange.unexpect() }
-        SettingFound { view: page.view; name: "Edit desktop" }
+        SettingFound { view: page.view; name: "Edit bar & widgets" }
     }
     SettingSection {
         title: "Bar"

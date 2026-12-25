@@ -54,7 +54,7 @@ PanelWindow {
             edited = Arrange.screen === bar.modelData.name;
         }
     }
-    Connections {   // "Edit desktop" from the menu of a module: its own opens once the desktop is in its place
+    Connections {   // "Edit bar & widgets" from the menu of a module: its own opens once the desktop is in its place
         target: edit
         function onShownChanged() { if (Arrange.asked && edit.editing && edit.shown > 0.98) modules.openWanted(); }
     }
