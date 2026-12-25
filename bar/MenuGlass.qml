@@ -20,6 +20,7 @@ Item {
     // For a menu where the material is chosen: the picture of the screen is taken as it opens and
     // kept. Taken on coming back to liquid, it would have this menu in it.
     property bool keepsPicture: false
+    property bool waits: false   // for the notifications to be out of that picture (NoticePopup.clears)
     property bool diffuseBevel: false
     property string optic: Options.liquidOptic   // trial optics: see HangGlass
     property real extent: r - l                  // stays as it opens: the width
@@ -85,6 +86,7 @@ Item {
                 windows: root.windows
                 wallpaper: GlassPaper.address(root.wallpaper)
                 keeps: root.keepsPicture
+                waits: root.waits
                 diffuseBevel: root.diffuseBevel ? 1 : 0
                 opticName: root.optic
                 extent: root.extent

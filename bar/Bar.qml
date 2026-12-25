@@ -32,7 +32,7 @@ PanelWindow {
 
     FreeUploads { inside: strip; running: true }
 
-    MenuHost { id: menuHost; window: bar }
+    MenuHost { id: menuHost; window: bar; notices: noticePopup }
     Component { id: bluetoothCode; BluetoothCode {} }
     function bringCode() {
         const at = Menus.bars.find(b => b.monitor === Hyprland.focusedMonitor) ?? Menus.bars[0];
@@ -59,7 +59,7 @@ PanelWindow {
         function onShownChanged() { if (Arrange.asked && edit.editing && edit.shown > 0.98) modules.openWanted(); }
     }
     Launcher { id: launcher; screen: bar.modelData; window: bar }
-    SettingsPanel { id: settings; window: bar; opener: modules.markItem; dark: edit.shown > 0 }
+    SettingsPanel { id: settings; window: bar; notices: noticePopup; opener: modules.markItem; dark: edit.shown > 0 }
     LevelPopup { id: levelPopup; screen: bar.modelData }
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: [menuHost, settings] }
     // The glass that hangs from the bar now, from left to right.

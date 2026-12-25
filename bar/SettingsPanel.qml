@@ -23,6 +23,9 @@ Scope {
     readonly property real wide: upright ? menuHeight : menuWidth   // along the bar
     readonly property real deep: upright ? menuWidth : menuHeight   // and away from it
 
+    property var notices: null   // as in MenuHost
+    readonly property bool made: loader.item !== null
+
     // Where the glass meets the bar.
     readonly property bool joined: reveal.value > 0
     readonly property real joinLeft: {
@@ -204,6 +207,7 @@ Scope {
                 detached: panel.detached
                 high: true
                 keepsPicture: true
+                waits: host.notices?.clears ?? false
                 diffuseBevel: true
                 anchors.fill: parent
                 screen: panel.screen

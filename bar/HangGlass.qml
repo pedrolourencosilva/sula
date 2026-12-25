@@ -40,6 +40,7 @@ ShaderEffect {
     readonly property real half_: extent / 2
     readonly property real softLod: 9   // pixels: the settings panel scatters about 12 px, a menu about 9
     property string wallpaper: GlassPaper.source   // the picture of it
+    property bool waits: false       // something that is about to leave is still on the screen: no picture of it yet
     property bool keeps: false       // holds the picture of the screen, for the windows to come back to
 
     readonly property var none: Qt.vector4d(0, 0, 0, -1)
@@ -91,7 +92,7 @@ ShaderEffect {
     }
     readonly property vector4d view: Place.picture(side, 0, base, screen.width, screen.height, Qt.point(0, 0), Qt.point(1 / screen.width, 1 / screen.height))
     // The pictures it draws with are here, or will not come
-    readonly property bool settled: paper.status !== Image.Loading && (!windows || (glance.item?.ready ?? false))
+    readonly property bool settled: !waits && paper.status !== Image.Loading && (!windows || (glance.item?.ready ?? false))
     readonly property Item source: paper
     readonly property Item screenshot: glance.item
     Image {
@@ -106,7 +107,7 @@ ShaderEffect {
     // The screen as it was when this showed: later there would be this in it.
     Loader {
         id: glance
-        active: glass.windows || glass.keeps
+        active: !glass.waits && (glass.windows || glass.keeps)
         sourceComponent: ShaderEffectSource {
             readonly property bool ready: view.hasContent
             visible: false

@@ -21,6 +21,9 @@ Scope {
     // and shows over a full screen window.
     property bool passive: false
 
+    property var notices: null   // the ones that just arrived, on this screen
+    readonly property bool made: loader.item !== null   // on its way, maybe still unseen
+
     // Where the glass meets the bar, along it, so that the bar's bottom line can bend into its outline.
     readonly property bool joined: reveal.value > 0
     readonly property real joinLeft: loader.item ? loader.item.left + Theme.menuRadius : 0
@@ -251,6 +254,7 @@ Scope {
                 height: parent.height - y
                 offset: host.place ? Theme.contextPadding : detached ? Options.menuOffset : 0
                 screen: panel.screen
+                waits: host.notices?.clears ?? false
                 down: panel.from + y
                 l: panel.left + panel.curve
                 r: l + panel.glassLength
