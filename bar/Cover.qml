@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Widgets
 import qs.common
 
@@ -36,7 +37,8 @@ ClippingRectangle {
         property string address: ""
         anchors.fill: parent
         source: address
-        sourceSize { width: Math.ceil(width * Screen.devicePixelRatio); height: Math.ceil(height * Screen.devicePixelRatio) }
+        readonly property real density: QsWindow.window?.devicePixelRatio ?? Screen.devicePixelRatio   // that of `Screen` is rounded up
+        sourceSize { width: Math.ceil(width * density); height: Math.ceil(height * density) }
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
