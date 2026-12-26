@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // The list of what the launcher found, with the lines of an app under it when they are out. The selection is one box that
 // moves; the keyboard brings it into view, and the pointer selects what is under it.

@@ -1,6 +1,6 @@
 import QtQuick
 import qs.common
-import qs.options
+import qs.common.options
 
 // The current wallpaper and settings surface, with a small drawing of the layout.
 PictureFade {

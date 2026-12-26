@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.common
-import qs.state
+import qs.common.state
 
 // The wallpaper for settings, cropped to fill this. It is the small one that GlassPaper keeps read, so with Liquid it
 // is there from the first frame: read again, the samples faded in after the page had opened. Cropped here and not by

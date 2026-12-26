@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.common
-import qs.options
+import qs.common.options
 
 // The glass that hangs from the bar, with its outline. The item touches the bar (Place): here left, right and down are
 // along the bar and away from it, as if it were on top.

@@ -2,7 +2,7 @@
 folder, which has no others to import from."""
 import shutil
 
-CODE = ("common", "modules", "options", "pieces", "services", "state")
+CODE = ("common", "modules", "pieces", "services")
 
 
 def found(root, name):

@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.options
+import qs.common.options
 
 // The colour of the bottom of the wallpaper, for the bar and menus. Read
 // once per wallpaper, only if something wants it, from a small decode of the image; without

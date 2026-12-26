@@ -3,9 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
-import qs.options
+import qs.common.options
 import qs.pieces
-import qs.state
+import qs.common.state
 
 // The wallpaper picker of one screen: a strip of images that comes down from the bar, with the
 // middle one larger. What is written goes in the launcher's field. Nothing exists while closed,

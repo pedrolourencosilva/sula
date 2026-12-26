@@ -1,6 +1,6 @@
 import QtQuick
 import qs.common
-import qs.state
+import qs.common.state
 import qs.modules.widgets
 
 // The plate of widgets that are joined, on the desktop being edited (EditDesktop), with the grip to move it whole. Apart, it draws

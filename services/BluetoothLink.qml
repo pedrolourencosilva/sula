@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Io
 import qs.common
-import qs.state
+import qs.common.state
 
 // Connects and pairs Bluetooth devices, one at a time, and looks for new ones.
 // Here and not in the menu, so that closing it does not leave a pairing halfway.

@@ -2,10 +2,10 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // The first time sula is used: where things are, as a notification that stays until it is closed. Each line opens what it says, with
 // the keys it has here, if any. It goes up while a menu needs its place, over a full screen window and while the desktop is edited.

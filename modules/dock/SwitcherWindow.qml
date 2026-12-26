@@ -3,10 +3,10 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // The selected icon grows on the shelf or without a background. On glass a highlight slides
 // to it. The switcher grows in with the spring. Nothing exists while closed. It takes the keyboard from the start, not

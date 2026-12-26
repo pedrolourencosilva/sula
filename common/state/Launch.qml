@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
-import qs.options
+import qs.common.options
 import qs.services
 import "calc.js" as Calc
 import "units.js" as Units

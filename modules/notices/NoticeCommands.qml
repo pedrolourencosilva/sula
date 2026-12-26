@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 import qs.modules.menus
-import qs.state
+import qs.common.state
 
 // The right click menu of a notification, in the history and as it arrives: as everywhere, the right button opens a menu
 //. The middle button, a drag and the cross still put it away at once.

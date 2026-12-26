@@ -3,8 +3,8 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import qs.common
-import qs.options
-import qs.state
+import qs.common.options
+import qs.common.state
 
 // The desktop while it is edited: the wallpaper with the widgets, smaller, to make room for what goes in
 // the bar and on it. The real ones are behind the windows, so these are others, drawn alike.

@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // The settings of one piece of the bar, in a menu that hangs from it while the bar is edited.
 Item {

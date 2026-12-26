@@ -1,6 +1,6 @@
 import QtQuick
 import qs.common
-import qs.options
+import qs.common.options
 import qs.pieces
 
 // The plate of a widget, or of some joined, with room around it for the shadow.

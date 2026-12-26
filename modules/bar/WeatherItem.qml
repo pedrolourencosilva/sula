@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.modules.menus
 import qs.services
-import qs.state
+import qs.common.state
 
 // The weather now: the sky and the temperature.
 BarItem {

@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as directory:
                XDG_RUNTIME_DIR=directory, DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
     for key in ("CONFIG", "CACHE", "DATA", "STATE"):
         env["XDG_" + key + "_HOME"] = str(home / key)
-    source = flattened(repo / "options/SettingsApply.qml")
+    source = flattened(repo / "common/options/SettingsApply.qml")
     source = source.replace("import Quickshell.Hyprland", "").replace("target: Hyprland", "target: Options")
     source = source.replace("shortcuts: Shortcuts.overrideScript,", "")
     source = source.replace("blur: Blur.script", """blur: Blur.script,
@@ -26,11 +26,11 @@ with tempfile.TemporaryDirectory() as directory:
                             'reset_if_needed(${generation}) sula_originals = sula_originals or {}')
     (home / "SettingsApply.qml").write_text(source)
     (home / "Displays.qml").write_text('pragma Singleton\nimport QtQml\nQtObject { property string layoutScript: "" }')
-    keyboard = flattened(repo / "options/KeyboardOptions.qml")
+    keyboard = flattened(repo / "common/options/KeyboardOptions.qml")
     keyboard = keyboard.replace("import Quickshell.Hyprland", "").replace("target: Hyprland", "target: Options")
     (home / "KeyboardOptions.qml").write_text(keyboard)
-    flat(repo / "options/MouseOptions.qml", home)
-    flat(repo / "options/TouchpadOptions.qml", home)
+    flat(repo / "common/options/MouseOptions.qml", home)
+    flat(repo / "common/options/TouchpadOptions.qml", home)
     (home / "InputDevices.qml").write_text("""pragma Singleton
 import QtQml
 QtObject {

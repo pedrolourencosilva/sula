@@ -4,7 +4,7 @@ import Quickshell
 import qs.common
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // The notifications kept, one entry per app. Several of the same app are one, with the last of them, and unfold on request.
 // What is cleared stays drawn until its place has closed, and what arrives opens its own: nothing pops in or out.

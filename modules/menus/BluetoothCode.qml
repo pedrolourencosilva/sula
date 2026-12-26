@@ -1,6 +1,6 @@
 import QtQuick
 import qs.common
-import qs.options
+import qs.common.options
 import qs.services
 
 // What a device that pairs with a code asks: the number to compare, to type on it or to write here.

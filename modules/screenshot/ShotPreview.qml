@@ -4,11 +4,11 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.services
-import qs.state
+import qs.common.state
 
-// The screenshot that was just taken (state/Shot.qml): it shrinks from where it was to a corner of its screen, and
+// The screenshot that was just taken (common/state/Shot.qml): it shrinks from where it was to a corner of its screen, and
 // waits there. Two windows: one as large as the screen, only while it moves, and a small one for the rest, so that a
 // 4K buffer is not held for the seconds it stays. A click edits it, a drag takes it to an app, or out by the near edge
 // (and on, to an app on the screen past that edge).

@@ -1,5 +1,5 @@
 import QtQuick
-import qs.options
+import qs.common.options
 
 // Moves `value` towards `target` like a spring. Runs only while moving.
 FrameAnimation {

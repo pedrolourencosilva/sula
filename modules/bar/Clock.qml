@@ -2,9 +2,9 @@ import QtQuick
 import Quickshell
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.pieces
-import qs.state
+import qs.common.state
 
 // Date and time, in the system's language.
 BarItem {

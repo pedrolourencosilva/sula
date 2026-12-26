@@ -5,10 +5,10 @@ import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import qs.common
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // What shows when a key changes the volume, the microphone, the brightness, Caps Lock or the keyboard's layout: glass that
 // flows out of the middle of the bar, standing with an upright one. Nothing exists while closed.

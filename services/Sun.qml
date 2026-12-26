@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.options
+import qs.common.options
 
 // Whether the sun is down, and when that changes next. One helper sleeps until then, only while something follows it.
 Singleton {

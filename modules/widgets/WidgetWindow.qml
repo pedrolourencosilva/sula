@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.common
-import qs.state
+import qs.common.state
 
 // One plate on the desktop, of a widget or of some joined: over the wallpaper and behind every window. The glass is
 // painted from the small wallpaper, with no blur of Hyprland's: any redraw down here costs it about 20 ms

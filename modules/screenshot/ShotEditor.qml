@@ -4,9 +4,9 @@ import Quickshell.Wayland
 import qs.common
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
-// Draws on a screenshot (state/Sketch.qml) where it was taken, at its real size: the screen dims, the image goes back to
+// Draws on a screenshot (common/state/Sketch.qml) where it was taken, at its real size: the screen dims, the image goes back to
 // its place and the tools come under it. Nothing exists while closed.
 Scope {
     id: editor

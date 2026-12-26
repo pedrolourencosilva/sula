@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 import qs.pieces
-import qs.state
+import qs.common.state
 
 // The emoji, in the launcher's glass: a grid, and under it the name of the one selected. Only the rows in sight exist.
 Item {

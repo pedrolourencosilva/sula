@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 import qs.pieces
-import qs.state
+import qs.common.state
 
 // One setting of a page: an icon, its name with the explanation under it, and what sets it at the
 // right. Its hover box is as wide as the blocks, and it is as high as what it holds.

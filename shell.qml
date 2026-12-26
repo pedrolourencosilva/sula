@@ -8,11 +8,11 @@ import qs.modules.dock
 import qs.modules.launcher
 import qs.modules.menus
 import qs.modules.notices
-import qs.options
+import qs.common.options
 import qs.modules.screenshot
 import qs.services
 import qs.modules.settings
-import qs.state
+import qs.common.state
 import qs.modules.widgets
 
 // Start with: qs -c sula

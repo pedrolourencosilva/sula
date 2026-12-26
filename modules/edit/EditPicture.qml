@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import qs.common
-import qs.options
+import qs.common.options
 
 // The wallpaper of the desktop being edited.
 Image {

@@ -632,11 +632,11 @@ Singleton {
     print("Stats selection passed")
 
     # Keep every wallpaper effect inside the fixture, including cache cleanup.
-    picker = flattened(ROOT / "state/Wallpapers.qml")
+    picker = flattened(ROOT / "common/state/Wallpapers.qml")
     (home / "common/Wallpapers.qml").write_text(picker.replace(
         "Quickshell.execDetached(", "recordEffect(").replace(
         "    // Opening", '    function recordEffect(args) { console.log("ARGV", JSON.stringify(args)); }\n\n    // Opening'))
-    shutil.copy(ROOT / "state/search.js", home / "common")
+    shutil.copy(ROOT / "common/state/search.js", home / "common")
     (home / "common/Launch.qml").write_text("""
 pragma Singleton
 import Quickshell

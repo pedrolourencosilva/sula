@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import qs.options
+import qs.common.options
 
 // How Hyprland changes workspace: whether the windows slide up and down, across the bar, and for how long. Asked once, and
 // again when its config changes, only with a floating bar: the others have glass behind the text.

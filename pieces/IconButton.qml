@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 import qs.services
-import qs.state
+import qs.common.state
 
 // A round button with a symbol: the controls of what is playing, in its menu and on the desktop.
 Item {

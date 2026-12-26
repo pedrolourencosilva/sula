@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.options
+import qs.common.options
 import qs.services
 import "search.js" as Find
 

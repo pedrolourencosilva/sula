@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.common
-import qs.options
+import qs.common.options
 import qs.services
 import "search.js" as Find
 

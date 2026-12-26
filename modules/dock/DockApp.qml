@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Effects
 import qs.common
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // One app in the dock: its icon, its mark under it, and what a click, a drag and the wheel do on it.
 Item {

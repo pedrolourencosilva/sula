@@ -3,7 +3,7 @@ import Quickshell.Bluetooth
 import qs.common
 import qs.modules.menus
 import qs.services
-import qs.state
+import qs.common.state
 
 // Bluetooth in the bar.
 BarItem {

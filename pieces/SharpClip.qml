@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell.Widgets
-import qs.state
+import qs.common.state
 
 // A ClippingRectangle that stays sharp in the settings in full screen. It is a picture of its own size, which was then
 // drawn larger: here it is made as large as it is drawn, and its content is laid out as if it were not.

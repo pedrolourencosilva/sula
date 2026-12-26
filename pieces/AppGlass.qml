@@ -1,6 +1,6 @@
 import QtQuick
 import qs.common
-import qs.options
+import qs.common.options
 
 // The glass of the dock and the window switcher (common/liquid.frag): clear, with what is behind it sharp and live.
 // With the liquid glass off (Options.liquid) it is a flat plate, with the thin line and no light in the edge.

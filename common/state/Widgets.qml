@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.common
-import qs.options
+import qs.common.options
 import qs.services
 
 // The widgets on the desktop, in ~/.config/sula/widgets.json, by screen (the id of `Displays`, so those of

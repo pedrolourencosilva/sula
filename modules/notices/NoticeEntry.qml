@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.common
 import qs.modules.menus
 import qs.pieces
-import qs.state
+import qs.common.state
 
 // What a line looks like, for one notification or for all of an app.
 Item {

@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell.Services.UPower
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
 

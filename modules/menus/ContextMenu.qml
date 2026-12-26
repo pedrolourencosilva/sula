@@ -4,10 +4,10 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.common
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // A command or a few, offered at the pointer. Opened by a right click. Over them, whose menu it is.
 // With the liquid glass it is a thick one (common/thick.frag) over a picture of what is behind, taken

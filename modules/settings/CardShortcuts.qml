@@ -1,6 +1,6 @@
 import QtQuick
 import qs.common
-import qs.options
+import qs.common.options
 
 // The shortcuts of Sula: each line ends in its keys. Only these can be changed; what is in the user's
 // own Hyprland config is not touched.

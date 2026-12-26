@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 import qs.services
-import qs.state
+import qs.common.state
 
 // Where the launcher is written in: in the bar, or in the launcher's own glass where there is none.
 // The text starts where "Search" does. Once longer, it grows to both sides, to stay in the middle.

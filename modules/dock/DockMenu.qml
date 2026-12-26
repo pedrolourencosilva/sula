@@ -1,8 +1,8 @@
 import QtQuick
 import qs.common
 import qs.modules.menus
-import qs.state
-import "../../state/search.js" as Find
+import qs.common.state
+import "../../common/state/search.js" as Find
 
 // The right click menu of an app in the dock: its windows, when there are several, and what can be done with it.
 ContextMenu {

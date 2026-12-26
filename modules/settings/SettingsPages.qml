@@ -4,7 +4,7 @@ import qs.common
 import qs.modules.menus
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // The same navigation and pages sit on the menu's glass and in the settings window.
 Item {

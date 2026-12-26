@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
-import qs.options
+import qs.common.options
 import qs.services
 
 // The notifications: those kept, and those on show now, one group per app.

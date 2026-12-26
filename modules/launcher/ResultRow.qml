@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 import qs.pieces
-import qs.state
+import qs.common.state
 
 // One thing the launcher found (ResultList): an app, a setting, a file. The selected one shows an arrow when it has lines, the
 // windows and actions of an app, which come out under it.

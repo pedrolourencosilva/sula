@@ -75,7 +75,7 @@ export WAYLAND_DISPLAY=sula-fake HYPRLAND_INSTANCE_SIGNATURE=fake
 unset DBUS_SESSION_BUS_ADDRESS DISPLAY
 mkdir -p "$fixture"/{bin,common,scripts,run/hypr} "$XDG_CONFIG_HOME/sula"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$root/services/NightLight.qml" "$root/services/Sun.qml" "$root/options/ChoicesFile.qml" "$root/options/Options.qml" "$root/options/Accessibility.qml" "$fixture/common/"
+cp "$root/services/NightLight.qml" "$root/services/Sun.qml" "$root/common/options/ChoicesFile.qml" "$root/common/options/Options.qml" "$root/common/options/Accessibility.qml" "$fixture/common/"
 sed -i '/^import qs\./d' "$fixture/common/"*.qml   # one flat folder: it has no others to import from
 cp "$root/scripts/night-light" "$fixture/scripts/"
 cat > "$fixture/scripts/night-light-solar" <<'STUB'

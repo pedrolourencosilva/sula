@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.common
 import qs.pieces
-import qs.state
+import qs.common.state
 
 // The name of the app under the pointer. A window of its own, like the right click menus: in the dock's, it would have the
 // colours of the wallpaper (xray).

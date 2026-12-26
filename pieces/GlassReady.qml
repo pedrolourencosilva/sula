@@ -1,5 +1,5 @@
 import QtQuick
-import qs.options
+import qs.common.options
 
 // Says when a window's glass can start to move. Its first frame must be on the screen and, with the
 // liquid glass, the pictures of what is behind on the GPU: coming during the move, they took two to

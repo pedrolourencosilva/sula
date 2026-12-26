@@ -4,7 +4,7 @@ import Quickshell
 import qs.common
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // A month, the next event, and all the events of a day on request. With no calendar, a line that adds one.
 Item {

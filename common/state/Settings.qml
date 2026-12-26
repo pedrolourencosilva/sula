@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import qs.options
+import qs.common.options
 
 // "menu" hangs from each bar (SettingsPanel); "window" is
 // one window, shared across screens (SettingsWindow).

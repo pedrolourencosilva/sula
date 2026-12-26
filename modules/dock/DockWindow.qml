@@ -4,10 +4,10 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // The dock of one screen: a line of marks at the bottom (or another side: Place), one per app, which grows into their icons
 // with the pointer there, or where no window is over it. It has the room between the windows and

@@ -192,7 +192,7 @@ with tempfile.TemporaryDirectory() as directory:
     common.mkdir()
     for name in ("Notice", "Options", "ChoicesFile", "AppNames", "Accessibility"):
         flat(found(ROOT, name + ".qml"), common)
-    notices = flattened(ROOT / "state/Notices.qml")
+    notices = flattened(ROOT / "common/state/Notices.qml")
     start = notices.index("    readonly property var resolvedPopupScreen:")
     end = notices.index("\n\n", start)
     notices = notices[:start] + '    readonly property var resolvedPopupScreen: ({ name: "test" })' + notices[end:]

@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.common
-import qs.state
+import qs.common.state
 
 // While the desktop is edited: a smaller one over the rest of the screen (EditDesktop), the modules taken out at its
 // top, "Done", and what is being carried. Nothing exists otherwise.

@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import qs.state
+import qs.common.state
 
 // Which apps use the microphone, the camera or share the screen, for the bar.
 // Microphone and screen: the links of PipeWire, which sula already listens to for the volume, so they cost

@@ -4,9 +4,9 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.pieces
-import qs.state
+import qs.common.state
 
 // The launcher, on one screen, and the clipboard history and the emoji, which share its field and glass. The middle of the bar
 // turns into the field to write in, and what it finds flows down under it. Where the bar does not show (over a full screen

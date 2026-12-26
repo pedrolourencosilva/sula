@@ -3,7 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.options
+import qs.common.options
 
 // New versions of sula itself: looked for in its git repository, told in a notice, and installed when asked.
 Scope {

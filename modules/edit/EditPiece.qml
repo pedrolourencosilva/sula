@@ -1,8 +1,8 @@
 import QtQuick
 import qs.common
-import qs.options
+import qs.common.options
 import qs.services
-import qs.state
+import qs.common.state
 import qs.modules.widgets
 
 // A widget on the desktop being edited (EditDesktop): dragged to another place, joined to others, or out of the desktop to take it

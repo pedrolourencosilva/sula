@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.common
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // Icon that mutes (optional), slider and percentage.
 RowLayout {

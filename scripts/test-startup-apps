@@ -13,7 +13,7 @@ unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATU
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$XDG_DATA_HOME/applications" \
     "$XDG_CONFIG_HOME/autostart" "$XDG_CONFIG_DIRS/autostart" "$fixture/bin" "$fixture/common" "$fixture/scripts"
 chmod 700 "$XDG_RUNTIME_DIR"
-cp "$root/options/StartupApps.qml" "$root/options/DefaultApps.qml" "$fixture/common/"
+cp "$root/common/options/StartupApps.qml" "$root/common/options/DefaultApps.qml" "$fixture/common/"
 sed -i '/^import qs\./d' "$fixture/common/"*.qml   # one flat folder: it has no others to import from
 cp "$root/scripts/startup-apps" "$fixture/scripts/"
 export PATH="$fixture/bin:$PATH"

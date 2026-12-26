@@ -6,7 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import qs.common
-import qs.options
+import qs.common.options
 import qs.services
 
 // The apps of the dock: the pinned ones, in their order, then the others that are open. The same
@@ -44,8 +44,8 @@ Singleton {
     function windows(key) { return running[key]?.windows ?? []; }
     function name(key) { return key === finder ? "Search" : AppNames.of(key); }
     function icon(key) {
-        if (key === finder) return Qt.resolvedUrl("../common/search.svg");
-        if (key === AppNames.own) return Qt.resolvedUrl("../common/settings.svg");
+        if (key === finder) return Qt.resolvedUrl("../search.svg");
+        if (key === AppNames.own) return Qt.resolvedUrl("../settings.svg");
         return Launch.iconOf(entry(key)?.icon || key);
     }
 

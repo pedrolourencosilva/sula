@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.common
 import qs.services
-import qs.state
+import qs.common.state
 
 Column {
     id: page

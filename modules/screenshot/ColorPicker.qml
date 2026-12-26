@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
-import qs.options
+import qs.common.options
 import qs.pieces
 
 // The colour picker: a glass over the frozen screens, and the colour under the pointer copied with a click.

@@ -2,9 +2,9 @@ import QtQuick
 import Quickshell.Services.Pipewire
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.services
-import qs.state
+import qs.common.state
 
 // The volume in the bar.
 BarItem {

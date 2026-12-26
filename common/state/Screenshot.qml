@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.options
+import qs.common.options
 import qs.services
 
 // The region screenshot (Print). The screen freezes, so menus and tooltips stay in the shot; a drag

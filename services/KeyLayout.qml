@@ -3,8 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import qs.options
-import qs.state
+import qs.common.options
+import qs.common.state
 
 // The layout the keyboard types in. Hyprland says when one changes; only then is it asked for the
 // rest. Several keyboards may each be in another: the one that changed last counts.

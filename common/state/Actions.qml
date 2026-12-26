@@ -5,7 +5,7 @@ import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.common
-import qs.options
+import qs.common.options
 import "search.js" as Find
 
 // What sula itself does, for the launcher to find by name: tools and menus that had only a shortcut or an icon in the bar.

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
-import qs.options
+import qs.common.options
 
 // The weather, from Open-Meteo (scripts/weather), for the bar and the widgets. Asked at most every half
 // hour, only while one of them is in use and somebody is at the computer. The last answer is kept, also

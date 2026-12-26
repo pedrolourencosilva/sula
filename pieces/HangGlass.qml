@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Wayland
 import qs.common
-import qs.options
+import qs.common.options
 
 // The liquid glass of the bar and of what hangs from it (common/hang.frag).
 ShaderEffect {

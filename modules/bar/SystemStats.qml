@@ -2,9 +2,9 @@ import QtQuick
 import Quickshell
 import qs.common
 import qs.modules.menus
-import qs.options
+import qs.common.options
 import qs.services
-import qs.state
+import qs.common.state
 
 // RAM usage, CPU, GPU and temperature: the ones chosen, as one button.
 BarGroup {

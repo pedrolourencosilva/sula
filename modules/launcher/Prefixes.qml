@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 import qs.services
-import qs.state
+import qs.common.state
 
 // What each first character finds, under the apps until something is written; a click writes it.
 Row {

@@ -4,7 +4,7 @@ import qs.common
 import qs.modules.menus
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // Two sections: do not disturb, and the notifications kept.
 Item {

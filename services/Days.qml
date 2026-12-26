@@ -1,7 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import qs.options
+import qs.common.options
 
 // What the calendar's menu and widgets share about days: the first of the week, sums, and how an event's time reads.
 Singleton {

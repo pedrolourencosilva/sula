@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import qs.options
+import qs.common.options
 import "displayGeometry.js" as Geometry
 
 // The screens and how they are arranged. A change is tried first, and goes back unless it is kept.

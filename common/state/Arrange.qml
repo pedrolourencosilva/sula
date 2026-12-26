@@ -5,7 +5,7 @@ import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Services.UPower
 import qs.common
-import qs.options
+import qs.common.options
 import qs.services
 
 // The bar being arranged ("Edit bar & widgets", with the widgets: EditDesktop): on which screen, and what is being dragged. Where the modules

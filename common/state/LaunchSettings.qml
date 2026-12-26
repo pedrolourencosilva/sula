@@ -23,7 +23,7 @@ Scope {
     LazyLoader {
         id: index
         active: settings.wanted
-        source: Qt.resolvedUrl("../modules/settings/SettingsIndex.qml")
+        source: Qt.resolvedUrl("../../modules/settings/SettingsIndex.qml")
         onItemChanged: {
             if (!item) return;
             item.support.pages = false;

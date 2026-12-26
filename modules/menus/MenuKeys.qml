@@ -1,6 +1,6 @@
 import QtQuick
 import qs.common
-import qs.state
+import qs.common.state
 
 // The keyboard in a menu, over the shortcuts of its window. What can be chosen says so with `takesKeys`, and has `picked` and
 // `press()`; some also `step(by)` (a slider), `offer()` (a right click menu; with `more`, the right arrow opens it too), `turned`

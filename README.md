@@ -299,9 +299,9 @@ Only one program can show them: the first to start. Do not run another notificat
 - `modules/`: what is on the screen, a folder for each part: `bar/`, `menus/` (what opens from the bar), `launcher/`, `dock/` (and the window
   switcher), `notices/`, `screenshot/`, `widgets/`, `settings/` and `edit/` ("Edit bar & widgets")
 - `common/`: the look: the theme, the spring, text and icons
+- `common/options/`: what the user chose, and how it is saved and applied
+- `common/state/`: what the shell is showing: the open menu, the launcher, the notifications
 - `services/`: what the system tells and does: sound, screens, Bluetooth, weather
-- `options/`: what the user chose, and how it is saved and applied
-- `state/`: what the shell is showing: the open menu, the launcher, the notifications
 - `pieces/`: what the windows share: the glass, buttons, sliders
 - `scripts/`: what runs outside the shell (screenshots)
 - `lock/`: the configs of hyprlock and hypridle

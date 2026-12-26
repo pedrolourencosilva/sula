@@ -5,7 +5,7 @@ import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
-import qs.options
+import qs.common.options
 
 // One listener for the shell, regardless of the number of bars.
 Singleton {

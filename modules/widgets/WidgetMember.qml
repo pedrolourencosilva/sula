@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.modules.menus
 import qs.services
-import qs.state
+import qs.common.state
 
 // A widget in its plate on the desktop (WidgetWindow): what it shows, and its clicks.
 Item {

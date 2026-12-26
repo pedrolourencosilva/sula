@@ -1,10 +1,10 @@
 import QtQuick
 import Quickshell
 import qs.common
-import qs.options
+import qs.common.options
 import qs.pieces
 import qs.services
-import qs.state
+import qs.common.state
 
 // The apps that start with the session.
 Column {
