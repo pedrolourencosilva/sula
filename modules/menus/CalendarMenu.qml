@@ -40,11 +40,9 @@ Item {
     function step(n) { show(month.getFullYear(), month.getMonth() + n); }
 
     function pick(day) {
-        const opening = !dayOpen;
         dayOpen = !(dayOpen && Days.same(day, selected));
         selected = Days.startOf(day);
         show(day.getFullYear(), day.getMonth());
-        if (opening && dayOpen) pill.jump();   // comes out of the clicked day, not from where it was
     }
 
     // The months are sheets side by side, and one spring goes along them: a new month slides in from the side it comes
@@ -52,14 +50,6 @@ Item {
     // from where it is, through those in between, and turns back halfway in the same way.
     property var sheets: ({ 0: month })   // the month of each sheet; a jump of many months is one sheet too
     property int sheet: 0                 // the one shown, or on its way
-    readonly property real weeks: {       // rows in sight: they change with the sheets, so that a sixth one is never over what is below
-        const before = Math.floor(turn.value), part = turn.value - before;
-        return weeksOf(sheets[before] ?? month) * (1 - part) + weeksOf(sheets[before + 1] ?? month) * part;
-    }
-    function weeksOf(m) {
-        const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
-        return Math.ceil(((m.getDay() - Days.first + 7) % 7 + days) / 7);
-    }
     Spring { id: turn; target: menu.sheet; onRunningChanged: if (running) other.active = true }
 
     ColumnLayout {
@@ -103,29 +93,7 @@ Item {
         Item {
           id: gridBox
           implicitWidth: grid.implicitWidth
-          implicitHeight: menu.weeks * 32
-
-          Rectangle {   // the chosen day: one circle that slides from day to day, and grows out of / shrinks into it
-            id: pill
-            readonly property int index: Math.round((menu.selected.getTime() - menu.firstCell.getTime()) / 86400000)
-            readonly property bool inView: index >= 0 && index < 42
-            property real wantX: 4
-            property real wantY: 2
-            function place() { if (inView) { wantX = (index % 7) * 36 + 4; wantY = Math.floor(index / 7) * 32 + 2; } }
-            onIndexChanged: place()
-            Component.onCompleted: { place(); jump(); }
-            function jump() { slideX.snap(); slideY.snap(); }
-            x: slideX.value
-            y: slideY.value
-            width: 28; height: 28; radius: 14
-            color: Theme.highlight
-            visible: grow.value > 0.01
-            scale: Math.max(0, grow.grown())
-            opacity: grow.veil()
-            Spring { id: slideX; moves: true; target: pill.wantX }
-            Spring { id: slideY; moves: true; target: pill.wantY }
-            Spring { id: grow; target: menu.dayOpen && pill.inView ? 1 : 0 }
-          }
+          implicitHeight: grid.implicitHeight
 
           // Two are enough: the spring is always between one sheet and the next, and each takes every other one.
           Month { id: grid; parity: 0 }
@@ -246,7 +214,7 @@ Item {
         }
     }
 
-    component Month: Grid {
+    component Month: Item {
         id: page
         required property int parity
         readonly property int before: Math.floor(turn.value)
@@ -262,29 +230,59 @@ Item {
         opacity: Math.max(0, 1 - 1.6 * Math.abs(away))   // most of the one before goes first, as in Crossfade
         visible: opacity > 0
         transform: Translate { x: Accessibility.reduceMotion ? 0 : page.away * 24 }
-        columns: 7
-        Repeater {
-            model: 42
-            DayCell {
-                id: cell
-                required property int index
-                readonly property bool isSelected: menu.dayOpen && Days.same(day, menu.selected)
-                day: Days.add(page.first, index)
-                today: Days.same(day, menu.today)
-                faint: day.getMonth() !== page.month.getMonth()
-                marked: Days.marked(page.events, day)
-                glow: hover.value
-                Spring { id: hover; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
+        implicitWidth: days.implicitWidth
+        implicitHeight: days.implicitHeight
 
-                // No last row when it is all next month.
-                visible: index < 7 || Days.add(page.first, index - index % 7).getMonth() === page.month.getMonth()
-                MouseArea {
-                    id: cellMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: if (Agenda.configured) { Cove.tap(); menu.pick(cell.day); }
-                }
+        // The chosen day: one circle that slides from day to day, and grows out of / shrinks into it. It goes with its month.
+        Rectangle {
+            id: pill
+            readonly property int index: Math.round((menu.selected.getTime() - page.first.getTime()) / 86400000)
+            readonly property bool inView: index >= 0 && index < 42
+            property date of: page.month
+            function place() {
+                if (index < 0 || index >= 42) return;   // `inView` may still be the one before
+                slideX.target = (index % 7) * 36 + 4;
+                slideY.target = Math.floor(index / 7) * 32 + 2;
+                if (grow.value < 0.01 || !Days.same(of, page.month)) { slideX.snap(); slideY.snap(); }   // from another day of this month only
+                of = page.month;
             }
+            onIndexChanged: place()
+            Component.onCompleted: { of = page.month; place(); slideX.snap(); slideY.snap(); }
+            x: slideX.value
+            y: slideY.value
+            width: 28; height: 28; radius: 14
+            color: Theme.highlight
+            visible: inView && grow.value > 0.01
+            scale: Math.max(0, grow.grown())
+            opacity: grow.veil()
+            Spring { id: slideX; moves: true }
+            Spring { id: slideY; moves: true }
+            Spring { id: grow; target: menu.dayOpen ? 1 : 0 }
+        }
+        Grid {
+          id: days
+          columns: 7
+          Repeater {
+              model: 42   // always six weeks: what is under them keeps its place from month to month
+              DayCell {
+                  id: cell
+                  required property int index
+                  readonly property bool isSelected: menu.dayOpen && Days.same(day, menu.selected)
+                  day: Days.add(page.first, index)
+                  today: Days.same(day, menu.today)
+                  faint: day.getMonth() !== page.month.getMonth()
+                  marked: Days.marked(page.events, day)
+                  glow: hover.value
+                  Spring { id: hover; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
+
+                  MouseArea {
+                      id: cellMouse
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      onClicked: if (Agenda.configured) { Cove.tap(); menu.pick(cell.day); }
+                  }
+              }
+          }
         }
     }
     component Arrow: Label {
