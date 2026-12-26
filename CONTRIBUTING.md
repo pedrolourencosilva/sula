@@ -30,7 +30,7 @@ They work on copies, so they do not touch your settings. They need a few program
 
 ## What to keep in mind
 
-- **Works on any computer.** Do not assume a number of screens, a laptop, a keyboard layout or an app. Hide what the computer cannot do.
+- **Works on any computer.** Do not assume a number of screens, a laptop, a keyboard layout or an app. Hide what the computer cannot do. A fix for a problem that only happens on some computers is welcome: say which, and keep the others working.
 - **Costs nothing when idle.** React to changes instead of checking for them, and stop timers and animations when nothing is visible.
 - **One look.** Colours, sizes and radii come from `common/Theme.qml`, and what moves uses `common/Spring.qml`. An animation can be reversed halfway.
 - **Plain words.** Text is in British English, short, with a capital only at the start.
