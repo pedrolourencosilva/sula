@@ -139,6 +139,7 @@ Scope {
                 onRowsChanged: host.rows = rows
                 readonly property var places: {   // by key: the corner of its box
                     const shown = [], places = {};
+                    if (width <= 0) return places;   // the window has no size yet: placed now, they slid in from half a screen away
                     for (let i = 0; i < made; i++) if (boxes.itemAt(i)?.here) shown.push(boxes.itemAt(i));
                     let lines = split(shown, room);
                     // More than one: as even as they go, not a full one and what is left

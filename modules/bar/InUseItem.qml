@@ -13,13 +13,14 @@ BarGroup {
         return apps.length > 0 ? title + ": " + apps.map(app => app.name).join(", ") : "";
     }).filter(line => line).join("\n")
 
+    readonly property bool edited: Arrange.editing && Arrange.screen === menus.window.screen?.name   // this bar: on the others it came and went for nothing
     component Use: BarItem {
         required property string kind
         readonly property var apps: InUse.of(kind)
         slides: true
         // While the bar is edited the microphone stands for all, to have something to drag.
-        shown: apps.length > 0 || (Arrange.editing && InUse.available && kind === "microphone" && InUse.uses.length === 0)
-        color: apps.length > 0 || !Arrange.editing ? ink : dimmedInk
+        shown: apps.length > 0 || (row.edited && InUse.available && kind === "microphone" && InUse.uses.length === 0)
+        color: apps.length > 0 || !row.edited ? ink : dimmedInk
     }
     Use { kind: "microphone"; icon: Icons.microphone; iconTrim: 3.5 }
     Use { kind: "camera"; icon: Icons.camera; iconTrim: 1.5 }
