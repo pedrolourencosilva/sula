@@ -16,36 +16,29 @@ chmod 700 "$XDG_RUNTIME_DIR"
 cp "$root/services/Updates.qml" "$root/common/options/Options.qml" "$root/common/options/ChoicesFile.qml" "$root/common/options/Accessibility.qml" "$fixture/common/"
 sed -i '/^import qs\./d' "$fixture/common/"*.qml   # one flat folder: it has no others to import from
 
-cat > "$fixture/bin/git" <<'GIT'
+cat > "$fixture/bin/python3" <<'SULA'
 #!/usr/bin/env bash
 set -eu
-[[ "$1" == --git-dir && "$2" == "$SULA_UPDATES_FIXTURE/.git" ]]
+[[ "$1" == "$SULA_UPDATES_FIXTURE/scripts/sula" && "$2" == update ]]
 shift 2
 mode=$(< "$SULA_UPDATES_FIXTURE/mode")
+target=2222222222222222222222222222222222222222
+say() { echo "{\"error\": \"$1\", \"count\": ${2:-0}, \"target\": \"$target\", \"version\": \"${3:-}\", \"left\": ${4:-[]}}"; }
 case "$*" in
-    'symbolic-ref --short HEAD') echo main ;;
-    'remote get-url origin') echo fixture ;;
-    'rev-parse --verify HEAD^{commit}')
-        echo git >> "$SULA_UPDATES_FIXTURE/calls"
-        [[ $mode != local ]]
-        echo 1111111111111111111111111111111111111111 ;;
-    'fetch --quiet origin main')
-        echo fetch >> "$SULA_UPDATES_FIXTURE/calls"
-        [[ $GIT_TERMINAL_PROMPT == 0 && $GIT_SSH_COMMAND == *BatchMode=yes* ]]
-        case $mode in offline) exit 128 ;; slow) echo started > "$SULA_UPDATES_FIXTURE/slow"; exec sleep 30 ;; esac ;;
-    --work-tree*' merge --ff-only --quiet origin/main')
-        echo merge >> "$SULA_UPDATES_FIXTURE/calls" ;;
-    'show origin/main:requirements')
-        cat "$SULA_UPDATES_FIXTURE/requirements" ;;
-    'describe --tags --abbrev=0 origin/main')
-        echo describe >> "$SULA_UPDATES_FIXTURE/calls"
-        echo v0.2.0 ;;
-    'rev-list --count HEAD..origin/main')
-        echo count >> "$SULA_UPDATES_FIXTURE/calls"
-        case $mode in manual) echo 4 ;; ahead) echo 3 ;; same|behind) echo 0 ;; invalid) echo x ;; *) exit 99 ;; esac ;;
+    --json)
+        echo look >> "$SULA_UPDATES_FIXTURE/calls"
+        case $mode in
+            ahead) say "" 3 0.2.0 ;; manual) say "" 4 0.2.0 ;; same) say "" 0 "" '["login"]' ;; behind) say "" ;;
+            offline) say query ;; local) say local ;; invalid) echo x ;;
+            slow) echo started > "$SULA_UPDATES_FIXTURE/slow"; exec sleep 30 ;;
+        esac ;;
+    "--install $target")
+        echo install >> "$SULA_UPDATES_FIXTURE/calls"
+        if [[ -e "$SULA_UPDATES_FIXTURE/tried" ]]; then echo '{"error": "", "missing": []}'
+        else : > "$SULA_UPDATES_FIXTURE/tried"; echo '{"error": "requirements", "missing": ["Quickshell 0.10 or later"]}'; fi ;;
     *) exit 99 ;;
 esac
-GIT
+SULA
 
 cat > "$fixture/scripts/restart" <<'RESTART'
 #!/usr/bin/env bash
@@ -55,17 +48,8 @@ cat > "$fixture/bin/notify-send" <<'NOTIFY'
 #!/usr/bin/env bash
 echo notify >> "$SULA_UPDATES_FIXTURE/calls"
 NOTIFY
-cat > "$fixture/bin/qs" <<'QS'
-#!/usr/bin/env bash
-echo "Quickshell 0.9.2 (revision , distributed by Arch Linux)"
-QS
-cat > "$fixture/bin/hyprctl" <<'HYPR'
-#!/usr/bin/env bash
-echo "Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c5 clean"
-HYPR
 runner=$(command -v qs)
-printf '# a comment\nquickshell 0.10\nhyprland 0.58\nno-such-program\npython3\n' > "$fixture/requirements"
-chmod +x "$fixture/bin/"{git,notify-send,qs,hyprctl} "$fixture/scripts/restart"
+chmod +x "$fixture/bin/"{python3,notify-send} "$fixture/scripts/restart"
 export PATH="$fixture/bin:$PATH"
 
 cat > "$fixture/shell.qml" <<'QML'
@@ -100,12 +84,6 @@ Scope {
         blockLoading: true
         printErrors: false
     }
-    FileView {
-        id: requirements
-        path: Quickshell.shellPath("requirements")
-        printErrors: false
-        onSaved: test.check(Updates.install(), "Could not try again")
-    }
     function modeForManual() { manual = true; refresh("manual"); }
     function refresh(mode) {
         nextMode.setText(mode);
@@ -132,14 +110,12 @@ Scope {
             case 1:
                 if (Updates.state !== "available") return;
                 test.check(Updates.count === 3 && Updates.version === "0.2.0" && Updates.checkedAt instanceof Date, "Wrong update count or version");
-                test.check(!Updates.older("0.3.2", "0.3") && !Updates.older("0.3", "0.3.0") && Updates.older("0.3.2", "0.4"), "Wrong order of versions");
                 test.check(Updates.install(), "Could not install what was found");
                 break;
             case 2:
                 if (Updates.installError === "requirements") {   // the first time: too old, and nothing was touched
-                    restarted.reload();
-                    test.check(!Updates.installing && Updates.missing.join() === "Quickshell 0.10 or later,Hyprland 0.58 or later,no-such-program" && !restarted.text().includes("merge"), "Installed without what it needs: " + Updates.missing.join());
-                    requirements.setText("# a comment\nquickshell 0.9\nhyprland 0.57\npython3\nbash 3.0\n");
+                    test.check(!Updates.installing && Updates.missing.join() === "Quickshell 0.10 or later", "Did not say what it needs: " + Updates.missing.join());
+                    test.check(Updates.install(), "Could not try again");
                     return;
                 }
                 test.check(Updates.installing, "It must say so until the shell starts again");
@@ -156,7 +132,7 @@ Scope {
                 break;
             case 4:
                 if (Updates.state !== "current") return;
-                test.check(Updates.count === 0 && !Updates.error, "No updates must be a fresh zero");
+                test.check(Updates.count === 0 && !Updates.error && Updates.left.join() === "login", "No updates must be a fresh zero");
                 test.lastCheck = Updates.checkedAt.getTime();
                 test.refresh("behind");
                 break;
@@ -166,7 +142,7 @@ Scope {
                 test.refresh("invalid");
                 break;
             case 6:
-                if (Updates.error !== "response") return;
+                if (Updates.error !== "query") return;
                 test.refresh("local");
                 break;
             case 7:
@@ -205,10 +181,7 @@ if rg 'WARN|ERROR' "$fixture/log" |
     rg -v 'Quickshell was built against Qt|quickshell.ipc: Failed to start IPC server'; then
     exit 1
 fi
-[[ $(rg -c '^git$' "$fixture/calls") == 8 ]]
-[[ $(rg -c '^fetch$' "$fixture/calls") == 7 ]]
-[[ $(rg -c '^count$' "$fixture/calls") == 5 ]]
-[[ $(rg -c '^notify$' "$fixture/calls") == 1 ]]
-[[ $(rg -c '^merge$' "$fixture/calls") == 1 ]]
+[[ $(rg -c '^look$' "$fixture/calls") == 8 ]]
+[[ $(rg -c '^install$' "$fixture/calls") == 2 ]]
 [[ $(rg -c '^restart$' "$fixture/calls") == 1 ]]
-[[ $(rg -c '^describe$' "$fixture/calls") == 2 ]]
+[[ $(rg -c '^notify$' "$fixture/calls") == 2 ]]   # the version, and what it left to finish

@@ -78,7 +78,7 @@ Singleton {
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "", welcome: false, zoomKnown: false,
+        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "", updateLeft: "", welcome: false, zoomKnown: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         automatic: false, automaticFor: undefined, nightLightMode: "off", nightLightHeld: undefined, nightLightTemperature: 4500, noticeScreen: "",
@@ -114,6 +114,7 @@ Singleton {
         case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
         case "noticeScreen":
             return typeof value === "string" && !/[\x00-\x1f\x7f]/.test(value) && value === value.trim();
+        case "updateLeft": return typeof value === "string" && /^[0-9a-f]{40}$/.test(value);
         case "updateAnnounced": return typeof value === "string" && /^[0-9a-f]{40}:[0-9]{1,9}$/.test(value);
         case "noticePosition": return ["left", "center", "right"].includes(value);
         case "noticeDuration": return [3, 5, 10].includes(value);

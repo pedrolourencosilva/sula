@@ -35,6 +35,31 @@ Column {
             wrapMode: Text.Wrap
         }
     }
+    // What of sula lives in the system, and is still of the version before
+    SettingAppear {
+        shown: Updates.left.length > 0 && !Updates.found && !Updates.installing
+        ready: Updates.checkedAt !== null || Updates.error !== ""
+        Item {
+            width: parent.width
+            height: rest.height + Theme.settingsGap
+            PillButton {
+                id: rest
+                text: Updates.finishing ? "Updating…" : "Finish update"
+                icon: Icons.update
+                waiting: Updates.finishing
+                onChosen: { Cove.tap(); Updates.finishLeft(); }
+            }
+        }
+        Label {
+            width: parent.width
+            bottomPadding: Theme.settingsGap
+            text: "Your password is needed to update the "
+                + Updates.left.map(part => part === "login" ? "login screen" : "battery charge limit").join(" and the ") + "."
+            horizontalAlignment: Text.AlignHCenter
+            color: Theme.dimmed
+            wrapMode: Text.Wrap
+        }
+    }
     SettingSection {
         title: "System"
         CardAbout { width: parent.width; view: page.view }

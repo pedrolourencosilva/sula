@@ -1,0 +1,2 @@
+# Written by sula: lets the people in the group "sula" choose how far the battery charges
+SUBSYSTEM=="power_supply", KERNEL=="BAT*", RUN+="/bin/chgrp sula /sys$devpath/charge_control_end_threshold", RUN+="/bin/chmod g+w /sys$devpath/charge_control_end_threshold"

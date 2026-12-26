@@ -12,6 +12,8 @@ HELP = """Usage: sula <command>
 
   install     Set up Sula, or add what is missing
   check       Look for what is missing or not working. Changes nothing
+  update      Install the newest version
+  rollback    Go back to the version before the last update
   restart     Restart Sula
   uninstall   Remove Sula and its settings
 """
@@ -28,6 +30,9 @@ def main(words):
         import install
         import uninstall
         return (install if words[0] == "install" else uninstall).main(words[1:])
+    if words[0] in ("update", "rollback"):
+        import update
+        return update.main(words)
     if words == ["restart"]:
         os.execv(here / "restart", [str(here / "restart")])
     print(f"Sula has no command “{' '.join(words)}”.\n\n{HELP}", end="", file=sys.stderr)

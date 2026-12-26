@@ -19,7 +19,9 @@ Scope {
         : error ? (result ? "stale" : "unavailable")
         : !result ? "unknown" : count > 0 ? "available" : "current"
 
-    property string version: ""   // of the newest tag over there, when it has one
+    property string version: ""   // its name, when it has one
+    property string target: ""    // the commit it is
+    property string current: ""   // the version here, when it has a name
     property string phase: ""
     property bool cancelled: false
     property var result: null
@@ -46,7 +48,19 @@ Scope {
         notice.running = true;
     }
 
+    // Once for each version that leaves something behind
+    function announceLeft() {
+        if (left.length === 0 || result.count > 0 || !enabled || !Options.ready || Options.stored("updateLeft") === target
+            || !Options.set("updateLeft", target)) return;
+        leftNotice.running = true;
+    }
+
     Process { id: notice }
+    Process {
+        id: leftNotice
+        command: ["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Finish updating Sula",
+                  "Your password is needed. Open About in Settings."]
+    }
 
     // The button: bring in what the check found (only if it goes straight on top of this copy and
     // touches nothing of yours), then start the shell again. Nothing is asked and nothing is forced.
@@ -59,59 +73,40 @@ Scope {
         installing = true;
         installError = "";
         if (phase === "")   // else as it ends looking: see finish()
-            needs.running = true;
+            bring.running = true;
         return true;
     }
-
-    // What the new version cannot run without (its `requirements`), against what is here: the Quickshell on the disk, which is
-    // the one the restart takes, and the Hyprland that is running. A version that cannot be read stops nothing.
     Process {
-        id: needs
-        command: ["timeout", "--kill-after=1s", "8s", "sh", "-c", `
-            git --git-dir "$1" show origin/main:requirements 2>/dev/null | grep -E '^[a-z0-9_-]+( [0-9][0-9.]*)?$' | while read -r name version; do
-                case $name in
-                    quickshell) said=$(qs --version 2>/dev/null) ;;
-                    hyprland) said=$(hyprctl version 2>/dev/null) ;;
-                    *) command -v "$name" >/dev/null || { echo "$name - $version"; continue; }
-                       said=$([ -z "$version" ] || "$name" --version 2>/dev/null </dev/null) ;;
-                esac
-                echo "$name $(printf '%s' "$said" | grep -oEm1 '[0-9]+\\.[0-9][0-9.]*' | head -n 1 | grep . || echo '?') $version"
-            done
-        `, "sh", Quickshell.shellPath(".git")]
-        stdout: StdioCollector { id: asked }
+        id: bring
+        command: ["timeout", "--kill-after=1s", "90s", "python3", Quickshell.shellPath("scripts/sula"), "update", "--install", root.target]
+        stdout: StdioCollector { id: brought }
         stderr: StdioCollector {}
         onExited: {
-            root.missing = asked.text.split("\n").map(line => line.trim().split(" ")).filter(([name, has, wants]) =>
-                has === "-" || has && has !== "?" && wants && root.older(has, wants))
-                .map(([name, has, wants]) => (root.titles[name] ?? name) + (wants ? " " + wants + " or later" : ""));
-            if (root.missing.length > 0) {
-                root.installing = false;
-                root.installError = "requirements";
-                return;
-            }
-            merge.running = true;
+            let said = null;
+            try { said = JSON.parse(brought.text); } catch (e) {}
+            root.missing = said?.missing ?? [];
+            root.installError = said ? said.error : "merge";
+            if (root.installError === "") restart.running = true;   // it stays "Updating…" until then
+            else root.installing = false;
         }
     }
-    readonly property var titles: ({ quickshell: "Quickshell", hyprland: "Hyprland", python3: "Python 3" })
-    function older(one, other) {   // by numbers: 0.10 comes after 0.9
-        const a = one.split(".").map(Number), b = other.split(".").map(Number);
-        for (let i = 0; i < Math.max(a.length, b.length); i++)
-            if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
-        return false;
-    }
 
+    // What sula has in the system that is still of another version: "login", "charge". Changing it needs the password.
+    property var left: []
+    property bool finishing: false
+    function finishLeft() {
+        if (finishing || left.length === 0) return;
+        finishing = true;
+        rest.running = true;
+    }
     Process {
-        id: merge
-        command: ["timeout", "--kill-after=1s", "20s", "git", "--git-dir", Quickshell.shellPath(".git"),
-                  "--work-tree", Quickshell.shellDir, "merge", "--ff-only", "--quiet", "origin/main"]
+        id: rest
+        command: ["python3", Quickshell.shellPath("scripts/sula"), "update", "--left"]
+        stdout: StdioCollector {}
         stderr: StdioCollector {}
-        onExited: (code, status) => {
-            if (status !== 0 || code !== 0) {
-                root.installing = false;
-                root.installError = "merge";
-                return;
-            }
-            restart.running = true;   // it stays "Updating…" until then
+        onExited: code => {
+            root.finishing = false;
+            if (code === 0) root.left = [];
         }
     }
 
@@ -129,8 +124,8 @@ Scope {
         if ((!enabled && !manual) || phase !== "" || installing)
             return false;
         installError = "";
-        phase = "local";
-        local.running = true;
+        phase = "remote";
+        looking.running = true;
         return true;
     }
 
@@ -147,10 +142,7 @@ Scope {
             result = null;
             resultError = "";
             cancelled = phase !== "";
-            local.running = false;
-            remote.running = false;
-            counting.running = false;
-            tag.running = false;
+            looking.running = false;
             version = "";
         }
     }
@@ -171,100 +163,36 @@ Scope {
         if (!installing)
             return;
         if (found && reason !== "local")
-            needs.running = true;
+            bring.running = true;
         else
             installing = false;
     }
 
-    // How many changes the remote has that this copy has not: whatever is only here is not news.
-    function readCount(output, base) {
-        const text = output.trim();
-        if (!/^[0-9]{1,9}$/.test(text))
-            return "response";
-        result = { count: Number(text), checkedAt: new Date() };
-        return "";
-    }
-
     Component.onCompleted: Qt.callLater(refresh)
 
+    // By the program of the `sula` command (scripts/setup/update.py): through git, so that it works with a private repository
+    // (the ssh key) as with a public one. Nothing is asked of the user, and it gives up on its own.
     Process {
-        id: local
-        command: ["timeout", "--kill-after=1s", "3s", "sh", "-c", `
-            test "$(git --git-dir "$1" symbolic-ref --short HEAD)" = main &&
-            git --git-dir "$1" remote get-url origin >/dev/null &&
-            git --git-dir "$1" rev-parse --verify 'HEAD^{commit}'
-        `, "sh", Quickshell.shellPath(".git")]
-        stdout: StdioCollector { id: head }
+        id: looking
+        command: ["timeout", "--kill-after=1s", "40s", "python3", Quickshell.shellPath("scripts/sula"), "update", "--json"]
+        stdout: StdioCollector { id: looked }
         stderr: StdioCollector {}
         onExited: (code, status) => {
             if (root.discardCancelled())
                 return;
-            const sha = head.text.trim();
-            if (status !== 0 || code !== 0 || !/^[0-9a-f]{40}$/.test(sha)) {
-                root.finish("local");
-                return;
-            }
-            remote.base = sha;
-            root.phase = "remote";
-            remote.running = true;
-        }
-    }
-
-    // Through git, so that it works with a private repository (the ssh key) as with a public one.
-    // Nothing is asked of the user: no prompt, and it gives up on its own.
-    Process {
-        id: remote
-        property string base
-        environment: ({ GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: "ssh -o BatchMode=yes -o ConnectTimeout=5" })
-        command: ["timeout", "--kill-after=1s", "20s", "git", "--git-dir", Quickshell.shellPath(".git"),
-                  "fetch", "--quiet", "origin", "main"]
-        stderr: StdioCollector {}
-        onExited: (code, status) => {
-            if (root.discardCancelled())
-                return;
-            if (status !== 0 || code !== 0) {
-                root.finish("query");
-                return;
-            }
-            root.phase = "count";
-            counting.running = true;
-        }
-    }
-
-    Process {
-        id: counting
-        command: ["timeout", "--kill-after=1s", "3s", "git", "--git-dir", Quickshell.shellPath(".git"),
-                  "rev-list", "--count", "HEAD..origin/main"]
-        stdout: StdioCollector { id: counted }
-        stderr: StdioCollector {}
-        onExited: (code, status) => {
-            if (root.discardCancelled())
-                return;
-            const failure = status === 0 && code === 0 ? root.readCount(counted.text, remote.base) : "query";
-            if (failure !== "" || root.count === 0) {
-                root.version = "";
-                root.finish(failure);
-                return;
-            }
-            root.phase = "version";
-            tag.running = true;
-        }
-    }
-
-    // Its name, if it has one: "v0.2.0" says "0.2.0". Without tags the count has to do.
-    Process {
-        id: tag
-        command: ["timeout", "--kill-after=1s", "3s", "git", "--git-dir", Quickshell.shellPath(".git"),
-                  "describe", "--tags", "--abbrev=0", "origin/main"]
-        stdout: StdioCollector { id: tagged }
-        stderr: StdioCollector {}
-        onExited: (code, status) => {
-            if (root.discardCancelled())
-                return;
-            const name = tagged.text.trim().replace(/^v/, "");
-            root.version = status === 0 && code === 0 && /^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/.test(name) ? name : "";
+            let said = null;
+            try { said = JSON.parse(looked.text); } catch (e) {}
+            if (Array.isArray(said?.left)) root.left = said.left;
+            root.current = said?.current ?? "";
+            if (!said || status !== 0 || code !== 0) { root.finish("query"); return; }
+            if (said.error) { root.finish(said.error); return; }
+            if (!Number.isInteger(said.count) || !/^[0-9a-f]{40}$/.test(said.target)) { root.finish("response"); return; }
+            root.result = { count: said.count, checkedAt: new Date() };
+            root.version = said.version;
+            root.target = said.target;
             root.finish("");
-            root.announce(remote.base, root.count);
+            root.announce(said.target, said.count);
+            root.announceLeft();
         }
     }
 }

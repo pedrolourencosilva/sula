@@ -222,6 +222,23 @@ def put(receipt, where, source):
     receipt.save()
 
 
+def source(where):
+    """The file of sula that this one is a copy of."""
+    where = Path(where)
+    return {s.config / "hypr": s.root / "system/lock", UNITS: s.root / "system/units"}.get(where.parent, s.root / "none") / where.name
+
+
+def build_bluetooth():
+    built = s.root / "native/build/sula-bluetooth"
+    built.parent.mkdir(exist_ok=True)
+    flags = s.says("pkg-config", "--cflags", "--libs", "libsystemd").split()
+    # Beside its place: the one that runs cannot be written over
+    if s.run("cc", "-O2", "-o", f"{built}.new", str(s.root / "native/sula-bluetooth.c"), *flags, seconds=60)[0] != 0:
+        return False
+    os.replace(f"{built}.new", built)
+    return True
+
+
 def link(receipt, where, target):
     """False when something else is in its place."""
     if where.is_symlink() and os.path.realpath(where) == os.path.realpath(target):
@@ -258,9 +275,7 @@ def in_home(plan):
         put(receipt, where, source)
     built = s.root / "native/build/sula-bluetooth"
     if plan.bluetooth and not built.exists():
-        built.parent.mkdir(exist_ok=True)
-        flags = s.says("pkg-config", "--cflags", "--libs", "libsystemd").split()
-        if s.run("cc", "-O2", "-o", str(built), str(s.root / "native/sula-bluetooth.c"), *flags, seconds=60)[0] != 0:
+        if not build_bluetooth():
             plan.units.remove("sula-bluetooth.service")
             step("Bluetooth pairing", False, "It could not be built. The rest of Sula works without it.")
     s.run("systemctl", "--user", "daemon-reload")

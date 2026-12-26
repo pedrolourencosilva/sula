@@ -152,8 +152,14 @@ def login_theme():
 
 
 def same_files(ours, theirs):
-    return all((Path(theirs) / f.relative_to(ours)).is_file() and (Path(theirs) / f.relative_to(ours)).read_bytes() == f.read_bytes()
-               for f in Path(ours).rglob("*") if f.is_file())
+    """Whether they work the same: what only changed in a comment does not count."""
+    def code(file):
+        data = Path(file).read_bytes()
+        if Path(file).suffix not in (".qml", ".conf", ".rules", ".desktop"):
+            return data
+        return [row for row in data.splitlines() if row.strip() and not row.strip().startswith((b"//", b"#"))]
+    pairs = [(f, Path(theirs) / f.relative_to(ours)) for f in Path(ours).rglob("*") if f.is_file()] if Path(ours).is_dir() else [(ours, theirs)]
+    return all(Path(there).is_file() and code(here) == code(there) for here, there in pairs)
 
 
 # What follows writes, and only in the person's own files

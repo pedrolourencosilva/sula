@@ -26,6 +26,9 @@ main() {
             fi
             tries=$((tries + 1)); sleep 2
         done
+        # The newest version, when there is one: what comes after it is still being made
+        version=$(git -C "$new/sula" tag --merged HEAD --sort=-version:refname --list 'v[0-9]*' | head -n 1)
+        if [ -n "$version" ]; then git -C "$new/sula" reset --quiet --hard "$version"; fi
         mv "$new/sula" "$to"; rmdir "$new"
     elif [ ! -x "$to/scripts/sula" ]; then
         echo "There is something else in $to. Move it, then run this again." >&2

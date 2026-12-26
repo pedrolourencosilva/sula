@@ -114,7 +114,7 @@ def login(r):
     elif not theme.is_dir():
         r.line("missing", "Sula’s login screen", "SDDM is set to use it, but its files are not there.")
     elif not s.same_files(s.root / "system/sddm", theme):
-        r.line("old", "Sula’s login screen", "It is from another version of Sula.")
+        r.line("old", "Sula’s login screen", "It is from another version of Sula. To renew it:", "sula update")
     else:
         r.line("ok", "Sula’s login screen")
 

@@ -21,6 +21,34 @@ and display scales. Install the updated `system/sddm/` theme under
 `X-Kyma-Startup=true` marker, rename that key to `X-Sula-Startup` so sula can
 continue to manage it.
 
+## Install
+
+On Arch Linux and its relatives, with Hyprland:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/pedrolourencosilva/sula/main/scripts/install | sh
+```
+
+Or step by step, which does the same:
+
+```sh
+git clone https://github.com/pedrolourencosilva/sula.git ~/.local/share/sula
+~/.local/share/sula/scripts/sula install
+```
+
+It says what it will do, and changes nothing before you confirm. Add `--dry-run` to only look. On other distributions, set it up by
+hand: the next sections say how. Then there is a command:
+
+| | |
+|---|---|
+| `sula check` | Look for what is missing or not working. Changes nothing |
+| `sula update` | Install the newest version |
+| `sula rollback` | Go back to the version before the last update |
+| `sula restart` | Restart Sula |
+| `sula uninstall` | Remove Sula and its settings, and put back what it changed |
+
+A version is a tag, such as `v0.1`. To get each change as it is made, put `"updateChannel": "main"` in `~/.config/sula/options.json`.
+
 ## Running
 
 Needs Quickshell 0.3, Hyprland 0.57 and Python 3 (listed in `requirements`, which an update checks). What else it uses, such as NetworkManager, PipeWire and UPower, only turns on what needs it. It has no font of its own: it takes yours.
@@ -322,3 +350,5 @@ from Google are included as SVG path data in `common/Icons.qml` and are
 licensed under the [Apache License 2.0](assets/licenses/Apache-2.0.txt).
 The names of emoji and units in `assets/names/` come from [Unicode CLDR](https://cldr.unicode.org/),
 under the [Unicode License v3](assets/licenses/Unicode-3.0.txt).
+The photographs in `assets/wallpapers/` come from Unsplash, under the [Unsplash License](assets/licenses/Unsplash.txt);
+[their authors](assets/wallpapers/README.md).

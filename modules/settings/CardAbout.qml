@@ -17,7 +17,7 @@ SettingRows {
     Fact {
         text: "Sula"
         icon: Icons.sula
-        value: (About.sulaRevision ?? "").slice(0, 7)
+        value: Updates.current || (About.sulaRevision ?? "").slice(0, 7)
         note: Updates.error === "local" ? "Update Sula the same way you installed it."
             : Updates.found ? (Updates.version !== "" ? "Version " + Updates.version + " is available" : "A new version is available")
             : Updates.error !== "" ? "Could not check for updates" : Updates.checkedAt ? "Up to date" : "Checking for updates…"
