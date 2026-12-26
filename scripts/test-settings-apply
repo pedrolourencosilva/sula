@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
-from fixture import flat, flattened
+from fixture import flat, flattened, found
 
 repo = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as directory:
@@ -56,7 +56,7 @@ esac
 """)
     helper.chmod(0o700)
     for name in ("Accessibility.qml", "Blur.qml"):
-        flat(next(repo.glob("*/" + name)), home)
+        flat(found(repo, name), home)
     (home / "Options.qml").write_text("""pragma Singleton
 import QtQuick
 QtObject {

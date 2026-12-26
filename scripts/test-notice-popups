@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import threading
 
-from fixture import flat, flattened
+from fixture import flat, flattened, found
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -191,7 +191,7 @@ with tempfile.TemporaryDirectory() as directory:
     common = home / "common"
     common.mkdir()
     for name in ("Notice", "Options", "ChoicesFile", "AppNames", "Accessibility"):
-        flat(next(ROOT.glob("*/" + name + ".qml")), common)
+        flat(found(ROOT, name + ".qml"), common)
     notices = flattened(ROOT / "state/Notices.qml")
     start = notices.index("    readonly property var resolvedPopupScreen:")
     end = notices.index("\n\n", start)

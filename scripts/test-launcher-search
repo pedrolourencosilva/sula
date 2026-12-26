@@ -5,6 +5,8 @@ import shutil
 import subprocess
 import tempfile
 
+from fixture import copied
+
 root = Path(__file__).resolve().parents[1]
 APPS = {"shot": "Screenshot Tool", "discord": "Discord", "steam": "Steam", "volume": "Volume Control", "notes": "Notes"}
 
@@ -26,15 +28,14 @@ with tempfile.TemporaryDirectory() as tmp:
     apps.mkdir(parents=True)
     for id, name in APPS.items():
         (apps / (id + ".desktop")).write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
-    for directory in sorted({path.parent.name for path in root.glob("*/*.qml")} - {"sddm"}) + ["scripts", "lock", "names"]:
-        shutil.copytree(root / directory, home / directory)
+    copied(root, home, "scripts", "lock", "names")
     (home / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
 import qs.common
 import qs.options
 import qs.services
-import qs.settings   // Launch reads the list of the settings from there
+import qs.modules.settings   // Launch reads the list of the settings from there
 import qs.state
 
 ShellRoot {

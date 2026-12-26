@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-from fixture import flat
+from fixture import flat, found
 
 ROOT = Path(__file__).resolve().parents[1]
 DAY, NIGHT = 70, 20   # how light
@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (home / "common").mkdir()
     (home / ".config/sula").mkdir(parents=True)
     for name in ("Automatic", "ChoicesFile", "Options", "Accessibility"):
-        flat(next(ROOT.glob("*/" + name + ".qml")), home / "common")
+        flat(found(ROOT, name + ".qml"), home / "common")
     # The wallpaper is measured a moment after the start, as by BarTone
     (home / "common/BarTone.qml").write_text("""
 pragma Singleton

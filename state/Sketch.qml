@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// What is being drawn on a screenshot (screenshot/ShotEditor.qml). Everything is in the pixels of the image. Each change is a whole
+// What is being drawn on a screenshot (modules/screenshot/ShotEditor.qml). Everything is in the pixels of the image. Each change is a whole
 // new state, so that undo only goes back one: { marks, crop }.
 Singleton {
     id: sketch

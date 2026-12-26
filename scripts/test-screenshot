@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import zlib
 
-from fixture import flat
+from fixture import flat, found
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -129,7 +129,7 @@ cat > "$HOME/copied"
     options.write_text(json.dumps({"screenshotFolder": str(chosen)}))
 
     for name in ("Options", "ChoicesFile", "Screenshot", "Accessibility"):
-        flat(next(ROOT.glob("*/" + name + ".qml")), common)
+        flat(found(ROOT, name + ".qml"), common)
     (common / "Cove.qml").write_text("""
 pragma Singleton
 import Quickshell

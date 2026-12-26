@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Exercise the actual page loaders, capability filters and calendar in an isolated session."""
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
+
+from fixture import copied
 
 root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
@@ -12,22 +13,21 @@ with tempfile.TemporaryDirectory() as tmp:
                XDG_RUNTIME_DIR=tmp, DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
     for key in ("CONFIG", "CACHE", "DATA", "STATE"):
         env["XDG_" + key + "_HOME"] = str(home / key.lower())
-    for directory in sorted({path.parent.name for path in root.glob("*/*.qml")} - {"sddm"}) + ["scripts", "lock"]:
-        shutil.copytree(root / directory, home / directory)
+    copied(root, home, "scripts", "lock")
     for name, anchor, code in [
         ("SettingsSearch", "id: search", "property alias testQuery: input.text"),
         ("SettingsPages", "id: settings", "property alias query: search.testQuery\n    property alias testPage: content.item\n    property alias viewport: flick\n    property alias searchBox: search")
     ]:
-        path = home / "settings" / (name + ".qml")
+        path = home / "modules/settings" / (name + ".qml")
         path.write_text(path.read_text().replace(anchor, anchor + "\n    " + code, 1))
     (home / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
 import qs.common
-import qs.menus
+import qs.modules.menus
 import qs.options
 import qs.services
-import qs.settings
+import qs.modules.settings
 import qs.state
 
 ShellRoot {

@@ -8,12 +8,13 @@ import shutil
 import subprocess
 import tempfile
 
+from fixture import copied
+
 ROOT = Path(__file__).resolve().parents[1]
 
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
-    for folder in sorted({path.parent.name for path in ROOT.glob("*/*.qml")} - {"sddm"}) + ["scripts", "apps"]:
-        shutil.copytree(ROOT / folder, home / folder)
+    copied(ROOT, home, "scripts", "apps")
     own = home / ".config/sula"
     own.mkdir(parents=True)
     (home / "bin").mkdir()
@@ -25,7 +26,7 @@ import Quickshell
 import qs.common
 import qs.options
 import qs.services
-import qs.settings
+import qs.modules.settings
 import qs.state
 ShellRoot {
     SettingsSupport { id: support; searching: false }

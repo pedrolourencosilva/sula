@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check which lines of a tray menu count as the one that opens the app (menus/trayOpen.js)."""
+"""Check which lines of a tray menu count as the one that opens the app (modules/menus/trayOpen.js)."""
 from pathlib import Path
 import os
 import shutil
@@ -13,7 +13,7 @@ CASES = [("Open", "", True), ("Show Discord", "Discord", True), ("Abrir ChatGPT"
 
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
-    shutil.copy(ROOT / "menus/trayOpen.js", home)
+    shutil.copy(ROOT / "modules/menus/trayOpen.js", home)
     checks = "".join(f"if (Tray.opens({text!r}, {name!r}) !== {str(right).lower()}) wrong.push({text!r}); " for text, name, right in CASES)
     (home / "shell.qml").write_text(f"""
 import QtQuick

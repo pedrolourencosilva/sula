@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-from fixture import flat, flattened
+from fixture import flat, flattened, found
 
 ROOT = Path(__file__).resolve().parents[1]
 SHELL = """
@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as directory:
         (home / folder).mkdir(parents=True)
     (home / "runtime").chmod(0o700)
     for name in ("ChoicesFile.qml", "Options.qml", "Accessibility.qml"):
-        flat(next(ROOT.glob("*/" + name)), home / "common")
+        flat(found(ROOT, name), home / "common")
     cove = flattened(ROOT / "services/Cove.qml")
     cove = "\n".join(line for line in cove.splitlines()
                      if not line.startswith(("import Quickshell.Services.", "import Quickshell.Bluetooth")))

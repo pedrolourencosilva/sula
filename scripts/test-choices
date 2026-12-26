@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import threading
 
-from fixture import flat, flattened
+from fixture import flat, flattened, found
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory() as directory:
     (home / "common").mkdir()
     for name in ("BarLayout", "Options", "ChoicesFile", "Settings", "WallpaperFile", "MediaOptions",
                  "FontOptions", "DefaultApps", "Accessibility", "ModuleOptions"):
-        source = next(ROOT.glob("*/" + name + ".qml"))
+        source = found(ROOT, name + ".qml")
         flat(source, home / "common")
     config = home / ".config/sula"
     options = config / "options.json"

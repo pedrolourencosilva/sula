@@ -2,7 +2,7 @@
 """Print, as JSON, how large a picture each tray app offers, and which cannot be opened by their icon:
 {"sizes": {"chatgpt": 32, ...}, "shut": ["nm-applet", ...]}.
 
-The sizes are keyed by the tooltip title, lowercased, which is what bar/Tray.qml can see. An app that names
+The sizes are keyed by the tooltip title, lowercased, which is what modules/bar/Tray.qml can see. An app that names
 a themed icon instead of sending pictures is left out: its icon is already sharp. The others are by their id: they describe themselves, with no "Activate" in it
 (libappindicator). One that does not describe itself (Chromium, Electron) is taken as able to.
 """

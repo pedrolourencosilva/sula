@@ -2,18 +2,18 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import qs.bar
+import qs.modules.bar
 import qs.common
-import qs.dock
-import qs.launcher
-import qs.menus
-import qs.notices
+import qs.modules.dock
+import qs.modules.launcher
+import qs.modules.menus
+import qs.modules.notices
 import qs.options
-import qs.screenshot
+import qs.modules.screenshot
 import qs.services
-import qs.settings
+import qs.modules.settings
 import qs.state
-import qs.widgets
+import qs.modules.widgets
 
 // Start with: qs -c sula
 ShellRoot {

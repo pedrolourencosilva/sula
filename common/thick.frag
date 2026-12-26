@@ -1,5 +1,5 @@
 #version 440
-// The thick glass of the right click menus (menus/ContextMenu.qml). What is behind arrives soft, bends at the round edge,
+// The thick glass of the right click menus (modules/menus/ContextMenu.qml). What is behind arrives soft, bends at the round edge,
 // keeps its colour, and is only dimmed as far as the white text needs. It draws its own shadow, in `pad` around the box.
 // Rebuild: /usr/lib/qt6/bin/qsb --qt6 -o common/thick.frag.qsb common/thick.frag
 layout(location = 0) in vec2 qt_TexCoord0;
