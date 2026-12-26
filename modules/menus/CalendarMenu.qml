@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.common
+import qs.common.options
 import qs.pieces
 import qs.services
 import qs.common.state
@@ -30,13 +31,10 @@ Item {
     function show(year, monthIndex) {
         const wanted = new Date(year, monthIndex, 1);
         if (wanted.getTime() === month.getTime()) return;
-        turn.direction = wanted > month ? 1 : -1;
-        turn.quick = turn.running;   // several in a row: each is there before the next
-        leaving = month;
+        const next = sheet + (wanted > month ? 1 : -1);
+        sheets = Object.assign({}, sheets, { [next]: wanted });
         month = wanted;
-        turn.value = 0;
-        turn.velocity = 0;
-        turn.start();
+        sheet = next;
     }
     function turnPage(by) { step(by); }   // the arrows, with nothing picked (MenuKeys)
     function step(n) { show(month.getFullYear(), month.getMonth() + n); }
@@ -49,9 +47,20 @@ Item {
         if (opening && dayOpen) pill.jump();   // comes out of the clicked day, not from where it was
     }
 
-    // The new month slides in from the side it comes from, and the one before leaves by the other.
-    property var leaving: null
-    QuickSpring { id: turn; property int direction: 1; target: 1; onRunningChanged: if (!running) menu.leaving = null }
+    // The months are sheets side by side, and one spring goes along them: a new month slides in from the side it comes
+    // from, and the one before leaves by the other. Several in a row only move the end further away: the spring goes on
+    // from where it is, through those in between, and turns back halfway in the same way.
+    property var sheets: ({ 0: month })   // the month of each sheet; a jump of many months is one sheet too
+    property int sheet: 0                 // the one shown, or on its way
+    readonly property real weeks: {       // rows in sight: they change with the sheets, so that a sixth one is never over what is below
+        const before = Math.floor(turn.value), part = turn.value - before;
+        return weeksOf(sheets[before] ?? month) * (1 - part) + weeksOf(sheets[before + 1] ?? month) * part;
+    }
+    function weeksOf(m) {
+        const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+        return Math.ceil(((m.getDay() - Days.first + 7) % 7 + days) / 7);
+    }
+    Spring { id: turn; target: menu.sheet; onRunningChanged: if (running) other.active = true }
 
     ColumnLayout {
         id: column
@@ -94,7 +103,7 @@ Item {
         Item {
           id: gridBox
           implicitWidth: grid.implicitWidth
-          implicitHeight: grid.implicitHeight
+          implicitHeight: menu.weeks * 32
 
           Rectangle {   // the chosen day: one circle that slides from day to day, and grows out of / shrinks into it
             id: pill
@@ -118,28 +127,18 @@ Item {
             Spring { id: grow; target: menu.dayOpen && pill.inView ? 1 : 0 }
           }
 
-          Loader {
-            active: menu.leaving !== null
-            opacity: Math.max(0, 1 - 1.6 * turn.value)   // most of it goes first, as in Crossfade
-            enabled: false
-            sourceComponent: Month { month: menu.leaving ?? menu.month }
-            transform: Translate { x: -turn.still(0) * 24 * turn.direction }
-          }
-          Month {
-            id: grid
-            month: menu.month
-            opacity: Math.max(0, Math.min(1, 1.6 * turn.value - 0.6))
-            transform: Translate { x: (1 - turn.still(1)) * 24 * turn.direction }
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                property int accumulated: 0
-                onWheel: e => {
-                    accumulated += e.angleDelta.y;
-                    if (Math.abs(accumulated) < 120) return;
-                    menu.step(accumulated > 0 ? -1 : 1);
-                    accumulated = 0;
-                }
-            }
+          // Two are enough: the spring is always between one sheet and the next, and each takes every other one.
+          Month { id: grid; parity: 0 }
+          Loader { id: other; active: false; sourceComponent: Month { parity: 1 } }
+          WheelHandler {
+              acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+              property int accumulated: 0
+              onWheel: e => {
+                  accumulated += e.angleDelta.y;
+                  if (Math.abs(accumulated) < 120) return;
+                  menu.step(accumulated > 0 ? -1 : 1);
+                  accumulated = 0;
+              }
           }
         }
 
@@ -248,10 +247,21 @@ Item {
     }
 
     component Month: Grid {
-        id: sheet
-        required property date month
+        id: page
+        required property int parity
+        readonly property int before: Math.floor(turn.value)
+        readonly property int index: Math.abs(before % 2) === parity ? before : before + 1
+        readonly property real away: index - turn.value   // from -1 to 1; 0 is in its place
+        readonly property var wanted: menu.sheets[index]
+        onWantedChanged: if (wanted) month = wanted   // with none it keeps the last, unseen
+        Component.onCompleted: month = wanted ?? menu.month
+        property date month
         readonly property date first: Days.weekOf(month)
         readonly property var events: Agenda.between(first, Days.add(first, 42))
+        enabled: index === menu.sheet
+        opacity: Math.max(0, 1 - 1.6 * Math.abs(away))   // most of the one before goes first, as in Crossfade
+        visible: opacity > 0
+        transform: Translate { x: Accessibility.reduceMotion ? 0 : page.away * 24 }
         columns: 7
         Repeater {
             model: 42
@@ -259,15 +269,15 @@ Item {
                 id: cell
                 required property int index
                 readonly property bool isSelected: menu.dayOpen && Days.same(day, menu.selected)
-                day: Days.add(sheet.first, index)
+                day: Days.add(page.first, index)
                 today: Days.same(day, menu.today)
-                faint: day.getMonth() !== sheet.month.getMonth()
-                marked: Days.marked(sheet.events, day)
+                faint: day.getMonth() !== page.month.getMonth()
+                marked: Days.marked(page.events, day)
                 glow: hover.value
                 Spring { id: hover; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
 
                 // No last row when it is all next month.
-                visible: index < 7 || Days.add(sheet.first, index - index % 7).getMonth() === sheet.month.getMonth()
+                visible: index < 7 || Days.add(page.first, index - index % 7).getMonth() === page.month.getMonth()
                 MouseArea {
                     id: cellMouse
                     anchors.fill: parent
