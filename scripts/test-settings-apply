@@ -86,7 +86,7 @@ QtObject {
         return name === "keyboardLayouts"
     }
     function set(name, value) {
-        if (name === "pointerSize" ? ![24, 32, 48].includes(value) : typeof value !== "boolean") return false
+        if (name === "pointerSize" ? ![20, 24, 32, 48].includes(value) : typeof value !== "boolean") return false
         this[name] = value
         return true
     }

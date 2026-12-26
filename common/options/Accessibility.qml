@@ -1,5 +1,7 @@
 pragma Singleton
+import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // What the Accessibility page sets: motion, transparency, contrast, and the size of text and pointer.
 Singleton {
@@ -23,6 +25,31 @@ Singleton {
             script: 'hl.env("XCURSOR_SIZE", "' + (pointerDefault ? defaultClientPointerSize : pointerSize) + '")'
         })
         : undefined
+
+    // Many pointer themes have nothing under 24 (Adwaita): there, 20 would change nothing. Read when the settings ask.
+    property bool pointerSmaller: false
+    function lookAtPointer() { if (pointerAvailable) sizes.running = true; }
+    readonly property Process sizes: Process {
+        id: sizes
+        command: ["python3", "-I", "-c", `
+import os, struct, sys
+home = os.path.expanduser("~")
+data = os.environ.get("XDG_DATA_HOME") or home + "/.local/share"
+places = [data + "/icons", home + "/.icons"] + [d + "/icons" for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")]
+for place in places:
+    folder = os.path.join(place, sys.argv[1])
+    if os.path.exists(folder + "/manifest.hl"):
+        print("yes"); break
+    try:
+        with open(folder + "/cursors/left_ptr", "rb") as file: head = file.read(4096)
+        count = struct.unpack_from("<I", head, 12)[0]
+        entries = [struct.unpack_from("<III", head, 16 + 12 * i) for i in range(count)]
+    except (OSError, struct.error): continue
+    if any(kind == 0xfffd0002 and 18 <= size <= 22 for kind, size, _ in entries): print("yes")
+    break
+`, cursorTheme]
+        stdout: StdioCollector { onStreamFinished: pointerSmaller = text.trim() === "yes" }
+    }
 
     // Restore the startup size if an external edit removes an active choice.
     property bool restorePointer: false
