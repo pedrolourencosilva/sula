@@ -10,9 +10,9 @@ Item {
     property int charge: 0   // percentage
     property bool charging: false
     property color color: Theme.text
-    readonly property int boltSize: 14
-    readonly property int long: 21
-    readonly property int tall: 11
+    readonly property int boltSize: 13
+    readonly property int long: 18
+    readonly property int tall: 9
     readonly property real middle: height / 2 - (tall % 2 ? 0.5 : 0) - TextLine.rise
 
     implicitWidth: long + 3   // with the tip
@@ -28,7 +28,7 @@ Item {
             y: battery.middle - battery.tall / 2
             width: battery.long
             height: battery.tall
-            radius: 3.5
+            radius: 3
             color: Qt.alpha(battery.color, 0.3 * battery.color.a)
         }
         Item {   // what is left, cut straight. Never less than a line, or an empty one looks broken
@@ -42,7 +42,7 @@ Item {
             x: battery.long + 1
             y: battery.middle - height / 2
             width: 1.5
-            height: 4
+            height: 3
             topRightRadius: 1.5
             bottomRightRadius: 1.5
             color: shell.color
