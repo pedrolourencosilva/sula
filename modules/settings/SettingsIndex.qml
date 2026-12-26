@@ -135,6 +135,7 @@ Scope {
         add("about", "", "Software update", Icons.update, "update install version check new", "Software update");
         for (const name of ["Sula", "Hyprland", "Quickshell", "Kernel", "Graphics"])
             add("about", "System", name, Icons.computer, "system revision version");
+        add("about", "Credits", "Weather data", Icons.partlyCloudy, "open-meteo forecast source licence");
         for (const id in Shortcuts.names)
             add("input", "Keyboard shortcuts", Shortcuts.names[id] + " shortcut", Icons.keyboard, "keys binding hotkey", "Shortcut " + id, "Keyboard shortcuts");
 

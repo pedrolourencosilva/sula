@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.common.state
 import qs.services
 
 // What this is. An update shows here only when there is one: a button to install it.
@@ -63,5 +64,18 @@ Column {
     SettingSection {
         title: "System"
         CardAbout { width: parent.width; view: page.view }
+    }
+    Item { width: 1; height: Theme.settingsGap }
+    SettingSection {
+        title: "Credits"
+        SettingRows {
+            SettingLine {   // their licence asks for the link
+                view: page.view
+                icon: Icons.partlyCloudy
+                text: "Weather data"
+                value: "Open-Meteo"
+                onChosen: Launch.run(["xdg-open", "https://open-meteo.com/"], "")
+            }
+        }
     }
 }
