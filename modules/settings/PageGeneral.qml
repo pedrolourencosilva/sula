@@ -67,7 +67,7 @@ Column {
                 view: page.view
                 text: "Screenshots folder"
                 value: Screenshot.folder ? Screenshot.folder.replace(Quickshell.env("HOME"), "~") : "Default"
-                chevron: true
+                leaves: true
                 usable: !FolderChooser.busy
                 onChosen: {
                     Cove.tap();
@@ -104,7 +104,7 @@ Column {
     }
     SettingSection {
         title: "Open settings as"
-        icon: Icons.openIn
+        icon: Icons.window
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice

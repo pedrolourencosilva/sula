@@ -12,7 +12,7 @@ Item {
     property string text: ""
     property string note: ""
     property string value: ""        // dimmed, at the right
-    property bool chevron: false     // "›": leaves the page
+    property bool leaves: false      // opens something out of the settings
     property bool unfolds: false     // "›" that turns to "⌄": its choices come out under it
     property bool clickable: true
     property bool usable: true       // false: nothing behind it yet, or nothing to act on now; drawn faded
@@ -148,9 +148,9 @@ Item {
         }
         Icon {
             parent: end
-            visible: line.chevron || line.unfolds
+            visible: line.leaves || line.unfolds
             anchors.verticalCenter: parent.verticalCenter
-            path: Icons.chevronRight
+            path: line.leaves ? Icons.openIn : Icons.chevronRight
             size: Theme.smallIconSize
             rotation: way.value
             Spring { id: way; moves: true; target: line.turned ? 90 : 0 }

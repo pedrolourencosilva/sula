@@ -16,7 +16,7 @@ SettingSection {
             view: page.view
             text: "Change wallpaper"
             value: WallpaperFile.path.split("/").pop()
-            chevron: true
+            leaves: true
             onChosen: Wallpapers.toggle()
         }
         SettingChoice {
@@ -33,6 +33,7 @@ SettingSection {
                 SettingLine {
                     view: page.view
                     text: "Wallpaper folder"
+                    leaves: true
                     visible: page.view.support.folder
                     value: WallpaperFile.effectiveFolder.replace(Quickshell.env("HOME"), "~")
                     note: WallpaperFile.folderError !== "" ? "Could not use this folder. Choose another one." : ""
