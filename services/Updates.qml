@@ -42,9 +42,9 @@ Scope {
             return;
         if (!Options.set("updateAnnounced", signature))
             return;
-        notice.command = ["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Sula update",
-                          version !== "" ? "Sula " + version + " is out"
-                              : count + (count === 1 ? " new change" : " new changes") + " on GitHub"];
+        notice.command = ["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Update available",
+                          version !== "" ? "Sula " + version
+                              : count + (count === 1 ? " new change" : " new changes")];
         notice.running = true;
     }
 
@@ -58,8 +58,8 @@ Scope {
     Process { id: notice }
     Process {
         id: leftNotice
-        command: ["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Finish updating Sula",
-                  "Your password is needed. Open About in Settings."]
+        command: ["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Update not finished",
+                  "Finish it in Settings, under About."]
     }
 
     // The button: bring in what the check found (only if it goes straight on top of this copy and

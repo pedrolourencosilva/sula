@@ -39,7 +39,7 @@ Item {
             name: ({ clipboard: "Clipboard history", settings: "Settings" })[action.id] ?? action.name, icon: action.icon, keys: Actions.keysOf(action), run: action.run })),
         ...(Shortcuts.readable ? [{ name: "Keyboard shortcuts", icon: Icons.keyboard, keys: "",
             run: () => Settings.show({ page: "input", card: "Keyboard shortcuts", id: "Keyboard shortcuts", genericName: "Keyboard" }) }] : []),
-        ...(card.themed ? [{ name: "Match other apps to Sula", icon: Icons.palette, keys: "",
+        ...(card.themed ? [{ name: "Theme other apps", icon: Icons.palette, keys: "",
             run: () => Settings.show({ page: "appearance", card: "App appearance", id: "App appearance", genericName: "Material" }) }] : [])
     ]
 
@@ -60,7 +60,7 @@ Item {
                 width: parent.width - x - cross.width - 15
                 spacing: 2
                 Label { text: "Welcome to Sula"; font.weight: Theme.strongWeight }
-                Label { width: parent.width; text: "Here is where things are."; color: Theme.dimmed; wrapMode: Text.Wrap }
+                Label { width: parent.width; text: "Get started with the basics"; color: Theme.dimmed; wrapMode: Text.Wrap }
             }
             CloseButton { id: cross; anchors { right: parent.right; rightMargin: 5 }   // as on what arrives above it
                 shown: card.shown; onClicked: { Cove.tap(); FirstUse.close(); } }

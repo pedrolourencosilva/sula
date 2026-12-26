@@ -53,8 +53,8 @@ Column {
         Label {
             width: parent.width
             bottomPadding: Theme.settingsGap
-            text: "Your password is needed to update the "
-                + Updates.left.map(part => part === "login" ? "login screen" : "battery charge limit").join(" and the ") + "."
+            text: "The " + Updates.left.map(part => part === "login" ? "login screen" : "battery charge limit").join(" and the ")
+                + (Updates.left.length > 1 ? " were" : " was") + " not updated."
             horizontalAlignment: Text.AlignHCenter
             color: Theme.dimmed
             wrapMode: Text.Wrap
