@@ -4,7 +4,7 @@ import qs.common.options
 import qs.common.state
 import qs.pieces
 
-// The bar, the dock and the window switcher as they are set, over the wallpaper. Drawn small, with the apps of the dock:
+// The bar with a menu out, the dock and the window switcher as they are set, over the wallpaper. Drawn small, with the apps of the dock:
 // each piece goes to its new side as it is chosen.
 PictureFade {
     id: scene
@@ -19,6 +19,7 @@ PictureFade {
     }
     function within(v) { return Math.max(0, Math.min(1, v)); }
     // The glass paints its material from the wallpaper, by where it is on the screen: here the scene is the screen, with no windows.
+    readonly property bool fluid: Options.liquid && GraphicsInfo.api !== GraphicsInfo.Software
     readonly property var screen: ({ width: Math.max(1, width), height: height })
     component Travel: Spring { moves: true }
     component Piece: Item {   // goes round by its middle; `along` turns what is on it from a row to a column
@@ -45,6 +46,98 @@ PictureFade {
 
     WallpaperPicture { anchors.fill: parent }
 
+    // The menu goes back into the bar and comes out again as another style or side has it, as the real ones do.
+    QtObject {
+        id: chosen
+        readonly property string style: Options.barStyle
+        readonly property string side: Options.barSide
+        readonly property bool first: Options.dockEnabled && Options.dockSide === "right" && !Place.isUpright(side)   // the dock is at the end: at the other
+        readonly property string all: [style, side, first].join()
+    }
+    Item {
+        id: menu
+        property string style: chosen.style
+        property string side: chosen.side
+        property bool first: chosen.first
+        readonly property string all: [style, side, first].join()
+        readonly property bool upright: Place.isUpright(side)
+        readonly property real grown: Math.max(0, out.grown())
+        Spring {
+            id: out
+            moves: true
+            target: menu.all === chosen.all ? 1 : 0
+            onValueChanged: if (value < 0.02 && menu.all !== chosen.all) Qt.callLater(menu.follow)
+        }
+        function follow() { style = chosen.style; side = chosen.side; first = chosen.first; }
+        Component.onCompleted: follow()   // from here on it changes only once it is back in the bar
+
+        // From the inner edge of the bar to the other side of the screen
+        x: side === "left" ? bar.thick : 0
+        y: side === "top" ? bar.thick : 0
+        width: scene.width - (upright ? bar.thick : 0)
+        height: scene.height - (upright ? 0 : bar.thick)
+        readonly property real gap: style === "connected" ? 0 : Theme.contextPadding * Math.min(1, 3 * grown)   // closes as it goes back
+        opacity: scene.within(12 * grown)
+        readonly property real along: upright ? 84 : 104
+        readonly property real deep: (upright ? 104 : 84) * grown
+        readonly property real from: first ? Theme.settingsMargin : (upright ? scene.height : scene.width) - along - Theme.settingsMargin
+        MenuGlass {
+            anchors.fill: parent
+            side: menu.side
+            screen: scene.screen
+            windows: false
+            low: true
+            down: bar.thick
+            detached: menu.style !== "connected"
+            offset: menu.gap
+            l: menu.from
+            r: menu.from + menu.along
+            b: menu.deep
+            c: Math.min(Theme.settingsButtonRadius, menu.deep / 2)
+        }
+        Column {   // its lines, from its top left corner
+            readonly property real far: menu.gap + menu.deep
+            x: menu.side === "left" ? menu.gap + 12 : menu.side === "right" ? menu.width - far + 12 : menu.from + 12
+            y: menu.side === "top" ? menu.gap + 14 : menu.side === "bottom" ? menu.height - far + 14 : menu.from + 14
+            spacing: 9
+            opacity: scene.within(3 * menu.grown - 2) * out.veil()
+            Repeater {
+                model: [44, 72, 60, 68]
+                Rectangle {
+                    required property int index
+                    required property int modelData
+                    width: modelData; height: 6; radius: 3
+                    color: index === 0 ? Theme.dimmed : Theme.disabled
+                }
+            }
+        }
+    }
+    Item {   // the glass of the bar, which fades to its new side
+        readonly property bool upright: menu.upright
+        visible: scene.fluid && opacity > 0
+        opacity: scene.within(lit.value)
+        Spring { id: lit; target: menu.style !== "floating" && menu.side === chosen.side && !Options.floatingBar ? 1 : 0 }
+        x: menu.side === "right" ? scene.width - bar.thick : 0
+        y: menu.side === "bottom" ? scene.height - bar.thick : 0
+        width: upright ? bar.thick : scene.width
+        height: upright ? scene.height : bar.thick
+        Turned {
+            side: menu.side
+            Loader {
+                anchors.fill: parent
+                active: scene.fluid
+                sourceComponent: HangGlass {
+                    side: menu.side
+                    screen: scene.screen
+                    base: bar.thick
+                    pieces: menu.style === "connected" && menu.deep > 0
+                        ? [Qt.vector4d(menu.from, menu.from + menu.along, Math.max(1, 2 * corner), corner)] : []
+                    readonly property real corner: Math.min(Theme.settingsButtonRadius, menu.deep / 2)
+                }
+            }
+        }
+    }
+
     Piece {
         id: bar
         readonly property int thick: 16
@@ -55,6 +148,7 @@ PictureFade {
         Rectangle {
             anchors.centerIn: parent
             width: bar.plateWidth; height: bar.plateHeight
+            visible: !scene.fluid
             color: BarTone.color
             opacity: scene.within(strip.value)
             Spring { id: strip; target: Options.floatingBar ? 0 : 1 }
