@@ -58,7 +58,7 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Save screenshots"
-                note: on ? "" : "Screenshots are only copied to the clipboard."
+                note: "Screenshots are always copied to the clipboard."
                 on: Options.screenshotSave
                 onToggled: value => Options.set("screenshotSave", value)
             }
