@@ -66,11 +66,13 @@ A version is a tag, such as `v0.1`. To get each change as it is made, put `"upda
 
 ## Documentation
 
-- [Using Sula](docs/using.md): each part, its shortcuts and its files
+- [Getting started](docs/getting-started.md)
+- [Shortcuts](docs/shortcuts.md)
+- [Settings](docs/settings.md)
 - [Setting up by hand](docs/setup.md): without the installer
-- [Bluetooth pairing](docs/bluetooth.md)
 - [Privacy](docs/privacy.md): what goes online, and when
-- [How the code is laid out](docs/code.md)
+
+[All the documentation](docs/README.md)
 
 ## Contributing
 
