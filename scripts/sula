@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""The `sula` command: what looks after sula from a terminal, also when the shell does not open."""
+import os
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True   # nothing of its own in the repository
+here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here / "setup"))
+
+HELP = """Usage: sula <command>
+
+  check     Look for what is missing or not working. Changes nothing
+  restart   Restart Sula
+"""
+
+
+def main(words):
+    if words in ([], ["help"], ["--help"], ["-h"]):
+        print(HELP, end="")
+        return 0
+    if words == ["check"]:
+        import check
+        return check.main()
+    if words == ["restart"]:
+        os.execv(here / "restart", [str(here / "restart")])
+    print(f"Sula has no command “{' '.join(words)}”.\n\n{HELP}", end="", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)
