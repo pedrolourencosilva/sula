@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 
 // How far the battery charges, kept by the laptop's firmware in a file that sula may be
-// allowed to write (see README). What was chosen is applied again once per session.
+// allowed to write (see docs/setup.md). What was chosen is applied again once per session.
 Singleton {
     id: charge
 

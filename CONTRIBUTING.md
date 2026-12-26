@@ -34,7 +34,7 @@ They work on copies, so they do not touch your settings. They need a few program
 - **Costs nothing when idle.** React to changes instead of checking for them, and stop timers and animations when nothing is visible.
 - **One look.** Colours, sizes and radii come from `common/Theme.qml`, and what moves uses `common/Spring.qml`. An animation can be reversed halfway.
 - **Plain words.** Text is in British English, short, with a capital only at the start.
-- **Private.** Nothing new goes online without the person asking for it, and it is listed under Privacy in the README.
+- **Private.** Nothing new goes online without the person asking for it, and it is listed in [Privacy](docs/privacy.md).
 
 ## Commits
 
