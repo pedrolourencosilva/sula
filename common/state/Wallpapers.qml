@@ -319,6 +319,7 @@ Singleton {
             recolor.restart();
         }
         login.image = image;
+        login.missing = false;
         login.restart();
     }
 
@@ -341,14 +342,16 @@ Singleton {
     Timer {
         id: login
         property string image: ""
+        property bool missing: false   // only if there is none: the first one, or a login screen set up after it
         interval: 1500
         onTriggered: Quickshell.execDetached(["sh", "-c", `
             dir="/var/lib/sula/$(id -un)"
             [ -d "$dir" ] && [ -O "$dir" ] && [ -w "$dir" ] || exit 0
+            [ "$3" = true ] && [ -e "$dir/login-wallpaper.jpg" ] && exit 0
             dim=$("$2" "$1" | tr -d .)   # 0.55, or less for a very light one
             nice -n 15 magick "$1" -resize 480x -blur 0x6 -modulate "$((10#\${dim:-055})),112" -quality 85 "$dir/.login-wallpaper.jpg" &&
                 mv -f "$dir/.login-wallpaper.jpg" "$dir/login-wallpaper.jpg"
-        `, "sh", image, Quickshell.shellDir + "/scripts/wallpaper-dim"])
+        `, "sh", image, Quickshell.shellDir + "/scripts/wallpaper-dim", missing])
     }
 
     // The process that draws it. With one already there, this does nothing: the real path, so that
@@ -359,6 +362,9 @@ Singleton {
     function draw() {
         if (WallpaperFile.path === "") return;
         drawn = true;
+        login.image = WallpaperFile.path;
+        login.missing = true;
+        login.restart();
         Quickshell.execDetached(["sh", "-c", `unset QS_DISABLE_CRASH_HANDLER; MALLOC_CONF=narenas:1,tcache:false,dirty_decay_ms:0,muzzy_decay_ms:0 exec "$2" "$(command -v qs || command -v quickshell)" --no-duplicate --daemonize --path "$(readlink -f "$1")"`,
             "sh", Quickshell.shellDir + "/wallpaper.qml", Quickshell.shellDir + "/scripts/no-hugepages"]);
     }
