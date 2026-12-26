@@ -51,14 +51,21 @@ layout(std140, binding = 0) uniform buf {
     vec4 piece0;      // what hangs: left, right, bottom, radius of its corners. None with a radius under 0
     vec4 piece1;
     vec4 piece2;
+#ifdef TURN
+    float come;       // another wallpaper: how far it has come over the one before
+    vec4 wallBefore;
+#endif
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D screenshot;
 layout(binding = 3) uniform sampler2D softScreenshot;   // the screen blurred once, read whole (pieces/Softened.qml)
+#ifdef TURN
+layout(binding = 4) uniform sampler2D before;
+#endif
 
 vec2 onto(vec2 p, vec4 map) { return clamp(map.xy + (turned > 0.0 ? p.yx : p) * map.zw, 0.0, 1.0); }   // to a picture
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
-// The optic being drawn. With TURN (hangturn.frag.qsb, only while the material changes) `opticFrom` is drawn too: in one
+// The optic being drawn. With TURN (hangturn.frag.qsb, only while the material or the wallpaper changes) `opticFrom` is drawn too: in one
 // shader for both, the settings lost twice the frames as they opened, with nothing to blend.
 #ifdef TURN
 float now;
@@ -88,12 +95,19 @@ float sdf(vec2 p, float least) {
     if (piece2.w >= 0.0) d = min(d, one(p, piece2, least));
     return mix(d, p.y, leave);
 }
+vec3 wallpaper(vec2 p, float level) {
+    vec3 c = textureLod(source, onto(p, wall), level).rgb;
+#ifdef TURN
+    if (come < 1.0) c = mix(textureLod(before, onto(p, wallBefore), level).rgb, c, come);
+#endif
+    return c;
+}
 vec3 paper(vec2 p, float level) {
     if (alone > 0.0) {   // detached: the selected optic's own backdrop until the wallpaper has come, then it fades in
         if (seen <= 0.0) return fallbackBackdrop.rgb;
-        if (seen < 1.0) return mix(fallbackBackdrop.rgb, textureLod(source, onto(p, wall), level).rgb, seen);
+        if (seen < 1.0) return mix(fallbackBackdrop.rgb, wallpaper(p, level), seen);
     }
-    return textureLod(source, onto(p, wall), level).rgb;
+    return wallpaper(p, level);
 }
 vec3 desk(vec2 p, float level) { return textureLod(screenshot, onto(p, view), level).rgb; }
 vec3 both(vec2 p, float level, float s) {

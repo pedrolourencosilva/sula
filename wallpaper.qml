@@ -35,10 +35,10 @@ ShellRoot {
 
     // The glass, and Light or Dark, wait for the end of the fade (BarTone).
     readonly property string settled: !sizes || windows.some(w => w.next || w.capture || w.shown.length !== 1) ? "" : WallpaperFile.path
-    onSettledChanged: Qt.callLater(say)   // after all that a new path changes
-    function say() {
-        if (settled === "") return;
-        const text = "still " + settled + "\n";
+    onSettledChanged: Qt.callLater(rest)   // after all that a new path changes
+    function rest() { if (settled !== "") say("still", settled); }
+    function say(what, path) {
+        const text = what + " " + path + "\n";
         if (line.connected) { line.write(text); line.flush(); }
         else { line.waiting = text; line.connected = true; }
     }
@@ -85,7 +85,10 @@ ShellRoot {
         patience.stop();
         patience.over = false;
         if (WallpaperFile.transition !== "none") windows.forEach(w => w.compact());
-        if (windows.every(w => !w.capture)) windows.forEach(w => w.change());
+        if (windows.every(w => !w.capture)) {
+            if (windows.some(w => w.next)) say("fade", WallpaperFile.path);   // the glass goes with it (GlassPaper)
+            windows.forEach(w => w.change());
+        }
     }
 
     Timer {

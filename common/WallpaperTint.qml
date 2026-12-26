@@ -18,6 +18,17 @@ Singleton {
     property real hue: 0
     property real saturation: 0
 
+    // Read, it waits for the new wallpaper to start to come in, to change with it.
+    property var found: null
+    function take() {
+        if (found === null || GlassPaper.held) return;
+        hue = Math.max(0, found.hslHue);   // -1 for a grey
+        saturation = found.hslSaturation;
+        known = true;
+        found = null;
+    }
+    Connections { target: GlassPaper; function onTurned() { tint.take(); } }
+
     function read() { if (wanted && wallpaper !== "") sample.running = true; }
     onWantedChanged: read()
     onWallpaperChanged: read()
@@ -34,10 +45,8 @@ Singleton {
             onStreamFinished: {
                 const [r, g, b] = text.trim().split(" ").map(Number);
                 if ([r, g, b].some(v => v === undefined || isNaN(v))) return;
-                const found = Qt.rgba(r, g, b, 1);
-                tint.hue = Math.max(0, found.hslHue);   // -1 for a grey
-                tint.saturation = found.hslSaturation;
-                tint.known = true;
+                tint.found = Qt.rgba(r, g, b, 1);
+                tint.take();
             }
         }
     }

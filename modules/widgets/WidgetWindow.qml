@@ -43,6 +43,9 @@ PanelWindow {
     implicitHeight: place.height + 2 * pad
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
+    // Covered, it takes a new Material or wallpaper in one frame, at the end: under a window that shows what is behind it, each frame down
+    // here had Hyprland blur the whole screen again (measured: 494 ms of GPU for one change, 174 with no widgets).
+    updatesEnabled: !(covered && (BarTone.turning || GlassPaper.turning))
     mask: Region { x: panel.pad; y: panel.pad; width: panel.place.width; height: panel.place.height }
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "sula-widget"

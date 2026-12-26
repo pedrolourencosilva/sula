@@ -41,11 +41,34 @@ ShaderEffect {
         opticFrom = last;
         turning.start();
     }
-    Component.onCompleted: opticLast = optic
+    Component.onCompleted: { opticLast = optic; follow(); }
     readonly property real thick: Math.max(0, Math.min(1, (extent - 48) / (840 - 48)))   // 0 a control or the bar, 1 the settings panel
     readonly property real half_: extent / 2
     readonly property real softLod: 9   // pixels: the settings panel scatters about 12 px, a menu about 9
     property string wallpaper: GlassPaper.source   // the picture of it
+    // Another wallpaper comes in over the one before as it does on the desktop (GlassPaper), which is read only meanwhile.
+    property string drawn: ""
+    property string drawnBefore: ""
+    readonly property bool changing: drawnBefore !== "" && GlassPaper.come < 1
+    readonly property real come: changing ? GlassPaper.come : 1
+    readonly property Item before: changing ? under.item : null
+    readonly property vector4d wallBefore: wallOf(changing ? under.item : null)
+    function follow() {
+        if (drawn === wallpaper || GlassPaper.held && drawn !== "") return;
+        if (GlassPaper.motion.running && drawn !== "") drawnBefore = drawn;
+        drawn = wallpaper;
+    }
+    onWallpaperChanged: Qt.callLater(follow)
+    Connections {
+        target: GlassPaper
+        function onTurned() { glass.follow(); }
+        function onComeChanged() { if (GlassPaper.come === 1) glass.drawnBefore = ""; }
+    }
+    Loader {
+        id: under
+        active: glass.drawnBefore !== ""
+        sourceComponent: Image { source: glass.drawnBefore; sourceSize.width: GlassPaper.width; mipmap: true; visible: false }   // still in Qt's cache
+    }
     property bool waits: false       // something that is about to leave is still on the screen: no picture of it yet
     property bool keeps: false       // holds the picture of the screen, for the windows to come back to
 
@@ -71,7 +94,8 @@ ShaderEffect {
     readonly property real blend: Theme.liquidBlend
     readonly property real cap: Theme.liquidCap
     readonly property real lift: Options.lightLift
-    readonly property color stain: BarTone.stain(opticName)
+    readonly property color stain: staining.now
+    BarTone.Tint { id: staining; to: BarTone.stain(glass.opticName) }
     readonly property real loaded: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
     // Detached: the wallpaper comes in over the fallback on the spring, with no jump. Connected keeps it as it was.
     Spring { id: reveal; target: glass.loaded }
@@ -89,8 +113,9 @@ ShaderEffect {
         : opticName === "tinted" && WallpaperTint.known ? BarTone.tint(Theme.tintLightness) : Theme.darkPopup
 
     // The wallpaper as the screen crops it. Small, as the edge softens it, and one for all windows (Qt's cache).
-    readonly property vector4d wall: {
-        const w = Math.max(1, paper.implicitWidth), h = Math.max(1, paper.implicitHeight);
+    readonly property vector4d wall: wallOf(paper)
+    function wallOf(image) {
+        const w = Math.max(1, image?.implicitWidth ?? 1), h = Math.max(1, image?.implicitHeight ?? 1);
         const scale = Math.max(screen.width / w, screen.height / h);
         const x = 1 / (w * scale), y = 1 / (h * scale);
         return Place.picture(side, 0, base, screen.width, screen.height,
@@ -103,7 +128,7 @@ ShaderEffect {
     readonly property Item screenshot: glance.item
     Image {
         id: paper
-        source: glass.wallpaper
+        source: glass.drawn
         sourceSize.width: GlassPaper.width
         asynchronous: true
         retainWhileLoading: true
@@ -142,5 +167,5 @@ ShaderEffect {
             span: glass.screen.width
         }
     }
-    fragmentShader: Qt.resolvedUrl(turn < 1 ? "../common/hangturn.frag.qsb" : "../common/hang.frag.qsb")
+    fragmentShader: Qt.resolvedUrl(turn < 1 || changing ? "../common/hangturn.frag.qsb" : "../common/hang.frag.qsb")
 }
