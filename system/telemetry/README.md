@@ -15,5 +15,5 @@ npx wrangler deploy
 Then write the address it says in `address`. To see the last weeks:
 
 ```sh
-npx wrangler d1 execute sula-telemetry --remote --file results.sql
+./results
 ```

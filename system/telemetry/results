@@ -1,0 +1,10 @@
+#!/bin/sh
+# Shows the last four weeks that ended, by field, and how many computers have answered in the others so far. It only reads.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+export WRANGLER_HIDE_BANNER=true WRANGLER_SEND_METRICS=false
+exec npx --yes wrangler@4.177.0 d1 execute sula-telemetry --remote --command "
+SELECT week, field, value, computers FROM sums WHERE week >= date('now', '-35 days')
+UNION ALL
+SELECT date(day, 'weekday 0', '-6 days') AS week, 'all', 'so far', count(*) FROM records
+    WHERE date(day, 'weekday 0', '-6 days') NOT IN (SELECT week FROM weeks) GROUP BY 1
+ORDER BY week DESC, field, computers DESC"
