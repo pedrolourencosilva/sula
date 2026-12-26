@@ -15,7 +15,6 @@ Column {
     Column {
         visible: section.title !== ""
         width: parent.width
-        spacing: 2
         Label {
             text: section.title
             font.pixelSize: Theme.largeFontSize
@@ -27,7 +26,7 @@ Column {
                 color: Theme.dimmed
             }
         }
-        Label { visible: text !== ""; width: parent.width; text: section.note; color: Theme.dimmed; wrapMode: Text.Wrap }
+        SettingNote { gap: 2; text: section.note }
     }
     Column {
         id: body

@@ -62,16 +62,18 @@ Column {
                 on: Options.screenshotSave
                 onToggled: value => Options.set("screenshotSave", value)
             }
-            SettingLine {
-                visible: Options.screenshotSave
-                view: page.view
-                text: "Screenshots folder"
-                value: Screenshot.folder ? Screenshot.folder.replace(Quickshell.env("HOME"), "~") : "Default"
-                leaves: true
-                usable: !FolderChooser.busy
-                onChosen: {
-                    Cove.tap();
-                    FolderChooser.choose("Choose a folder for screenshots", Screenshot.folder, path => Screenshot.setFolder(path));
+            SettingAppear {
+                shown: Options.screenshotSave
+                SettingLine {
+                    view: page.view
+                    text: "Screenshots folder"
+                    value: Screenshot.folder ? Screenshot.folder.replace(Quickshell.env("HOME"), "~") : "Default"
+                    leaves: true
+                    usable: !FolderChooser.busy
+                    onChosen: {
+                        Cove.tap();
+                        FolderChooser.choose("Choose a folder for screenshots", Screenshot.folder, path => Screenshot.setFolder(path));
+                    }
                 }
             }
         }

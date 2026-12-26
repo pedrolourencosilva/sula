@@ -13,12 +13,17 @@ Column {
     Component.onCompleted: StartupApps.refresh()
 
     CardList {
+        id: list
+        ready: StartupApps.ready
         Repeater {
             model: ScriptModel { values: StartupApps.entries.map(app => app.id) }
             SettingLine {   // a switch; those added here can also go
                 id: entry
                 required property string modelData
                 readonly property var startup: StartupApps.entries.find(app => app.id === modelData) ?? null
+                RowMotion { id: motion; row: entry; still: list.still; fades: still }
+                transform: Translate { y: motion.offset }
+                opacity: motion.shown
                 view: card.view
                 key: "Startup " + modelData
                 text: startup?.name ?? ""

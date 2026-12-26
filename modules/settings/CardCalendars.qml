@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.common
+import qs.pieces
 import qs.services
 
 // The calendars: their names, and the field to add one by its address, which is a secret.
@@ -17,6 +18,7 @@ Column {
     }
 
     CardList {
+        id: list
         Repeater {
             model: ScriptModel { values: card.rows }
             SettingLine {
@@ -24,6 +26,9 @@ Column {
                 required property string modelData
                 readonly property bool gone: Agenda.removed.some(r => r.id === modelData)
                 readonly property var feed: Agenda.subscriptions.find(s => s.id === modelData) ?? Agenda.removed.find(r => r.id === modelData)
+                RowMotion { id: motion; row: entry; still: list.still; fades: still }
+                transform: Translate { y: motion.offset }
+                opacity: motion.shown
                 view: card.view
                 key: modelData
                 text: feed?.name || "Calendar"

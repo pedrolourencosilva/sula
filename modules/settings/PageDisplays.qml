@@ -17,6 +17,7 @@ Column {
     readonly property var mode: output?.geometry ? ({ width: output.geometry.width, height: output.geometry.height,
         rate: output.currentRate, scale: output.geometry.scale, transform: output.geometry.transform }) : null
     function pick(connector) { map.picked = connector; }
+    readonly property bool known: Displays.ready && !!output   // until then, what is found is just there
     function offers(key) { return view.support.display(key, output); }
     readonly property var group: view.support.resolutions(output) ?? null
     function hertz(rate) { return Math.round(rate * 100) / 100 + " Hz"; }
@@ -71,148 +72,181 @@ Column {
     ScreenMap { id: map; visible: Displays.outputs.length > 0 }
     CardNote { x: 0; text: Displays.error ? "Could not detect displays. Reopen settings to try again." : "" }
     CardNote { x: 0; text: Displays.layoutError ? "Could not arrange the displays. Try again." : "" }
-    SettingSection {
-        title: "Arrangement"
-        icon: Icons.devices
-        visible: page.offers("Enable display") || page.offers("Mirror built-in display")
-        SettingRows {
-            SettingToggle {
-                view: page.view
-                visible: page.offers(text)
-                text: "Mirror built-in display"
-                usable: page.live
-                on: !!page.output?.mirrorOf
-                onToggled: value => page.change({ mirror: value ? page.panel.id : "" })
-            }
-            SettingToggle {
-                view: page.view
-                text: "Enable display"
-                visible: page.offers(text)
-                usable: !!page.output && !Displays.busy && !Displays.layoutBusy && (!page.output.enabled || page.spare)
-                on: !!page.output?.enabled
-                onToggled: value => value ? page.wake() : page.change({ enabled: false })
-            }
-        }
-    }
-    SettingSection {
-        title: "Selected display"
-        icon: Icons.brightness
-        visible: page.lit || page.offers("Resolution") || page.offers("Refresh rate") || page.offers("Scale")
-        SettingRows {
-            SettingAppear {   // a monitor takes a moment to tell its brightness: the line opens when it does
-                shown: page.lit
-                SettingLevel {
-                    property real dragged: -1
-                    view: page.view
-                    text: "Brightness"
-                    level_: dragged >= 0 ? dragged : page.shade ? page.shade.level
-                        : page.lit ? DisplayBrightness.level : 0
-                    onMoved: at => {
-                        dragged = at;
-                        // The screen follows the finger. A monitor takes some half a second a change, and
-                        // gets the latest one each time it is free.
-                        DisplayBrightness.set(page.output.id, at);
+    Column {   // with no spacing: what a display does not offer goes with its gap
+        width: parent.width
+        SettingAppear {
+            ready: page.known
+            bleed: Theme.iconSize + Theme.settingsLinePad
+            shown: page.offers("Enable display") || page.offers("Mirror built-in display")
+            SettingSection {
+                title: "Arrangement"
+                icon: Icons.devices
+                SettingRows {
+                    SettingAppear {
+                        ready: page.known
+                        shown: page.offers("Mirror built-in display")
+                        SettingToggle {
+                            view: page.view
+                            text: "Mirror built-in display"
+                            usable: page.live
+                            on: !!page.output?.mirrorOf
+                            onToggled: value => page.change({ mirror: value ? page.panel.id : "" })
+                        }
                     }
-                    onSettled: at => {
-                        DisplayBrightness.set(page.output.id, at);
-                        dragged = -1;
+                    SettingAppear {
+                        ready: page.known
+                        shown: page.offers("Enable display")
+                        SettingToggle {
+                            view: page.view
+                            text: "Enable display"
+                            usable: !!page.output && !Displays.busy && !Displays.layoutBusy && (!page.output.enabled || page.spare)
+                            on: !!page.output?.enabled
+                            onToggled: value => value ? page.wake() : page.change({ enabled: false })
+                        }
                     }
                 }
             }
-            SettingChoice {
-                view: page.view
-                text: "Resolution"
-                visible: page.offers(text)
-                searchable: false
-                usable: page.live && !!page.group
-                options: (page.output?.resolutions ?? []).map(r => ({ value: r.width + "x" + r.height, name: r.width + " × " + r.height }))
-                current: page.mode ? page.mode.width + "x" + page.mode.height : ""
-                value: page.mode && page.output.enabled ? page.mode.width + " × " + page.mode.height : ""
-                onDecided: size => {
-                    const r = page.output.resolutions.find(item => item.width + "x" + item.height === size);
-                    page.change({ width: r.width, height: r.height,
-                        rate: r.rates.includes(page.mode.rate) ? page.mode.rate : Math.max(...r.rates),
-                        scale: r.scales.includes(page.mode.scale) ? page.mode.scale : r.scales[0] });
+            Item { width: 1; height: Theme.settingsGap }
+        }
+        SettingAppear {
+            ready: page.known
+            bleed: Theme.iconSize + Theme.settingsLinePad
+            shown: page.lit || page.offers("Resolution") || page.offers("Refresh rate") || page.offers("Scale")
+            SettingSection {
+                title: "Selected display"
+                icon: Icons.brightness
+                SettingRows {
+                    SettingAppear {   // a monitor takes a moment to tell its brightness: the line opens when it does
+                        shown: page.lit
+                        SettingLevel {
+                            property real dragged: -1
+                            view: page.view
+                            text: "Brightness"
+                            level_: dragged >= 0 ? dragged : page.shade ? page.shade.level
+                                : page.lit ? DisplayBrightness.level : 0
+                            onMoved: at => {
+                                dragged = at;
+                                // The screen follows the finger. A monitor takes some half a second a change, and
+                                // gets the latest one each time it is free.
+                                DisplayBrightness.set(page.output.id, at);
+                            }
+                            onSettled: at => {
+                                DisplayBrightness.set(page.output.id, at);
+                                dragged = -1;
+                            }
+                        }
+                    }
+                    SettingAppear {
+                        ready: page.known
+                        shown: page.offers("Resolution")
+                        SettingChoice {
+                            view: page.view
+                            text: "Resolution"
+                            searchable: false
+                            usable: page.live && !!page.group
+                            options: (page.output?.resolutions ?? []).map(r => ({ value: r.width + "x" + r.height, name: r.width + " × " + r.height }))
+                            current: page.mode ? page.mode.width + "x" + page.mode.height : ""
+                            value: page.mode && page.output.enabled ? page.mode.width + " × " + page.mode.height : ""
+                            onDecided: size => {
+                                const r = page.output.resolutions.find(item => item.width + "x" + item.height === size);
+                                page.change({ width: r.width, height: r.height,
+                                    rate: r.rates.includes(page.mode.rate) ? page.mode.rate : Math.max(...r.rates),
+                                    scale: r.scales.includes(page.mode.scale) ? page.mode.scale : r.scales[0] });
+                            }
+                        }
+                    }
+                    SettingAppear {
+                        ready: page.known
+                        shown: page.offers("Refresh rate")
+                        SettingChoice {
+                            view: page.view
+                            text: "Refresh rate"
+                            searchable: false
+                            usable: page.live && !!page.group
+                            options: (page.group?.rates ?? []).map(hz => ({ value: hz, name: page.hertz(hz) }))
+                            current: page.mode?.rate
+                            value: page.group && page.mode?.rate ? page.hertz(page.mode.rate) : ""
+                            onDecided: rate => page.change({ rate: rate })
+                        }
+                    }
+                    SettingAppear {
+                        ready: page.known
+                        shown: page.offers("Scale")
+                        SettingChoice {
+                            view: page.view
+                            text: "Scale"
+                            usable: page.live && page.scales.length > 0
+                            options: page.scales.map(page.percent)
+                            value: page.mode ? page.percent(page.mode.scale) : ""
+                            onDecided: name => page.change({ scale: page.scales.find(s => page.percent(s) === name) })
+                        }
+                    }
                 }
             }
-            SettingChoice {
-                view: page.view
-                text: "Refresh rate"
-                visible: page.offers(text)
-                searchable: false
-                usable: page.live && !!page.group
-                options: (page.group?.rates ?? []).map(hz => ({ value: hz, name: page.hertz(hz) }))
-                current: page.mode?.rate
-                value: page.group && page.mode.rate ? page.hertz(page.mode.rate) : ""
-                onDecided: rate => page.change({ rate: rate })
-            }
-            SettingChoice {
-                view: page.view
-                text: "Scale"
-                visible: page.offers(text)
-                usable: page.live && page.scales.length > 0
-                options: page.scales.map(page.percent)
-                value: page.mode ? page.percent(page.mode.scale) : ""
-                onDecided: name => page.change({ scale: page.scales.find(s => page.percent(s) === name) })
-            }
+            Item { width: 1; height: Theme.settingsGap }
         }
-    }
-    SettingSection {
-        title: "Rotation"
-        icon: Icons.renew
-        visible: page.offers("Rotation")
-        PictureChoice {
-            width: parent.width
-            pictureHeight: Theme.settingsChoice
-            usable: page.live
-            options: [{ value: "0", name: "0°", art: r0 }, { value: "1", name: "90°", art: r1 }, { value: "2", name: "180°", art: r2 }, { value: "3", name: "270°", art: r3 }]
-            value: page.mode ? String(page.mode.transform % 4) : ""
-            onChosen: value => page.change({ transform: (page.mode.transform & 4) + Number(value) })
-            Component { id: r0; TurnedSketch {} }
-            Component { id: r1; TurnedSketch { angle: 90 } }
-            Component { id: r2; TurnedSketch { angle: 180 } }
-            Component { id: r3; TurnedSketch { angle: 270 } }
-            SettingFound { view: page.view; name: "Rotation" }
-        }
-    }
-    SettingSection {
-        title: "Night light"
-        icon: Icons.nightLight
-        visible: NightLight.available
-        SettingRows {
-            SettingChoice {
-                view: page.view
-                text: "Schedule"
-                key: "Night light"
-                usable: NightLight.available
-                options: ["Off", "At night", "Always"]
-                value: ({ off: "Off", night: "At night", always: "Always" })[NightLight.mode] ?? ""
-                onDecided: name => NightLight.setMode(({ "Off": "off", "At night": "night", "Always": "always" })[name])
+        SettingAppear {
+            ready: page.known
+            bleed: Theme.iconSize + Theme.settingsLinePad
+            shown: page.offers("Rotation")
+            SettingSection {
+                title: "Rotation"
+                icon: Icons.renew
+                PictureChoice {
+                    width: parent.width
+                    pictureHeight: Theme.settingsChoice
+                    usable: page.live
+                    options: [{ value: "0", name: "0°", art: r0 }, { value: "1", name: "90°", art: r1 }, { value: "2", name: "180°", art: r2 }, { value: "3", name: "270°", art: r3 }]
+                    value: page.mode ? String(page.mode.transform % 4) : ""
+                    onChosen: value => page.change({ transform: (page.mode.transform & 4) + Number(value) })
+                    Component { id: r0; TurnedSketch {} }
+                    Component { id: r1; TurnedSketch { angle: 90 } }
+                    Component { id: r2; TurnedSketch { angle: 180 } }
+                    Component { id: r3; TurnedSketch { angle: 270 } }
+                    SettingFound { view: page.view; name: "Rotation" }
+                }
             }
-            SettingAppear {
-                shown: NightLight.mode !== "off"
-                SettingLevel {   // the fuller, the warmer: 6000 K down to 2500 K. The screen follows it, also by day
-                    property real dragged: -1
-                    function kelvin(at) { return Math.round((6000 - at * 3500) / 50) * 50; }
+            Item { width: 1; height: Theme.settingsGap }
+        }
+        SettingSection {
+            title: "Night light"
+            icon: Icons.nightLight
+            visible: NightLight.available
+            SettingRows {
+                SettingChoice {
                     view: page.view
-                    text: "Colour temperature"
-                    low: "Cooler"
-                    high: "Warmer"
+                    text: "Schedule"
+                    key: "Night light"
                     usable: NightLight.available
-                    level_: dragged >= 0 ? dragged : (6000 - NightLight.temperature) / 3500
-                    onMoved: at => {
-                        dragged = at;
-                        NightLight.shown = kelvin(at);
+                    options: ["Off", "At night", "Always"]
+                    value: ({ off: "Off", night: "At night", always: "Always" })[NightLight.mode] ?? ""
+                    onDecided: name => NightLight.setMode(({ "Off": "off", "At night": "night", "Always": "always" })[name])
+                }
+                SettingAppear {
+                    shown: NightLight.mode !== "off"
+                    SettingLevel {   // the fuller, the warmer: 6000 K down to 2500 K. The screen follows it, also by day
+                        property real dragged: -1
+                        function kelvin(at) { return Math.round((6000 - at * 3500) / 50) * 50; }
+                        view: page.view
+                        text: "Colour temperature"
+                        low: "Cooler"
+                        high: "Warmer"
+                        usable: NightLight.available
+                        level_: dragged >= 0 ? dragged : (6000 - NightLight.temperature) / 3500
+                        onMoved: at => {
+                            dragged = at;
+                            NightLight.shown = kelvin(at);
+                        }
+                        onSettled: at => {
+                            NightLight.setTemperature(kelvin(at));
+                            NightLight.shown = 0;
+                            dragged = -1;
+                        }
+                        Component.onDestruction: NightLight.shown = 0
                     }
-                    onSettled: at => {
-                        NightLight.setTemperature(kelvin(at));
-                        NightLight.shown = 0;
-                        dragged = -1;
-                    }
-                    Component.onDestruction: NightLight.shown = 0
                 }
             }
+            CardNote { x: 0; text: NightLight.error === "external" ? "Close the app controlling screen colours to use Night light." : "" }
         }
-        CardNote { x: 0; text: NightLight.error === "external" ? "Close the app controlling screen colours to use Night light." : "" }
     }
 }

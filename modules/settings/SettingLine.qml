@@ -105,7 +105,6 @@ Item {
             x: line.inset + line.indent
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, (readout.visible ? readout.x : end.x) - x - end.spacing)
-            spacing: 2
             Label {
                 width: parent.width
                 text: line.text
@@ -122,7 +121,7 @@ Item {
                     Spring { id: asked; target: line.sure ? 1 : 0 }
                 }
             }
-            Label { visible: text !== ""; width: parent.width; text: line.note; color: BarTone.lit(glow.value); wrapMode: Text.Wrap }
+            SettingNote { gap: 2; text: line.note; color: BarTone.lit(glow.value) }
         }
         Row {
             id: end

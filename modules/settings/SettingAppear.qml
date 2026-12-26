@@ -8,18 +8,25 @@ Item {
     id: appear
     property bool shown: false
     property bool ready: true   // while it is not known if the lines can be there; what is then found is just there
+    property real bleed: 0      // how far past its sides what it holds may be drawn: the symbol of a section
     default property alias lines: inside.data
 
     width: parent?.width ?? 0
     height: inside.height * Math.max(0, spread.value)
     visible: height > 0.5
-    clip: spread.value < 1   // still, the hover boxes reach past the lines
     onReadyChanged: if (ready) Qt.callLater(() => { spread.snap(); fade.snap(); })
     Spring { id: fade; target: appear.shown ? 1 : 0 }   // with Reduce motion they only fade in
     Spring { id: spread; moves: true; target: appear.shown ? 1 : 0 }
-    Column {
-        id: inside
-        width: parent.width
-        opacity: fade.veil()
+    Item {
+        x: -appear.bleed
+        width: parent.width + 2 * appear.bleed
+        height: parent.height
+        clip: spread.value < 1   // still, the hover boxes reach past the lines
+        Column {
+            id: inside
+            x: appear.bleed
+            width: appear.width
+            opacity: fade.veil()
+        }
     }
 }
