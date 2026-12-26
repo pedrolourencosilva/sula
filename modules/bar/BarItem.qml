@@ -233,8 +233,11 @@ Item {
         onReleased: e => { if (e.button === Qt.LeftButton && !containsMouse) letGo(); }
         onCanceled: letGo()
         function letGo() { tip.drop(); Menus.abandon(); }
-        onClicked: e => {
-            const left = e.button === Qt.LeftButton;
+        // Taken out of the bar with the button down, Hyprland says it was let go, still in here, and only then that it left: so
+        // it is looked at again once that has come. A finger has no pointer to look at.
+        onClicked: e => Qt.callLater(take, e.button === Qt.LeftButton, e.source !== Qt.MouseEventNotSynthesized)
+        function take(left, touched) {
+            if (!containsMouse && !touched) { letGo(); return; }
             tip.then(() => { if (left) item.leftClicked(); else item.middleClicked(); });
         }
         // Touchpads send many small steps; only react every 120.
