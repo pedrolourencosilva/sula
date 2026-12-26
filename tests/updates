@@ -13,8 +13,11 @@ export SULA_UPDATES_FIXTURE="$fixture"
 unset DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 mkdir -p "$fixture/scripts" "$XDG_CONFIG_HOME/sula" "$XDG_RUNTIME_DIR" "$fixture/bin" "$fixture/common"
 chmod 700 "$XDG_RUNTIME_DIR"
+echo '{"updateNotices": false}' > "$XDG_CONFIG_HOME/sula/options.json"   # an older file that said no
 cp "$root/services/Updates.qml" "$root/common/options/Options.qml" "$root/common/options/ChoicesFile.qml" "$root/common/options/Accessibility.qml" "$fixture/common/"
 sed -i '/^import qs\./d' "$fixture/common/"*.qml   # one flat folder: it has no others to import from
+
+sed -i 's/IdleMonitor {[^}]*}/QtObject { property bool isIdle: false }/' "$fixture/common/Updates.qml"   # no compositor here: the test says when nobody is there
 
 cat > "$fixture/bin/python3" <<'SULA'
 #!/usr/bin/env bash
@@ -23,18 +26,20 @@ set -eu
 shift 2
 mode=$(< "$SULA_UPDATES_FIXTURE/mode")
 target=2222222222222222222222222222222222222222
-say() { echo "{\"error\": \"$1\", \"count\": ${2:-0}, \"target\": \"$target\", \"version\": \"${3:-}\", \"left\": ${4:-[]}}"; }
+say() { echo "{\"error\": \"$1\", \"count\": ${2:-0}, \"target\": \"$target\", \"version\": \"${3:-}\", \"left\": ${4:-[]}, \"head\": \"${5:-}\"}"; }
 case "$*" in
     --json)
         echo look >> "$SULA_UPDATES_FIXTURE/calls"
         case $mode in
+            old) say "" 5 0.3.0 ;; alone) say "" 6 0.3.0 ;; done) say "" 0 "" '["login"]' $target ;;
             ahead) say "" 3 0.2.0 ;; manual) say "" 4 0.2.0 ;; same) say "" 0 "" '["login"]' ;; behind) say "" ;;
             offline) say query ;; local) say local ;; invalid) echo x ;;
             slow) echo started > "$SULA_UPDATES_FIXTURE/slow"; exec sleep 30 ;;
         esac ;;
     "--install $target")
         echo install >> "$SULA_UPDATES_FIXTURE/calls"
-        if [[ -e "$SULA_UPDATES_FIXTURE/tried" ]]; then echo '{"error": "", "missing": [], "left": ["login"]}'
+        if [[ $mode == old ]]; then echo '{"error": "requirements", "missing": ["Hyprland 0.90 or later"]}'
+        elif [[ -e "$SULA_UPDATES_FIXTURE/tried" ]]; then echo '{"error": "", "missing": [], "left": ["login"]}'
         else : > "$SULA_UPDATES_FIXTURE/tried"; echo '{"error": "requirements", "missing": ["Quickshell 0.10 or later"]}'; fi ;;
     --left) echo password >> "$SULA_UPDATES_FIXTURE/calls"; exit 1 ;;   # refused: the update goes on
     *) exit 99 ;;
@@ -48,6 +53,7 @@ RESTART
 cat > "$fixture/bin/notify-send" <<'NOTIFY'
 #!/usr/bin/env bash
 echo notify >> "$SULA_UPDATES_FIXTURE/calls"
+echo "${*: -2}" >> "$SULA_UPDATES_FIXTURE/notices"
 NOTIFY
 runner=$(command -v qs)
 chmod +x "$fixture/bin/"{python3,notify-send} "$fixture/scripts/restart"
@@ -106,7 +112,7 @@ Scope {
                 if (!Options.ready) return;
                 test.check(Updates.state === "disabled" && Updates.count === null
                            && !Updates.refresh(), "Disabled checks are not inert");
-                test.check(Updates.setEnabled(true), "Could not enable");
+                test.check(Updates.setMode("notify"), "Could not enable");
                 break;
             case 1:
                 if (Updates.state !== "available") return;
@@ -154,7 +160,7 @@ Scope {
                 if (Updates.phase !== "remote") return;
                 slow.reload();
                 if (slow.text().trim() !== "started") return;
-                test.check(!Updates.refresh() && Updates.setEnabled(false), "Cannot disable an active check");
+                test.check(!Updates.refresh() && Updates.setMode("off"), "Cannot disable an active check");
                 break;
             case 9:
                 if (Updates.state !== "disabled" || Updates.phase !== "") return;
@@ -165,6 +171,31 @@ Scope {
             case 10:
                 if (Updates.busy || Updates.phase !== "" || !Updates.checkedAt) return;
                 test.check(!Updates.enabled && Updates.state === "available" && Updates.count === 4, "Manual check failed");
+                test.manual = false;
+                Updates.away = true;
+                test.check(Updates.setMode("install"), "Could not choose to install");
+                break;
+            // By itself. First one that cannot be: it is said once
+            case 11:
+                if (Updates.busy || !Updates.checkedAt || !Options.isSet("updateInstalled")) return;
+                restarted.reload();
+                if (restarted.text().split("restart").length !== 3) return;
+                Updates.installing = false;   // as the new shell
+                test.refresh("done");
+                break;
+            case 12:
+                if (Updates.count !== 0 || Options.isSet("updateInstalled")) return;
+                test.refresh("old");
+                break;
+            case 13:
+                if (!Options.isSet("updateFailed") || Updates.installing || Updates.busy) return;
+                test.check(!Options.isSet("updateInstalled"), "It would say that it was done");
+                Updates.held = true;
+                test.refresh("alone");
+                break;
+            case 14:
+                if (Updates.busy || Updates.count !== 6) return;
+                test.check(!Updates.due && !Updates.installing, "It must wait while something is open");
                 console.log("Update checks passed");
                 Qt.quit();
                 break;
@@ -182,8 +213,8 @@ if rg 'WARN|ERROR' "$fixture/log" |
     rg -v 'Quickshell was built against Qt|quickshell.ipc: Failed to start IPC server'; then
     exit 1
 fi
-[[ $(rg -c '^look$' "$fixture/calls") == 8 ]]
-[[ $(rg -c '^install$' "$fixture/calls") == 2 ]]
+[[ $(rg -c '^look$' "$fixture/calls") == 11 ]]
+[[ $(rg -c '^install$' "$fixture/calls") == 4 ]]
 [[ $(rg -c '^password$' "$fixture/calls") == 1 ]]
-[[ $(rg -c '^restart$' "$fixture/calls") == 1 ]]
-[[ $(rg -c '^notify$' "$fixture/calls") == 2 ]]   # the version, and what it left to finish
+[[ $(rg -c '^restart$' "$fixture/calls") == 2 ]]
+[[ $(rg -c '^notify$' "$fixture/calls") == 4 ]]   # the version, what it left to finish, and by itself: that it was done, and what it could not do

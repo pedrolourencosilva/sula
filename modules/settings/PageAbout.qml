@@ -39,7 +39,7 @@ Column {
     }
     // What of sula lives in the system, and is still of the version before
     SettingAppear {
-        shown: Updates.left.length > 0 && !Updates.found && !Updates.installing
+        shown: Updates.unfinished
         ready: Updates.checkedAt !== null || Updates.error !== ""
         Item {
             width: parent.width
@@ -72,11 +72,15 @@ Column {
         title: "Updates"
         icon: Icons.update
         SettingRows {
-            SettingToggle {
+            SettingChoice {
                 view: page.view
-                text: "Update notifications"
-                on: Updates.enabled
-                onToggled: value => Updates.setEnabled(value)
+                text: "New versions"
+                note: Updates.automatic ? "Installed while you are away." : ""
+                searchable: false
+                options: [{ value: "off", name: "Do nothing" }, { value: "notify", name: "Notify me" }, { value: "install", name: "Install automatically" }]
+                current: Updates.mode
+                value: options.find(one => one.value === current).name
+                onDecided: value => Updates.setMode(value)
             }
         }
     }

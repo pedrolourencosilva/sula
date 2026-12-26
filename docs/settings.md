@@ -37,6 +37,14 @@ What you choose is kept in `~/.config/sula/`. You can edit these by hand:
 | `dock` | The pinned apps, one desktop id per line |
 | `screens` | The monitors with a bar, one name per line |
 
+## New versions
+
+**About** > **New versions** says what Sula does when there is one:
+
+- **Do nothing**: you only see it in the settings.
+- **Notify me**: a notification, once for each version. This is the default.
+- **Install automatically**: installed after five minutes without anyone at the computer, not during a video or a game. Sula restarts and tells you that it was updated. What needs your password waits for you in **About**.
+
 ## Update channel
 
 A version is a tag, such as `v0.1`. To get each change as it is made, add this to `options.json`:

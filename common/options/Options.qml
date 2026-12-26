@@ -64,7 +64,8 @@ Singleton {
     // Recording follows the last successful read or write, never a preview or a pending save.
     readonly property bool clipboardRecording: file.document.clipboardRecording !== false
     readonly property bool zoomKnown: file.document.zoomKnown === true   // the zoom of the colour picker was used once: it is not told any more
-    readonly property bool updateNotices: file.document.updateNotices === true
+    // New versions of sula: "off", "notify" or "install". `updateNotices` is what older files say.
+    readonly property string updates: stored("updates") ?? (stored("updateNotices") === false ? "off" : defaults.updates)
 
     readonly property string screenshotFolder: valid("screenshotFolder", file.document.screenshotFolder)
         ? file.document.screenshotFolder : ""
@@ -78,7 +79,7 @@ Singleton {
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updateNotices: false, updateAnnounced: "", updateLeft: "", welcome: false, zoomKnown: false,
+        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updates: "notify", updateNotices: true, updateAnnounced: "", updateLeft: "", updateInstalled: "", updateFailed: "", welcome: false, zoomKnown: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         automatic: false, automaticFor: undefined, nightLightMode: "off", nightLightHeld: undefined, nightLightTemperature: 4500, noticeScreen: "",
@@ -114,6 +115,9 @@ Singleton {
         case "calendarFirstWeekday": return Number.isInteger(value) && value >= 0 && value <= 6;
         case "noticeScreen":
             return typeof value === "string" && !/[\x00-\x1f\x7f]/.test(value) && value === value.trim();
+        case "updates": return ["off", "notify", "install"].includes(value);
+        case "updateInstalled":
+        case "updateFailed":
         case "updateLeft": return typeof value === "string" && /^[0-9a-f]{40}$/.test(value);
         case "updateAnnounced": return typeof value === "string" && /^[0-9a-f]{40}:[0-9]{1,9}$/.test(value);
         case "noticePosition": return ["left", "center", "right"].includes(value);
@@ -229,6 +233,8 @@ Singleton {
         value = normalize(key, value);
         return valid(key, value) && commit({ [key]: value });
     }
+
+    function setUpdates(value) { return valid("updates", value) && commit({ updates: value, updateNotices: undefined }); }
 
     // Closing it takes "Windows make room" with it: it is only there while the dock stays open
     function setDockAlwaysOpen(value) {

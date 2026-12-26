@@ -287,7 +287,7 @@ Item {
             else if (row.y + row.height + ends.depth > contentY + height)
                 contentY = Math.max(0, Math.min(contentHeight - height, row.y + row.height + ends.depth - height));
         }
-        Component.onCompleted: Qt.callLater(keepSelectedVisible)
+        Component.onCompleted: { updateSaid = updateWord; Qt.callLater(keepSelectedVisible); }
         onHeightChanged: Qt.callLater(keepSelectedVisible)
         Connections {
             target: settings
@@ -300,7 +300,10 @@ Item {
                 return index * settings.rowHeight + settings.pages.slice(0, index + 1).filter(page => page.groupStart).length * pad;
             }
         }
-        Spring { id: whiteRow; target: Updates.found ? 1 : 0 }
+        Spring { id: whiteRow; target: Updates.found || Updates.unfinished ? 1 : 0 }
+        readonly property string updateWord: Updates.unfinished ? "Finish update" : Updates.found ? "Update" : ""
+        property string updateSaid: ""   // the word stays while the row goes dark
+        onUpdateWordChanged: if (updateWord !== "") updateSaid = updateWord
         readonly property real updateInk: Math.max(0, Math.min(1, whiteRow.value))
         readonly property real highlightHeight: settings.rowHeight - 2 * Theme.contextPadding
         Rectangle {
@@ -367,7 +370,7 @@ Item {
                             height: parent.height
                             visible: entry.isAbout && opacity > 0
                             opacity: sidebar.updateInk
-                            text: "Update"
+                            text: sidebar.updateSaid
                             color: entry.ink
                             font.weight: Theme.strongWeight
                         }

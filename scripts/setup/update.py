@@ -209,7 +209,7 @@ def main(words):
         return 0
     # For the About page
     if words == ["update", "--json"]:
-        print(json.dumps({**look(), "left": left(), "current": name("HEAD")}))
+        print(json.dumps({**look(), "left": left(), "current": name("HEAD"), "head": git("rev-parse", "HEAD") or ""}))
         return 0
     if len(words) == 3 and words[:2] == ["update", "--install"] and re.fullmatch("[0-9a-f]{40}", words[2]):
         why, gone = change({"target": words[2]})

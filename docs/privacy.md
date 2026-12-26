@@ -6,7 +6,7 @@ Sula goes online only for these, and each service sees your IP address:
 |---|---|---|
 | Lyrics, from [LRCLIB](https://lrclib.net) | You open the media menu while something plays | Artist, title, album and length |
 | Weather, from [Open-Meteo](https://open-meteo.com/en/terms) | Weather is in the bar or in a widget | Your city, or the city of your time zone, to about 11 km, and the names you search for |
-| Updates, from GitHub | You open the settings or run `sula update`; every hour with update notifications on | Nothing about you |
+| Updates, from GitHub | You open the settings or run `sula update`; every hour, unless **New versions** in **About** is set to **Do nothing** | Nothing about you |
 | Calendars | You add a calendar by its link | The link, to the site it is on |
 | Album covers | A player gives the address of a cover | The address, to the site it is on |
 | Usage statistics, to Sula's server on Cloudflare | Once a week, only if you said yes | Versions of Sula, Hyprland and Quickshell, distribution, graphics brand, laptop or not, number of screens and of crashes |

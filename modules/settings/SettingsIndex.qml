@@ -110,7 +110,7 @@ Scope {
         add("notifications", "Interruptions", "Do not disturb", Icons.bellOff, "dnd silence silent quiet mute focus");
         add("notifications", "Interruptions", "Do not disturb while screen sharing", Icons.screenShare, "silence presentation mirroring");
         add("notifications", "Interruptions", "App notifications", Icons.apps, "silence mute");
-        add("about", "Updates", "Update notifications", Icons.update, "updates version new");
+        add("about", "Updates", "New versions", Icons.update, "updates automatic auto update notifications notify install");
         add("sound", "Devices", "Output device", Icons.speaker, "speakers headphones");
         add("sound", "Devices", "Input device", Icons.microphone, "microphone");
         add("sound", "Sound effects", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
@@ -181,7 +181,6 @@ Scope {
         "Hide notification previews": { on: () => Notices.popupHideText, set: value => Notices.setPopupHideText(value) },
         "Do not disturb": { on: () => Notices.quiet, set: value => Notices.setQuiet(value) },
         "Do not disturb while screen sharing": { on: () => Notices.quietWhileSharing, set: value => Notices.setQuietWhileSharing(value) },
-        "Update notifications": { on: () => Updates.enabled, set: value => Updates.setEnabled(value) },
         "Send usage statistics": { on: () => Telemetry.on, set: value => Telemetry.set(value) },
         "Interface sounds": { on: () => Cove.interfaceSounds, set: value => Cove.setInterfaceSounds(value) },
         "Notification sound": { on: () => Cove.notificationSounds, set: value => Cove.setNotificationSounds(value) },
