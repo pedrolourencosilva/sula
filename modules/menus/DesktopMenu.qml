@@ -121,7 +121,7 @@ Scope {
         handler: Socket {
             parser: SplitParser {
                 onRead: text => {
-                    if (text.startsWith("still ")) { BarTone.settled(text.slice(6)); return; }
+                    if (text.startsWith("still ")) { BarTone.settled(text.slice(6)); FirstUse.heard = true; return; }
                     const [what, x, y, ...name] = text.split(" ");
                     const on = Quickshell.screens.find(one => one.name === name.join(" ")), at = Qt.point(Number(x), Number(y));
                     if (what === "leave") Menus.abandon();
