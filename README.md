@@ -340,6 +340,20 @@ SUBSYSTEM=="power_supply", KERNEL=="BAT*", RUN+="/bin/chgrp battery_ctl /sys$dev
 
 with your user in a `battery_ctl` group.
 
+## Privacy
+
+Sula has no accounts, telemetry or servers of its own. It goes online only for these, and each service sees your IP address:
+
+| For | When | What is sent |
+|---|---|---|
+| Lyrics, from [LRCLIB](https://lrclib.net) | You open the media menu while something plays | Artist, title, album and length |
+| Weather, from [Open-Meteo](https://open-meteo.com/en/terms) | Weather is in the bar or in a widget | Your city, or the city of your time zone, to about 11 km, and the names you search for |
+| Updates, from GitHub | You open the settings or run `sula update`; every hour with update notifications on | Nothing about you |
+| Calendars | You add a calendar by its link | The link, to the site it is on |
+| Album covers | A player gives the address of a cover | The address, to the site it is on |
+
+Searching the web from the launcher opens your browser.
+
 ## License
 
 Copyright (C) 2026 Pedro Lourenço Silva. The original sula code is licensed
