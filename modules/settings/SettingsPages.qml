@@ -240,6 +240,16 @@ Item {
         font.pixelSize: Theme.largeFontSize
         font.weight: Theme.strongWeight
     }
+    Label {   // stays as the page scrolls
+        x: settings.pageAt + body.x
+        width: search.field.x - x - Theme.settingsMargin
+        height: headerHeight
+        text: settings.displayed?.name ?? ""
+        font.pixelSize: Theme.pageFontSize
+        font.weight: Theme.strongWeight
+        elide: Text.ElideRight
+        opacity: flick.opacity
+    }
     CloseButton {
         id: cross
         z: 6
@@ -456,11 +466,6 @@ Item {
             width: flick.width - x - Theme.settingsMargin
             spacing: Theme.settingsGap
 
-            Label {
-                text: settings.displayed?.name ?? ""
-                font.pixelSize: Theme.pageFontSize
-                font.weight: Theme.strongWeight
-            }
             Loader {
                 width: parent.width
                 active: settings.displayed?.id === "appearance"
