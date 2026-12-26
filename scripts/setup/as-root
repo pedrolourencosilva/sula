@@ -3,8 +3,9 @@
 #   as-root install <person> [login] [sddm] [charge] -- [packages]
 #   as-root renew [login] [charge] -- [packages]     only the files, after an update of sula
 #   as-root remove <person> [login] [sddm] [charge]
-# Ends with 10 when the packages do not download, 11 when they do not install, 12 for the rest.
+# Ends with 10 when the packages do not download, 11 when they do not install, 13 when it is stopped, 12 for the rest.
 set -u
+trap 'exit 13' INT TERM HUP   # pacman ends well when it is stopped, and the rest would go on
 here=$(dirname "$(readlink -f "$0")")
 action=$1
 shift
@@ -31,7 +32,7 @@ packages() {
         [ "$tries" -lt 3 ] || exit 10
         tries=$((tries + 1)); echo "Trying again…"; sleep 3
     done
-    pacman -S --needed --noconfirm -- "$@" || exit 11
+    pacman -S --needed --noconfirm -- "$@" && pacman -T -- "$@" >/dev/null || exit 11
 }
 put_theme() {   # whole before it takes the place of the one in use
     rm -rf "$theme.new" && install -d "$theme.new" && cp -r "$here/../../system/sddm/." "$theme.new/" &&

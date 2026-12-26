@@ -21,6 +21,12 @@ class Receipt(dict):
         if self.found:
             self.update(json.loads(path.read_text()))
 
+    def stop(self, what):
+        """Written down before it is done: a cut in between loses nothing."""
+        if what not in self["stopped"]:
+            self["stopped"].append(what)
+        self.save()
+
     def save(self):
         folder.mkdir(parents=True, exist_ok=True)
         new = path.with_suffix(".new")

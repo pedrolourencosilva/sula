@@ -3,6 +3,7 @@ import getpass
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 
 import clash
@@ -25,6 +26,9 @@ OPTIONS = """Usage: sula install [options]
   --yes             Take the usual answers, without asking
   --without PARTS   Leave parts out: lock, prompts, bluetooth, terminal, login
 """
+
+
+confirmed = []   # filled by the last yes
 
 
 def options(words):
@@ -74,6 +78,8 @@ class Plan:
         if self.charge and "charge" not in receipt["root"]:
             self.root.append("charge")
         self.starts = s.starts_with_session()
+        if not self.starts and not s.writable(LUA):
+            self.left.append((short(LUA), "you will be given a line to add" if LUA.exists() else "there is none yet: you will be given its line"))
         self.clashes = clash.look()
 
     def need(self, packages):
@@ -208,20 +214,33 @@ def as_root(plan):
         fail("\nSula needs root for this part, and sudo is not installed. Run this as root, then run the installer again:", "  " + " ".join(command))
         return False
     if subprocess.run(["sudo", "-v"]).returncode:
-        fail("\nYour password was not accepted. Nothing on your system has changed. To try again, run the same command.")
+        fail("\nSula could not use sudo. The reason is above. Nothing on your system has changed.", "To try again, run the same command.")
+        if plan.packages:
+            fail("If your account cannot use sudo, ask someone whose account can to run this first:", "  sudo pacman -S " + " ".join(plan.packages))
+        elif "charge" not in plan.root:
+            fail("If your account cannot use sudo, set up the rest without the login screen:", "  " + short(s.root / "scripts/sula") + " install --without login")
         return False
-    missing = list(plan.packages)
+    # Written down first: closed halfway, it is still known what came with sula. `charge` only once it works
+    receipt, missing = plan.receipt, list(plan.packages)
+    before = list(receipt["root"])
+    receipt["packages"] += [p for p in missing if p not in receipt["packages"]]
+    receipt["root"] += [p for p in plan.root if p not in before and p != "charge"]
+    receipt.save()
+    was = signal.signal(signal.SIGINT, lambda *_: None)   # Ctrl+C stops the part below, and this one says how far it went
     code = subprocess.run(["sudo", *command]).returncode
+    signal.signal(signal.SIGINT, was)
     came = [p for p in missing if s.package_here(p)]
-    plan.receipt["packages"] += [p for p in came if p not in plan.receipt["packages"]]
+    receipt["packages"] = [p for p in receipt["packages"] if p not in missing or p in came]
     if code == 0:
-        plan.receipt["root"] += [p for p in plan.root if p not in plan.receipt["root"]]
-    plan.receipt.save()
+        receipt["root"] += [p for p in plan.root if p not in receipt["root"]]
+    elif len(came) < len(missing):   # it comes after them
+        receipt["root"] = before
+    receipt.save()
     if code == 0:
         return True
     why = {10: "Could not download the packages. Check your connection. If it works, update your system first: sudo pacman -Syu",
-           11: "Could not install the packages. The reason is above."}.get(code, "Could not set up the login screen or the charge limit. The reason is above.")
-    done = "the packages are installed." if came else "nothing on your system has changed."
+           11: "Could not install the packages. The reason is above.", 13: "Stopped.", 130: "Stopped.", -2: "Stopped."}.get(code, "Could not set up the login screen or the charge limit. The reason is above.")
+    done = f"{len(came)} of {len(missing)} packages installed." if came else "nothing on your system has changed."
     fail(f"\n{why}", f"Done so far: {done}", "To go on from here, run the same command.")
     return False
 
@@ -231,9 +250,11 @@ def put(receipt, where, source):
     known = receipt["files"].get(str(where))
     if where.exists() and (not known or record.digest(where) != known):
         return   # changed by the person
-    shutil.copyfile(source, where)
-    receipt["files"][str(where)] = record.digest(where)
+    receipt["files"][str(where)] = record.digest(source)   # first: cut in between, it is not taken for the person's
     receipt.save()
+    new = where.with_name(where.name + ".new")
+    shutil.copyfile(source, new)
+    os.replace(new, where)
 
 
 def source(where):
@@ -304,7 +325,8 @@ def in_home(plan):
         was = s.says("systemctl", "--user", "is-enabled", unit) == "enabled"
         receipt["units"].setdefault(unit, was)
         receipt.save()
-        step(names[unit], s.ok("systemctl", "--user", "enable", *now, unit), "")
+        on = s.ok("systemctl", "--user", "enable", *now, unit)
+        step(names[unit], on, "" if on else "It could not be turned on. Run the same command again inside your session.")
     return True
 
 
@@ -315,6 +337,7 @@ def start_line(plan):
     if not s.writable(LUA):
         step("Starting with Hyprland", False, f"Add this line to {short(LUA)}:\n\n{START.removesuffix(' -- added by sula')}\n")
         return
+    plan.starts = True
     s.backup(LUA)
     plan.receipt["start"] = str(LUA)
     plan.receipt.save()
@@ -334,7 +357,8 @@ def finish(plan, left):
         s.run("hyprctl", "eval", 'hl.exec_cmd("~/.config/quickshell/sula/scripts/start")')
         running = s.wait(lambda: s.sula_running() > 0, 10)
     print("\nSula is ready.\n")
-    print("It is running now, and starts with your session." if running else "Log out and back in to start Sula." if inside
+    print("It is running now, and starts with your session." if running and plan.starts else
+          "It is running now. To start it with your session, add the line above." if running else "Log out and back in to start Sula." if inside
           else "Log into Hyprland to start Sula.")
     command = "sula" if str(COMMAND.parent) in os.environ.get("PATH", "").split(":") else short(COMMAND)
     print(f"\nCheck your setup   {command} check\nUninstall          {command} uninstall")
@@ -342,6 +366,13 @@ def finish(plan, left):
 
 
 def main(words):
+    try:
+        return install(words)
+    except KeyboardInterrupt:
+        return fail("\n\nStopped. To go on from here, run the same command." if confirmed else "\n\nStopped. Nothing was changed.") and 130
+
+
+def install(words):
     chosen = options(words)
     if chosen is None:
         return fail(OPTIONS.rstrip()) + 1
@@ -384,6 +415,7 @@ def main(words):
         print("Nothing was changed.")
         return 0
 
+    confirmed.append(True)
     answers["without"] = sorted(plan.without)
     if (plan.packages or plan.root) and not as_root(plan):
         return 1

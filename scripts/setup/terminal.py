@@ -74,7 +74,7 @@ def put(receipt):
         file.parent.mkdir(parents=True, exist_ok=True)
         receipt["blocks"][str(file)] = new   # first: a cut in between loses nothing
         for line in calls(file)[0]:   # else it would show twice
-            receipt["stopped"].append({"file": str(file), "line": line, "mark": MARK})
+            receipt.stop({"file": str(file), "line": line, "mark": MARK})
         receipt.save()
         for line in calls(file)[0]:
             text = text.replace(line, MARK + line, 1)

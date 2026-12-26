@@ -38,16 +38,14 @@ def turn_off(found, receipt):
     left = []
     for program, where in found.items():
         for unit in where["units"]:
-            if s.ok("systemctl", "--user", "disable", unit):
-                receipt["stopped"].append({"unit": unit})
-                receipt.save()
-            else:
+            receipt.stop({"unit": unit})
+            if not s.ok("systemctl", "--user", "disable", unit):
+                receipt["stopped"].remove({"unit": unit})
                 left.append(f"{NAMES[program]}: systemctl --user disable {unit}")
         for file, number, line, whole in where["lines"]:
             if whole and s.writable(file):
                 s.backup(file)
-                receipt["stopped"].append({"file": str(file), "line": line})   # first: a cut in between loses nothing
-                receipt.save()
+                receipt.stop({"file": str(file), "line": line})
                 s.replace_line(file, line, MARK + line)
             else:
                 left.append(f"{NAMES[program]}: line {number} of {short(file)}")
