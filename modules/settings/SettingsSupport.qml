@@ -104,7 +104,7 @@ Scope {
             python3 -c 'from gi.repository import Gio, GLib
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.freedesktop.portal.FileChooser", "version")), None, Gio.DBusCallFlags.NONE, 1500, None)' && echo folder
-        `, Quickshell.shellPath("apps/sync")]
+        `, Quickshell.shellPath("system/apps/sync")]
         stdout: SplitParser { onRead: data => support.tools = support.tools.concat(data) }
         onExited: if (!support.tools.includes("idle")) support.tools = support.tools.concat("idle");   // cut short: no page waits for it
         stderr: StdioCollector {}

@@ -48,7 +48,7 @@ esac
         personal.write_text(text)
         assert call("get") == {"error": "custom"}, text
         assert call("set", 60, 120, 300) == {"error": "custom"}
-    original = (repo / "lock/hypridle.conf").read_text()
+    original = (repo / "system/lock/hypridle.conf").read_text()
     personal.write_text(original)
     put("state", "inactive\n"); assert call("get") == {"error": "stopped"}; put("state", "active\n")
     put("unit", standard + "ExecStart=/usr/bin/hypridle -c /mine\n"); assert call("get") == {"error": "custom"}; put("unit", standard)

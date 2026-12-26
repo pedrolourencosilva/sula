@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as tmp:
                XDG_RUNTIME_DIR=tmp, DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
     for key in ("CONFIG", "CACHE", "DATA", "STATE"):
         env["XDG_" + key + "_HOME"] = str(home / key.lower())
-    copied(root, home, "scripts", "lock")
+    copied(root, home, "scripts", "system/lock")
     for name, anchor, code in [
         ("SettingsSearch", "id: search", "property alias testQuery: input.text"),
         ("SettingsPages", "id: settings", "property alias query: search.testQuery\n    property alias testPage: content.item\n    property alias viewport: flick\n    property alias searchBox: search")

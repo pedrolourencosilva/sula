@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Writes names/: the emoji, the symbols and the words that find them and the units, from Unicode's own data (CLDR).
+"""Writes assets/names/: the emoji, the symbols and the words that find them and the units, from Unicode's own data (CLDR).
 
 scripts/unicode-names FOLDER     FOLDER keeps what is downloaded, about 30 MB, outside the repository.
 
 Run it for a new version of Unicode, or after adding a language to LANGUAGES. The data has a licence of its own:
-LICENSES/Unicode-3.0.txt.
+assets/licenses/Unicode-3.0.txt.
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -136,7 +136,7 @@ def main(folder):
             label = symbol(text)
             out["groups"][-1]["items"].append([text, label])
             order.append((text, plain(label)))
-    names = root / "names"
+    names = root / "assets/names"
     for part in ("emoji", "units"):
         (names / part).mkdir(parents=True, exist_ok=True)
     (names / "emoji.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")

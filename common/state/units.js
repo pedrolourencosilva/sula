@@ -1,6 +1,6 @@
 .pragma library
 
-// Turns "10 km in miles" or "10 km" into other units. The words come from names/units, in English and in the
+// Turns "10 km in miles" or "10 km" into other units. The words come from assets/names/units, in English and in the
 // language of the system; the symbols are here. US measures for the kitchen, as most recipes in English.
 
 const kinds = {   // how many of the first unit each one is
@@ -44,7 +44,7 @@ const joins = {
 
 function plain(text) { return text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
 
-// The units by what may be written; `words` are the files of names/units, English first.
+// The units by what may be written; `words` are the files of assets/names/units, English first.
 function prepare(words, language) {
     const units = {}, exact = {}, names = {};
     const add = (word, unit) => { if (word && !(word in units)) units[word] = unit; };

@@ -301,7 +301,7 @@ def brighten():
 
 
 def tell_login(monitors):
-    """The login screen (sddm/Main.qml) runs on X11, which knows no scales and names the screens
+    """The login screen (system/sddm/Main.qml) runs on X11, which knows no scales and names the screens
     otherwise: it finds each one's scale here, by size and model, as names of empty files (data,
     not code, in the person's own folder, where sula also writes their login wallpaper). Only if root
     made that folder for them: theirs, and writable."""

@@ -57,7 +57,7 @@ Singleton {
         Quickshell.execDetached(["pw-play", "--media-role", "Notification",
             "--properties", "{ node.name = " + streamName + " }",
             "--latency", "10ms", "--volume", String(gain),
-            Quickshell.shellDir + "/sounds/cove/" + cue + ".wav"]);
+            Quickshell.shellDir + "/assets/sounds/cove/" + cue + ".wav"]);
     }
 
     function toggle(on) { play(on ? "switch-on" : "switch-off"); }

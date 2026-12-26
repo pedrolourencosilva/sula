@@ -15,7 +15,7 @@ If you use the password prompt, stop and disable the old `kyma-polkit` unit
 before enabling `sula-polkit`. Rebuild the native module for the new QML import.
 
 For SDDM, move `/var/lib/kyma` to `/var/lib/sula` to keep the wallpaper, fonts
-and display scales. Install the updated `sddm/` theme under
+and display scales. Install the updated `system/sddm/` theme under
 `/usr/share/sddm/themes/sula` and update the SDDM configuration to
 `Current=sula`. If an autostart entry under `~/.config/autostart` has the
 `X-Kyma-Startup=true` marker, rename that key to `X-Sula-Startup` so sula can
@@ -38,7 +38,7 @@ sula again if it crashes, until the third crash in a row. Plain `qs -c sula` wor
 hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/sula/scripts/start") end)
 ```
 
-Cove is sula's original sound set in `sounds/cove/`. `scripts/make-cove` draws it (needs numpy). It uses PipeWire's `pw-play`
+Cove is sula's original sound set in `assets/sounds/cove/`. `scripts/make-cove` draws it (needs numpy). It uses PipeWire's `pw-play`
 for controls, writing in a field (passwords included), opening the launcher,
 expanding the dock with the pointer, screenshots
 copied to the clipboard, notifications, and passwords refused or accepted. Do Not Disturb silences
@@ -229,10 +229,10 @@ hl.bind("SUPER + P", hl.dsp.global("sula:color-picker"))
 
 ## Lock screen
 
-The lock is [hyprlock](https://wiki.hypr.land/Hypr-Ecosystem/hyprlock/), started by [hypridle](https://wiki.hypr.land/Hypr-Ecosystem/hypridle/). `lock/` has both configs, in sula's look: the time in the middle, the wallpaper sula has chosen, blurred, and the password field. A fingerprint works too, through fprintd; its icon, from a Nerd Font, shows only when there is a reader. Copy them in place:
+The lock is [hyprlock](https://wiki.hypr.land/Hypr-Ecosystem/hyprlock/), started by [hypridle](https://wiki.hypr.land/Hypr-Ecosystem/hypridle/). `system/lock/` has both configs, in sula's look: the time in the middle, the wallpaper sula has chosen, blurred, and the password field. A fingerprint works too, through fprintd; its icon, from a Nerd Font, shows only when there is a reader. Copy them in place:
 
 ```sh
-cp lock/hyprlock.conf lock/hypridle.conf ~/.config/hypr/
+cp system/lock/hyprlock.conf system/lock/hypridle.conf ~/.config/hypr/
 systemctl --user enable --now hypridle
 ```
 
@@ -246,11 +246,11 @@ So that a crash of hyprlock can be recovered by starting it again, set `misc.all
 
 ## Login screen
 
-`sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so sula writes a small, blurred copy of your wallpaper to `/var/lib/sula/<your user>` when you choose one, if that folder exists and is yours. Each person has their own, and the login shows the wallpaper of the person chosen. Once, as root (`$USER` being you; for another person who uses sula, their user name):
+`system/sddm/` is a theme for [SDDM](https://github.com/sddm/sddm) with the look of the lock screen, so logging in and unlocking feel like the same thing: the time, the name of the last person (click it to change to another one, when there are more), the password field, and buttons to turn the computer off or restart it. It logs into the last session used. The greeter cannot read your home, so sula writes a small, blurred copy of your wallpaper to `/var/lib/sula/<your user>` when you choose one, if that folder exists and is yours. Each person has their own, and the login shows the wallpaper of the person chosen. Once, as root (`$USER` being you; for another person who uses sula, their user name):
 
 ```sh
 install -d /usr/share/sddm/themes/sula
-cp -r sddm/. /usr/share/sddm/themes/sula/
+cp -r system/sddm/. /usr/share/sddm/themes/sula/
 install -d -o "$USER" -m 755 "/var/lib/sula/$USER"
 ```
 
@@ -304,8 +304,9 @@ Only one program can show them: the first to start. Do not run another notificat
 - `services/`: what the system tells and does: sound, screens, Bluetooth, weather
 - `pieces/`: what the windows share: the glass, buttons, sliders
 - `scripts/`: what runs outside the shell (screenshots)
-- `lock/`: the configs of hyprlock and hypridle
-- `sddm/`: the login screen
+- `system/`: what other programs use: `lock/` (the configs of hyprlock and hypridle), `sddm/` (the login screen), `apps/` (sula's colours in GTK, Qt and Zathura)
+- `assets/`: what is not code: `sounds/`, `names/` (of emoji and units), `licenses/`
+- `native/`: what is compiled: the Bluetooth program and a small plugin for the pointer
 
 The bar shows up on every monitor. To limit it to some, put their names in `~/.config/sula/screens`, one per line.
 
@@ -326,8 +327,8 @@ under the [GNU General Public License, version 3 only](LICENSE).
 
 The [Material Symbols](https://developers.google.com/fonts/docs/material_symbols)
 from Google are included as SVG path data in `common/Icons.qml` and are
-licensed under the [Apache License 2.0](LICENSES/Apache-2.0.txt).
-The names of emoji and units in `names/` come from [Unicode CLDR](https://cldr.unicode.org/),
-under the [Unicode License v3](LICENSES/Unicode-3.0.txt).
+licensed under the [Apache License 2.0](assets/licenses/Apache-2.0.txt).
+The names of emoji and units in `assets/names/` come from [Unicode CLDR](https://cldr.unicode.org/),
+under the [Unicode License v3](assets/licenses/Unicode-3.0.txt).
 The shell also references locally installed Apple SF Pro fonts and SF Symbols,
 which are governed by [Apple's terms](https://developer.apple.com/fonts/).

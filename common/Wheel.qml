@@ -3,7 +3,7 @@ import QtQuick.Shapes
 
 // The wheel in a field while what was typed waits for an answer (a password). It turns at an even
 // pace, a state that lasts and not a change, and comes and goes with the spring. Nothing runs
-// while it is hidden. The login screen (sddm/Main.qml) draws the same one.
+// while it is hidden. The login screen (system/sddm/Main.qml) draws the same one.
 Shape {
     id: wheel
     property bool turning: false

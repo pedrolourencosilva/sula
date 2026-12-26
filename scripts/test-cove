@@ -97,7 +97,7 @@ with tempfile.TemporaryDirectory() as directory:
         attribute.parent.mkdir(parents=True)
         attribute.write_text(kind + "\n")
     shutil.copy(ROOT / "scripts/cove", home / "scripts")
-    (home / "sounds").symlink_to(ROOT / "sounds")
+    (home / "assets").symlink_to(ROOT / "assets")
     for command, source in {
         "pw-play": '#!/bin/sh\nprintf "%s\\n" "$@" >> "$HOME/player.log"\n',
         "pw-cat": '#!/bin/sh\nif [ "$1" = --help ]; then echo --raw; else printf "%s\\n" "$@" > "$HOME/ready.log"; fi\n',
@@ -152,7 +152,7 @@ event remove /3-5
     assert calls[2] == [script, "notification", "0.3", "--resolved"]
     for args, cue, gain in ((calls[1], "key-1", "0.15"), (calls[3], "notification", "0.3")):
         assert args[0] == "pw-play" and args[-3:] == [
-            "--volume", gain, str(home / f"sounds/cove/{cue}.wav")]
+            "--volume", gain, str(home / f"assets/sounds/cove/{cue}.wav")]
     assert not start_shell(SULA_SOUNDS="0")
 
     subprocess.run([script, "--keep-ready", "test_HDMI"], env=env, timeout=4, check=True)
@@ -177,7 +177,7 @@ ShellRoot {
     assert len(usb_calls) == 4, usb.stdout
     assert usb_calls[0] == [script, "connect", "0.6", "--resolved"], usb_calls
     for args, cue in zip(usb_calls[1:], ("disconnect", "connect", "disconnect")):
-        assert args[-1] == str(home / f"sounds/cove/{cue}.wav"), usb_calls
+        assert args[-1] == str(home / f"assets/sounds/cove/{cue}.wav"), usb_calls
 
     def volumes(args, **overrides):
         player.write_text("")

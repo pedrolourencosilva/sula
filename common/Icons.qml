@@ -3,7 +3,7 @@ import Quickshell
 
 // Filled icons, as SVG paths on a 24x24 grid.
 // Includes Google's Material Symbols, adapted from SVG files into QML.
-// The Material Symbols are licensed under Apache-2.0 (see LICENSES/Apache-2.0.txt).
+// The Material Symbols are licensed under Apache-2.0 (see assets/licenses/Apache-2.0.txt).
 Singleton {
     // Drawn at Theme.denseIconSize: much fuller than the others (see Theme).
     readonly property var dense: [ethernet, widgets, screenShare]

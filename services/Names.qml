@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The words that find units and emoji (names/, written by scripts/unicode-names), in English and in the language
+// The words that find units and emoji (assets/names/, written by scripts/unicode-names), in English and in the language
 // of the system. Read from the disk only when asked for.
 Singleton {
     id: names
@@ -15,7 +15,7 @@ Singleton {
         return [...new Set(["en", ...own])].filter(name => /^[a-z]{2,3}$/.test(name) && name !== "c");
     }
     function read(file) {   // "" where there is none: a language with no names
-        disk.path = Quickshell.shellPath("names/" + file);
+        disk.path = Quickshell.shellPath("assets/names/" + file);
         const text = disk.text();
         disk.path = "";
         return text;

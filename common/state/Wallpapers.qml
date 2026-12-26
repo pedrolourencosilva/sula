@@ -15,7 +15,7 @@ Singleton {
     readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/sula/wallpapers"
     readonly property bool open: Launch.open && Launch.mode === "wallpapers"
 
-    // The themes of other programs: sula's own (apps/sync), then the person's provider, if there is one
+    // The themes of other programs: sula's own (system/apps/sync), then the person's provider, if there is one
     readonly property alias themes: appThemes
     ChoicesFile {
         id: appThemes
@@ -47,7 +47,7 @@ Singleton {
             own="$HOME/.config/sula/app-theme"
             if [ -x "$own" ]; then "$own" || failed=$?; fi
             exit $failed
-        `, Quickshell.shellPath("apps/sync")]
+        `, Quickshell.shellPath("system/apps/sync")]
         onExited: code => {
             if (code !== 0) console.warn("Application theme sync failed", code);
             if (again) {
@@ -330,7 +330,7 @@ Singleton {
         `, "sh", image])
     }
 
-    // The login screen's copy (sddm/), where the greeter can read it: only if root made this person's
+    // The login screen's copy (system/sddm/), where the greeter can read it: only if root made this person's
     // folder for them (/var/lib/sula/<user>, theirs alone; one per person, so the login shows each
     // one's own). Small, blurred and darkened here, once (about 0.1 s), so the greeter only shows it.
     Timer {

@@ -7,7 +7,7 @@ import qs.common
 import qs.services
 import "search.js" as Find
 
-// The emoji and other symbols (Unicode's, in names/), in the launcher's field and glass, as the clipboard history.
+// The emoji and other symbols (Unicode's, in assets/names/), in the launcher's field and glass, as the clipboard history.
 // With nothing written: the most used, then all of them by group. Read when it opens and dropped as it closes.
 Singleton {
     id: emoji

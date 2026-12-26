@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as tmp:
     apps.mkdir(parents=True)
     for id, name in APPS.items():
         (apps / (id + ".desktop")).write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
-    copied(root, home, "scripts", "lock", "names")
+    copied(root, home, "scripts", "system/lock", "assets/names")
     (home / "shell.qml").write_text("""
 import QtQuick
 import Quickshell

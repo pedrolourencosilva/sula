@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The programs' colours (apps/), in a home of their own: applying, changing, taking back."""
+"""The programs' colours (system/apps/), in a home of their own: applying, changing, taking back."""
 import json
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "apps"))
+sys.path.insert(0, str(ROOT / "system/apps"))
 import gtk
 import qt
 import zathura
@@ -31,10 +31,10 @@ else:
 # sync, looking for the Qt plugins in the test's own folder instead of the machine's
 SYNC = f"""import runpy, sys
 sys.dont_write_bytecode = True
-sys.path.insert(0, {str(ROOT / "apps")!r})
+sys.path.insert(0, {str(ROOT / "system/apps")!r})
 import qt
 qt.PLUGINS = {{version: [sys.argv[1] + "/plugins" + str(version)] for version in (5, 6)}}
-runpy.run_path({str(ROOT / "apps/sync")!r}, run_name="__main__")
+runpy.run_path({str(ROOT / "system/apps/sync")!r}, run_name="__main__")
 """
 THEME, SCHEME, CODE = ("org.gnome.desktop.interface gtk-theme", "org.gnome.desktop.interface color-scheme",
                        "org.gnome.TextEditor style-scheme")
