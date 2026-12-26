@@ -29,7 +29,7 @@ Item {
             MenuRow {
                 id: line
                 required property int index
-                readonly property bool current: index === KeyLayout.index
+                inUse: index === KeyLayout.index
                 lead: Component {
                     Item {
                         implicitWidth: menu.widest
@@ -43,8 +43,6 @@ Item {
                     }
                 }
                 text: KeyLayout.nameOf(index)
-                color: current ? Theme.text : Theme.dimmed
-                weight: current ? Theme.strongWeight : Theme.normalWeight
                 onChosen: { KeyLayout.choose(index); menu.chosen(); }
             }
         }

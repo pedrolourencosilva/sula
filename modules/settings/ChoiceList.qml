@@ -4,7 +4,7 @@ import qs.pieces
 import qs.services
 import qs.common.state
 
-// The answers of a choice from a long or open list: the current one stronger than the others (no tick),
+// The answers of a choice from a long or open list: the current one stronger than the others and with a tick,
 // a field to filter them when there are many, the rest scrolls.
 Item {
     id: list
@@ -121,7 +121,7 @@ Item {
                     left: parent.left
                     leftMargin: Theme.settingsTileGap + (list.pictured ? art.width + Theme.settingsLinePad : 0)
                     right: parent.right
-                    rightMargin: Theme.settingsTileGap
+                    rightMargin: Theme.settingsTileGap + tick.width + Theme.contextPadding
                 }
                 height: parent.height
                 text: option.modelData.name
@@ -129,6 +129,11 @@ Item {
                 color: option.current ? Theme.text : BarTone.lit(glow.value)
                 horizontalAlignment: Text.AlignLeft
                 elide: Text.ElideRight
+            }
+            Tick {
+                id: tick
+                anchors { right: parent.right; rightMargin: Theme.settingsTileGap; verticalCenter: parent.verticalCenter }
+                on: option.current
             }
             MouseArea {
                 id: pointer

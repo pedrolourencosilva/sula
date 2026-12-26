@@ -15,8 +15,8 @@ Item {
     readonly property var source: Pipewire.defaultAudioSource
 
     // An output with nothing plugged in it is left out.
-    readonly property var otherSinks: Pipewire.nodes.values.filter(n =>
-        n.type === PwNodeType.AudioSink && n !== sink && portOf(n)?.availability !== "not available")
+    readonly property var sinks: Pipewire.nodes.values.filter(n =>
+        n.type === PwNodeType.AudioSink && (n === sink || portOf(n)?.availability !== "not available"))
 
     // The ports of the sound cards, by card and port: whether anything is there, and the screen's name.
     // Pipewire's nodes, as Quickshell gives them, have neither. Read once, as the menu opens.
@@ -40,10 +40,9 @@ Item {
         return route ? ports.find(p => node.name.includes(p.card + ".") && p.name.endsWith("] " + route)) : undefined;
     }
 
-    readonly property var otherSources: Pipewire.nodes.values.filter(n =>
-        n.type === PwNodeType.AudioSource && n !== source)
+    readonly property var sources: Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioSource)
     // With a single microphone there is nothing to choose.
-    readonly property bool choosesSource: source !== null && otherSources.length > 0
+    readonly property bool choosesSource: source !== null && sources.length > 1
 
     readonly property var streams: Pipewire.nodes.values.filter(n =>
         n.type === PwNodeType.AudioOutStream && n.name !== Cove.streamName)
@@ -126,7 +125,8 @@ Item {
                 // Two names need telling apart; alone, the name of the output is enough.
                 title: menu.choosesSource ? "Output" : ""
                 current: menu.sinkName(menu.sink)
-                others: menu.otherSinks
+                node: menu.sink
+                nodes: menu.sinks
                 nameOf: menu.sinkName
                 onPicked: node => Pipewire.preferredDefaultAudioSink = node
             }
@@ -138,7 +138,8 @@ Item {
                 icon: Icons.input
                 title: "Input"
                 current: menu.sourceName(menu.source)
-                others: menu.otherSources
+                node: menu.source
+                nodes: menu.sources
                 nameOf: menu.sourceName
                 onPicked: node => Pipewire.preferredDefaultAudioSource = node
             }
@@ -162,14 +163,16 @@ Item {
         }
     }
 
-    // The device in use; clicking it unfolds the others.
+    // The device in use; clicking it unfolds them all.
     component DevicePicker: ColumnLayout {
         id: picker
         property string key: ""
         property string icon: ""
         property string title: ""   // empty = only the name of the device
         property string current: ""
-        property var others: []
+        property var node: null
+        property var nodes: []
+        readonly property bool choice: nodes.some(one => one !== node)
         property var nameOf: node => ""
         readonly property real offset: visible ? list.offset : 0
         signal picked(var node)
@@ -181,14 +184,14 @@ Item {
             icon: picker.icon
             text: picker.title || picker.current
             status: picker.title ? picker.current : ""
-            arrow: picker.others.length > 0
+            arrow: picker.choice
             clickable: arrow   // with nothing else to choose, it only shows
             turned: list.open
             onChosen: menu.choosing = list.open ? "" : picker.key
         }
         Unfold {
             id: list
-            open: menu.choosing === picker.key && picker.others.length > 0
+            open: menu.choosing === picker.key && picker.choice
             contentHeight: rows.implicitHeight
 
             ColumnLayout {
@@ -197,11 +200,11 @@ Item {
                 width: parent.width - x - 8
                 spacing: 0
                 Repeater {
-                    model: picker.others
+                    model: picker.nodes
                     MenuRow {
                         required property var modelData
                         text: picker.nameOf(modelData)
-                        color: Theme.dimmed
+                        inUse: modelData === picker.node
                         onChosen: {
                             picker.picked(modelData);
                             menu.choosing = "";

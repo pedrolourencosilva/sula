@@ -18,8 +18,9 @@ Item {
     property Component trail: null   // or something else at the end
     property string question: ""     // takes the place of the text while `asking`
     property bool asking: false
-    property color color: Theme.text
-    property int weight: Theme.normalWeight
+    property var inUse: null         // in a list to choose from: whether it is the one chosen, with a tick
+    property color color: inUse === false ? Theme.dimmed : Theme.text
+    property int weight: inUse ? Theme.strongWeight : Theme.normalWeight
     readonly property color ink: BarTone.raise(color, highlight.value)       // under the pointer
     readonly property color dimmedInk: BarTone.lit(highlight.value)
     property bool arrow: false
@@ -122,6 +123,11 @@ Item {
             visible: active
             Layout.preferredWidth: Theme.iconSize
             sourceComponent: Icon { path: row.mark; color: row.ink }
+        }
+        Loader {   // the others keep its place, so that what is before it stays in line
+            active: row.inUse !== null
+            visible: active
+            sourceComponent: Tick { on: row.inUse === true; color: row.ink }
         }
         Loader {
             active: row.trail !== null

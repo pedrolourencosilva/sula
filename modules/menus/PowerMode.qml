@@ -53,9 +53,7 @@ ColumnLayout {
                 MenuRow {
                     required property var modelData
                     text: modelData.name
-                    readonly property bool current: modelData.profile === PowerProfiles.profile   // all are there, the one in use stronger
-                    color: current ? Theme.text : Theme.dimmed
-                    weight: current ? Theme.strongWeight : Theme.normalWeight
+                    inUse: modelData.profile === PowerProfiles.profile
                     onChosen: {
                         PowerProfiles.profile = modelData.profile;
                         mode.choosing = false;
