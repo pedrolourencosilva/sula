@@ -9,6 +9,7 @@ import clash
 import parts
 import receipt as record
 import system as s
+import terminal
 from ask import fail, short, table, yes
 
 LINK = s.config / "quickshell/sula"
@@ -16,12 +17,13 @@ COMMAND = s.home / ".local/bin/sula"
 LUA = s.config / "hypr/hyprland.lua"
 START = 'hl.on("hyprland.start", function() hl.exec_cmd("~/.config/quickshell/sula/scripts/start") end) -- added by sula'
 UNITS = s.config / "systemd/user"
-PARTS = ("lock", "prompts", "bluetooth", "login")
+FONTS = s.home / ".local/share/fonts"
+PARTS = ("lock", "prompts", "bluetooth", "terminal", "login")
 OPTIONS = """Usage: sula install [options]
 
   --dry-run         Show what would change, then stop
   --yes             Take the usual answers, without asking
-  --without PARTS   Leave parts out: lock, prompts, bluetooth, login
+  --without PARTS   Leave parts out: lock, prompts, bluetooth, terminal, login
 """
 
 
@@ -65,6 +67,7 @@ class Plan:
         self.lock = self.look_lock(running)
         self.prompts = self.look_prompts(running)
         self.bluetooth = self.look_bluetooth(running)
+        self.terminal = self.look_terminal()
         self.sddm, self.login = self.look_login()
         self.charge = "charge" in receipt["root"] or any(
             os.stat(f).st_gid == 0 for f in Path("/sys/class/power_supply").glob("BAT*/charge_control_end_threshold"))
@@ -123,6 +126,16 @@ class Plan:
         self.units.append("sula-bluetooth.service")
         return True
 
+    def look_terminal(self):
+        if "terminal" in self.without:
+            return False
+        if not self.receipt["blocks"] and terminal.customised():
+            self.left.append(("Terminal summary", "you have your own"))
+            return False
+        self.need(["fastfetch"])
+        self.files[FONTS / "SulaSymbols.ttf"] = s.root / "system/terminal/SulaSymbols.ttf"
+        return True
+
     def look_login(self):
         """Whether SDDM has to be turned on, and whether sula's login screen can be offered."""
         manager = Path("/etc/systemd/system/display-manager.service")
@@ -144,7 +157,7 @@ class Plan:
 
     def done(self, unit):
         """Whether a part is in place already."""
-        files = [f for f in self.files if f.parent == UNITS and f.name == unit or f.parent != UNITS and unit == "hypridle.service"]
+        files = [f for f in self.files if f.name == unit or f.parent == s.config / "hypr" and unit == "hypridle.service"]
         return all(f.exists() for f in files) and unit in self.receipt["units"] and s.says("systemctl", "--user", "is-enabled", unit) == "enabled"
 
 
@@ -166,7 +179,8 @@ def too_old():
 def summary(plan, stop):
     sets = [text for on, text in ((plan.lock and not plan.done("hypridle.service"), "screen lock after 5 minutes"),
                                   (plan.prompts and not plan.done("sula-polkit.service"), "password prompts for apps"),
-                                  (plan.bluetooth and not plan.done("sula-bluetooth.service"), "Bluetooth pairing"), ("login" in plan.root, "login screen"),
+                                  (plan.bluetooth and not plan.done("sula-bluetooth.service"), "Bluetooth pairing"),
+                                  (plan.terminal and not terminal.done(plan.receipt), "system summary in the terminal"), ("login" in plan.root, "login screen"),
                                   ("charge" in plan.root, "battery charge limit")) if on]
     rows = []
     if plan.packages:
@@ -225,7 +239,8 @@ def put(receipt, where, source):
 def source(where):
     """The file of sula that this one is a copy of."""
     where = Path(where)
-    return {s.config / "hypr": s.root / "system/lock", UNITS: s.root / "system/units"}.get(where.parent, s.root / "none") / where.name
+    return {s.config / "hypr": s.root / "system/lock", UNITS: s.root / "system/units",
+            FONTS: s.root / "system/terminal"}.get(where.parent, s.root / "none") / where.name
 
 
 def build_bluetooth():
@@ -273,6 +288,10 @@ def in_home(plan):
     step("The sula command", named, "" if named else f"There is something else in {short(COMMAND)}.")
     for where, source in plan.files.items():
         put(receipt, where, source)
+    if plan.terminal:
+        terminal.put(receipt)
+        s.run("fc-cache", str(FONTS), seconds=30)
+        step("System summary in the terminal", terminal.done(receipt), "" if terminal.done(receipt) else "Your shell’s file is a link or cannot be written.")
     built = s.root / "native/build/sula-bluetooth"
     if plan.bluetooth and not built.exists():
         if not build_bluetooth():

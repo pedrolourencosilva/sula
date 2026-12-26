@@ -1,0 +1,22 @@
+// The summary sula shows when a terminal opens: one ink, in the terminal's own colours. The symbols are of SulaSymbols.ttf
+// (scripts/make-terminal-font). The logo is the one fastfetch has for the distribution.
+{
+  "logo": {
+    "type": "small",
+    "color": { "1": "default", "2": "default", "3": "default", "4": "default", "5": "default", "6": "default", "7": "default", "8": "default", "9": "default" },
+    "padding": { "top": 1, "left": 2, "right": 4 }
+  },
+  "display": {
+    "separator": " ",
+    "size": { "ndigits": 0 },
+    "color": { "separator": "default" }
+  },
+  "modules": [
+    "break",
+    "break",
+    { "type": "os", "key": "\udba8\udc06 ", "keyColor": "90", "format": "{#1}{pretty-name}" },
+    { "type": "cpu", "key": "\udba8\udc0d ", "keyColor": "90", "format": "{name}" },
+    { "type": "memory", "key": "\udba8\udc15 ", "keyColor": "90", "format": "{used} of {total}" },
+    { "type": "disk", "key": "\udba8\udc10 ", "keyColor": "90", "format": "{size-used} of {size-total}", "folders": "/" }
+  ]
+}

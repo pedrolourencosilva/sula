@@ -62,6 +62,6 @@ def turn_on(receipt):
         if "unit" in was:
             if not s.ok("systemctl", "--user", "enable", was["unit"]):
                 left.append(f"systemctl --user enable {was['unit']}")
-        elif not s.replace_line(was["file"], MARK + was["line"], was["line"]):
+        elif not s.replace_line(was["file"], was.get("mark", MARK) + was["line"], was["line"]):
             left.append(f"{short(was['file'])}: {was['line'].strip()}")
     return left

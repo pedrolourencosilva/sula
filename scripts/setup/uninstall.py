@@ -10,6 +10,7 @@ import clash
 import install
 import receipt as record
 import system as s
+import terminal
 from ask import fail, short, yes
 
 
@@ -75,6 +76,7 @@ def main(words):
     s.run("systemctl", "--user", "daemon-reload")
     if receipt["start"] and not s.replace_line(receipt["start"], install.START, None) and s.starts_with_session():
         left.append(f"Take the line that starts Sula out of {short(receipt['start'])}.")
+    left += terminal.take_out(receipt)
     left += [f"To put back by hand: {line}" for line in clash.turn_on(receipt)]
     for file in {receipt["start"], *(was["file"] for was in receipt["stopped"] if "file" in was)} - {""}:
         copy = Path(f"{file}.before-sula")

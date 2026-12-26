@@ -13,10 +13,10 @@ def digest(file):
 
 
 class Receipt(dict):
-    """`files` {path: checksum}, `links` {path: target}, `units` {name: was on}, `packages`, `root` (parts), `stopped`, `answers`."""
+    """`files` {path: checksum}, `links` {path: target}, `units` {name: was on}, `packages`, `root` (parts), `stopped`, `blocks` {shell file: made by sula}, `answers`."""
 
     def __init__(self):
-        super().__init__(files={}, links={}, units={}, packages=[], root=[], stopped=[], answers={}, start="")
+        super().__init__(files={}, links={}, units={}, packages=[], root=[], stopped=[], blocks={}, answers={}, start="")
         self.found = path.exists()
         if self.found:
             self.update(json.loads(path.read_text()))
