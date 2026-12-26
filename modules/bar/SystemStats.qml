@@ -26,9 +26,8 @@ BarGroup {
         id: memory
         shown: ModuleOptions.statsShown.showMemory
         readonly property string part: Math.floor(100 * Sensors.usedGib / Math.max(1, Sensors.totalGib)) + "%"
-        text: upright ? part : "􀫦  " + part
-        lead: upright ? chip : null
-        Component { id: chip; Label { text: "􀫦"; color: memory.color } }
+        icon: Icons.memory
+        text: part
         color: dimmedInk
     }
     Load {

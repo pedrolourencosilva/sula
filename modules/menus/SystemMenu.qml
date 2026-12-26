@@ -153,7 +153,7 @@ Item {
             alert: Sensors.degrees >= 90
         }
         Stat {
-            glyph: "􀫦"
+            icon: Icons.memory
             text: "Memory"
             value: Sensors.usedGib.toFixed(1) + " of " + Sensors.totalGib.toFixed(1) + " GiB"
             alert: Sensors.usedGib > 0.95 * Sensors.totalGib
@@ -234,7 +234,6 @@ Item {
     component Stat: RowLayout {
         id: stat
         property string icon: ""
-        property string glyph: ""   // or a character
         property string text: ""
         property string value: ""
         property bool alert: false
@@ -244,16 +243,9 @@ Item {
         spacing: 10
 
         Icon {
-            visible: stat.icon !== ""
             path: stat.icon
             Layout.preferredWidth: width
             Layout.preferredHeight: height
-        }
-        Label {
-            visible: stat.glyph !== ""
-            text: stat.glyph
-            horizontalAlignment: Text.AlignHCenter
-            Layout.preferredWidth: Theme.iconSize
         }
         Label { text: stat.text; Layout.fillWidth: true }
         Label {

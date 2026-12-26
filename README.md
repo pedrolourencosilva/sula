@@ -23,7 +23,7 @@ continue to manage it.
 
 ## Running
 
-Needs Quickshell 0.3, Hyprland 0.57 and Python 3 (listed in `requirements`, which an update checks), and uses NetworkManager, PipeWire, UPower and the SF Pro fonts.
+Needs Quickshell 0.3, Hyprland 0.57 and Python 3 (listed in `requirements`, which an update checks). What else it uses, such as NetworkManager, PipeWire and UPower, only turns on what needs it. It has no font of its own: it takes yours.
 
 ```sh
 ln -s "$PWD" ~/.config/quickshell/sula
@@ -53,14 +53,6 @@ before requesting logout. Set `SULA_SOUNDS=0` in the session environment to
 disable Cove. The lock cues depend on hyprlock's log reaching
 the user journal. The login screen runs separately and needs Qt Multimedia and
 an audio output available to SDDM for its sounds.
-
-The blur is drawn by Hyprland:
-
-```lua
-hl.layer_rule({ match = { namespace = "^(sula-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.1, xray = true })
-hl.layer_rule({ match = { namespace = "^(sula-menu)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35, xray = true, no_anim = true })
-hl.layer_rule({ match = { namespace = "^(sula-dock-bare)$" }, blur = true, blur_popups = true, ignore_alpha = 0.45, xray = false, no_anim = true })
-```
 
 ## Widgets
 
@@ -330,5 +322,3 @@ from Google are included as SVG path data in `common/Icons.qml` and are
 licensed under the [Apache License 2.0](assets/licenses/Apache-2.0.txt).
 The names of emoji and units in `assets/names/` come from [Unicode CLDR](https://cldr.unicode.org/),
 under the [Unicode License v3](assets/licenses/Unicode-3.0.txt).
-The shell also references locally installed Apple SF Pro fonts and SF Symbols,
-which are governed by [Apple's terms](https://developer.apple.com/fonts/).

@@ -10,10 +10,10 @@ Item {
     required property bool covered
 
     readonly property var about: ({
-        cpu: { name: "CPU", brief: "CPU", icon: Icons.cpu, glyph: "" },
-        gpu: { name: "GPU", brief: "GPU", icon: Icons.gpu, glyph: "" },
-        temperature: { name: "Temperature", brief: "Temp", icon: Icons.temperature, glyph: "" },
-        memory: { name: "Memory", brief: "Memory", icon: "", glyph: "􀫦" }
+        cpu: { name: "CPU", brief: "CPU", icon: Icons.cpu },
+        gpu: { name: "GPU", brief: "GPU", icon: Icons.gpu },
+        temperature: { name: "Temperature", brief: "Temp", icon: Icons.temperature },
+        memory: { name: "Memory", brief: "Memory", icon: Icons.memory }
     })
     readonly property var available: ["cpu", "gpu", "temperature", "memory"].filter(name =>
         name === "gpu" ? Sensors.gpuAvailable : name === "temperature" ? Sensors.temperatureAvailable : true)
@@ -60,8 +60,7 @@ Item {
         width: size
         height: size
         anchors.alignWhenCentered: false
-        Icon { anchors.verticalCenter: parent.verticalCenter; visible: path !== ""; path: system.about[parent.name].icon; size: parent.size; color: parent.color }
-        Label { anchors.centerIn: parent; text: system.about[parent.name].glyph; font.pixelSize: Math.round(parent.size * Theme.fontSize / Theme.iconSize); color: parent.color }
+        Icon { anchors.verticalCenter: parent.verticalCenter; path: system.about[parent.name].icon; size: parent.size; color: parent.color }
     }
     component Number: Label {
         required property string name
