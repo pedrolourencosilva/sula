@@ -202,7 +202,7 @@ def main(words):
         return 0
     if len(words) == 3 and words[:2] == ["update", "--install"] and re.fullmatch("[0-9a-f]{40}", words[2]):
         why, gone = change({"target": words[2]})
-        print(json.dumps({"error": why, "missing": gone}))
+        print(json.dumps({"error": why, "missing": gone, "left": [] if why else left()}))
         return 0
     if words == ["update", "--left"]:
         return 0 if renew_left("pkexec") else 1

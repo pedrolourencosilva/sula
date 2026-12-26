@@ -34,8 +34,9 @@ case "$*" in
         esac ;;
     "--install $target")
         echo install >> "$SULA_UPDATES_FIXTURE/calls"
-        if [[ -e "$SULA_UPDATES_FIXTURE/tried" ]]; then echo '{"error": "", "missing": []}'
+        if [[ -e "$SULA_UPDATES_FIXTURE/tried" ]]; then echo '{"error": "", "missing": [], "left": ["login"]}'
         else : > "$SULA_UPDATES_FIXTURE/tried"; echo '{"error": "requirements", "missing": ["Quickshell 0.10 or later"]}'; fi ;;
+    --left) echo password >> "$SULA_UPDATES_FIXTURE/calls"; exit 1 ;;   # refused: the update goes on
     *) exit 99 ;;
 esac
 SULA
@@ -183,5 +184,6 @@ if rg 'WARN|ERROR' "$fixture/log" |
 fi
 [[ $(rg -c '^look$' "$fixture/calls") == 8 ]]
 [[ $(rg -c '^install$' "$fixture/calls") == 2 ]]
+[[ $(rg -c '^password$' "$fixture/calls") == 1 ]]
 [[ $(rg -c '^restart$' "$fixture/calls") == 1 ]]
 [[ $(rg -c '^notify$' "$fixture/calls") == 2 ]]   # the version, and what it left to finish

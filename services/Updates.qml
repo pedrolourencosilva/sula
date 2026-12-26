@@ -86,8 +86,12 @@ Scope {
             try { said = JSON.parse(brought.text); } catch (e) {}
             root.missing = said?.missing ?? [];
             root.installError = said ? said.error : "merge";
-            if (root.installError === "") restart.running = true;   // it stays "Updating…" until then
-            else root.installing = false;
+            if (root.installError !== "") { root.installing = false; return; }
+            // It stays "Updating…" until the shell starts again. The password first, if a part needs it: refused, the rest is
+            // in place all the same, and About offers to finish.
+            root.left = said.left ?? [];
+            if (root.left.length > 0) root.finishLeft();
+            else restart.running = true;
         }
     }
 
@@ -107,6 +111,7 @@ Scope {
         onExited: code => {
             root.finishing = false;
             if (code === 0) root.left = [];
+            if (root.installing) restart.running = true;
         }
     }
 
