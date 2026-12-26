@@ -117,16 +117,4 @@ Column {
             SettingFound { view: page.view; name: "Popup position" }
         }
     }
-    SettingSection {
-        title: "Sula"
-        icon: Icons.update
-        SettingRows {
-            SettingToggle {
-                view: page.view
-                text: "Update notifications"
-                on: Updates.enabled
-                onToggled: value => Updates.setEnabled(value)
-            }
-        }
-    }
 }

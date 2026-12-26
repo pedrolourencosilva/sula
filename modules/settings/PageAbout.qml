@@ -68,6 +68,19 @@ Column {
     }
     Item { width: 1; height: Theme.settingsGap }
     SettingSection {
+        title: "Updates"
+        icon: Icons.update
+        SettingRows {
+            SettingToggle {
+                view: page.view
+                text: "Update notifications"
+                on: Updates.enabled
+                onToggled: value => Updates.setEnabled(value)
+            }
+        }
+    }
+    Item { width: 1; height: Theme.settingsGap }
+    SettingSection {
         title: "Credits"
         icon: Icons.file
         SettingRows {
