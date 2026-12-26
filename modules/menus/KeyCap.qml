@@ -30,19 +30,23 @@ Item {
         color: "transparent"
         border { width: 1.5; color: Qt.alpha(cap.color, 0.75 * cap.color.a) }
     }
-    Label {
-        id: now
-        anchors.centerIn: parent
+    // Its letters in the middle, as they are seen: not the line of text, with room round it, nor rounded to a whole pixel
+    component Letters: Label {
+        id: letters
+        // By x and y: the anchors take a middle on half a pixel to the next one
+        x: cap.width / 2 - (large.tightBoundingRect.x + large.tightBoundingRect.width / 2) * font.pixelSize / large.font.pixelSize
+        y: (cap.height - height) / 2 + TextLine.rise
         color: cap.color
         font.weight: Theme.strongWeight
+        TextMetrics { id: large; font.family: Theme.fontFamily; font.pixelSize: 500; font.weight: Theme.strongWeight; text: letters.text }
+    }
+    Letters {
+        id: now
         opacity: Math.max(0, Math.min(1, 2 * turn.value - 1))
     }
-    Label {
-        anchors.centerIn: parent
+    Letters {
         visible: cap.leaving !== ""
         text: cap.leaving
-        color: cap.color
-        font.weight: Theme.strongWeight
         opacity: Math.max(0, 1 - 2 * turn.value)
     }
 }
