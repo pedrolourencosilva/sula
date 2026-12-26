@@ -125,13 +125,17 @@ Item {
             Layout.fillWidth: true
         }
         BrightnessRow {
+            id: brightness
+            readonly property real gap: powerMode.visible ? Theme.sectionGap - 2 : Theme.sectionGap + 4
+            visible: DisplayBrightness.maximum > 0   // a desktop computer has none
             transform: Translate { y: powerMode.offset }
-            Layout.topMargin: powerMode.visible ? Theme.sectionGap - 2 : Theme.sectionGap + 4
+            Layout.topMargin: gap
             Layout.preferredHeight: Theme.menuRowHeight
         }
         VolumeRow {
             visible: menu.sink !== null && AudioDevices.present
             transform: Translate { y: powerMode.offset }
+            Layout.topMargin: brightness.visible ? 0 : brightness.gap
             Layout.preferredHeight: Theme.menuRowHeight
             output: true
             nodes: menu.sink ? [menu.sink] : []
