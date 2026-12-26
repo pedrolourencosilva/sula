@@ -10,8 +10,10 @@ sys.path.insert(0, str(here / "setup"))
 
 HELP = """Usage: sula <command>
 
-  check     Look for what is missing or not working. Changes nothing
-  restart   Restart Sula
+  install     Set up Sula, or add what is missing
+  check       Look for what is missing or not working. Changes nothing
+  restart     Restart Sula
+  uninstall   Remove Sula and its settings
 """
 
 
@@ -22,6 +24,10 @@ def main(words):
     if words == ["check"]:
         import check
         return check.main()
+    if words[0] in ("install", "uninstall"):
+        import install
+        import uninstall
+        return (install if words[0] == "install" else uninstall).main(words[1:])
     if words == ["restart"]:
         os.execv(here / "restart", [str(here / "restart")])
     print(f"Sula has no command “{' '.join(words)}”.\n\n{HELP}", end="", file=sys.stderr)

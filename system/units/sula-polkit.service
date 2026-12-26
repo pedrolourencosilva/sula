@@ -1,0 +1,14 @@
+[Unit]
+Description=sula password prompt (polkit authentication agent)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+ExecStart=/usr/bin/qs --path %h/.config/quickshell/sula/polkit.qml
+Slice=session.slice
+TimeoutStopSec=5sec
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

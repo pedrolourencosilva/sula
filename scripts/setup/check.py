@@ -120,8 +120,7 @@ def login(r):
 
 
 def main():
-    version = s.says("git", "-C", str(s.root), "describe", "--tags", "--always") or "unknown version"
-    print(f"Sula {version.removeprefix('v')}")
+    print(f"Sula {s.sula_version()}")
     r = Report()
     for part in (required, session, programs, services, login):
         part(r)

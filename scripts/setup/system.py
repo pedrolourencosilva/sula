@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import textwrap
+import time
 
 root = Path(__file__).resolve().parents[2]
 home = Path.home()
@@ -77,7 +79,7 @@ def owner(name, system=False):
     said = says("busctl", "--system" if system else "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus",
                 "org.freedesktop.DBus", "GetConnectionUnixProcessID", "s", name)
     pid = said.removeprefix("u ")
-    return read(f"/proc/{pid}/cmdline").replace("\0", " ").strip() if pid.isdigit() else ""
+    return command_line(pid).strip() if pid.isdigit() else ""
 
 
 def processes():
@@ -92,15 +94,36 @@ def processes():
     return names
 
 
-def sula_running():
-    """How many of sula's shells run."""
+def instances():
+    """[(process, config)] of every Quickshell that runs."""
     said = says("qs", "list", "--all", "--json")
     start = re.search(r"^\[", said, re.M)
-    shell = os.path.realpath(root / "shell.qml")
     try:
-        return sum(os.path.realpath(i["config_path"]) == shell for i in json.loads(said[start.start():])) if start else 0
+        return [(i["pid"], i["config_path"]) for i in json.loads(said[start.start():])] if start else []
     except (ValueError, KeyError):
-        return 0
+        return []
+
+
+def sula_running():
+    """How many of sula's shells run."""
+    shell = os.path.realpath(root / "shell.qml")
+    return sum(os.path.realpath(config) == shell for _, config in instances())
+
+
+def command_line(pid):
+    return read(f"/proc/{pid}/cmdline").replace("\0", " ")
+
+
+def parent(pid):
+    found = re.search(r"^PPid:\s*(\d+)", read(f"/proc/{pid}/status"), re.M)
+    return int(found[1]) if found else 0
+
+
+def kill(pid, how):
+    try:
+        os.kill(pid, how)
+    except (ProcessLookupError, PermissionError):
+        pass
 
 
 def hyprland_files():
@@ -131,3 +154,66 @@ def login_theme():
 def same_files(ours, theirs):
     return all((Path(theirs) / f.relative_to(ours)).is_file() and (Path(theirs) / f.relative_to(ours)).read_bytes() == f.read_bytes()
                for f in Path(ours).rglob("*") if f.is_file())
+
+
+# What follows writes, and only in the person's own files
+
+def writable(file):
+    file = Path(file)
+    return file.is_file() and not file.is_symlink() and not any(p.is_symlink() for p in file.parents if home in p.parents) and os.access(file, os.W_OK)
+
+
+def write(file, text):
+    """Whole or not at all, with the same permissions."""
+    file, new = Path(file), Path(f"{file}.sula-new")
+    new.write_text(text)
+    if file.exists():
+        shutil.copymode(file, new)
+    os.replace(new, file)
+
+
+def backup(file):
+    """The file as it was before sula first touched it."""
+    copy = Path(f"{file}.before-sula")
+    if not copy.exists():
+        shutil.copy2(file, copy)
+
+
+def replace_line(file, old, new):
+    """The first line that is exactly `old`; with None it goes away. False when it is not there."""
+    if not writable(file):
+        return False
+    rows = Path(file).read_text().split("\n")
+    if old not in rows:
+        return False
+    at = rows.index(old)
+    rows[at:at + 1] = [] if new is None else [new]
+    write(file, "\n".join(rows))
+    return True
+
+
+def offered(package):
+    """The version the package manager would install; None when it does not know it."""
+    found = re.search(r"^Version\s*:\s*(?:\d+:)?([\d.]+)", says("pacman", "-Si", package), re.M)
+    return found[1].strip(".") if found else None
+
+
+def sula_version():
+    return (says("git", "-C", str(root), "describe", "--tags", "--always") or "unknown version").removeprefix("v")
+
+
+def wait(ready, seconds):
+    end = time.monotonic() + seconds
+    while not ready():
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.3)
+    return True
+
+
+def join(words):
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def wrap(words, width):
+    return textwrap.wrap(", ".join(words), width, break_on_hyphens=False)

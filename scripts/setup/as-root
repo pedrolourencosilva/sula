@@ -1,0 +1,68 @@
+#!/bin/sh
+# The only part of the installer that runs as root. It can be read before it is run.
+#   as-root install <person> [login] [sddm] [charge] -- [packages]
+#   as-root remove <person> [login] [sddm] [charge]
+# Ends with 10 when the packages do not download, 11 when they do not install, 12 for the rest.
+set -u
+here=$(dirname "$(readlink -f "$0")")
+action=$1 person=$2
+shift 2
+case $person in "" | */* | .* | -*) exit 12 ;; esac
+id "$person" >/dev/null || exit 12
+login= sddm= charge=
+while [ $# -gt 0 ]; do
+    case $1 in login) login=1 ;; sddm) sddm=1 ;; charge) charge=1 ;; --) shift; break ;; *) exit 12 ;; esac
+    shift
+done
+theme=/usr/share/sddm/themes/sula
+conf=/etc/sddm.conf.d/zz-sula.conf
+rule=/etc/udev/rules.d/99-sula-charge-limit.rules
+
+if [ "$action" = install ]; then
+    if [ $# -gt 0 ]; then
+        tries=1
+        until pacman -Sw --needed --noconfirm -- "$@"; do
+            [ "$tries" -lt 3 ] || exit 10
+            tries=$((tries + 1)); echo "Trying again…"; sleep 3
+        done
+        pacman -S --needed --noconfirm -- "$@" || exit 11
+    fi
+    if [ -n "$login" ]; then
+        # Whole before it takes the place of the one in use
+        rm -rf "$theme.new" && install -d "$theme.new" && cp -r "$here/../../system/sddm/." "$theme.new/" &&
+            chown -R root:root "$theme.new" && chmod -R u=rwX,go=rX "$theme.new" && rm -rf "$theme" && mv "$theme.new" "$theme" || exit 12
+        install -d /etc/sddm.conf.d && printf '# Written by sula\n[Theme]\nCurrent=sula\n' >"$conf" || exit 12
+        install -d /var/lib/sula && install -d -o "$person" -m 755 "/var/lib/sula/$person" || exit 12
+        if [ -n "$sddm" ]; then systemctl enable sddm.service || exit 12; fi
+    fi
+    if [ -n "$charge" ]; then
+        getent group sula >/dev/null || groupadd --system sula || exit 12
+        gpasswd --add "$person" sula >/dev/null || exit 12
+        cat >"$rule" <<'R' || exit 12
+# Written by sula: lets the people in the group "sula" choose how far the battery charges
+SUBSYSTEM=="power_supply", KERNEL=="BAT*", RUN+="/bin/chgrp sula /sys$devpath/charge_control_end_threshold", RUN+="/bin/chmod g+w /sys$devpath/charge_control_end_threshold"
+R
+        udevadm control --reload && udevadm trigger --subsystem-match=power_supply
+    fi
+elif [ "$action" = remove ]; then
+    rm -rf "/var/lib/sula/$person"
+    others=$(ls -A /var/lib/sula 2>/dev/null)
+    if [ -n "$login" ] && [ -z "$others" ]; then   # else somebody else here uses it
+        rm -f "$conf"
+        rm -rf "$theme"
+        if [ -n "$sddm" ]; then systemctl disable sddm.service || exit 12; fi
+    fi
+    [ -n "$others" ] || rmdir /var/lib/sula 2>/dev/null
+    if [ -n "$charge" ]; then
+        gpasswd --delete "$person" sula >/dev/null 2>&1
+        if [ -z "$(getent group sula | cut -d: -f4)" ]; then
+            rm -f "$rule"
+            groupdel sula 2>/dev/null
+            udevadm control --reload
+            for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -e "$f" ] && chown root:root "$f" && chmod 644 "$f"; done
+        fi
+    fi
+else
+    exit 12
+fi
+exit 0

@@ -1,0 +1,38 @@
+#!/bin/sh
+# Downloads sula and opens its installer, which changes nothing before a last yes.
+#   curl -fsSL https://raw.githubusercontent.com/pedrolourencosilva/sula/main/scripts/install | sh
+# In a function, so that a download cut halfway runs nothing.
+set -eu
+main() {
+    from="${SULA_SOURCE:-https://github.com/pedrolourencosilva/sula.git}"
+    to="$HOME/.local/share/sula"
+    if [ "$(id -u)" = 0 ]; then echo "Run this as yourself, not as root. Sula asks for your password when it needs it." >&2; exit 1; fi
+    for program in git python3; do
+        command -v "$program" >/dev/null && continue
+        echo "Sula needs $program to install. Add it with your package manager, then run this again." >&2
+        exit 1
+    done
+    if [ ! -e "$to" ]; then
+        echo "Downloading Sula…"
+        mkdir -p "$(dirname "$to")"
+        # Beside its place and moved when whole: a clone cut halfway is never taken for sula
+        new=$(mktemp -d "$to.XXXXXX")
+        tries=1
+        until git clone --quiet "$from" "$new/sula"; do
+            if [ "$tries" -ge 3 ]; then
+                rm -rf "$new"
+                echo "Could not download Sula. Nothing on your system has changed. Check your connection, then run this again." >&2
+                exit 1
+            fi
+            tries=$((tries + 1)); sleep 2
+        done
+        mv "$new/sula" "$to"; rmdir "$new"
+    elif [ ! -x "$to/scripts/sula" ]; then
+        echo "There is something else in $to. Move it, then run this again." >&2
+        exit 1
+    fi
+    # With `curl … | sh` the input is the script itself: the answers come from the terminal
+    if [ ! -t 0 ] && (: </dev/tty) 2>/dev/null; then exec "$to/scripts/sula" install "$@" </dev/tty; fi
+    exec "$to/scripts/sula" install "$@"
+}
+main "$@"
