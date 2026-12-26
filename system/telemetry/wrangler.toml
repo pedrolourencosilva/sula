@@ -1,0 +1,18 @@
+name = "sula-telemetry"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+send_metrics = false
+
+[triggers]
+crons = ["20 3 * * *"]
+
+# No logs: they would keep the address of who sends
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sula-telemetry"
+database_id = ""   # said by `wrangler d1 create`

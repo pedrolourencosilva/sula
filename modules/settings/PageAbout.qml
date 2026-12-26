@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.common
 import qs.common.state
 import qs.services
@@ -76,6 +77,27 @@ Column {
                 text: "Update notifications"
                 on: Updates.enabled
                 onToggled: value => Updates.setEnabled(value)
+            }
+        }
+    }
+    Item { width: 1; height: Theme.settingsGap }
+    SettingSection {
+        title: "Feedback"
+        icon: Icons.edit
+        SettingRows {
+            SettingToggle {
+                visible: Telemetry.available
+                view: page.view
+                text: "Send usage statistics"
+                note: "Once a week. No ID or IP address is stored."
+                on: Telemetry.on
+                onToggled: value => Telemetry.set(value)
+            }
+            SettingLine {   // a filled-in form, which shows all that is in it
+                view: page.view
+                text: "Report a problem"
+                value: "GitHub"
+                onChosen: Launch.run(["python3", Quickshell.shellPath("scripts/sula"), "report", "--open"], "")
             }
         }
     }

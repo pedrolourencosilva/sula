@@ -43,10 +43,10 @@ Singleton {
     // restart, and "Get started" in the launcher brings it back.
     readonly property bool asks: Options.ready && Options.stored("welcome") === true
     readonly property bool welcoming: asks && drawn
-    // Its glass is a picture of the screen as it opens: before the wallpaper is there, it kept what was under it
+    // The glass of these cards (and Telemetry's) is a picture of the screen as it opens: before the wallpaper is there, it kept what was under it
     property bool drawn: false
     property bool heard: false   // from the process that draws the wallpaper (DesktopMenu), a moment before Hyprland shows it
-    Timer { interval: first.heard ? 500 : 4000; running: first.asks && !first.drawn; onTriggered: first.drawn = true }   // 4 s: another program draws it
+    Timer { interval: first.heard ? 500 : 4000; running: !first.drawn; onTriggered: first.drawn = true }   // 4 s: another program draws it
     property string asked: ""   // the screen it was asked for on
     readonly property string screen: (Quickshell.screens.find(one => one.name === asked) ?? Quickshell.screens[0])?.name ?? ""
     function welcome() {

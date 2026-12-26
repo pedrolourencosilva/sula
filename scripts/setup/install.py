@@ -11,6 +11,7 @@ import clash
 import parts
 import receipt as record
 import system as s
+import telemetry
 import terminal
 from ask import fail, mark, short, table, yes
 
@@ -403,6 +404,8 @@ def install(words):
         print(f"\n{s.join(names)} conflict{'s' * (len(names) == 1)} with Sula.")
         stop = yes(f"Disable {'it' if len(names) == 1 else 'them'}?") if asks else True
         answers["stop"] = stop
+    # Only the first time: later it is in Settings
+    send = telemetry.ask() if asks and not (LINK.exists() and COMMAND.exists()) else None
     if not summary(plan, stop) and LINK.exists() and COMMAND.exists():
         print("\nSula is already installed. Nothing to do.")
         return 0
@@ -414,6 +417,8 @@ def install(words):
         return 0
 
     confirmed.append(True)
+    if send is not None:
+        telemetry.choose(send)
     answers["without"] = sorted(plan.without)
     if (plan.packages or plan.root) and not as_root(plan):
         return 1

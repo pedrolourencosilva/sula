@@ -42,6 +42,7 @@ ShellRoot {
     DesktopMenu {}
 
     readonly property var firstUse: FirstUse   // before anything is written
+    readonly property var telemetry: Telemetry   // sends once a week, if the person said yes
     readonly property var cove: Cove   // listen for Bluetooth audio connections even with the menus closed
     readonly property var prompt: Prompt   // hears from the password prompt, for its sounds
     readonly property var bluetooth: BluetoothLink   // devices may ask to pair with the menus closed

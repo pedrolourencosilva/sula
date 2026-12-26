@@ -45,6 +45,7 @@ the next sections say. Then use:
 | `sula update` | Update to the latest version |
 | `sula rollback` | Go back to the previous version |
 | `sula restart` | Restart Sula |
+| `sula report` | Report a problem: shows the versions and the last crash, and opens the form on GitHub |
 | `sula uninstall` | Uninstall Sula and restore the files it changed |
 
 A version is a tag, such as `v0.1`. To get each change as it is made, put `"updateChannel": "main"` in `~/.config/sula/options.json`.

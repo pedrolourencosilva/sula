@@ -22,7 +22,11 @@ Scope {
     readonly property bool welcome: FirstUse.welcoming && FirstUse.screen === screen.name
     property bool greeting: welcome   // and until the card has gone
     onWelcomeChanged: if (welcome) greeting = true
-    readonly property bool fullscreen: (groups.length > 0 || welcome) && Notices.fullscreenOn(screen)
+    readonly property bool usage: Telemetry.asks && FirstUse.screen === screen.name   // comes as the one before leaves
+    property bool asking: usage
+    onUsageChanged: if (usage) asking = true
+    readonly property bool standing: !blocked && !fullscreen && Arrange.screen !== screen.name
+    readonly property bool fullscreen: (groups.length > 0 || welcome || usage) && Notices.fullscreenOn(screen)
     // A menu that needs the room: they go back up until it closes.
     readonly property bool blocked: menus.some(menu => menu.joined && over(menu))
     function over(menu) {
@@ -47,7 +51,7 @@ Scope {
 
     LazyLoader {
         id: loader
-        active: popup.groups.length > 0 || popup.greeting
+        active: popup.groups.length > 0 || popup.greeting || popup.asking
 
         PanelWindow {
             id: panel
@@ -55,7 +59,7 @@ Scope {
             // With Reduce motion the glass fades with the last notice, or the first
             readonly property real veil: {
                 if (!Accessibility.reduceMotion) return 1;
-                let most = hello.item?.seen ?? 0;
+                let most = Math.max(hello.item?.seen ?? 0, question.item?.seen ?? 0);
                 for (let i = 0; i < rows.count; i++) most = Math.max(most, rows.itemAt(i)?.seen ?? 0);
                 return most;
             }
@@ -139,9 +143,19 @@ Scope {
                         active: popup.greeting
                         sourceComponent: WelcomeCard {
                             screen: popup.screen
-                            shown: popup.welcome && !popup.blocked && !popup.fullscreen && Arrange.screen !== popup.screen.name
+                            shown: popup.welcome && popup.standing
                             low: popup.side === "bottom"
                             onGone: if (!popup.welcome) popup.greeting = false
+                        }
+                    }
+                    Loader {
+                        id: question
+                        width: parent.width
+                        active: popup.asking
+                        sourceComponent: UsageCard {
+                            shown: popup.usage && popup.standing
+                            low: popup.side === "bottom"
+                            onGone: if (!popup.usage) popup.asking = false
                         }
                     }
                 }

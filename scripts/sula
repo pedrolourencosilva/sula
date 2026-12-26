@@ -16,6 +16,8 @@ Commands:
   update      Update to the latest version
   rollback    Go back to the previous version
   restart     Restart Sula
+  report      Report a problem
+  telemetry   Turn usage statistics on or off
   uninstall   Uninstall Sula
 """
 
@@ -34,6 +36,10 @@ def main(words):
     if words[0] in ("update", "rollback"):
         import update
         return update.main(words)
+    if words[0] in ("report", "telemetry"):
+        import report
+        import telemetry
+        return (report if words[0] == "report" else telemetry).main(words[1:])
     if words == ["restart"]:
         os.execv(here / "restart", [str(here / "restart")])
     print(f"error: unknown command '{' '.join(words)}'\nRun 'sula help' for a list of commands.", file=sys.stderr)

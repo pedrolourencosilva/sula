@@ -134,6 +134,9 @@ Scope {
         add("about", "", "Software update", Icons.update, "update install version check new", "Software update");
         for (const name of ["Sula", "Hyprland", "Quickshell", "Kernel", "Graphics"])
             add("about", "System", name, Icons.computer, "system revision version");
+        if (Telemetry.available)
+            add("about", "Feedback", "Send usage statistics", Icons.speed, "telemetry analytics privacy data");
+        add("about", "Feedback", "Report a problem", Icons.edit, "bug crash issue github feedback");
         add("about", "Credits", "Weather data", Icons.partlyCloudy, "open-meteo forecast source licence");
         for (const id in Shortcuts.names)
             add("input", "Keyboard shortcuts", Shortcuts.names[id] + " shortcut", Icons.keyboard, "keys binding hotkey", "Shortcut " + id, "Keyboard shortcuts");
@@ -179,6 +182,7 @@ Scope {
         "Do not disturb": { on: () => Notices.quiet, set: value => Notices.setQuiet(value) },
         "Do not disturb while screen sharing": { on: () => Notices.quietWhileSharing, set: value => Notices.setQuietWhileSharing(value) },
         "Update notifications": { on: () => Updates.enabled, set: value => Updates.setEnabled(value) },
+        "Send usage statistics": { on: () => Telemetry.on, set: value => Telemetry.set(value) },
         "Interface sounds": { on: () => Cove.interfaceSounds, set: value => Cove.setInterfaceSounds(value) },
         "Notification sound": { on: () => Cove.notificationSounds, set: value => Cove.setNotificationSounds(value) },
         "Fade between wallpapers": { on: () => WallpaperFile.transition !== "none", set: value => WallpaperFile.setOption("transition", value ? "fade" : "none") },

@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""The usage statistics from end to end on this computer: what sula sends, and the real worker.js with SQLite in the place of D1."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+root = Path(__file__).resolve().parents[1]
+SERVER = """
+import http from "node:http";
+import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import worker from "./worker.mjs";
+const db = new DatabaseSync(":memory:");
+db.exec(fs.readFileSync("schema.sql", "utf8"));
+const prepare = sql => ({ values: [], bind(...v) { this.values = v; return this; }, async run() { db.prepare(sql).run(...this.values); } });
+const DB = { prepare, async batch(all) { db.exec("BEGIN"); try { for (const one of all) await one.run(); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; } } };
+http.createServer(async (q, r) => {
+    let body = ""; for await (const part of q) body += part;
+    if (q.url === "/sql") return r.end(JSON.stringify(db.prepare(body).all().map(row => Object.values(row))));
+    if (q.url === "/run") { db.exec(body); return r.end("[]"); }
+    if (q.url === "/cron") { await worker.scheduled({}, { DB }); return r.end("[]"); }
+    const said = await worker.fetch(new Request("http://x/", { method: q.method, headers: q.headers, body: q.method === "POST" ? body : undefined }), { DB });
+    r.writeHead(said.status).end();
+}).listen(0, "127.0.0.1", function () { console.log(this.address().port); });
+"""
+
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    (home / "server.mjs").write_text(SERVER)
+    shutil.copy(root / "system/telemetry/worker.js", home / "worker.mjs")
+    shutil.copy(root / "system/telemetry/schema.sql", home)
+    (home / "bin").mkdir()
+    (home / "bin/hyprctl").write_text("#!/bin/sh\necho '[{},{}]'\n")
+    (home / "bin/hyprctl").chmod(0o755)
+    server = subprocess.Popen(["node", "--no-warnings", "server.mjs"], cwd=home, stdout=subprocess.PIPE, text=True)
+    try:
+        at = f"http://127.0.0.1:{int(server.stdout.readline())}/"
+
+        def post(data, path="", method="POST"):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(at + path, data if isinstance(data, bytes) else data.encode(), method=method)) as said:
+                    return said.status, said.read()
+            except urllib.error.HTTPError as error:
+                return error.code, b""
+
+        def sql(query):
+            return json.loads(post(query, "sql")[1])
+
+        def sula(*words, address=at):
+            env = dict(HOME=tmp, PATH=f"{home}/bin:/usr/bin", LANG="C.UTF-8", SULA_TELEMETRY_ADDRESS=address)
+            done = subprocess.run([str(root / "scripts/sula"), "telemetry", *words], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+            return done.returncode, done.stdout
+
+        def count():
+            return sql("SELECT count(*) FROM records")[0][0]
+
+        state = home / ".local/state/sula"
+        # Nothing leaves before a yes, or after a no
+        assert sula("send")[0] == 0 and count() == 0
+        sula("off")
+        assert sula("send")[0] == 0 and count() == 0
+        # Once a week, and what is shown is what is sent
+        sula("on")
+        state.mkdir(parents=True, exist_ok=True)
+        now = int(time.time())
+        (state / "crashes").write_text(f"{now - 30 * 86400} 139\n{now - 60} 139\n{now - 50} 134\nbroken\n")
+        assert sula("send")[0] == 0 and sula("send")[0] == 0 and count() == 1
+        kept = sql("SELECT * FROM records")[0]
+        shown = [row.split()[1] for row in sula("show")[1].splitlines() if row.startswith("  ")]
+        assert kept[1:] == shown and kept[7:] == ["2", "1-2"], (kept, shown)
+        # No server: it says so, and keeps for later
+        (state / "telemetry-sent").unlink()
+        assert sula("send", address="http://127.0.0.1:9/")[0] == 1 and not (state / "telemetry-sent").exists()
+
+        good = dict(zip("sula hyprland quickshell distribution graphics laptop screens crashes".split(), kept[1:]))
+        for bad in ({**good, "id": "x"}, {**good, "distribution": "a b"}, {**good, "sula": "0.1-3-gabc"}, {**good, "screens": 2}, [], None, {}):
+            assert post(json.dumps(bad))[0] == 400, bad
+        assert post("{")[0] == 400 and post(" " * 2000)[0] == 413 and post(b"", method="GET")[0] == 405 and count() == 1
+
+        # Three weeks ago 2 computers, 40 days ago 1; twice, and nothing is added again
+        for ago in (21, 21, 40):
+            post(f"INSERT INTO records SELECT date('now', '-{ago} days'), sula, hyprland, quickshell, distribution, graphics, laptop, screens, crashes FROM records LIMIT 1", "run")
+        post("", "cron"), post("", "cron")
+        assert [row[0] for row in sql("SELECT computers FROM weeks ORDER BY week")] == [1, 2]
+        assert sql("SELECT computers FROM sums WHERE field = 'screens' AND value = '2' ORDER BY week") == [[1], [2]]
+        assert count() == 3 and sql("SELECT count(*) FROM sums")[0][0] == 16
+    finally:
+        server.kill()
+print("Telemetry passed")

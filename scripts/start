@@ -18,6 +18,7 @@ export QML_IMPORT_PATH="$here/../native/build${QML_IMPORT_PATH:+:$QML_IMPORT_PAT
 # Quickshell 0.3.2 has a way of its own to come back, but loses the path of the config and stays down (measured).
 # It is off here, or some day there would be two bars. The system still keeps the crash: coredumpctl.
 export QS_DISABLE_CRASH_HANDLER=1
+state="${XDG_STATE_HOME:-$HOME/.local/state}/sula"
 falls=0
 while :; do
     began=$(date +%s)
@@ -28,6 +29,11 @@ while :; do
     case $status in 129 | 130 | 143) exit $status ;; esac
     [ "$status" -gt 128 ] || exit $status
     hyprctl version >/dev/null 2>&1 || exit $status   # Hyprland is gone too
+    # Only when and which signal, and it stays here: `sula report` and the usage statistics read it. Killed (137) is no crash
+    if [ "$status" -ne 137 ] && mkdir -p "$state"; then
+        echo "$(date +%s) $status" >>"$state/crashes"
+        kept=$(tail -n 20 "$state/crashes") && echo "$kept" >"$state/crashes"
+    fi
     if [ $(($(date +%s) - began)) -lt 60 ]; then falls=$((falls + 1)); else falls=1; fi
     if [ "$falls" -ge 3 ]; then   # one that falls as it starts would go on for ever
         hyprctl notify 3 20000 0 "Sula keeps closing unexpectedly. To start it again, run $here/restart" >/dev/null
