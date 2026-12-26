@@ -11,7 +11,7 @@ import qs.common.options
 // With the liquid glass, the dock and the switcher ask for blur themselves, only over a window (BackgroundEffect).
 // The widgets move by themselves: Hyprland's own move, under the desktop being edited, had it blur the wallpaper again on every
 // frame, for half a second after each drop (measured: 40 to 110 ms of GPU in every 140).
-// The layer under a menu that takes the clicks outside it is as large as the screen and shows nothing: Hyprland's fade of it
+// The menus move by themselves too. The layer under a menu that takes the clicks outside it is as large as the screen and shows nothing: Hyprland's fade of it
 // drew the whole screen again on every frame while the menu came, half of all that opening one cost (measured).
 // A layer with nothing to blur has no `xray` either: one layer with it, on any screen, and Hyprland blurs the wallpaper of every
 // screen again at each change of it, with nobody to show it (measured: 3.1 to 1.4 ms a frame on an empty 1080p screen).
@@ -31,7 +31,7 @@ Singleton {
             sula_dock_flat = sula_dock_flat or hl.layer_rule({ name = "sula-dock-flat", match = { namespace = "^sula-dock-plate$" }, blur = true, ignore_alpha = 0.45, xray = true })
             sula_dock_flat:set_enabled(${plates && !off})
             sula_widget = sula_widget or hl.layer_rule({ name = "sula-widget", match = { namespace = "^sula-widget$" }, no_anim = true })
-            sula_catcher = sula_catcher or hl.layer_rule({ name = "sula-catcher", match = { namespace = "^sula-(catcher|shade)$" }, no_anim = true })
+            sula_still = sula_still or hl.layer_rule({ name = "sula-still", match = { namespace = "^sula-(menu|catcher|shade|ghost|color-picker)$" }, no_anim = true })
             sula_shots = sula_shots or hl.layer_rule({ name = "sula-shots", match = { namespace = "^sula-shot(-[a-z]+)?$" }, no_anim = true })
             sula_switcher = sula_switcher or hl.layer_rule({ name = "sula-switcher", match = { namespace = "^sula-switcher$" }, no_anim = true })
             sula_switcher_flat = sula_switcher_flat or hl.layer_rule({ name = "sula-switcher-flat", match = { namespace = "^sula-switcher$" }, blur = true, ignore_alpha = 0.45, xray = true })
