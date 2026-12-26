@@ -61,6 +61,7 @@ Singleton {
             done(result);
         };
         xhr.open("GET", "https://lrclib.net/api/" + path + "?" + query);
+        xhr.setRequestHeader("Lrclib-Client", "Sula (https://github.com/pedrolourencosilva/sula)");   // they ask apps to say who they are
         xhr.send();
     }
 
