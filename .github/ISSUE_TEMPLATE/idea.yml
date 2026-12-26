@@ -1,0 +1,15 @@
+name: Suggest an idea
+description: Something Sula could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it help you do?
+      description: Say how you do it today, if you do. Another desktop that does it well is a good example.

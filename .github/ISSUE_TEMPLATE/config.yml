@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/pedrolourencosilva/sula/discussions/categories/q-a
+    about: Help with installing or using Sula
+  - name: Show your setup
+    url: https://github.com/pedrolourencosilva/sula/discussions/categories/show-and-tell
+    about: Share how your desktop looks

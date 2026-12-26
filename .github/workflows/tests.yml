@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "assets/readme/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 30
+    steps:
+      # Hyprland is not here: no test opens a window or needs one
+      - name: Install what the tests use
+        run: >
+          pacman -Syu --noconfirm --needed
+          base-devel cmake dbus git jq lua nodejs python python-gobject quickshell
+          qt6-base qt6-declarative qt6-svg qt6-wayland ttf-dejavu wayland-protocols xdg-utils
+      - uses: actions/checkout@v4
+      - name: Prepare a user, as the tests do not expect root
+        run: useradd -m tester && chown -R tester .
+      - name: Build
+        run: runuser -u tester -- sh -c 'cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release && cmake --build native/build'
+      - name: Test
+        run: runuser -u tester -- env HOME=/home/tester tests/run

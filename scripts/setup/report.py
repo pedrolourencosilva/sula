@@ -56,9 +56,8 @@ def text():
     return clean("\n".join([f"{name:<12}{value}" for name, value in rows] + [f"  {row}" for row in frames]))
 
 
-def form(details):
-    body = f"What happened?\n\n\nWhat were you doing before it happened?\n\n\n```\n{details}\n```\n"
-    return NEW + "?" + urllib.parse.urlencode({"body": body}, quote_via=urllib.parse.quote)
+def form(details):   # the names are those of the fields in .github/ISSUE_TEMPLATE/bug.yml
+    return NEW + "?" + urllib.parse.urlencode({"template": "bug.yml", "details": details}, quote_via=urllib.parse.quote)
 
 
 def open_form(details):
