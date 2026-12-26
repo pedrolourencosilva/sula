@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs the tests: all of them, or those named (tests/run telemetry shortcuts). Each works on copies, in a folder of its own.
+cd "$(dirname "$0")" || exit 1
+log=$(mktemp) || exit 1
+trap 'rm -f -- "$log"' EXIT
+[ $# -gt 0 ] || set -- $(for one in *; do case $one in run|fake-bluez|*.py|__pycache__) ;; *) echo "$one" ;; esac; done)
+failed=0
+for one do
+    if env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME timeout --kill-after=5 180 "./$one" >"$log" 2>&1; then
+        echo "ok    $one"
+    else
+        echo "FAIL  $one"
+        tail -n 15 "$log" | sed 's/^/      /'
+        failed=1
+    fi
+done
+exit $failed

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The switches of App appearance reach other programs, with and without a provider of the person's, in a
-disposable Quickshell. What each program gets is in test-apps."""
+disposable Quickshell. What each program gets is in tests/apps."""
 import json
 import os
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""For the test-* here: sula copied to a test's own folder, whole or one piece at a time. A single piece goes to a flat
+"""For the tests here: sula copied to a test's own folder, whole or one piece at a time. A single piece goes to a flat
 folder, which has no others to import from."""
 import shutil
 

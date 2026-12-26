@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Tests the pairing agent (native/sula-bluetooth.c) against scripts/fake-bluez, on a bus of its own.
-Usage: scripts/test-bluetooth-agent [program]   (default: native/build/sula-bluetooth)"""
+"""Tests the pairing agent (native/sula-bluetooth.c) against tests/fake-bluez, on a bus of its own.
+Usage: tests/bluetooth-agent [program]   (default: native/build/sula-bluetooth)"""
 import os
 import socket
 import subprocess
