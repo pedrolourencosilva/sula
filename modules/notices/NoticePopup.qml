@@ -85,8 +85,9 @@ Scope {
             readonly property real from: popup.fullscreen || popup.loose ? 0 : Place.edge(screen)
             margins { left: popup.joinLeft - margin; top: from; bottom: from }   // room for the shadow at each side
             implicitWidth: 2 * margin + Theme.noticeWidth
-            readonly property bool detached: popup.loose || Options.detachedMenus && !popup.fullscreen
-            implicitHeight: Theme.menuMaxHeight + margin + glass.offset
+            readonly property real apart: popup.loose ? 1 : popup.fullscreen ? 0 : Place.apart
+            readonly property bool detached: apart > 0.5
+            implicitHeight: Theme.menuMaxHeight + margin + (popup.loose ? Theme.menuRadius : Theme.contextPadding)
             // Over a full screen window the bar is not there: it comes out of the edge.
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -100,7 +101,8 @@ Scope {
                 id: glass
                 side: popup.side
                 detached: panel.detached
-                offset: popup.loose ? Theme.menuRadius : detached ? Options.menuOffset : 0   // loose, as far from the top as from the side
+                apart: panel.apart
+                offset: popup.loose ? Theme.menuRadius : Theme.contextPadding * clear   // loose, as far from the top as from the side
                 anchors.fill: parent
                 screen: panel.screen
                 across: popup.joinLeft - panel.margin

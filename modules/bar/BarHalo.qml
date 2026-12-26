@@ -9,7 +9,7 @@ Item {
     required property Item of
     property real strength: 1
     property matrix4x4 needs: BarTone.shade
-    property bool needed: Options.floatingBar && BarTone.shaded
+    property bool needed: Place.plate < 1 && BarTone.shaded
 
     Loader {
         anchors.fill: parent
@@ -25,7 +25,7 @@ Item {
             // A child, not only a property: outside the window's items, sula crashed when the screen went away
             ShaderEffectSource { id: taken; visible: false; sourceItem: halo.of; smooth: true; textureSize: small }
             layer { enabled: true; smooth: true; textureSize: small }
-            opacity: halo.strength
+            opacity: halo.strength * (1 - Place.plate)   // comes as the glass of the bar goes
             fragmentShader: Qt.resolvedUrl("../../common/halo.frag.qsb")
         }
     }

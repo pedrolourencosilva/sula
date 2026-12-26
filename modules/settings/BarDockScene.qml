@@ -46,20 +46,18 @@ PictureFade {
 
     WallpaperPicture { anchors.fill: parent }
 
-    // The menu goes back into the bar and comes out again as another style or side has it, as the real ones do.
+    // The menu goes back into the bar and comes out again on another side. With another style, it moves as the real ones do (Place).
     QtObject {
         id: chosen
-        readonly property string style: Options.barStyle
         readonly property string side: Options.barSide
         readonly property bool first: Options.dockEnabled && Options.dockSide === "right" && !Place.isUpright(side)   // the dock is at the end: at the other
-        readonly property string all: [style, side, first].join()
+        readonly property string all: [side, first].join()
     }
     Item {
         id: menu
-        property string style: chosen.style
         property string side: chosen.side
         property bool first: chosen.first
-        readonly property string all: [style, side, first].join()
+        readonly property string all: [side, first].join()
         readonly property bool upright: Place.isUpright(side)
         readonly property real grown: Math.max(0, out.grown())
         Spring {
@@ -68,7 +66,7 @@ PictureFade {
             target: menu.all === chosen.all ? 1 : 0
             onValueChanged: if (value < 0.02 && menu.all !== chosen.all) Qt.callLater(menu.follow)
         }
-        function follow() { style = chosen.style; side = chosen.side; first = chosen.first; }
+        function follow() { side = chosen.side; first = chosen.first; }
         Component.onCompleted: follow()   // from here on it changes only once it is back in the bar
 
         // From the inner edge of the bar to the other side of the screen
@@ -76,7 +74,7 @@ PictureFade {
         y: side === "top" ? bar.thick : 0
         width: scene.width - (upright ? bar.thick : 0)
         height: scene.height - (upright ? 0 : bar.thick)
-        readonly property real gap: style === "connected" ? 0 : Theme.contextPadding * Math.min(1, 3 * grown)   // closes as it goes back
+        readonly property real gap: Theme.contextPadding * Place.clear * Math.min(1, 3 * grown)   // closes as it goes back
         opacity: scene.within(12 * grown)
         readonly property real along: upright ? 84 : 104
         readonly property real deep: (upright ? 104 : 84) * grown
@@ -88,7 +86,8 @@ PictureFade {
             windows: false
             low: true
             down: bar.thick
-            detached: menu.style !== "connected"
+            detached: Place.apart > 0.5
+            apart: Place.apart
             offset: menu.gap
             l: menu.from
             r: menu.from + menu.along
@@ -115,8 +114,8 @@ PictureFade {
     Item {   // the glass of the bar, which fades to its new side
         readonly property bool upright: menu.upright
         visible: scene.fluid && opacity > 0
-        opacity: scene.within(lit.value)
-        Spring { id: lit; target: menu.style !== "floating" && menu.side === chosen.side && !Options.floatingBar ? 1 : 0 }
+        opacity: scene.within(lit.value) * Place.plate
+        Spring { id: lit; target: menu.side === chosen.side ? 1 : 0 }
         x: menu.side === "right" ? scene.width - bar.thick : 0
         y: menu.side === "bottom" ? scene.height - bar.thick : 0
         width: upright ? bar.thick : scene.width
@@ -125,12 +124,13 @@ PictureFade {
             side: menu.side
             Loader {
                 anchors.fill: parent
-                active: scene.fluid
+                active: scene.fluid && Place.plate > 0
                 sourceComponent: HangGlass {
                     side: menu.side
                     screen: scene.screen
                     base: bar.thick
-                    pieces: menu.style === "connected" && menu.deep > 0
+                    apart: Place.apart
+                    pieces: Place.apart < 1 && menu.deep > 0
                         ? [Qt.vector4d(menu.from, menu.from + menu.along, Math.max(1, 2 * corner), corner)] : []
                     readonly property real corner: Math.min(Theme.settingsButtonRadius, menu.deep / 2)
                 }
@@ -150,8 +150,7 @@ PictureFade {
             width: bar.plateWidth; height: bar.plateHeight
             visible: !scene.fluid
             color: BarTone.color
-            opacity: scene.within(strip.value)
-            Spring { id: strip; target: Options.floatingBar ? 0 : 1 }
+            opacity: Place.plate
         }
         Repeater {   // the mark and the workspaces, the clock, what is at the end: from the middle, along the bar
             model: [{ end: -1, at: 14, size: 6 }, { end: -1, at: 30, size: 6, long: 14 }, { end: -1, at: 45, size: 5 }, { end: 0, at: 0, size: 5, long: 44 },

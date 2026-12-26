@@ -15,7 +15,7 @@ Singleton {
     property string dock: "bottom"
     readonly property real barOut: Math.max(0, Math.min(1, barMove.value))     // 0 in its place, 1 out of the screen
     readonly property real dockOut: Math.max(0, Math.min(1, dockMove.value))
-    Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); }
+    Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); apartMove.snap(); plateMove.snap(); }
     readonly property bool dockHere: Options.dockEnabled || dockOut < 0.98   // turned off, it goes out by its edge and is then unloaded
     property bool held: false      // the settings, open as a menu, go back into the bar before it goes
     readonly property bool turning: Options.barSide !== bar || barOut > 0.02
@@ -30,6 +30,19 @@ Singleton {
         target: Options.dockSide !== place.dock || !Options.dockEnabled ? 1 : 0
         onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turn)
     }
+    // The style of the bar, as it changes: how far its menus are from being one piece with it, and how much of its own glass it has.
+    // First the curves where a menu joins the bar straighten, then the top of the menu slides out from under it. Back, the same.
+    Spring { id: apartMove; moves: true; target: Options.detachedMenus ? 1 : 0 }
+    Spring { id: plateMove; target: Options.floatingBar ? 0 : 1 }
+    readonly property real apart: Math.max(0, Math.min(1, apartMove.value))
+    readonly property real joint: jointAt(apart)
+    readonly property real clear: clearAt(apart)
+    readonly property real plate: Math.max(0, Math.min(1, plateMove.value))
+    function jointAt(apart) { return Math.max(0, 1 - 2 * apart); }   // 1: joined, with the whole curve
+    function clearAt(apart) { return Math.max(0, 2 * apart - 1); }   // 1: off it, by its whole gap
+    // Where the top of a menu is, from where it will be: until it is off the bar it goes on under it, further than its round edge
+    function riseAt(apart, corner) { return -(1 - clearAt(apart)) * (corner + 24); }
+
     // When they trade sides, neither comes in where the other has not gone out yet.
     function turn() {
         const barGone = barMove.target === 1 && barMove.value > 0.98, dockGone = dockMove.target === 1 && dockMove.value > 0.98;

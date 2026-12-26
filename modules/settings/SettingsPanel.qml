@@ -22,8 +22,8 @@ Scope {
     readonly property Item openItem: open ? opener : null   // as in MenuHost: the bars leave it open
 
     // On a screen too small for it, it gives way.
-    readonly property int menuWidth: Math.min(Theme.settingsWindowWidth, window.screen.width - 2 * Theme.menuRadius - (upright ? Theme.barHeight + Options.menuOffset : 0))
-    readonly property int menuHeight: Math.min(Theme.settingsWindowHeight, window.screen.height - (upright ? 2 * Theme.menuRadius : Theme.barHeight + Theme.shadowReach + Options.menuOffset))
+    readonly property int menuWidth: Math.min(Theme.settingsWindowWidth, window.screen.width - 2 * Theme.menuRadius - (upright ? Theme.barHeight + Theme.contextPadding : 0))
+    readonly property int menuHeight: Math.min(Theme.settingsWindowHeight, window.screen.height - (upright ? 2 * Theme.menuRadius : Theme.barHeight + Theme.shadowReach + Theme.contextPadding))
     readonly property bool upright: Place.upright
     readonly property real wide: upright ? menuHeight : menuWidth   // along the bar
     readonly property real deep: upright ? menuWidth : menuHeight   // and away from it
@@ -189,9 +189,9 @@ Scope {
                 right: from
             }
             readonly property real length: host.wide + margin + marginAfter
-            readonly property real reach: host.deep + Theme.shadowReach + Theme.shadowDrop + glass.offset
+            readonly property real reach: host.deep + Theme.shadowReach + Theme.shadowDrop + Theme.contextPadding
             implicitWidth: host.upright ? reach : length
-            readonly property bool detached: Options.detachedMenus
+            readonly property bool detached: Place.apart > 0.5
             implicitHeight: host.upright ? length : reach
             exclusionMode: ExclusionMode.Ignore   // from where the bar ends
             WlrLayershell.namespace: "sula-menu"   // to share its blur rule
@@ -209,6 +209,7 @@ Scope {
             MenuGlass {
                 id: glass
                 detached: panel.detached
+                apart: Place.apart
                 high: true
                 keepsPicture: true
                 waits: host.notices?.clears ?? false

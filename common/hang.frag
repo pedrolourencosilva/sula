@@ -15,7 +15,11 @@ layout(std140, binding = 0) uniform buf {
     float bezel;      // width of the round edge
     float depth;      // how thick the glass is, for that width
     float frost;
-    float separate;
+    float separate;   // 0 to 1: how far off the bar it is
+    float joint;      // 1 to 0: how much of the curve where a piece joins the bar is left
+    float leave;      // 0 to 1, for the bar: how much of its edge is back where a piece was
+    float alone;      // 1: only a piece, with no bar
+    float rise;       // where its top is, while it leaves the bar
     float faceMip;
     float faceSpread;
     float clarityActive;
@@ -67,24 +71,25 @@ float one(vec2 p, vec4 g, float least) {   // the bar and a piece; inside, corne
     float r = min(max(g.w, least), 0.5 * (g.y - g.x));
     vec2 q = vec2(abs(p.x - 0.5 * (g.x + g.y)) - 0.5 * (g.y - g.x), p.y - g.z) + r;
     float box = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
-    vec2 u = max(g.w - vec2(p.y, box), 0.0);
-    return max(g.w, min(p.y, box)) - length(u);
+    float j = g.w * joint;
+    vec2 u = max(j - vec2(p.y, box), 0.0);
+    return max(j, min(p.y, box)) - length(u);
 }
 float sdf(vec2 p, float least) {
-    if (separate > 0.0) {
-        vec2 halfBox = vec2(piece0.y - piece0.x, piece0.z) * 0.5;
+    if (alone > 0.0) {
+        vec2 halfBox = vec2(piece0.y - piece0.x, piece0.z - rise) * 0.5;
         float r = min(max(piece0.w, least), min(halfBox.x, halfBox.y));
-        vec2 q = abs(p - vec2(piece0.x + halfBox.x, halfBox.y)) - halfBox + r;
+        vec2 q = abs(p - vec2(piece0.x + halfBox.x, rise + halfBox.y)) - halfBox + r;
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
     }
     float d = p.y;
     if (piece0.w >= 0.0) d = min(d, one(p, piece0, least));
     if (piece1.w >= 0.0) d = min(d, one(p, piece1, least));
     if (piece2.w >= 0.0) d = min(d, one(p, piece2, least));
-    return d;
+    return mix(d, p.y, leave);
 }
 vec3 paper(vec2 p, float level) {
-    if (separate > 0.0) {   // detached: the selected optic's own backdrop until the wallpaper has come, then it fades in
+    if (alone > 0.0) {   // detached: the selected optic's own backdrop until the wallpaper has come, then it fades in
         if (seen <= 0.0) return fallbackBackdrop.rgb;
         if (seen < 1.0) return mix(fallbackBackdrop.rgb, textureLod(source, onto(p, wall), level).rgb, seen);
     }
@@ -167,9 +172,9 @@ vec3 darkGlass(vec3 near, vec3 around) {
     return o;
 }
 void trialOptic(vec2 p, float d, float cover) {
-    float s = shown * (separate > 0.0 ? 1.0 : smoothstep(0.0, blend, p.y));
+    float s = shown * mix(smoothstep(0.0, blend, p.y), 1.0, separate);
     bool clear = now > 1.5 && now < 2.5, pale = now > 4.5, night = now > 5.5;
-    float k = clear ? 0.0 : thick * (separate > 0.0 ? 1.0 : smoothstep(0.0, 24.0, p.y));   // the bar's own thickness where a menu joins it
+    float k = clear ? 0.0 : thick * mix(smoothstep(0.0, 24.0, p.y), 1.0, separate);   // the bar's own thickness where a menu joins it
     float w = clear ? 0.37 * half_ : 12.0 + 10.0 * k;
     float inside = sdf(p, w);
     float depth = -inside, t = clamp(depth / w, 0.0, 1.0), u = 1.0 - t;
@@ -240,7 +245,7 @@ void main() {
     float d = sdf(p, 0.0);
     float cover = clamp(0.5 - d * density, 0.0, 1.0);
     if (cover <= 0.0) { fragColor = vec4(0.0); return; }
-    if (now > 0.5 && (seen > 0.0 || separate > 0.0)) {
+    if (now > 0.5 && (seen > 0.0 || alone > 0.0)) {
         trialOptic(p, d, cover);
 #ifdef TURN
         if (turn < 1.0 && opticFrom > 0.5) {
@@ -252,7 +257,7 @@ void main() {
 #endif
         return;
     }
-    float s = shown * (separate > 0.0 ? 1.0 : smoothstep(0.0, blend, p.y));
+    float s = shown * mix(smoothstep(0.0, blend, p.y), 1.0, separate);
     vec3 soft = blurred(p, s);
     float light = dot(soft, LUMA), veil = needed(soft);
     vec4 plate = vec4(mix(soft, tint.rgb, veil), 1.0);

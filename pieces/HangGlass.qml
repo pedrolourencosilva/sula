@@ -13,7 +13,12 @@ ShaderEffect {
     property real down: 0
     property real base: down         // where the bar ends, or the edge of the screen when there is no bar
     property bool detached: false
-    readonly property real separate: detached ? 1 : 0
+    property real apart: detached ? 1 : 0    // on the way from one to the other: see Place
+    readonly property real alone: detached ? 1 : 0
+    readonly property real separate: detached ? Place.clearAt(apart) : 0
+    readonly property real leave: detached ? 0 : Place.clearAt(apart)
+    readonly property real joint: Place.jointAt(apart)
+    property real rise: 0
     property bool windows: false     // shows the windows behind, and not only the wallpaper
     property real diffuseBevel: 0
     // The optic (common/hang.frag), by name: "stock" the plain liquid glass, "regular", "clear", "regular4", "regular4soft", "light" or "dark" (Options.liquidOptic)

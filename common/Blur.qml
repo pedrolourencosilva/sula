@@ -21,7 +21,7 @@ import qs.common.options
 Singleton {
     readonly property bool off: !Options.blur || Options.transparency <= 0
     readonly property bool dockGlass: Options.dockGlass
-    readonly property bool floatingBar: Options.floatingBar
+    readonly property bool floatingBar: Place.plate <= 0   // once its glass has gone
     readonly property bool liquid: Options.liquid   // the menus blur by themselves, and the dock is clear
     readonly property bool plates: dockGlass && !liquid   // a flat dock is blurred as the bar, with only the wallpaper
     readonly property bool turning: Place.turning

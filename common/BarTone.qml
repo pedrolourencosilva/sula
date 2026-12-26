@@ -26,6 +26,7 @@ Singleton {
     function lit(t) { return Qt.alpha(Theme.text, Theme.dimmed.a + (Theme.text.a - Theme.dimmed.a) * Math.max(0, Math.min(1, t))); }   // from dimmed to the text, under the pointer
     // The same for a colour that may be dimmed: under the pointer it is as strong as the text, or the box takes its contrast away.
     function raise(c, t) { return Qt.alpha(c, Math.max(c.a, c.a + (Theme.text.a - c.a) * Math.max(0, Math.min(1, t)))); }
+    function between(a, b, t) { return t <= 0 ? a : t >= 1 ? b : Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); }   // with how solid they are
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1); }
 
     // The colours: the base, what opens over it when solid and with glass, and the dark of the tooltips.
@@ -62,7 +63,7 @@ Singleton {
     // Chosen by the average light of the wallpaper along the bar, as macOS does. But dark only where it can be read all along:
     // else white with a shadow, as light behind dark text looked like a glow.
     // From one to the other on the spring, as the text of the Material.
-    readonly property color barInk: Options.floatingBar && cells.length > 0 ? barInked.now : Theme.text
+    readonly property color barInk: cells.length === 0 ? Theme.text : between(barInked.now, Theme.text, Place.plate)   // with its own glass, the text of the menus
     Tint { id: barInked; to: tone.barInkAtRest }
     readonly property color barInkAtRest: {
         const ink = inkOver(cells);
@@ -83,7 +84,7 @@ Singleton {
     }
     // The shadow behind the text of the floating bar: one ink cannot be readable all along a wallpaper with
     // light and dark parts. In each of the 16 parts as dense as its dimmed ink needs (barDimmed), so it may be nowhere.
-    readonly property var shadeAtRest: Options.floatingBar ? cells.map(cell => shadeOver(cell)) : []
+    readonly property var shadeAtRest: Options.floatingBar || Place.plate < 1 ? cells.map(cell => shadeOver(cell)) : []
     property var shadeFrom: []
     property var shadeTo: []
     onShadeAtRestChanged: {   // from where it is, on the spring, with the ink

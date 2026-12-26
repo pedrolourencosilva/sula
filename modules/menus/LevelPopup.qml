@@ -64,9 +64,10 @@ Scope {
             readonly property real from: overFullscreen ? 0 : Place.edge(screen)
             margins { top: from; bottom: from; left: from; right: from }   // only the one of its edge counts
             readonly property real length: Theme.levelWidth + 2 * margin
-            readonly property real reach: Theme.levelHeight + margin + glass.offset   // also room for the spring, and see Bar
+            readonly property real reach: Theme.levelHeight + margin + Theme.contextPadding   // also room for the spring, and see Bar
             implicitWidth: popup.upright ? reach : length
-            readonly property bool detached: Options.detachedMenus && !panel.overFullscreen
+            readonly property real apart: panel.overFullscreen ? 0 : Place.apart
+            readonly property bool detached: apart > 0.5
             implicitHeight: popup.upright ? length : reach
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -76,6 +77,7 @@ Scope {
             MenuGlass {
                 id: glass
                 detached: panel.detached
+                apart: panel.apart
                 anchors.fill: parent
                 screen: panel.screen
                 across: popup.joinLeft - panel.margin

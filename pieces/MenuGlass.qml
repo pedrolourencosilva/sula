@@ -16,7 +16,11 @@ Item {
     property real across: 0          // where it is on the screen
     property real down: Theme.barHeight
     property bool detached: false
-    property int offset: detached ? Options.menuOffset : 0
+    property real apart: detached ? 1 : 0   // on the way from one to the other: see Place
+    readonly property real clear: Place.clearAt(apart)
+    readonly property real flare: c * Place.jointAt(apart)
+    readonly property real rise: detached ? Place.riseAt(apart, c) : 0
+    property real offset: Theme.contextPadding * clear
     property real fade: b   // how far down it reaches its full density
     // For a menu where the material is chosen: the picture of the screen is taken as it opens and
     // kept. Taken on coming back to liquid, it would have this menu in it.
@@ -45,10 +49,10 @@ Item {
         ShaderEffect {
             readonly property real around: reach + drop
             x: root.l - around
-            y: root.offset - topRoom
+            y: 0
             width: root.r - root.l + 2 * around
-            height: root.b + around + topRoom
-            readonly property real topRoom: root.detached ? root.offset : 0
+            height: root.offset + root.b + around
+            readonly property real topRoom: root.detached ? root.offset + root.rise : 0
             readonly property real separate: root.detached ? 1 : 0
             visible: root.b > 0
             // Goes with the last of the glass, while the corners shrink: whole, it would vanish in one frame.
@@ -61,7 +65,7 @@ Item {
             property real contactDrop: Theme.contactShadowDrop
             property real radius: root.c   // a circle, just inside the curve of the glass: no gap
             property size size: Qt.size(width, height)
-            property size glass: Qt.size(root.r - root.l, root.b)
+            property size glass: Qt.size(root.r - root.l, root.detached ? root.b - root.rise : root.b)
             // With the liquid glass it goes by what is behind, in the picture the glass has of it.
             readonly property Item source: root.fluid ? liquid.item?.screenshot ?? null : null
             readonly property real follows: source ? liquid.item.shown : 0
@@ -76,9 +80,9 @@ Item {
         Loader {
             id: liquid   // only as large as the glass: the window may be as wide as the screen
             x: root.l - root.c
-            y: root.offset
+            y: root.clear < 1 ? 0 : root.offset   // on its way out from under the bar, from there
             width: root.r - root.l + 2 * root.c
-            height: Math.min(canvas.height - y, root.b + 1)
+            height: Math.min(canvas.height - y, root.offset - y + root.b + 1)
             active: (root.fluid || root.keepsPicture) && root.screen !== null
             visible: root.fluid
             sourceComponent: HangGlass {
@@ -92,8 +96,11 @@ Item {
                 opticName: root.optic
                 extent: root.extent
                 across: root.across + root.l - root.c
-                down: root.down + root.offset
+                down: root.down + liquid.y
+                base: root.down + root.offset
                 detached: root.detached
+                apart: root.apart
+                rise: root.rise
                 pieces: [Qt.vector4d(root.across + root.l, root.across + root.r, root.b, root.c)]
             }
         }
@@ -111,14 +118,14 @@ Item {
                     GradientStop { position: 0; color: BarTone.color }
                     GradientStop { position: 1; color: BarTone.menu }
                 }
-                startX: root.l - root.c; startY: 0
-                PathQuad { controlX: root.l; controlY: 0; x: root.l; y: root.c }
+                startX: root.l - root.flare; startY: 0
+                PathQuad { controlX: root.l; controlY: 0; x: root.l; y: root.flare }
                 PathLine { x: root.l; y: root.b - root.c }
                 PathQuad { controlX: root.l; controlY: root.b; x: root.l + root.c; y: root.b }
                 PathLine { x: root.r - root.c; y: root.b }
                 PathQuad { controlX: root.r; controlY: root.b; x: root.r; y: root.b - root.c }
-                PathLine { x: root.r; y: root.c }
-                PathQuad { controlX: root.r; controlY: 0; x: root.r + root.c; y: 0 }
+                PathLine { x: root.r; y: root.flare }
+                PathQuad { controlX: root.r; controlY: 0; x: root.r + root.flare; y: 0 }
             }
         }
 
@@ -131,25 +138,35 @@ Item {
                 strokeWidth: 1
                 strokeColor: Theme.hairline
                 fillColor: "transparent"
-                startX: root.l - root.c; startY: -0.5
-                PathQuad { controlX: root.l; controlY: -0.5; x: root.l; y: root.c }
+                startX: root.l - root.flare; startY: -0.5
+                PathQuad { controlX: root.l; controlY: -0.5; x: root.l; y: root.flare }
                 PathLine { x: root.l; y: root.b - root.c }
                 PathQuad { controlX: root.l; controlY: root.b; x: root.l + root.c; y: root.b }
                 PathLine { x: root.r - root.c; y: root.b }
                 PathQuad { controlX: root.r; controlY: root.b; x: root.r; y: root.b - root.c }
-                PathLine { x: root.r; y: root.c }
-                PathQuad { controlX: root.r; controlY: -0.5; x: root.r + root.c; y: -0.5 }
+                PathLine { x: root.r; y: root.flare }
+                PathQuad { controlX: root.r; controlY: -0.5; x: root.r + root.flare; y: -0.5 }
             }
         }
-        Rectangle {
+        Item {
             visible: root.detached && !root.fluid
-            x: root.l
-            y: root.offset
-            width: Math.max(0, root.r - root.l)
-            height: root.b
-            radius: root.c
-            color: BarTone.menu
-            border.color: Theme.hairline
+            anchors.fill: parent
+            clip: root.clear < 1   // what is still under the bar
+            Rectangle {
+                x: root.l
+                y: root.offset + root.rise
+                width: Math.max(0, root.r - root.l)
+                height: root.b - root.rise
+                radius: root.c
+                color: BarTone.menu
+                gradient: root.clear < 1 ? leaving : null
+                border.color: Theme.hairline
+                Gradient {   // from the shade it has joined to its own
+                    id: leaving
+                    GradientStop { position: -root.rise / Math.max(1, root.b - root.rise); color: BarTone.between(BarTone.color, BarTone.menu, root.clear) }
+                    GradientStop { position: Math.min(1, (root.fade - root.rise) / Math.max(1, root.b - root.rise)); color: BarTone.menu }
+                }
+            }
         }
     }
 }

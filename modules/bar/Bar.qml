@@ -73,7 +73,7 @@ PanelWindow {
     NoticePopup { id: noticePopup; screen: bar.modelData; menus: [menuHost, settings] }
     // The glass that hangs from the bar now, from left to right.
     readonly property var joins: {
-        if (Options.detachedMenus) return [];
+        if (Place.apart >= 1) return [];
         const found = [];
         for (const glass of [menuHost, settings, launcher.strip, launcher, levelPopup, noticePopup]) {   // of two over each other, the first
             if (glass.joined && !found.some(g => g.joinLeft <= glass.joinRight && glass.joinLeft <= g.joinRight)) found.push(glass);
@@ -93,7 +93,7 @@ PanelWindow {
         // Another side was chosen: it leaves by its edge and comes in by the new one
         readonly property rect at: Place.box(Place.bar, 0, -Place.barOut * (Theme.barHeight + 1), bar.upright ? bar.height : bar.width, Theme.barHeight, bar.width, bar.height)
         x: at.x; y: at.y; width: at.width; height: at.height
-        color: Options.floatingBar || Options.liquid ? "transparent" : BarTone.color
+        color: Options.liquid ? "transparent" : Qt.alpha(BarTone.color, BarTone.color.a * Place.plate)
         // Floating, the bar is edited in the dark with the rest: lit, the wallpaper behind it looked like a strip.
         readonly property real shaded: Options.floatingBar ? edit.shown : 0
         Loader {
@@ -114,10 +114,12 @@ PanelWindow {
             id: lined
             Loader {
                 anchors.fill: parent
-                active: Options.liquid && !Options.floatingBar
+                active: Options.liquid && Place.plate > 0
+                opacity: Place.plate
                 sourceComponent: HangGlass {
                     screen: bar.modelData
                     base: Theme.barHeight
+                    apart: Place.apart
                     // only its top shows here
                     pieces: bar.joins.slice(0, 3).map(g => Qt.vector4d(g.joinLeft, g.joinRight, Math.max(1, 2 * g.joinCorner), g.joinCorner))
                 }
@@ -126,21 +128,36 @@ PanelWindow {
             // The line at its inner edge. Where a menu joins the bar, it bends into the outline of the menu.
             // A number as the model, and not the list: the pieces stay while the glass moves.
             Repeater {
-                model: Options.floatingBar || Options.liquid ? 0 : bar.joins.length + 1
+                model: Place.plate <= 0 || Options.liquid ? 0 : bar.joins.length + 1
                 Rectangle {
                     required property int index
                     readonly property var before: bar.joins[index - 1] ?? null
                     readonly property var after: bar.joins[index] ?? null
-                    x: before ? before.joinRight + before.joinCorner : 0
-                    width: Math.max(0, (after ? after.joinLeft - after.joinCorner : lined.width) - x)
+                    x: before ? before.joinRight + before.joinCorner * Place.joint : 0
+                    width: Math.max(0, (after ? after.joinLeft - after.joinCorner * Place.joint : lined.width) - x)
                     anchors.bottom: parent.bottom
                     height: 1
+                    opacity: Place.plate
                     color: Theme.hairline
                     antialiasing: true   // as soft as the curve
                 }
             }
+            Repeater {   // and over a menu that leaves it, or comes back
+                model: Options.liquid || Place.clear <= 0 ? 0 : bar.joins.length
+                Rectangle {
+                    required property int index
+                    readonly property var glass: bar.joins[index] ?? null
+                    x: glass?.joinLeft ?? 0
+                    width: (glass?.joinRight ?? 0) - x
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    opacity: Place.plate * Place.clear
+                    color: Theme.hairline
+                }
+            }
             Item {
                 anchors.fill: parent
+                opacity: Place.plate
                 clip: true   // the rest of the curve is drawn by the menu
                 Repeater {
                     model: Options.liquid ? 0 : bar.joins.length
@@ -149,8 +166,8 @@ PanelWindow {
                         required property int index
                         readonly property var glass: bar.joins[index] ?? null
                         height: lined.height
-                        Bend { x: (join.glass?.joinLeft ?? 0) - size; size: join.glass?.joinCorner ?? 0 }
-                        Bend { x: join.glass?.joinRight ?? 0; size: join.glass?.joinCorner ?? 0; from: size; to: 0 }
+                        Bend { x: (join.glass?.joinLeft ?? 0) - size; size: (join.glass?.joinCorner ?? 0) * Place.joint }
+                        Bend { x: join.glass?.joinRight ?? 0; size: (join.glass?.joinCorner ?? 0) * Place.joint; from: size; to: 0 }
                     }
                 }
             }

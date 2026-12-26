@@ -176,9 +176,10 @@ Scope {
                 overFullscreen = host.passive && Notices.fullscreenOn(screen);
                 overEdit = Arrange.screen === screen.name;
             }
-            readonly property bool detached: host.place !== null || Options.detachedMenus && !overFullscreen
+            readonly property real apart: host.place !== null ? 1 : overFullscreen ? 0 : Place.apart
+            readonly property bool detached: apart > 0.5
             readonly property int around: Theme.shadowReach + Theme.shadowDrop
-            readonly property real reach: Math.min(host.upright ? screen.width : screen.height, Theme.menuMaxHeight + around + glass.offset)
+            readonly property real reach: Math.min(host.upright ? screen.width : screen.height, Theme.menuMaxHeight + around + Theme.contextPadding)
             implicitWidth: host.upright ? reach : screen.width
             implicitHeight: host.upright ? screen.height : reach
 
@@ -253,10 +254,10 @@ Scope {
                 id: glass
                 side: host.side
                 detached: panel.detached
+                apart: panel.apart
                 y: panel.hang
                 width: parent.width
                 height: parent.height - y
-                offset: host.place ? Theme.contextPadding : detached ? Options.menuOffset : 0
                 screen: panel.screen
                 waits: host.notices?.clears ?? false
                 down: panel.from + y
