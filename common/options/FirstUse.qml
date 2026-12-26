@@ -46,8 +46,8 @@ Singleton {
     // The glass of these cards (and Telemetry's) is a picture of the screen as it opens: before the wallpaper is there, it kept what was under it
     property bool drawn: false
     property bool heard: false   // from the process that draws the wallpaper (DesktopMenu), a moment before Hyprland shows it
-    Timer { interval: first.heard ? 500 : 4000; running: !first.drawn; onTriggered: first.drawn = true }   // 4 s: another program draws it
-    property string asked: ""   // the screen it was asked for on
+    Timer { interval: first.heard ? 500 : 4000; running: !first.drawn; onTriggered: { if (first.asked === "") first.asked = Hyprland.focusedMonitor?.name ?? ""; first.drawn = true; } }   // 4 s: another program draws it
+    property string asked: ""   // the screen it was asked for on, or the one in use as sula starts
     readonly property string screen: (Quickshell.screens.find(one => one.name === asked) ?? Quickshell.screens[0])?.name ?? ""
     function welcome() {
         asked = Hyprland.focusedMonitor?.name ?? "";
