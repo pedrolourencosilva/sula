@@ -8,16 +8,20 @@
 shell="$HOME/.config/quickshell/sula/shell.qml"
 
 pids() {
-    qs list --all --json | python3 -c '
-import json, os, sys
+    # What it says before the list, such as a warning about the locale, is not of it. With none running there is no list.
+    LC_ALL=C.UTF-8 qs list --all --json | python3 -c '
+import json, os, re, sys
 want = os.path.realpath(sys.argv[1])
-for i in json.load(sys.stdin):
+said = sys.stdin.read()
+start = re.search(r"^\[", said, re.M)
+for i in json.loads(said[start.start():]) if start else []:
     if os.path.realpath(i["config_path"]) == want:
         print(i["pid"])
 ' "$shell"
 }
 
-for pid in $(pids); do
+running=$(pids) || exit 1   # not known: another one would go on top of it
+for pid in $running; do
     # First what would start it again (scripts/start)
     parent=$(sed 's/.*) . \([0-9]*\) .*/\1/' "/proc/$pid/stat" 2>/dev/null)
     case $(tr '\0' ' ' 2>/dev/null <"/proc/${parent:-0}/cmdline") in *"scripts/start "*) kill -KILL "$parent" ;; esac
