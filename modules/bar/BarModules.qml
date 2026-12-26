@@ -197,6 +197,8 @@ Item {
             icon: Icons.sula
             active: modules.settingsMenu.open || Settings.open
             onLeftPressed: modules.settingsMenu.prepare()
+            onPointedChanged: if (!pointed) modules.settingsMenu.unexpect()
+            Timer { running: markItem.pointed && !markItem.active; interval: 120; onTriggered: modules.settingsMenu.expect() }   // resting there, not passing
             onLeftClicked: modules.settingsMenu.toggle()
             Connections {
                 target: Menus

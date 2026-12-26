@@ -29,7 +29,7 @@ Scope {
     readonly property real deep: upright ? menuWidth : menuHeight   // and away from it
 
     property var notices: null   // as in MenuHost
-    readonly property bool made: loader.item !== null
+    readonly property bool made: loader.item !== null && !idle
 
     // Where the glass meets the bar.
     readonly property bool joined: reveal.value > 0
@@ -45,8 +45,20 @@ Scope {
 
     // Made as the button goes down and unseen until it is let go, as in MenuHost.
     property bool coming: false
+    // The pointer rests on the mark: made then, unseen, as making it and its first frame stop everything for 110 ms (measured), and the press
+    // with it. The picture its glass has of the screen is still taken as the button goes down.
+    property bool near: false
+    readonly property bool idle: near && !open && !coming
+    function expect() {
+        apart.stop();
+        if (loader.item || Settings.windowed || Arrange.editing) return;
+        if (!Settings.open) Settings.select("appearance");
+        near = true;
+    }
+    function unexpect() { apart.restart(); }
+    Timer { id: apart; interval: 400; onTriggered: host.near = false }
     function prepare() {
-        if (loader.item || Settings.windowed) return;
+        if (loader.item && !near || Settings.windowed) return;
         if (!Settings.open) Settings.select("appearance");
         make();
     }
@@ -113,7 +125,7 @@ Scope {
     property bool dark: false    // some of the dark is still on this screen
     readonly property bool back: open && reveal.value > 0.99
     onBackChanged: if (back) aside = false
-    onOpenChanged: if (!open && !Arrange.editing) aside = false
+    onOpenChanged: { if (open) near = false; if (!open && !Arrange.editing) aside = false; }
     Connections {
         target: Arrange
         function onScreenChanged() {
@@ -158,7 +170,7 @@ Scope {
 
     LazyLoader {
         id: catcher
-        active: host.open || host.coming || host.aside || reveal.value > 0
+        active: host.open || host.coming || host.near || host.aside || reveal.value > 0
         MenuCatcher { host: panelHost }
     }
 
@@ -204,7 +216,7 @@ Scope {
 
             Shortcut { sequence: "Escape"; onActivated: if (!pages.dismiss()) host.close() }
             ClickGuard {}
-            GlassReady { id: start; plate: glass; frames: 2 }   // large: with one, it lost a frame more
+            GlassReady { id: start; plate: glass; frames: 2; held: host.idle }   // large: with one, it lost a frame more
 
             MenuGlass {
                 id: glass
@@ -212,7 +224,7 @@ Scope {
                 apart: Place.apart
                 high: true
                 keepsPicture: true
-                waits: host.notices?.clears ?? false
+                waits: host.idle || (host.notices?.clears ?? false)
                 diffuseBevel: true
                 anchors.fill: parent
                 screen: panel.screen

@@ -8,6 +8,7 @@ Item {
     id: start
     required property MenuGlass plate
     property bool ready: false
+    property bool held: false              // made before it is asked for: it waits, with nothing running
     property bool shown: false
     // The opacity of what the window holds before it fades in: too faint to see, but Qt draws it. At 0 it
     // drew the texts for the first time half way through the move, which stopped for 20 to 35 ms.
@@ -25,7 +26,7 @@ Item {
     }
     FrameAnimation {
         property int quiet: 0
-        running: start.shown && !start.ready
+        running: start.shown && !start.ready && !start.held
         onTriggered: {
             if (start.plate.settled) quiet++;
             if (quiet >= start.frames || elapsedTime > start.longest) start.ready = true;

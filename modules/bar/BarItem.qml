@@ -27,6 +27,7 @@ Item {
 
     readonly property alias pressed: mouse.pressed
     signal leftPressed()   // before the click: time to prepare what it opens
+    readonly property bool pointed: mouse.containsMouse
     signal leftClicked()
     signal middleClicked()
     signal scrolled(int direction)   // 1 = up, -1 = down
