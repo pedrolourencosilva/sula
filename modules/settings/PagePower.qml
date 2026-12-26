@@ -27,7 +27,14 @@ Column {
         spacing: Theme.settingsLinePad
         Row {
             spacing: Theme.settingsLinePad
-            Label { id: figure; text: Math.round(level.part * 100) + "%"; font.pixelSize: Theme.widgetDigits; font.weight: Theme.strongWeight }
+            Label {
+                id: figure
+                text: Math.round(level.part * 100) + "%"
+                font.pixelSize: Theme.widgetDigits
+                font.weight: Theme.strongWeight
+                leftPadding: -drawn.tightBoundingRect.x   // so large, the space a figure has at its left shows: it starts where the bar under it does
+                TextMetrics { id: drawn; text: figure.text; font: figure.font }
+            }
             Label {
                 anchors.baseline: figure.baseline
                 color: Theme.dimmed
