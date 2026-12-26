@@ -55,10 +55,10 @@ Scope {
             });
         };
         add("appearance", "", "Material", Icons.palette, "color colour liquid glass dark light mode solid tone theme tint");
-        add("appearance", "Bar and menus", "Bar style", Icons.apps, "connected detached floating transparent strip layout");
-        add("appearance", "Bar and menus", "Glass clarity", Icons.opacity, "frosted clear transparency opacity blur diffusion soft see through");
-        add("appearance", "Bar and menus", "Transparency", Icons.opacity, "opacity solid clear see through glass");
-        add("appearance", "Bar and menus", "Blur", Icons.apps, "glass soft background");
+        add("bar-dock", "", "Bar style", Icons.apps, "connected detached floating transparent strip layout");
+        add("appearance", "Material", "Glass clarity", Icons.opacity, "frosted clear transparency opacity blur diffusion soft see through");
+        add("appearance", "Material", "Transparency", Icons.opacity, "opacity solid clear see through glass");
+        add("appearance", "Material", "Blur", Icons.apps, "glass soft background");
         add("appearance", "Text", "Font", Icons.text, "type letters family");
         add("general", "Startup", "Startup apps", Icons.launch, "autostart login startup");
         add("general", "", "Open settings as", Icons.tune, "window menu");

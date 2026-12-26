@@ -13,36 +13,6 @@ Column {
     Component.onCompleted: WallpaperTint.viewers++
     Component.onDestruction: WallpaperTint.viewers--
 
-    // The detached and floating styles on the same small screen as the notification position sketches (ScreenSketch: 84 × 50,
-    // bar 6, the menu 48 wide from x 18): the bar is a plate with a gap around it, or only its items, and the menu stands apart.
-    component BarStyleSample: Item {
-        id: sample
-        property bool plate: true
-        Rectangle {
-            anchors.centerIn: parent
-            width: 84; height: 50; radius: 6
-            color: Theme.settingsTileColor
-            Turned {
-                id: drawn
-                readonly property bool upright: Place.upright
-                Rectangle {
-                    visible: sample.plate
-                    x: 4; y: 3; width: parent.width - 8; height: 6; radius: 3
-                    color: Qt.alpha(Theme.text, 0.35)
-                }
-                Row {
-                    x: parent.width - width - 9; y: 4.5
-                    spacing: 3
-                    Repeater {
-                        model: 3
-                        Rectangle { width: 3; height: 3; radius: 1.5; color: Qt.alpha(Theme.text, sample.plate ? 0.6 : 0.35) }
-                    }
-                }
-                Rectangle { x: drawn.upright ? 10 : 18; y: 13; width: drawn.upright ? 30 : 48; height: drawn.upright ? 35 : 26; radius: 5; color: Theme.text }
-            }
-        }
-    }
-
     SettingSection {
         title: "Material"
         icon: Icons.opacity
@@ -68,10 +38,36 @@ Column {
                 Component { id: paper; MaterialSample { light: true; solid: Theme.paper; least: 0.55 } }   // about the light glass over this
                 SettingFound { view: page.view; name: "Material" }
             }
-            SettingAppear {   // only with Light or Dark
-                shown: material.automatic
-                Item { width: 1; height: Theme.settingsMargin }
-                SettingRows {
+            Item { width: 1; height: Theme.settingsMargin }
+            SettingRows {
+                SettingLevel {
+                    view: page.view
+                    text: Options.usesGlassClarity ? "Glass clarity" : "Transparency"
+                    low: Options.usesGlassClarity ? "Frosted" : "Opaque"
+                    high: Options.usesGlassClarity ? "Clear" : "Transparent"
+                    showCurrentBelow: true
+                    usable: !Options.solid
+                    note: Options.solid ? "Turn off Reduce transparency to adjust this setting." : ""
+                    readonly property string option: Options.usesGlassClarity ? "glassClarity" : "transparency"
+                    level_: Options.choice(option)
+                    function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
+                    onMoved: at => {
+                        const value = whole(at);
+                        if (value === level_) return;
+                        Options.show(option, value);
+                        Cove.level();
+                    }
+                    onSettled: at => Options.set(option, whole(at))
+                }
+                SettingToggle {
+                    view: page.view
+                    text: "Blur"
+                    visible: page.view.support.available("Blur")
+                    on: Options.blurChosen
+                    onToggled: value => Options.set("blur", value)
+                }
+                SettingAppear {   // only with Light or Dark
+                    shown: material.automatic
                     SettingToggle {
                         view: page.view
                         text: "Match wallpaper brightness"
@@ -130,53 +126,6 @@ Column {
     }
     PageWallpaper { width: parent.width; view: page.view }
 
-    SettingSection {
-        title: "Bar and menus"
-        icon: Icons.barMenu
-        PictureChoice {
-            width: parent.width
-            pictureHeight: Theme.settingsChoice
-            options: [
-                { value: "connected", name: "Connected", art: connected },
-                { value: "detached", name: "Detached", art: detached },
-                { value: "floating", name: "Floating", art: floating }
-            ]
-            value: Options.barStyle
-            onChosen: style => Options.set("barStyle", style)
-            Component { id: connected; ScreenSketch { shows: "menu" } }
-            Component { id: detached; BarStyleSample {} }
-            Component { id: floating; BarStyleSample { plate: false } }
-            SettingFound { view: page.view; name: "Bar style" }
-        }
-        SettingRows {
-            SettingLevel {
-                view: page.view
-                text: Options.usesGlassClarity ? "Glass clarity" : "Transparency"
-                low: Options.usesGlassClarity ? "Frosted" : "Opaque"
-                high: Options.usesGlassClarity ? "Clear" : "Transparent"
-                showCurrentBelow: true
-                usable: !Options.solid
-                note: Options.solid ? "Turn off Reduce transparency to adjust this setting." : ""
-                readonly property string option: Options.usesGlassClarity ? "glassClarity" : "transparency"
-                level_: Options.choice(option)
-                function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
-                onMoved: at => {
-                    const value = whole(at);
-                    if (value === level_) return;
-                    Options.show(option, value);
-                    Cove.level();
-                }
-                onSettled: at => Options.set(option, whole(at))
-            }
-            SettingToggle {
-                view: page.view
-                text: "Blur"
-                visible: page.view.support.available("Blur")
-                on: Options.blurChosen
-                onToggled: value => Options.set("blur", value)
-            }
-        }
-    }
     SettingSection {
         title: "Text"
         icon: Icons.text
