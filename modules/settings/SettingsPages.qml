@@ -192,6 +192,7 @@ Item {
         displayed = current;
         showAnchor();
         answer();
+        Updates.look();   // About lights up at the side when there is one, with the notices off too
     }
     function answer() {   // the launcher found something in here
         const entry = Settings.asked;
