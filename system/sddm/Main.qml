@@ -398,7 +398,7 @@ Rectangle {
             onTriggered: {
                 const now = new Date();
                 clock.text = now.toLocaleTimeString(Qt.locale("C"), "HH:mm");
-                date.text = now.toLocaleDateString(Qt.locale(), "dddd, d MMMM");
+                date.text = now.toLocaleDateString(Qt.locale("en_GB"), "dddd, d MMMM");
                 interval = 60000 - now.getSeconds() * 1000 - now.getMilliseconds() + 50;
                 restart();
             }

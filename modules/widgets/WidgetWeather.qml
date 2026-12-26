@@ -20,7 +20,7 @@ Item {
     } : {
         icon: Icons.partlyCloudy, degrees: Weather.degrees(18), words: "Partly cloudy", name: "City", old: false,
         hours: [15, 16, 17, 18, 19, 20].map((hour, i) => ({ name: String(hour), icon: [Icons.sunny, Icons.sunny, Icons.partlyCloudy, Icons.partlyCloudy, Icons.cloud, Icons.sleep][i], degrees: Weather.degrees(18 - i) })),
-        days: [1, 2, 3, 4].map(i => ({ name: Qt.locale().dayName(i, Locale.LongFormat), icon: [Icons.sunny, Icons.partlyCloudy, Icons.rain, Icons.cloud][i - 1], degrees: Weather.degrees(9 + i % 2) + " / " + Weather.degrees(17 - i % 3) }))
+        days: [1, 2, 3, 4].map(i => ({ name: Days.names.dayName(i, Locale.LongFormat), icon: [Icons.sunny, Icons.partlyCloudy, Icons.rain, Icons.cloud][i - 1], degrees: Weather.degrees(9 + i % 2) + " / " + Weather.degrees(17 - i % 3) }))
     })
     property var told: ({ icon: Icons.cloud, degrees: "", words: "", name: "", old: true, hours: [], days: [] })
     onFoundChanged: read()

@@ -55,7 +55,7 @@ Singleton {
         const n = there(at).getUTCHours();
         return ModuleOptions.twelveHour ? (n % 12 || 12) + (n < 12 ? " AM" : " PM") : String(n).padStart(2, "0");
     }
-    function dayName(at) { return Qt.locale().dayName(there(at).getUTCDay(), Locale.LongFormat); }
+    function dayName(at) { return Days.names.dayName(there(at).getUTCDay(), Locale.LongFormat); }
     function icon(code, day) {   // the codes of the WMO
         if (code <= 1) return day ? Icons.sunny : Icons.sleep;
         if (code === 2) return day ? Icons.partlyCloudy : Icons.partlyCloudyNight;

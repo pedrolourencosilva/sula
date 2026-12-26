@@ -4,22 +4,23 @@ import qs.common
 import qs.modules.menus
 import qs.common.options
 import qs.pieces
+import qs.services
 import qs.common.state
 
-// Date and time, in the system's language.
+// Date and time.
 BarItem {
     id: item
     required property MenuHost menus
     readonly property SystemClock clock: SystemClock { precision: SystemClock.Minutes }
     readonly property date now: clock.date
-    readonly property string day: Qt.locale().dayName(now.getDay(), Locale.ShortFormat).slice(0, 3)
-    readonly property string month: Qt.locale().monthName(now.getMonth(), Locale.ShortFormat).slice(0, 3)
+    readonly property string day: Days.names.dayName(now.getDay(), Locale.ShortFormat).slice(0, 3)
+    readonly property string month: Days.names.monthName(now.getMonth(), Locale.ShortFormat).slice(0, 3)
 
     fontWeight: Theme.strongWeight
     readonly property string date: ModuleOptions.showDate ? day + " " + Qt.formatDate(now, "dd") + " " + month : ""
     readonly property string time: Qt.formatTime(now, ModuleOptions.twelveHour ? "h:mm AP" : "HH:mm")
     text: upright ? "" : (date !== "" ? date + "   " : "") + time
-    tooltip: ModuleOptions.showDate ? "" : now.toLocaleDateString(Qt.locale(), Locale.LongFormat)
+    tooltip: ModuleOptions.showDate ? "" : now.toLocaleDateString(Days.names, Locale.LongFormat)
     lead: upright ? standing : null
     Component {   // on an upright bar: the date turned, and the hours over the minutes
         id: standing

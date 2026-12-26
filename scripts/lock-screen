@@ -178,7 +178,7 @@ image {{
 }}
 """)
     out.append(label(name, "$USER", TEXT, f"{FONT} Semibold", pt(NAME, s), text_x, name_y))
-    out.append(label(name, 'cmd[update:60000] date +"%A, %-d %B"', DIMMED,
+    out.append(label(name, 'cmd[update:60000] LC_ALL=C date +"%A, %-d %B"', DIMMED,
                      f"{FONT} Medium", pt(DATE, s), text_x, date_y))
     out.append(label(name, '<span font_features="tnum">$TIME</span>', TEXT, f"{TIME_FONT} Semibold",
                      time_pt, time_x, time_y))

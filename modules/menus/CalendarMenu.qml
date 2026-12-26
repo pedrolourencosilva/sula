@@ -84,7 +84,7 @@ Item {
                     width: 36
                     height: 24
                     horizontalAlignment: Text.AlignHCenter
-                    text: Qt.locale().dayName(modelData, Locale.NarrowFormat)
+                    text: Days.names.dayName(modelData, Locale.NarrowFormat)
                     color: Theme.dimmed
                 }
             }
@@ -191,8 +191,8 @@ Item {
 
                 Label {
                     Layout.topMargin: Theme.sectionGap - 8
-                    text: Qt.locale().dayName(menu.selected.getDay()) + ", " + menu.selected.getDate()
-                        + " " + Qt.locale().monthName(menu.selected.getMonth())
+                    text: Days.names.dayName(menu.selected.getDay()) + ", " + menu.selected.getDate()
+                        + " " + Days.names.monthName(menu.selected.getMonth())
                     color: Theme.dimmed
                 }
                 Repeater {

@@ -41,7 +41,7 @@ Item {
                     font.features: ({ "tnum": 0 })   // it changes once a minute: a narrow 1 leaves no hole
                 }
                 Label {
-                    readonly property var names: Qt.locale()
+                    readonly property var names: Days.names
                     // The long date as the language writes it, without the year at either end
                     readonly property string longDate: names.dateFormat(Locale.LongFormat)
                         .replace(/^y+[^Md]*/, "").replace(/(\s|,|'[^']*')*y.*$/, "")
