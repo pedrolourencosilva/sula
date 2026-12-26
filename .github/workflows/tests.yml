@@ -23,8 +23,8 @@ jobs:
       - name: Install what the tests use
         run: >
           pacman -Syu --noconfirm --needed
-          base-devel cmake dbus git jq lua nodejs python python-gobject quickshell
-          qt6-base qt6-declarative qt6-svg qt6-wayland ttf-dejavu wayland-protocols xdg-utils
+          base-devel cmake dbus git jq lua nodejs python python-dbus python-gobject quickshell
+          qt6-base qt6-declarative qt6-svg qt6-wayland ripgrep ttf-dejavu wayland-protocols xdg-utils
       - uses: actions/checkout@v4
       - name: Prepare a user, as the tests do not expect root
         run: useradd -m tester && chown -R tester .

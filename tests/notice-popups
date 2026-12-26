@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 
 from fixture import flat, flattened, found
 
@@ -264,7 +265,12 @@ Singleton {
                             notify(env, 0, "During ordinary", "Action", 1, "Sharing test")
                             notify(env, 0, "During critical", "Action", 2, "Sharing test")
                         if ": AFTER" in line:
-                            assert (config / "do-not-disturb").read_text() == "off\n"
+                            for _ in range(40):   # it is written a moment later, on a slow computer
+                                if (config / "do-not-disturb").read_text() == "off\n":
+                                    break
+                                time.sleep(0.05)
+                            else:
+                                raise AssertionError("do not disturb was not saved")
                             notify(env, 0, "After sharing", "Action", 1, "Another sender")
                     assert shell.wait() == 0 and any(": PASS" in line for line in log), "".join(log)
                     assert sum(": CHIME" in line for line in log) == 4, "".join(log)

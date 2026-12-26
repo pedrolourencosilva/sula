@@ -26,7 +26,7 @@ tests/run              # all of them
 tests/run shortcuts    # one, or some
 ```
 
-They work on copies, so they do not touch your settings. GitHub runs them on each pull request too. If you fix a bug, add a test that fails without the fix, when it can be tested.
+They work on copies, so they do not touch your settings. They need a few programs, listed in [the workflow](.github/workflows/tests.yml) that runs them on each pull request. If you fix a bug, add a test that fails without the fix, when it can be tested.
 
 ## What to keep in mind
 
