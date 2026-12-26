@@ -792,6 +792,7 @@ Singleton { function tap() {} }
         if (++ticks < 10) return;
         break;
     """, fixtures="    property int ticks: 0\n    readonly property var wallpapers: Wallpapers")
+    effects = [args for args in effects if args[6:] != [True]]   # not the login's copy made as sula starts: only a slow machine gets to it
     assert [args[4] for args in effects if changed(args)] == [str(a), str(a)]
     print("Wallpaper rotation passed")
 
@@ -829,6 +830,7 @@ Singleton {
         if (++ticks < 10) return;
         break;
     """, fixtures="    property int ticks: 0")
+    effects = [args for args in effects if args[6:] != [True]]   # not the login's copy made as sula starts: only a slow machine gets to it
     assert [args[4] for args in effects if changed(args)] == [str(z), str(z)]
     assert selection.read_text() == str(z) + "\n"
     stamp = selection.stat().st_mtime_ns
