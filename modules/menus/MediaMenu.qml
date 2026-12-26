@@ -24,7 +24,7 @@ Item {
         return (hours > 0 ? hours + ":" + two(minutes) : minutes) + ":" + two(s % 60);
     }
 
-    Component.onCompleted: readPosition()
+    Component.onCompleted: { hasLyrics = hasLyrics; readPosition(); }   // from here on only what is heard changes it
     // Lyrics need fine steps; the progress bar alone does not.
     Timer {
         running: menu.player?.isPlaying ?? false
@@ -41,8 +41,18 @@ Item {
 
     // Wait for the whole description of a new track before asking for its lyrics.
     readonly property string track: (player?.trackArtist ?? "") + "\n" + (player?.trackTitle ?? "")
-    // They are fetched with the menu open, so the button can hide when there are none.
-    readonly property bool hasLyrics: Lyrics.state === "loading" || Lyrics.state === "ready"
+    // They are fetched with the menu open. The button comes when they are found, never while looking: most videos have none.
+    // From one track to the next it stays as it was until the answer.
+    property bool hasLyrics: Lyrics.state === "ready" && Lyrics.key === track
+    function heardOfLyrics() {
+        if (Lyrics.state === "ready" && Lyrics.lines.length > 0) hasLyrics = true;
+        else if (Lyrics.state === "none" || Lyrics.state === "idle") hasLyrics = false;
+    }
+    Connections {
+        target: Lyrics
+        function onStateChanged() { menu.heardOfLyrics(); }
+        function onLinesChanged() { menu.heardOfLyrics(); }   // from one track kept in memory to another the state is the same
+    }
     readonly property bool showingLyrics: Lyrics.shown && hasLyrics
     onTrackChanged: { readPosition(); settle.restart(); }
     Timer {
@@ -169,11 +179,13 @@ Item {
             }
             IconButton {
                 anchors { right: parent.right; rightMargin: -8; verticalCenter: parent.verticalCenter }
-                visible: menu.hasLyrics
+                opacity: Math.max(0, Math.min(1, found.value))
+                visible: opacity > 0.01
+                Spring { id: found; target: menu.hasLyrics ? 1 : 0 }
                 path: Icons.lyrics
                 size: Theme.iconSize
                 color: Lyrics.shown ? Theme.text : Theme.dimmed
-                onClicked: Lyrics.shown = !Lyrics.shown
+                onClicked: if (menu.hasLyrics) Lyrics.shown = !Lyrics.shown
             }
         }
 

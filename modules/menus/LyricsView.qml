@@ -44,7 +44,7 @@ Item {
         opacity: 1 - shown.value
         anchors.centerIn: parent
         color: Theme.dimmed
-        text: Lyrics.state === "loading" ? "Looking for lyrics…" : "No lyrics"
+        text: Lyrics.state === "none" ? "No lyrics" : "Looking for lyrics…"
     }
 
     Item {
