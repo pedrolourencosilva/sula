@@ -10,12 +10,13 @@ Item {
     property int charge: 0   // percentage
     property bool charging: false
     property color color: Theme.text
-    readonly property int boltSize: 13
-    readonly property int long: 18
-    readonly property int tall: 9
+    readonly property int boltSize: 12
+    readonly property int side: 1   // empty at each side, as the symbols of `Icon` have
+    readonly property int long: 17
+    readonly property int tall: 8
     readonly property real middle: height / 2 - (tall % 2 ? 0.5 : 0) - TextLine.rise
 
-    implicitWidth: long + 3   // with the tip
+    implicitWidth: long + 3 + 2 * side   // with the tip
     implicitHeight: Theme.iconSize + Theme.iconSize % 2
 
     Item {
@@ -25,13 +26,15 @@ Item {
         layer.enabled: battery.charging
         Rectangle {
             id: shell
+            x: battery.side
             y: battery.middle - battery.tall / 2
             width: battery.long
             height: battery.tall
-            radius: 3
+            radius: 2.7
             color: Qt.alpha(battery.color, 0.3 * battery.color.a)
         }
         Item {   // what is left, cut straight. Never less than a line, or an empty one looks broken
+            x: shell.x
             y: shell.y
             width: Math.max(2, battery.long * Math.min(100, battery.charge) / 100)
             height: battery.tall
@@ -39,7 +42,7 @@ Item {
             Rectangle { width: shell.width; height: shell.height; radius: shell.radius; color: battery.color }
         }
         Rectangle {
-            x: battery.long + 1
+            x: shell.x + battery.long + 1
             y: battery.middle - height / 2
             width: 1.5
             height: 3
@@ -76,7 +79,7 @@ Item {
         id: bolt
         property real around: 0   // how much wider than the bolt
         readonly property real grid: battery.boltSize / 24
-        x: (battery.long - width) / 2
+        x: battery.side + (battery.long - width) / 2
         y: battery.middle - height / 2
         width: battery.boltSize
         height: battery.boltSize
