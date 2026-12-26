@@ -5,13 +5,14 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 
 import clash
 import parts
 import receipt as record
 import system as s
 import terminal
-from ask import fail, short, table, yes
+from ask import fail, mark, short, table, yes
 
 LINK = s.config / "quickshell/sula"
 COMMAND = s.home / ".local/bin/sula"
@@ -22,10 +23,11 @@ FONTS = s.home / ".local/share/fonts"
 PARTS = ("lock", "prompts", "bluetooth", "terminal", "login")
 OPTIONS = """Usage: sula install [options]
 
-  --dry-run         Show what would change, then stop
-  --yes             Take the usual answers, without asking
-  --without PARTS   Leave parts out: lock, prompts, bluetooth, terminal, login
-"""
+Options:
+  --dry-run          Show what would be done
+  --yes              Do not ask for confirmation
+  --without PARTS    Skip parts: lock, prompts, bluetooth, terminal, login
+                     (separate them with commas)"""
 
 
 confirmed = []   # filled by the last yes
@@ -79,7 +81,7 @@ class Plan:
             self.root.append("charge")
         self.starts = s.starts_with_session()
         if not self.starts and not s.writable(LUA):
-            self.left.append((short(LUA), "you will be given a line to add" if LUA.exists() else "there is none yet: you will be given its line"))
+            self.left.append((short(LUA), "not found" if not LUA.exists() else "symlink" if LUA.is_symlink() else "read-only"))
         self.clashes = clash.look()
 
     def need(self, packages):
@@ -93,10 +95,10 @@ class Plan:
         if "lock" in self.without:
             return False
         if other := next((p for p in ("swayidle", "stasis") if p in running), None):
-            self.left.append(("Screen lock", f"{other} does it"))
+            self.left.append(("screen lock", f"{other} is running"))
             return False
         if any(f.exists() and not self.ours(f) for f in files):
-            self.left.append(("Screen lock", "you have your own settings for it"))
+            self.left.append(("screen lock", "already configured"))
             return False
         self.need([p for p in ("hyprlock", "hypridle") if not s.has(p)])
         self.files.update(files)
@@ -112,7 +114,7 @@ class Plan:
             if s.says("systemctl", "--user", "is-enabled", name) == "enabled":
                 agent = name
         if (agent or unit.exists()) and not self.ours(unit):
-            self.left.append(("Password prompts", f"{agent or 'another program'} does it"))
+            self.left.append(("password prompts", f"{agent} is set up" if agent else "already configured"))
             return False
         self.need(["polkit"])
         self.files[unit] = s.root / "system/units/sula-polkit.service"
@@ -125,7 +127,7 @@ class Plan:
         unit = UNITS / "sula-bluetooth.service"
         other = next((n for p, n in (("blueman-applet", "Blueman"), ("bt-agent", "bt-agent")) if p in running), None)
         if (other or unit.exists()) and not self.ours(unit):
-            self.left.append(("Bluetooth pairing", f"{other or 'another program'} does it"))
+            self.left.append(("Bluetooth pairing", f"{other} is running" if other else "already configured"))
             return False
         self.need([p for p, c in (("gcc", "cc"), ("pkgconf", "pkg-config")) if not s.has(c)])
         self.files[unit] = s.root / "system/units/sula-bluetooth.service"
@@ -136,7 +138,7 @@ class Plan:
         if "terminal" in self.without:
             return False
         if not self.receipt["blocks"] and terminal.customised():
-            self.left.append(("Terminal summary", "you have your own"))
+            self.left.append(("terminal summary", "already configured"))
             return False
         self.need(["fastfetch"])
         self.files[FONTS / "SulaSymbols.ttf"] = s.root / "system/terminal/SulaSymbols.ttf"
@@ -150,7 +152,7 @@ class Plan:
             return False, False
         # This file wins over the folder sula writes in
         if "Current=" in s.read("/etc/sddm.conf").replace(" ", ""):
-            self.left.append(("Login screen", "/etc/sddm.conf chooses it"))
+            self.left.append(("login screen", "theme set in /etc/sddm.conf"))
             return False, False
         return name == "", True
 
@@ -175,33 +177,32 @@ def too_old():
         if found is None:
             found = s.offered("python" if name == "python3" else name)
             if found is None:
-                old.append(f"{name} is not in your package list. Update your system, then run this again.")
+                old.append(f"{name} not found in your repositories")
                 continue
         if wants and found and s.older(found, wants):
-            old.append(f"Sula needs {name} {wants} or later, and yours is {found}. Update your system, then run this again.")
+            old.append(f"{name} {wants} or later is required (found {found})")
     return old
 
 
 def summary(plan, stop):
-    sets = [text for on, text in ((plan.lock and not plan.done("hypridle.service"), "screen lock after 5 minutes"),
-                                  (plan.prompts and not plan.done("sula-polkit.service"), "password prompts for apps"),
+    sets = [text for on, text in ((plan.lock and not plan.done("hypridle.service"), "screen lock"),
+                                  (plan.prompts and not plan.done("sula-polkit.service"), "password prompts"),
                                   (plan.bluetooth and not plan.done("sula-bluetooth.service"), "Bluetooth pairing"),
-                                  (plan.terminal and not terminal.done(plan.receipt), "system summary in the terminal"), ("login" in plan.root, "login screen"),
+                                  (plan.terminal and not terminal.done(plan.receipt), "terminal summary"), ("login" in plan.root, "login screen"),
                                   ("charge" in plan.root, "battery charge limit")) if on]
     rows = []
     if plan.packages:
-        count = len(plan.packages)
-        rows.append((f"Install {count} package{'s' * (count > 1)}", s.wrap(plan.packages, 50)))
+        rows.append((f"Packages ({len(plan.packages)})", s.wrap(plan.packages, 56, " ")))
     if sets:
-        rows.append(("Set up", sets))
+        rows.append(("Set up", s.wrap(sets, 56)))
     if not plan.starts and s.writable(LUA):
-        rows.append(("Add a line to", [short(LUA)]))
+        rows.append(("Edit", [short(LUA)]))
     if stop:
-        rows.append(("Stop from starting", [clash.NAMES[p] for p in plan.clashes]))
+        rows.append(("Disable", s.wrap([clash.NAMES[p] for p in plan.clashes], 56)))
     if plan.left:
-        rows.append(("Leave as it is", [f"{part} ({why})" for part, why in plan.left]))
-    if [title for title, _ in rows if title != "Leave as it is"]:
-        print("\nSula will:")
+        rows.append(("Skip", [f"{part} ({why})" for part, why in plan.left]))
+    if [title for title, _ in rows if title != "Skip"]:
+        print()
         table(rows)
         return True
     return False
@@ -211,14 +212,15 @@ def as_root(plan):
     """True when done; else the error is said."""
     command = ["sh", str(s.root / "scripts/setup/as-root"), "install", getpass.getuser(), *plan.root, "--", *plan.packages]
     if not s.has("sudo"):
-        fail("\nSula needs root for this part, and sudo is not installed. Run this as root, then run the installer again:", "  " + " ".join(command))
+        fail("sudo is required", "To go on without it, run this as root and try again:", "  " + " ".join(command))
         return False
     if subprocess.run(["sudo", "-v"]).returncode:
-        fail("\nSula could not use sudo. The reason is above. Nothing on your system has changed.", "To try again, run the same command.")
+        other = []
         if plan.packages:
-            fail("If your account cannot use sudo, ask someone whose account can to run this first:", "  sudo pacman -S " + " ".join(plan.packages))
+            other = ["", "If you cannot use sudo, ask an administrator to run:", "  sudo pacman -S " + " ".join(plan.packages)]
         elif "charge" not in plan.root:
-            fail("If your account cannot use sudo, set up the rest without the login screen:", "  " + short(s.root / "scripts/sula") + " install --without login")
+            other = ["", "If you cannot use sudo, skip the login screen:", f"  {short(s.root / 'scripts/sula')} install --without login"]
+        fail("sudo failed. No changes were made.", *other)
         return False
     # Written down first: closed halfway, it is still known what came with sula. `charge` only once it works
     receipt, missing = plan.receipt, list(plan.packages)
@@ -238,10 +240,11 @@ def as_root(plan):
     receipt.save()
     if code == 0:
         return True
-    why = {10: "Could not download the packages. Check your connection. If it works, update your system first: sudo pacman -Syu",
-           11: "Could not install the packages. The reason is above.", 13: "Stopped.", 130: "Stopped.", -2: "Stopped."}.get(code, "Could not set up the login screen or the charge limit. The reason is above.")
-    done = f"{len(came)} of {len(missing)} packages installed." if came else "nothing on your system has changed."
-    fail(f"\n{why}", f"Done so far: {done}", "To go on from here, run the same command.")
+    parts_ = " and ".join(n for p, n in (("login", "login screen"), ("charge", "charge limit")) if p in plan.root)
+    why = {10: "could not download packages. Check your connection, or update your system with: sudo pacman -Syu",
+           11: "could not install packages", 13: "interrupted", 130: "interrupted", -2: "interrupted"}.get(code, f"could not set up the {parts_}")
+    print()
+    fail(why, *([f"{len(came)} of {len(missing)} packages were installed."] if came else []), "Run the same command to continue.")
     return False
 
 
@@ -289,35 +292,33 @@ def link(receipt, where, target):
 
 
 def step(text, worked=True, note=""):
-    print(f"  {'done' if worked else 'not done':<9} {text}")
-    if note:
-        print(f"            {note}")
+    mark("ok" if worked else "bad", text, note)
     return worked
 
 
 def in_home(plan):
     receipt = plan.receipt
     print()
-    good = step("Sula in its place", link(receipt, LINK, s.root))
-    if not good:
-        fail(f"There is something else in {short(LINK)}. Move it, then run the same command.")
+    if not link(receipt, LINK, s.root):
+        fail(f"{short(LINK)} already exists. Move it and try again.")
         return False
     other = Path(os.environ.get("XDG_CONFIG_HOME") or s.config) / "quickshell/sula"
     if other != LINK:   # where Quickshell looks
         link(receipt, other, s.root)
-    named = link(receipt, COMMAND, s.root / "scripts/sula")
-    step("The sula command", named, "" if named else f"There is something else in {short(COMMAND)}.")
+    step("Sula")
+    if not link(receipt, COMMAND, s.root / "scripts/sula"):
+        step("sula command", False, f"{short(COMMAND)} already exists")
     for where, source in plan.files.items():
         put(receipt, where, source)
     if plan.terminal:
         terminal.put(receipt)
         s.run("fc-cache", str(FONTS), seconds=30)
-        step("System summary in the terminal", terminal.done(receipt), "" if terminal.done(receipt) else "Your shell’s file is a link or cannot be written.")
+        step("Terminal summary", terminal.done(receipt), "" if terminal.done(receipt) else "your shell configuration is not writable")
     built = s.root / "native/build/sula-bluetooth"
     if plan.bluetooth and not built.exists():
         if not build_bluetooth():
             plan.units.remove("sula-bluetooth.service")
-            step("Bluetooth pairing", False, "It could not be built. The rest of Sula works without it.")
+            step("Bluetooth pairing", False, "build failed")
     s.run("systemctl", "--user", "daemon-reload")
     now = ["--now"] if s.service("graphical-session.target", True) else []
     names = {"hypridle.service": "Screen lock", "sula-polkit.service": "Password prompts", "sula-bluetooth.service": "Bluetooth pairing"}
@@ -326,7 +327,7 @@ def in_home(plan):
         receipt["units"].setdefault(unit, was)
         receipt.save()
         on = s.ok("systemctl", "--user", "enable", *now, unit)
-        step(names[unit], on, "" if on else "It could not be turned on. Run the same command again inside your session.")
+        step(names[unit], on, "" if on else f"could not enable {unit}. Try again from your desktop session.")
     return True
 
 
@@ -335,20 +336,19 @@ def start_line(plan):
     if plan.starts:
         return
     if not s.writable(LUA):
-        step("Starting with Hyprland", False, f"Add this line to {short(LUA)}:\n\n{START.removesuffix(' -- added by sula')}\n")
-        return
+        return   # finish says which line to add
     plan.starts = True
     s.backup(LUA)
     plan.receipt["start"] = str(LUA)
     plan.receipt.save()
     text = LUA.read_text()
     s.write(LUA, text + ("" if text.endswith("\n") or not text else "\n") + START + "\n")
-    step("Starting with Hyprland")
+    step("Start with Hyprland")
 
 
 def finish(plan, left):
     if left:
-        print("\nThese still start with your session, and may clash with Sula:")
+        print("\nCould not disable these. They may conflict with Sula:")
         print(*(f"  {line}" for line in left), sep="\n")
     busy = any(where["runs"] for where in plan.clashes.values())
     inside = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
@@ -356,12 +356,11 @@ def finish(plan, left):
     if inside and not busy and not running:
         s.run("hyprctl", "eval", 'hl.exec_cmd("~/.config/quickshell/sula/scripts/start")')
         running = s.wait(lambda: s.sula_running() > 0, 10)
-    print("\nSula is ready.\n")
-    print("It is running now, and starts with your session." if running and plan.starts else
-          "It is running now. To start it with your session, add the line above." if running else "Log out and back in to start Sula." if inside
-          else "Log into Hyprland to start Sula.")
+    print("\nSula is installed." + ("" if running or not plan.starts else " Log out and back in to start it." if inside else " Log in to Hyprland to start it."))
+    if not plan.starts:
+        print(f"\nTo start it with Hyprland, add this line to {short(LUA)}:\n  {START.removesuffix(' -- added by sula')}")
     command = "sula" if str(COMMAND.parent) in os.environ.get("PATH", "").split(":") else short(COMMAND)
-    print(f"\nCheck your setup   {command} check\nUninstall          {command} uninstall")
+    print(f"\n  {command} check       Check for problems\n  {command} uninstall   Uninstall Sula")
     return 0
 
 
@@ -369,24 +368,26 @@ def main(words):
     try:
         return install(words)
     except KeyboardInterrupt:
-        return fail("\n\nStopped. To go on from here, run the same command." if confirmed else "\n\nStopped. Nothing was changed.") and 130
+        print("\n\nInterrupted. Run the same command to continue." if confirmed else "\n\nCancelled.")
+        return 130
 
 
 def install(words):
     chosen = options(words)
     if chosen is None:
-        return fail(OPTIONS.rstrip()) + 1
+        print(OPTIONS, file=sys.stderr)
+        return 2
     if os.getuid() == 0:
-        return fail("Run this as yourself, not as root. Sula asks for your password when it needs it.")
+        return fail("do not run this as root")
     receipt = record.Receipt()
     if (LINK.exists() or LINK.is_symlink()) and not receipt.found:
-        return fail("Sula is already set up here, but not by this installer, so nothing was changed.", "To look for problems, run: sula check")
+        return fail("Sula is already installed manually", "Run 'sula check' to check for problems.")
     if s.distribution() != "pacman":
-        return fail("The installer only knows Arch Linux and its relatives for now. Nothing was changed.")
+        return fail("only Arch Linux and derivatives are supported")
     if old := too_old():
-        return fail(*old, "Nothing was changed.")
+        return fail("; ".join(old), "Update your system and try again.")
 
-    print(f"Sula {s.sula_version()}\n\nNothing changes until you confirm.")
+    print(f"Sula {s.sula_version()}")
     plan = Plan(receipt, chosen["without"])
     asks = not chosen["yes"] and not chosen["dry"]
     answers = receipt["answers"]
@@ -399,20 +400,17 @@ def install(words):
     stop = False
     if plan.clashes and "stop" not in answers:
         names = [clash.NAMES[p] for p in plan.clashes]
-        them = "it" if len(names) == 1 else "them"
-        print(f"\n{s.join(names)} would clash with Sula.")
-        stop = yes(f"Stop {them} from starting? {'It stays' if them == 'it' else 'They stay'} installed.") if asks else True
+        print(f"\n{s.join(names)} conflict{'s' * (len(names) == 1)} with Sula.")
+        stop = yes(f"Disable {'it' if len(names) == 1 else 'them'}?") if asks else True
         answers["stop"] = stop
     if not summary(plan, stop) and LINK.exists() and COMMAND.exists():
-        print("\nEverything is already set up.")
+        print("\nSula is already installed. Nothing to do.")
         return 0
     if chosen["dry"]:
-        print("\nNothing was changed.")
+        print("\nDry run. No changes were made.")
         return 0
-    if plan.packages or plan.root:
-        print("\nYou will be asked for your password once.")
-    if asks and not yes("\nContinue?" if not (plan.packages or plan.root) else "Continue?"):
-        print("Nothing was changed.")
+    if asks and not yes("\nProceed with installation?"):
+        print("Cancelled.")
         return 0
 
     confirmed.append(True)

@@ -30,7 +30,7 @@ packages() {
     tries=1
     until pacman -Sw --needed --noconfirm -- "$@"; do
         [ "$tries" -lt 3 ] || exit 10
-        tries=$((tries + 1)); echo "Trying again…"; sleep 3
+        tries=$((tries + 1)); echo "Retrying..."; sleep 3
     done
     pacman -S --needed --noconfirm -- "$@" && pacman -T -- "$@" >/dev/null || exit 11
 }

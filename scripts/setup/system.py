@@ -221,5 +221,5 @@ def join(words):
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
 
-def wrap(words, width):
-    return textwrap.wrap(", ".join(words), width, break_on_hyphens=False)
+def wrap(words, width, between=", "):
+    return textwrap.wrap(between.join(words), width, break_on_hyphens=False)

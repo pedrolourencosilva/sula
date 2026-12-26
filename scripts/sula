@@ -10,12 +10,13 @@ sys.path.insert(0, str(here / "setup"))
 
 HELP = """Usage: sula <command>
 
-  install     Set up Sula, or add what is missing
-  check       Look for what is missing or not working. Changes nothing
-  update      Install the newest version
-  rollback    Go back to the version before the last update
+Commands:
+  install     Install or repair Sula
+  check       Check for problems
+  update      Update to the latest version
+  rollback    Go back to the previous version
   restart     Restart Sula
-  uninstall   Remove Sula and its settings
+  uninstall   Uninstall Sula
 """
 
 
@@ -35,7 +36,7 @@ def main(words):
         return update.main(words)
     if words == ["restart"]:
         os.execv(here / "restart", [str(here / "restart")])
-    print(f"Sula has no command “{' '.join(words)}”.\n\n{HELP}", end="", file=sys.stderr)
+    print(f"error: unknown command '{' '.join(words)}'\nRun 'sula help' for a list of commands.", file=sys.stderr)
     return 2
 
 

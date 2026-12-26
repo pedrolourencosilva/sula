@@ -6,7 +6,7 @@ import re
 
 import system as s
 
-FIRST, LAST = "# >>> sula: system summary (taken out by: sula uninstall)", "# <<< sula"
+FIRST, LAST = "# >>> sula >>>", "# <<< sula <<<"
 CONFIG = "$HOME/.config/quickshell/sula/system/terminal/fastfetch.jsonc"
 # Once for each terminal: not again in a shell inside it, nor in the console, which has no symbols
 POSIX = f"""{FIRST}
@@ -31,7 +31,7 @@ end
 OWN = re.compile(r"^(?!\s*#).*\b(fastfetch|neofetch|hyfetch|pfetch|screenfetch|nitch)\b", re.M)
 FISH_FILE, SKEL = s.config / "fish/config.fish", Path("/etc/skel")
 FILES = {"bash": s.home / ".bashrc", "zsh": s.home / ".zshrc", "fish": FISH_FILE}
-MARK = "# turned off by sula: "
+MARK = "# disabled by sula: "
 
 
 def without(text):
@@ -93,7 +93,7 @@ def take_out(receipt):
         if FIRST not in text:
             continue
         if not s.writable(file) or FIRST in without(text):
-            left.append(f"Take sula’s lines out of {file}.")
+            left.append(f"the sula block in {file}")
         elif new and not without(text).strip():
             Path(file).unlink()
         else:

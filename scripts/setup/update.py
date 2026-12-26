@@ -11,12 +11,12 @@ import sys
 
 import receipt as record
 import system as s
-from ask import fail, yes
+from ask import fail, short, yes
 
 NOTES = record.folder / "update.json"   # `previous`: the commit before the last update; `skipped`: the one left with a rollback
 THEME = Path("/usr/share/sddm/themes/sula")
 RULE = Path("/etc/udev/rules.d/99-sula-charge-limit.rules")
-TITLES = {"quickshell": "Quickshell", "hyprland": "Hyprland", "python3": "Python 3"}
+TITLES = {"quickshell": "Quickshell", "hyprland": "Hyprland", "python3": "Python"}
 
 
 def git(*words, seconds=5):
@@ -145,44 +145,55 @@ def restart():
     subprocess.run([str(s.root / "scripts/restart")])
 
 
+PARTS = {"login": "login screen", "charge": "battery charge limit"}
+
+
+def called(commit):
+    return name(commit) or commit[:7]
+
+
 def update():
-    print("Looking for updates…", flush=True)
+    print("Checking for updates...", flush=True)
     found = look()
     if found["error"]:
-        return fail("Could not check for updates. Check your connection, then try again." if found["error"] == "query"
-                    else "Update Sula the same way you installed it.")
+        return fail("could not check for updates. Check your connection and try again.") if found["error"] == "query" else fail(
+            "this copy of Sula cannot update itself", "Update it the way you installed it.")
     if found["count"]:
+        before = git("rev-parse", "HEAD")
         why, gone = change(found)
         if why == "requirements":
-            return fail(f"This update needs {s.join(gone)}. Update your system, then try again.")
+            return fail(f"{s.join(gone)} {'is' if len(gone) == 1 else 'are'} required", "Update your system and try again.")
         if why:
-            return fail("Could not install the update. Check for changes to local Sula files, then try again.")
-        print(f"Sula is now {s.sula_version()}. To go back: sula rollback")
+            return fail(f"could not update. Check for local changes in {short(s.root)}")
+        print(f"Updated Sula from {called(before)} to {s.sula_version()}.")
     else:
-        print("Sula is up to date.")
-    if parts := left():
-        print(f"\nThe {s.join([{'login': 'login screen', 'charge': 'battery charge limit'}[p] for p in parts])} also needs updating. This needs your password.")
+        print(f"Sula is up to date ({s.sula_version()}).")
+    if parts := [PARTS[p] for p in left()]:
+        print(f"Updating the {s.join(parts)}...", flush=True)
         if not renew_left("sudo"):
-            print("Not updated. The rest works without it. To try again: sula update")
-    if found["count"] and s.sula_running():
-        restart()
+            fail(f"could not update the {s.join(parts)}", "Run 'sula update' to try again.")
+    if found["count"]:
+        if s.sula_running():
+            restart()
+        print("\n  sula rollback   Go back to the previous version")
     return 0
 
 
 def rollback():
     before = notes().get("previous")
     if not before or git("cat-file", "-e", before) is None:
-        return fail("There is no earlier version to go back to.")
+        return fail("no previous version to go back to")
     if git("status", "--porcelain", "--untracked-files=no") != "" or git("merge-base", "--is-ancestor", "HEAD", "origin/main") is None:
-        return fail("Sula’s files have changes of yours, which this would delete. Nothing was changed.")
-    if not yes(f"Go back to Sula {(git('describe', '--tags', '--always', before) or before[:7]).removeprefix('v')}?"):
+        return fail(f"local changes in {short(s.root)} would be lost")
+    if not yes(f"Roll back to Sula {called(before)}?"):
+        print("Cancelled.")
         return 0
     now = git("rev-parse", "HEAD")
     if git("merge-base", "--is-ancestor", before, "HEAD") is None or git("reset", "--quiet", "--hard", before, seconds=20) is None:
-        return fail("Could not go back. Nothing was changed.")
+        return fail("could not roll back")
     note(previous=None, skipped=now)
     renew()
-    print(f"Sula is now {s.sula_version()}. The version you left will not be offered again. The next one will.")
+    print(f"Rolled back to Sula {called(before)}. Updates will skip {called(now)}.")
     if s.sula_running():
         restart()
     return 0
@@ -206,4 +217,5 @@ def main(words):
         return 0
     if words == ["update", "--left"]:
         return 0 if renew_left("pkexec") else 1
-    return fail(f"Usage: sula {words[0]}") + 1
+    print(f"Usage: sula {words[0]}", file=sys.stderr)
+    return 2

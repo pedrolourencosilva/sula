@@ -36,16 +36,16 @@ git clone https://github.com/pedrolourencosilva/sula.git ~/.local/share/sula
 ~/.local/share/sula/scripts/sula install
 ```
 
-It says what it will do, and changes nothing before you confirm. Add `--dry-run` to only look. On other distributions, set it up by
-hand: the next sections say how. Then there is a command:
+It shows what it will do and asks before changing anything. `--dry-run` only shows it. On other distributions, set it up by hand, as
+the next sections say. Then use:
 
 | | |
 |---|---|
-| `sula check` | Look for what is missing or not working. Changes nothing |
-| `sula update` | Install the newest version |
-| `sula rollback` | Go back to the version before the last update |
+| `sula check` | Check for problems |
+| `sula update` | Update to the latest version |
+| `sula rollback` | Go back to the previous version |
 | `sula restart` | Restart Sula |
-| `sula uninstall` | Remove Sula and its settings, and put back what it changed |
+| `sula uninstall` | Uninstall Sula and restore the files it changed |
 
 A version is a tag, such as `v0.1`. To get each change as it is made, put `"updateChannel": "main"` in `~/.config/sula/options.json`.
 

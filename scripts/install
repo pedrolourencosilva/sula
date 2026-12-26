@@ -6,14 +6,14 @@ set -eu
 main() {
     from="${SULA_SOURCE:-https://github.com/pedrolourencosilva/sula.git}"
     to="$HOME/.local/share/sula"
-    if [ "$(id -u)" = 0 ]; then echo "Run this as yourself, not as root. Sula asks for your password when it needs it." >&2; exit 1; fi
+    if [ "$(id -u)" = 0 ]; then echo "error: do not run this as root" >&2; exit 1; fi
     for program in git python3; do
         command -v "$program" >/dev/null && continue
-        echo "Sula needs $program to install. Add it with your package manager, then run this again." >&2
+        echo "error: $program is required. Install it and try again." >&2
         exit 1
     done
     if [ ! -e "$to" ]; then
-        echo "Downloading Sula…"
+        echo "Downloading Sula..."
         mkdir -p "$(dirname "$to")"
         # Beside its place and moved when whole: a clone cut halfway is never taken for sula
         new=$(mktemp -d "$to.XXXXXX")
@@ -21,7 +21,7 @@ main() {
         until git clone --quiet "$from" "$new/sula"; do
             if [ "$tries" -ge 3 ]; then
                 rm -rf "$new"
-                echo "Could not download Sula. Nothing on your system has changed. Check your connection, then run this again." >&2
+                echo "error: could not download Sula. Check your connection and try again." >&2
                 exit 1
             fi
             tries=$((tries + 1)); sleep 2
@@ -31,7 +31,7 @@ main() {
         if [ -n "$version" ]; then git -C "$new/sula" reset --quiet --hard "$version"; fi
         mv "$new/sula" "$to"; rmdir "$new"
     elif [ ! -x "$to/scripts/sula" ]; then
-        echo "There is something else in $to. Move it, then run this again." >&2
+        echo "error: $to already exists. Move it and try again." >&2
         exit 1
     fi
     # With `curl … | sh` the input is the script itself: the answers come from the terminal

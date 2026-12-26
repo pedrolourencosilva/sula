@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 
 import clash
 import install
@@ -27,43 +28,41 @@ def end_sula():
 def own_clone():
     """Why the folder of sula stays; "" when it goes."""
     if s.root != s.home / ".local/share/sula":
-        return "it is not where the installer puts it"
+        return "custom location"
     if s.says("git", "-C", str(s.root), "status", "--porcelain"):
-        return "it has changes of yours"
+        return "local changes"
     if s.says("git", "-C", str(s.root), "log", "--branches", "--not", "--remotes", "--oneline"):
-        return "it has commits of yours"
+        return "local commits"
     return ""
 
 
 def main(words):
     if words:
-        return fail("Usage: sula uninstall") + 1
+        return print("Usage: sula uninstall", file=sys.stderr) or 2
     if os.getuid() == 0:
-        return fail("Run this as yourself, not as root. Sula asks for your password when it needs it.")
+        return fail("do not run this as root")
     receipt = record.Receipt()
     if not receipt.found:
-        return fail("Sula was not set up by its installer here, so it does not know what to put back. Nothing was changed.")
+        return fail("Sula was not installed with 'sula install'", "Remove it the way you installed it.")
     keeps = own_clone()
-    print("This removes Sula and its settings, and puts back what it changed.")
+    print("This will remove Sula and its settings, and restore the files it changed.")
     if receipt["packages"]:
-        print("The packages it installed stay.")
-    if receipt["root"]:
-        print("You will be asked for your password once.")
-    if not yes("\nRemove Sula?", default=False):
-        print("Nothing was changed.")
+        print("Installed packages will be kept.")
+    if not yes("\nUninstall Sula?", default=False):
+        print("Cancelled.")
         return 0
 
     if receipt["root"]:   # first: refused, everything is still in place
         command = ["sh", str(s.root / "scripts/setup/as-root"), "remove", getpass.getuser(), *receipt["root"]]
         if subprocess.run(["sudo", *command] if s.has("sudo") else ["su", "-c", " ".join(command)]).returncode:
-            return fail("\nCould not remove the parts that need root. Nothing else was changed. To try again, run the same command.")
+            return fail("sudo failed. Sula was not removed.")
         receipt["root"] = []
         receipt.save()
     left = []
     # The colours of other apps, while sula still knows what they were
     (s.config / "sula/app-themes.json").unlink(missing_ok=True)
     if s.run(str(s.root / "system/apps/sync"), seconds=30)[0]:
-        left.append("Some apps may keep Sula’s colours.")
+        left.append("colours of other apps")
     for unit, was in receipt["units"].items():
         if not was:
             s.run("systemctl", "--user", "disable", "--now", unit)
@@ -72,12 +71,12 @@ def main(words):
             if record.digest(file) == digest:
                 Path(file).unlink()
             else:
-                left.append(f"{short(file)} stays, as you changed it.")
+                left.append(f"{short(file)} (modified)")
     s.run("systemctl", "--user", "daemon-reload")
     if receipt["start"] and not s.replace_line(receipt["start"], install.START, None) and s.starts_with_session():
-        left.append(f"Take the line that starts Sula out of {short(receipt['start'])}.")
+        left.append(f"the line that starts Sula in {short(receipt['start'])}")
     left += terminal.take_out(receipt)
-    left += [f"To put back by hand: {line}" for line in clash.turn_on(receipt)]
+    lost = clash.turn_on(receipt)
     for file in {receipt["start"], *(was["file"] for was in receipt["stopped"] if "file" in was)} - {""}:
         copy = Path(f"{file}.before-sula")
         if copy.is_file() and s.read(copy) == s.read(file):   # nothing in it that is not in the file
@@ -94,14 +93,15 @@ def main(words):
         if folder.is_dir() and not folder.is_symlink():
             shutil.rmtree(folder, ignore_errors=True)
     if keeps:
-        left.append(f"{short(s.root)} stays, as {keeps}.")
+        left.append(f"{short(s.root)} ({keeps})")
     else:
         shutil.rmtree(s.root, ignore_errors=True)
 
-    print("\nSula is gone.")
-    if left:
-        print()
-        print(*left, sep="\n")
+    print("\nSula is uninstalled.")
+    for title, lines in (("Not removed:", left), ("Could not restore:", lost)):
+        if lines:
+            print(f"\n{title}")
+            print(*(f"  {line}" for line in lines), sep="\n")
     if packages:
-        print("\nThese packages came with Sula. If nothing else uses them, remove them with:\n  sudo pacman -Rs " + " ".join(packages))
+        print("\nTo remove the packages it installed:\n  sudo pacman -Rs " + " ".join(packages))
     return 0

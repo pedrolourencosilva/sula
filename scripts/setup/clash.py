@@ -6,7 +6,7 @@ from ask import short
 
 NAMES = {"waybar": "Waybar", "hyprpanel": "HyprPanel", "ironbar": "Ironbar", "ashell": "Ashell", "nwg-dock-hyprland": "nwg-dock",
          "nwg-panel": "nwg-panel", "mako": "Mako", "dunst": "Dunst", "swaync": "SwayNC", "fnott": "Fnott"}
-MARK = "-- turned off by sula: "
+MARK = "-- disabled by sula: "
 
 
 def lines(program):
@@ -48,9 +48,9 @@ def turn_off(found, receipt):
                 receipt.stop({"file": str(file), "line": line})
                 s.replace_line(file, line, MARK + line)
             else:
-                left.append(f"{NAMES[program]}: line {number} of {short(file)}")
+                left.append(f"{NAMES[program]}: {short(file)}, line {number}")
         if not where["units"] and not where["lines"]:
-            left.append(f"{NAMES[program]}: Sula did not find what starts it")
+            left.append(f"{NAMES[program]}: startup entry not found")
     return left
 
 
