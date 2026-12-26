@@ -26,6 +26,7 @@ Singleton {
         if (!fresh || begun || !Options.ready) return;
         begun = true;
         Options.set("dockAlwaysOpen", true);
+        Options.set("solidTransparency", 1);   // the glass is seen from the start; who already had sula keeps theirs
         Shortcuts.start();
         if (WallpaperFile.path === "") others.running = true;
         welcome();
