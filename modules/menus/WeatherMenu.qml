@@ -175,12 +175,19 @@ Item {
             }
         }
 
-        MenuRow {   // who says it, as their licence asks, and when
+        Unfold {   // only when it may no longer be right
+            id: late
             transform: Translate { y: where.offset }
-            icon: Icons.globe
-            text: "Open-Meteo"
-            status: Weather.askedAt === 0 ? "" : (Weather.error === "network" ? "Offline, " : "") + menu.since(Weather.age).toLowerCase()
-            onChosen: Launch.run(["xdg-open", "https://open-meteo.com/"], "")
+            open: Weather.askedAt > 0 && (Weather.old || Weather.error !== "")
+            contentHeight: Theme.menuRowHeight
+            MenuRow {
+                x: 8
+                width: parent.width - 16
+                clickable: false
+                icon: Icons.offline
+                text: Weather.error === "network" ? "No connection" : "Last updated"
+                status: menu.since(Weather.age)
+            }
         }
     }
     function pick(place) {

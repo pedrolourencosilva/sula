@@ -364,5 +364,6 @@ from Google are included as SVG path data in `common/Icons.qml` and are
 licensed under the [Apache License 2.0](assets/licenses/Apache-2.0.txt).
 The names of emoji and units in `assets/names/` come from [Unicode CLDR](https://cldr.unicode.org/),
 under the [Unicode License v3](assets/licenses/Unicode-3.0.txt).
+Weather data by [Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The photographs in `assets/wallpapers/` come from Unsplash, under the [Unsplash License](assets/licenses/Unsplash.txt);
 [their authors](assets/wallpapers/README.md).
