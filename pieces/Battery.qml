@@ -29,16 +29,14 @@ Item {
             width: battery.long
             height: battery.tall
             radius: 3.5
-            color: "transparent"
-            border { width: 1; color: Qt.alpha(battery.color, 0.55 * battery.color.a) }
+            color: Qt.alpha(battery.color, 0.3 * battery.color.a)
         }
-        Rectangle {   // never less than a line, or an empty one looks broken
-            x: 2
-            y: shell.y + 2
-            width: Math.max(2, (battery.long - 4) * Math.min(100, battery.charge) / 100)
-            height: battery.tall - 4
-            radius: Math.min(2, width / 2)
-            color: battery.color
+        Item {   // what is left, cut straight. Never less than a line, or an empty one looks broken
+            y: shell.y
+            width: Math.max(2, battery.long * Math.min(100, battery.charge) / 100)
+            height: battery.tall
+            clip: true
+            Rectangle { width: shell.width; height: shell.height; radius: shell.radius; color: battery.color }
         }
         Rectangle {
             x: battery.long + 1
@@ -47,7 +45,7 @@ Item {
             height: 4
             topRightRadius: 1.5
             bottomRightRadius: 1.5
-            color: shell.border.color
+            color: shell.color
         }
     }
     Loader {
