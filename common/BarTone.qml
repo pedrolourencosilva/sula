@@ -49,6 +49,12 @@ Singleton {
     Tint { id: light; to: Options.light ? Theme.paperPopup : tone.tinted ? tone.tint(Theme.menuPopup.hslLightness) : Theme.menuPopup }
     Tint { id: shade; to: Options.light ? Theme.paper : tone.tinted ? base.to : Theme.panel }
 
+    // While another Material comes in: what nobody sees waits for the end of it (WidgetWindow).
+    readonly property bool turning: turn.running
+    readonly property string material: Options.material
+    onMaterialChanged: { turn.stop(); turn.velocity = 0; turn.value = 0; turn.start(); }
+    Spring { id: turn; target: 1 }
+
     component Tint: Item {   // slides to a new colour
         property color to
         readonly property color now: Qt.rgba(red.value, green.value, blue.value, 1)
@@ -112,11 +118,8 @@ Singleton {
     function shadeOver(cell) {
         const ink = barInkAtRest, halo = Theme.dark;
         if (ink.hslLightness < 0.5) return 0;   // dark is chosen only where it needs none
-        for (let a = 0; a < 1; a += 0.02) {
-            const under = cell.map((c, i) => [halo.r, halo.g, halo.b][i] * a + c * (1 - a));
-            if (contrast(ink, liftedAlpha, under) >= 4.5) return a;
-        }
-        return 1;
+        const over = [halo.r, halo.g, halo.b];
+        return first(0, 0.02, a => contrast(ink, liftedAlpha, cell.map((c, i) => over[i] * a + c * (1 - a))) >= 4.5);
     }
     function contrast(ink, alpha, under) {
         const over = under.map((c, i) => [ink.r, ink.g, ink.b][i] * alpha + c * (1 - alpha));
@@ -128,14 +131,21 @@ Singleton {
     function alert(ink) { return Theme.alertOn(1 - ink.hslLightness); }   // the red beside this ink
     // Under a module lifted or hovered while the bar is edited: the other tone of its ink, which may not be that of the material.
     function editPlate(ink) { return Qt.alpha(ink.hslLightness < 0.5 ? Theme.paperPopup : Theme.darkPopup, Theme.editPlate.a); }
+    // The first of the steps from `from`, each `step` more, that is enough; 1 if none is. By halves: one by one, a new
+    // Material held the shell for 40 ms at the click (measured).
+    function first(from, step, enough) {
+        let low = 0, high = Math.ceil((1 - from) / step - 0.001);
+        while (low < high) {
+            const middle = (low + high) >> 1;
+            if (enough(from + middle * step)) high = middle;
+            else low = middle + 1;
+        }
+        return Math.min(1, from + low * step);
+    }
     // The least glass over `behind` (r, g, b, 0 to 1) that keeps Theme.dimmed readable.
     function needed(glass, behind) {
-        const ink = Theme.dimmedAtRest;
-        for (let a = Theme.background.a; a < 1; a += 0.01) {
-            const under = [glass.r, glass.g, glass.b].map((c, i) => c * a + behind[i] * (1 - a));
-            if (contrast(ink, ink.a, under) >= 4.5) return a;   // white, or dark in Light
-        }
-        return 1;
+        const ink = Theme.dimmedAtRest, over = [glass.r, glass.g, glass.b];
+        return first(Theme.background.a, 0.01, a => contrast(ink, ink.a, over.map((c, i) => c * a + behind[i] * (1 - a))) >= 4.5);   // white, or dark in Light
     }
     property var edges: ({})   // each edge of the wallpaper, in 16 cells
     readonly property var cells: edges[Place.bar] ?? []   // the one along the bar

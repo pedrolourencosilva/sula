@@ -26,7 +26,7 @@ Singleton {
     readonly property bool plates: dockGlass && !liquid   // a flat dock is blurred as the bar, with only the wallpaper
     readonly property bool turning: Place.turning
     readonly property string script: `
-            for _, old in ipairs({ "sula_app_backdrop", "sula_dock_clear", "sula_dock_glass", "sula_sharp", "sula_dock", "sula_floating_bar", "sula_sharp_layers" }) do if _G[old] then _G[old]:set_enabled(false) end end
+            for _, old in ipairs({ "sula_app_backdrop", "sula_dock_clear", "sula_dock_glass", "sula_sharp", "sula_dock", "sula_floating_bar", "sula_sharp_layers", "sula_liquid_glass" }) do if _G[old] then _G[old]:set_enabled(false) end end
             sula_dock_own = sula_dock_own or hl.layer_rule({ name = "sula-dock-own", match = { namespace = "^sula-dock-plate$" }, no_anim = true, blur_popups = true, ignore_alpha = 0.05 })
             sula_dock_flat = sula_dock_flat or hl.layer_rule({ name = "sula-dock-flat", match = { namespace = "^sula-dock-plate$" }, blur = true, ignore_alpha = 0.45, xray = true })
             sula_dock_flat:set_enabled(${plates && !off})
@@ -36,8 +36,8 @@ Singleton {
             sula_switcher = sula_switcher or hl.layer_rule({ name = "sula-switcher", match = { namespace = "^sula-switcher$" }, no_anim = true })
             sula_switcher_flat = sula_switcher_flat or hl.layer_rule({ name = "sula-switcher-flat", match = { namespace = "^sula-switcher$" }, blur = true, ignore_alpha = 0.45, xray = true })
             sula_switcher_flat:set_enabled(${!liquid && !off})
-            sula_liquid_glass = sula_liquid_glass or hl.layer_rule({ name = "sula-liquid-glass", match = { namespace = "^sula-(bar|menu)$" }, blur = false })
-            sula_liquid_glass:set_enabled(${liquid})
+            sula_liquid_clear = sula_liquid_clear or hl.layer_rule({ name = "sula-liquid-clear", match = { namespace = "^sula-(bar|menu)$" }, blur = false, xray = false })
+            sula_liquid_clear:set_enabled(${liquid})
             sula_bar_floats = sula_bar_floats or hl.layer_rule({ name = "sula-bar-floats", match = { namespace = "^sula-bar$" }, blur = false, blur_popups = false, xray = false })
             sula_bar_floats:set_enabled(${floatingBar})
             sula_prompt = sula_prompt or hl.layer_rule({ name = "sula-prompt", match = { namespace = "^sula-prompt$" }, no_anim = true })

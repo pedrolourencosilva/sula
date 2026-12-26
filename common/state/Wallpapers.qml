@@ -26,8 +26,8 @@ Singleton {
             return "";
         const apps = appThemes.document;
         if (!Object.keys(apps).length) return "";
-        return JSON.stringify([apps, Options.materialOptic,
-            (apps.theme ?? Options.materialOptic) === "dark" ? "" : WallpaperFile.path]);
+        const theme = ["dark", "light", "wallpaper"].includes(apps.theme) ? apps.theme : Options.materialOptic;   // a theme of their own does not follow the Material
+        return JSON.stringify([apps, theme, theme === "dark" ? "" : WallpaperFile.path]);
     }
     onThemeRequestChanged: if (themeRequest) syncThemes.restart()
     Timer {
