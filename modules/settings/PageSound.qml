@@ -28,18 +28,17 @@ Column {
 
     SettingSection {
         title: "Devices"
+        icon: Icons.speaker
         visible: AudioDevices.outputs.length > 0 || AudioDevices.inputs.length > 0
         SettingRows {
             Device {
                 text: "Output device"
-                icon: Icons.speaker
                 kind: "output"
                 devices: AudioDevices.outputs
                 device: AudioDevices.currentOutput
             }
             Device {
                 text: "Input device"
-                icon: Icons.microphone
                 kind: "input"
                 devices: AudioDevices.inputs
                 device: AudioDevices.currentInput
@@ -48,12 +47,12 @@ Column {
     }
     SettingSection {
         title: "Sound effects"
+        icon: Icons.music
         visible: Cove.allowed
         SettingRows {
             SettingToggle {
                 view: page.view
                 text: "Interface sounds"
-                icon: Icons.volumeUp
                 usable: Cove.allowed
                 on: Cove.interfaceSounds
                 // Heard both ways: the line plays before they go off, and again here once they are on.
@@ -65,7 +64,6 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Notification sound"
-                icon: Icons.bell
                 usable: Cove.allowed
                 on: Cove.notificationSounds
                 onToggled: value => Cove.setNotificationSounds(value)
@@ -74,7 +72,6 @@ Column {
                 property real dragged: -1   // saved only when let go
                 view: page.view
                 text: "Sound effects volume"
-                icon: Icons.volumeDown
                 usable: Cove.allowed
                 level_: dragged >= 0 ? dragged : Cove.volume
                 onMoved: at => dragged = at

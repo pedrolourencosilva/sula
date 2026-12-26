@@ -9,6 +9,7 @@ Column {
     required property var view
     spacing: Theme.settingsGap
 
+    BarDockScene { width: parent.width; rasterDensity: page.view.density }
     PillButton {   // the one thing here that opens something of its own: the white of "Done"
         id: edit
         text: "Edit bar & widgets"
@@ -30,6 +31,7 @@ Column {
     }
     SettingSection {
         title: "Bar"
+        icon: Icons.barTop
         SideChoice {
             width: parent.width
             shows: "bar"
@@ -40,13 +42,13 @@ Column {
     }
     SettingSection {
         title: "Dock"
+        icon: Icons.apps
         Column {   // with no spacing: it would go all at once at the end
             width: parent.width
             SettingRows {
                 SettingToggle {
                     view: page.view
                     text: "Enable Dock"
-                    icon: Icons.apps
                     on: Options.dockEnabled
                     onToggled: value => Options.set("dockEnabled", value)
                 }
@@ -76,7 +78,6 @@ Column {
                         SettingToggle {
                             view: page.view
                             text: "Show Search in the Dock"
-                            icon: Icons.search
                             on: Dock.pinned.includes(Dock.finder)
                             onToggled: value => Dock.pin(Dock.finder, value, true)
                         }
@@ -84,18 +85,16 @@ Column {
                             id: alwaysOpen
                             view: page.view
                             text: "Always show the Dock"
-                            icon: Icons.pin
                             on: Options.dockAlwaysOpen
                             onToggled: value => Options.setDockAlwaysOpen(value)
                         }
                         SettingAppear {   // what staying open allows: a part of it, under its name, as what unfolds
                             shown: page.view.support.available("Make room for the Dock")
                             SettingToggle {
-                                x: alwaysOpen.indent
+                                x: alwaysOpen.nest
                                 width: parent.width - x
                                 view: page.view
                                 text: "Make room for the Dock"
-                                icon: Icons.makeRoom
                                 on: Options.dockMakeRoom
                                 onToggled: value => Options.set("dockMakeRoom", value)
                             }
@@ -107,6 +106,7 @@ Column {
     }
     SettingSection {
         title: "Window switcher"
+        icon: Icons.copy
         AppBackground {
             width: parent.width
             pictureHeight: Theme.settingsChoice

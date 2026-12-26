@@ -63,15 +63,16 @@ Column {
     }
     SettingSection {
         title: "System"
+        icon: Icons.cpu
         CardAbout { width: parent.width; view: page.view }
     }
     Item { width: 1; height: Theme.settingsGap }
     SettingSection {
         title: "Credits"
+        icon: Icons.file
         SettingRows {
             SettingLine {   // their licence asks for the link
                 view: page.view
-                icon: Icons.partlyCloudy
                 text: "Weather data"
                 value: "Open-Meteo"
                 onChosen: Launch.run(["xdg-open", "https://open-meteo.com/"], "")

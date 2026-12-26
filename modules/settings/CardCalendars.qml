@@ -28,7 +28,6 @@ Column {
                 key: modelData
                 text: feed?.name || "Calendar"
                 note: gone ? "Removed" : ""
-                icon: Icons.calendar
                 clickable: false
                 CardCross { visible: !entry.gone; onClicked: Agenda.remove(entry.modelData) }
                 CardUndo { visible: entry.gone; onClicked: Agenda.restore(entry.modelData) }
@@ -39,7 +38,6 @@ Column {
         view: card.view
         key: "Add a calendar"
         text: "Add a calendar…"
-        icon: Icons.more
         unfolds: true
         turned: out
         readonly property bool out: card.view.unfolded === key

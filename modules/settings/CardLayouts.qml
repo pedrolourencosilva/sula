@@ -18,7 +18,6 @@ Column {
                 view: card.view
                 key: "Layout " + modelData.id
                 text: modelData.name
-                icon: Icons.keyboard
                 clickable: false
                 CardCross {
                     visible: KeyboardOptions.configuredLayouts.length > 1
@@ -32,7 +31,6 @@ Column {
         view: card.view
         key: "Add a layout"
         text: "Add a layout…"
-        icon: Icons.more
         usable: KeyboardOptions.available && KeyboardOptions.catalogReady && !KeyboardOptions.busy && KeyboardOptions.configuredLayouts.length < 4
         options: KeyboardOptions.availableLayouts
             .filter(l => !KeyboardOptions.configuredLayouts.some(c => c.id === l.id))

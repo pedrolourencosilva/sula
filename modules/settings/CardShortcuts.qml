@@ -24,7 +24,6 @@ Column {
                 key: "Shortcut " + modelData
                 text: Shortcuts.names[modelData]
                 note: chip.note
-                icon: Icons.keyboard
                 clickable: false
                 CardUndo {   // while the new keys are waited for
                     id: noKeys

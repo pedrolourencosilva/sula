@@ -18,25 +18,25 @@ Column {
             SettingLine {   // a switch; those added here can also go
                 id: entry
                 required property string modelData
-                readonly property var app: StartupApps.entries.find(app => app.id === modelData) ?? null
+                readonly property var startup: StartupApps.entries.find(app => app.id === modelData) ?? null
                 view: card.view
                 key: "Startup " + modelData
-                text: app?.name ?? ""
-                icon: Icons.apps
-                image: app?.icon ? Launch.iconOf(app.icon) : ""
+                text: startup?.name ?? ""
+                app: true
+                image: startup?.icon ? Launch.iconOf(startup.icon) : ""
                 onChosen: {
-                    if (!app) return;
-                    Cove.toggle(!app.enabled);
-                    StartupApps.setOn(modelData, !app.enabled);
+                    if (!startup) return;
+                    Cove.toggle(!startup.enabled);
+                    StartupApps.setOn(modelData, !startup.enabled);
                 }
                 CardCross {
                     anchors.verticalCenter: parent?.verticalCenter
-                    visible: entry.app?.managed ?? false
+                    visible: entry.startup?.managed ?? false
                     onClicked: StartupApps.remove(entry.modelData)
                 }
                 Switch {
                     anchors.verticalCenter: parent?.verticalCenter
-                    on: entry.app?.enabled ?? false
+                    on: entry.startup?.enabled ?? false
                     activeColor: Theme.settingsAccent()
                 }
             }
@@ -46,7 +46,6 @@ Column {
         view: card.view
         key: "Add an app"
         text: "Add an app…"
-        icon: Icons.more
         usable: StartupApps.ready && !StartupApps.busy
         options: StartupApps.candidates.map(app => ({ value: app.id, name: app.name, icon: app.icon }))
         onDecided: id => StartupApps.add(id)

@@ -131,7 +131,6 @@ Scope {
         add("general", "Calendar", "Week starts on", Icons.week, "calendar monday sunday");
         add("general", "Startup apps", "Add an app", Icons.launch, "autostart login", "Add an app", "Startup apps");
         add("general", "Calendar", "Add a calendar", Icons.calendar, "ical events", "Add a calendar", "Calendars");
-        add("general", "Clipboard", "Clear history", Icons.clear, "delete copy history", "Clear history", "Clear clipboard history");
         add("about", "", "Software update", Icons.update, "update install version check new", "Software update");
         for (const name of ["Sula", "Hyprland", "Quickshell", "Kernel", "Graphics"])
             add("about", "System", name, Icons.computer, "system revision version");

@@ -2,15 +2,15 @@ import QtQuick
 import qs.common
 import qs.pieces
 import qs.common.state
+import qs.services
 
-// One setting of a page: an icon, its name with the explanation under it, and what sets it at the
+// One setting of a page: its name with the explanation under it, and what sets it at the
 // right. Its hover box is as wide as the blocks, and it is as high as what it holds.
 Item {
     id: line
     required property var view       // the settings
     property string text: ""
     property string note: ""
-    property string icon: ""
     property string value: ""        // dimmed, at the right
     property bool chevron: false     // "›": leaves the page
     property bool unfolds: false     // "⌄": its choices come out under it
@@ -19,12 +19,28 @@ Item {
     property string key: text        // what the search calls it, where two have the same name
     property int tall: 0             // of a control higher than the words; else the words set the height
     property int inset: Theme.settingsInset   // from its sides to what it holds
-    property string image: ""        // in place of the icon: an app's own
+    property string image: ""        // of an app: its icon
     default property alias control: end.data
     property alias below: under.data   // what comes out under the line
     // The words set the height: a switch or a slider fits in it, so that all lines of one row are as high
     readonly property real closed: Math.max(words.height + 2 * Theme.settingsLinePad, Math.max(end.height, tall) + 2 * Theme.contextPadding)
     signal chosen()
+
+    // What cannot be undone: the first click asks, with this in place of the name, and the second does it (`confirmed`).
+    property string asks: ""
+    property bool sure: false
+    property real askedAt: 0
+    signal confirmed()
+    onSureChanged: if (sure) { askedAt = Date.now(); doubt.restart(); }
+    onPointedChanged: if (!pointed) sure = false
+    Timer { id: doubt; interval: 4000; onTriggered: line.sure = false }
+    onChosen: {
+        if (asks === "") return;
+        if (!sure) sure = true;
+        else if (Date.now() - askedAt > 400) { sure = false; confirmed(); }   // a double click is not an answer
+        else return;
+        Cove.tap();
+    }
 
     // For the arrows (MenuKeys)
     property bool picked: false
@@ -38,7 +54,9 @@ Item {
     readonly property bool found: view.found === key
     onFoundChanged: if (found) view.reveal(line)
     Component.onCompleted: if (found) view.reveal(line)
-    readonly property int indent: Theme.menuIndent + 4   // where every name starts, past the icon
+    property bool app: false         // of an app: with its icon, the only lines that have one
+    readonly property int indent: app ? Theme.menuIndent + 4 : 0   // where the name starts, past it
+    readonly property int nest: Theme.settingsMargin               // and what is part of this line, under it
 
     width: parent?.width ?? 0
     height: closed + under.height
@@ -67,14 +85,14 @@ Item {
             onClicked: line.chosen()
         }
         Icon {
-            visible: line.image === ""
+            visible: line.app && line.image === ""   // an app with none
             x: line.inset
             anchors.verticalCenter: parent.verticalCenter
-            path: line.icon
+            path: Icons.apps
             color: BarTone.lit(glow.value)
         }
         AppIcon {
-            visible: line.image !== ""
+            visible: line.app && line.image !== ""
             x: line.inset
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.iconSize
@@ -88,7 +106,22 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, (readout.visible ? readout.x : end.x) - x - end.spacing)
             spacing: 2
-            Label { width: parent.width; text: line.text; font.weight: Theme.normalWeight; elide: Text.ElideRight }
+            Label {
+                width: parent.width
+                text: line.text
+                font.weight: Theme.normalWeight
+                elide: Text.ElideRight
+                color: Qt.alpha(Theme.text, Theme.text.a * (1 - ask.opacity))
+                Label {
+                    id: ask
+                    width: parent.width
+                    text: line.asks
+                    font.weight: Theme.normalWeight
+                    elide: Text.ElideRight
+                    opacity: Math.max(0, Math.min(1, asked.value))
+                    Spring { id: asked; target: line.sure ? 1 : 0 }
+                }
+            }
             Label { visible: text !== ""; width: parent.width; text: line.note; color: BarTone.lit(glow.value); wrapMode: Text.Wrap }
         }
         Row {

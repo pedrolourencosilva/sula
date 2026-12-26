@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
 import qs.common.options
+import qs.pieces
 
 // The current wallpaper and settings surface, with a small drawing of the layout.
 PictureFade {
@@ -13,12 +14,31 @@ PictureFade {
     WallpaperPicture {
         anchors.fill: parent
     }
+    Loader {   // the glass of the menus: this picture is its screen, with no windows
+        active: panel.fluid
+        x: panel.x - panel.radius
+        y: panel.y
+        width: panel.width + 2 * panel.radius
+        height: panel.height + 1
+        sourceComponent: HangGlass {
+            side: "top"
+            screen: ({ width: preview.width, height: preview.height })
+            detached: true
+            across: panel.x - panel.radius
+            down: panel.y
+            extent: panel.width
+            pieces: [Qt.vector4d(panel.x, panel.x + panel.width, panel.height, panel.radius)]
+        }
+    }
     Rectangle {
+        id: panel
+        readonly property bool fluid: Options.liquid && GraphicsInfo.api !== GraphicsInfo.Software
         anchors.centerIn: parent
         width: preview.width * 0.49
         height: preview.height * 0.73
         radius: Theme.settingsRadius
-        color: BarTone.window
+        color: fluid ? "transparent" : BarTone.window
+        border.width: fluid ? 0 : 1
         border.color: Options.blur ? Theme.outline : Theme.hairline
 
         Row {

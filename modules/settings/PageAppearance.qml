@@ -47,6 +47,7 @@ Column {
 
     SettingSection {
         title: "Material"
+        icon: Icons.opacity
         Column {
             id: material
             readonly property bool automatic: page.view.support.available("Match wallpaper brightness")
@@ -81,7 +82,7 @@ Column {
                         SettingToggle {
                             view: page.view
                             text: "Match wallpaper brightness"
-                            icon: Icons.brightness
+                            note: "Uses Light with bright wallpapers and Dark with dark ones."
                             on: Automatic.on
                             onToggled: value => Automatic.set(value)
                         }
@@ -91,7 +92,6 @@ Column {
                         view: page.view
                         visible: page.view.support.available("App appearance")
                         text: "App appearance"
-                        icon: Icons.apps
                         // Liquid has no look of its own in the apps yet: not offered
                         readonly property var themes: [
                             { value: "", name: "Follow Sula" }, { value: "dark", name: "Dark" },
@@ -102,7 +102,6 @@ Column {
                                 view: page.view
                                 text: "Theme"
                                 key: "App theme"
-                                icon: Icons.palette
                                 options: apps.themes
                                 value: apps.theme.name
                                 current: apps.theme.value
@@ -117,7 +116,6 @@ Column {
                                     text: page.view.support.themeName(modelData)
                                     key: "app-theme-" + modelData
                                     note: page.view.support.themeNote(modelData)
-                                    icon: Icons.apps
                                     on: Wallpapers.themes.current[modelData] === true
                                     onToggled: value => Wallpapers.themes.save({ [modelData]: value })
                                 }
@@ -130,6 +128,7 @@ Column {
     }
     SettingSection {
         title: "Bar and menus"
+        icon: Icons.barMenu
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice
@@ -154,7 +153,6 @@ Column {
                 showCurrentBelow: true
                 usable: !Options.solid
                 note: Options.solid ? "Turn off Reduce transparency to adjust this setting." : ""
-                icon: Icons.opacity
                 readonly property string option: Options.usesGlassClarity ? "glassClarity" : "transparency"
                 level_: Options.choice(option)
                 function whole(value) { return value < 0.03 ? 0 : value > 0.97 ? 1 : Math.round(value * 100) / 100; }   // the ends are easy to hit
@@ -169,7 +167,6 @@ Column {
             SettingToggle {
                 view: page.view
                 text: "Blur"
-                icon: Icons.apps
                 visible: page.view.support.available("Blur")
                 on: Options.blurChosen
                 onToggled: value => Options.set("blur", value)
@@ -178,12 +175,12 @@ Column {
     }
     SettingSection {
         title: "Text"
+        icon: Icons.text
         visible: page.view.support.available("Font")
         SettingRows {
             SettingChoice {
                 view: page.view
                 text: "Font"
-                icon: Icons.text
                 usable: FontOptions.available
                 value: FontOptions.missing ? FontOptions.selectedFamily + " (not installed)" : FontOptions.selectedFamily || "System default"
                 current: FontOptions.selectedFamily

@@ -69,17 +69,17 @@ Column {
     }
 
     ScreenMap { id: map; visible: Displays.outputs.length > 0 }
-    CardNote { text: Displays.error ? "Could not detect displays. Reopen settings to try again." : "" }
-    CardNote { text: Displays.layoutError ? "Could not arrange the displays. Try again." : "" }
+    CardNote { x: 0; text: Displays.error ? "Could not detect displays. Reopen settings to try again." : "" }
+    CardNote { x: 0; text: Displays.layoutError ? "Could not arrange the displays. Try again." : "" }
     SettingSection {
         title: "Arrangement"
+        icon: Icons.devices
         visible: page.offers("Enable display") || page.offers("Mirror built-in display")
         SettingRows {
             SettingToggle {
                 view: page.view
                 visible: page.offers(text)
                 text: "Mirror built-in display"
-                icon: Icons.devices
                 usable: page.live
                 on: !!page.output?.mirrorOf
                 onToggled: value => page.change({ mirror: value ? page.panel.id : "" })
@@ -88,7 +88,6 @@ Column {
                 view: page.view
                 text: "Enable display"
                 visible: page.offers(text)
-                icon: Icons.power
                 usable: !!page.output && !Displays.busy && !Displays.layoutBusy && (!page.output.enabled || page.spare)
                 on: !!page.output?.enabled
                 onToggled: value => value ? page.wake() : page.change({ enabled: false })
@@ -97,6 +96,7 @@ Column {
     }
     SettingSection {
         title: "Selected display"
+        icon: Icons.brightness
         visible: page.lit || page.offers("Resolution") || page.offers("Refresh rate") || page.offers("Scale")
         SettingRows {
             SettingAppear {   // a monitor takes a moment to tell its brightness: the line opens when it does
@@ -105,7 +105,6 @@ Column {
                     property real dragged: -1
                     view: page.view
                     text: "Brightness"
-                    icon: Icons.brightness
                     level_: dragged >= 0 ? dragged : page.shade ? page.shade.level
                         : page.lit ? DisplayBrightness.level : 0
                     onMoved: at => {
@@ -125,7 +124,6 @@ Column {
                 text: "Resolution"
                 visible: page.offers(text)
                 searchable: false
-                icon: Icons.computer
                 usable: page.live && !!page.group
                 options: (page.output?.resolutions ?? []).map(r => ({ value: r.width + "x" + r.height, name: r.width + " × " + r.height }))
                 current: page.mode ? page.mode.width + "x" + page.mode.height : ""
@@ -142,7 +140,6 @@ Column {
                 text: "Refresh rate"
                 visible: page.offers(text)
                 searchable: false
-                icon: Icons.speed
                 usable: page.live && !!page.group
                 options: (page.group?.rates ?? []).map(hz => ({ value: hz, name: page.hertz(hz) }))
                 current: page.mode?.rate
@@ -153,7 +150,6 @@ Column {
                 view: page.view
                 text: "Scale"
                 visible: page.offers(text)
-                icon: Icons.scale
                 usable: page.live && page.scales.length > 0
                 options: page.scales.map(page.percent)
                 value: page.mode ? page.percent(page.mode.scale) : ""
@@ -163,6 +159,7 @@ Column {
     }
     SettingSection {
         title: "Rotation"
+        icon: Icons.renew
         visible: page.offers("Rotation")
         PictureChoice {
             width: parent.width
@@ -180,13 +177,13 @@ Column {
     }
     SettingSection {
         title: "Night light"
+        icon: Icons.nightLight
         visible: NightLight.available
         SettingRows {
             SettingChoice {
                 view: page.view
                 text: "Schedule"
                 key: "Night light"
-                icon: Icons.nightLight
                 usable: NightLight.available
                 options: ["Off", "At night", "Always"]
                 value: ({ off: "Off", night: "At night", always: "Always" })[NightLight.mode] ?? ""
@@ -201,7 +198,6 @@ Column {
                     text: "Colour temperature"
                     low: "Cooler"
                     high: "Warmer"
-                    icon: Icons.temperature
                     usable: NightLight.available
                     level_: dragged >= 0 ? dragged : (6000 - NightLight.temperature) / 3500
                     onMoved: at => {
@@ -217,6 +213,6 @@ Column {
                 }
             }
         }
-        CardNote { text: NightLight.error === "external" ? "Close the app controlling screen colours to use Night light." : "" }
+        CardNote { x: 0; text: NightLight.error === "external" ? "Close the app controlling screen colours to use Night light." : "" }
     }
 }

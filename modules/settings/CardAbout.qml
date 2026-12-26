@@ -16,15 +16,14 @@ SettingRows {
     CardNote { text: About.ready ? "" : "Loading system information…" }
     Fact {
         text: "Sula"
-        icon: Icons.sula
         value: Updates.current || (About.sulaRevision ?? "").slice(0, 7)
         note: Updates.error === "local" ? "Update Sula the same way you installed it."
             : Updates.found ? (Updates.version !== "" ? "Version " + Updates.version + " is available" : "A new version is available")
             : Updates.error !== "" ? "Could not check for updates" : Updates.checkedAt ? "Up to date" : "Checking for updates…"
     }
-    Fact { text: "Hyprland"; icon: Icons.apps; value: About.hyprlandVersion ?? "" }
-    Fact { text: "Quickshell"; icon: Icons.widgets; value: About.quickshellVersion ?? "" }
-    Fact { text: "Kernel"; icon: Icons.cpu; value: About.kernelRelease ?? "" }
+    Fact { text: "Hyprland"; value: About.hyprlandVersion ?? "" }
+    Fact { text: "Quickshell"; value: About.quickshellVersion ?? "" }
+    Fact { text: "Kernel"; value: About.kernelRelease ?? "" }
     Repeater {
         model: About.graphics ?? []
         Fact {
@@ -32,7 +31,6 @@ SettingRows {
             required property var modelData
             text: "Graphics"
             key: index === 0 ? text : "Graphics " + modelData.slot
-            icon: Icons.gpu
             value: modelData.device
         }
     }

@@ -15,6 +15,8 @@ Item {
     function whole(v) { return Math.round(v * density) / density; }
     signal closed()
 
+    readonly property real pane: whole(sidebar.width)
+    readonly property real pageAt: whole(sidebar.width + (Theme.contextPadding))
     readonly property int pad: Theme.settingsTileGap
     readonly property int headerHeight: Theme.settingsSwatch
     readonly property int rowHeight: Math.max(Theme.levelHeight, Theme.menuRowHeight)
@@ -225,6 +227,12 @@ Item {
         onValueChanged: if (value <= 0.5) settings.showPage()
     }
 
+    Rectangle {   // the side, a plate set in the same glass
+        x: Theme.contextPadding; y: x
+        width: settings.pane - x; height: parent.height - 2 * y
+        radius: Theme.menuRadius - Theme.contextPadding
+        color: Qt.alpha(Theme.settingsTileColor, Theme.settingsTileColor.a * 0.7)
+    }
     Label {
         x: pad * 2
         height: headerHeight
@@ -423,7 +431,7 @@ Item {
         Spring { id: scroll; moves: true; onValueChanged: flick.contentY = Math.max(0, Math.min(flick.scrollEnd, value)) }
         onMovementStarted: { settings.wanted = null; scroll.stop(); }
         // It ends in whole pixels of the display: its picture is drawn as it is, not stretched by a part of one
-        x: settings.whole(sidebar.width)
+        x: settings.pageAt
         y: settings.whole(headerHeight)
         width: settings.whole(settings.width - x)
         height: settings.whole(settings.height - y)
@@ -443,14 +451,14 @@ Item {
         PointHandler { acceptedButtons: Qt.LeftButton; onActiveChanged: if (active) settings.inside = true }   // the arrows go on from what was clicked
         Column {
             id: body
-            x: Theme.settingsMargin
+            x: Theme.settingsMargin + Theme.iconSize + Theme.settingsLinePad   // the icons of the titles are in this margin
             y: Theme.settingsInset
-            width: flick.width - 2 * x
+            width: flick.width - x - Theme.settingsMargin
             spacing: Theme.settingsGap
 
             Label {
                 text: settings.displayed?.name ?? ""
-                font.pixelSize: Theme.largeFontSize
+                font.pixelSize: Theme.pageFontSize
                 font.weight: Theme.strongWeight
             }
             Loader {
@@ -477,7 +485,7 @@ Item {
         keys: settings.takeKey
         margin: Theme.settingsMargin
         whole: settings.whole
-        listX: settings.whole(sidebar.width + margin)
+        listX: settings.whole(settings.pageAt + margin)
         listY: settings.whole(headerHeight + Theme.settingsInset)
         field { x: cross.x - pad - Theme.contextPadding - search.field.width; y: (headerHeight - search.field.height) / 2 }
         onChosen: entry => settings.go(entry)

@@ -13,7 +13,7 @@ SettingLine {
         view: group.view
         pad: 0
         out: group.view.opened === group.key
-        x: group.indent
+        x: group.nest
         width: group.width - x
         content: group.content
     }

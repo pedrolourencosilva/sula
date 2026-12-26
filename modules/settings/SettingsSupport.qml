@@ -21,7 +21,7 @@ Scope {
     // Where the system is asked, and which of the names below depend on it
     readonly property var sources: ({
         tools: { start: () => { reader.running = true; }, names: ["Startup apps", "Add an app", "Save screenshots", "Screenshots folder", "Clipboard history", "Open clipboard history",
-            "Clear clipboard history", "Clear history", "Wallpaper folder", "App appearance", "App theme", "Lock screen after", "Turn off display after", "Sleep after", "Power & lock"] },
+            "Clear clipboard history", "Wallpaper folder", "App appearance", "App theme", "Lock screen after", "Turn off display after", "Sleep after", "Power & lock"] },
         input: { start: () => InputDevices.acquire(), names: ["Mouse natural scrolling", "Natural scrolling", "Tap to click", "Disable touchpad while typing"] },
         power: { start: () => PowerOptions.acquire(), names: ["Power mode", "Power & lock"] },
         audio: { start: () => AudioDevices.acquire(), names: ["Input device", "Output device"] },
@@ -143,7 +143,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Startup apps": case "Add an app": return startup;
         case "Save screenshots": return screenshots;
         case "Screenshots folder": return screenshots && Options.screenshotSave;
-        case "Clipboard history": case "Open clipboard history": case "Clear clipboard history": case "Clear history": return history;
+        case "Clipboard history": case "Open clipboard history": case "Clear clipboard history": return history;
         case "Wallpaper folder": return folder;
         case "Pointer size": return Accessibility.pointerAvailable;
         case "Glass clarity": return Options.usesGlassClarity;

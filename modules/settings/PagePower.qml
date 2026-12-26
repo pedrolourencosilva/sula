@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Services.UPower
 import qs.common
 import qs.common.options
 import qs.services
@@ -17,14 +18,57 @@ Column {
     }
     Component.onDestruction: if (release) release()
 
+    Column {   // the battery now, with the charge limit marked
+        id: level
+        readonly property var battery: UPower.displayDevice
+        readonly property real part: battery?.percentage ?? 0
+        visible: battery?.isPresent ?? false
+        width: parent.width
+        spacing: Theme.settingsLinePad
+        Row {
+            spacing: Theme.settingsLinePad
+            Label { id: figure; text: Math.round(level.part * 100) + "%"; font.pixelSize: Theme.widgetDigits; font.weight: Theme.strongWeight }
+            Label {
+                anchors.baseline: figure.baseline
+                color: Theme.dimmed
+                text: BatteryTime.text || (BatteryTime.charging ? "Charging" : BatteryTime.draining ? "" : "Not charging")
+            }
+        }
+        Rectangle {
+            width: parent.width; height: 8; radius: 4
+            color: Theme.settingsTileColor
+            Rectangle { width: parent.width * filled.value; height: 8; radius: 4; color: Theme.text; Spring { id: filled; target: level.part } }
+            Rectangle {
+                visible: ChargeLimit.percent > 0 && ChargeLimit.percent < 100
+                x: parent.width * mark.value; y: -4; width: 2; height: 16; radius: 1
+                color: Theme.dimmed
+                Spring { id: mark; target: ChargeLimit.percent / 100 }
+            }
+        }
+    }
+    SettingSection {
+        title: "Battery"
+        icon: Icons.battery
+        visible: ChargeLimit.percent > 0
+        SettingRows {
+            SettingChoice {
+                view: page.view
+                text: "Charge limit"
+                options: ["60%", "80%", "100%"]
+                usable: ChargeLimit.percent > 0
+                value: ChargeLimit.percent > 0 ? ChargeLimit.percent + "%" : ""
+                onDecided: name => ChargeLimit.set(parseInt(name))
+            }
+        }
+    }
     SettingSection {
         title: "Power"
+        icon: Icons.speed
         visible: PowerOptions.profiles.length > 1
         SettingRows {
             SettingChoice {
                 view: page.view
                 text: "Power mode"
-                icon: Icons.speed
                 options: PowerOptions.profiles.map(id => page.profileNames[id])
                 usable: PowerOptions.available
                 value: page.profileNames[PowerOptions.profile] ?? ""
@@ -50,11 +94,13 @@ Column {
         onDecided: t => IdleOptions.set(kind, t)
     }
     CardNote {
+        x: 0
         visible: !page.view.support.power
         text: PowerOptions.ready ? "Power settings are unavailable on this system." : "Checking available power settings…"
     }
     SettingSection {
         title: "When inactive"
+        icon: Icons.sleep
         visible: page.view.support.hypridle && IdleOptions.ready
         note: IdleOptions.waiting ? "The new times apply once apps stop keeping the screen awake."
             : IdleOptions.refused ? "Could not save these times. Try again."
@@ -65,24 +111,9 @@ Column {
             : "Could not load these times. Reopen settings to try again."
         SettingRows {
             visible: IdleOptions.available
-            Idle { text: "Lock screen after"; icon: Icons.lock; kind: "lock" }
-            Idle { text: "Turn off display after"; icon: Icons.computer; kind: "screenOff" }
-            Idle { text: "Sleep after"; icon: Icons.sleep; kind: "sleep" }
-        }
-    }
-    SettingSection {
-        title: "Battery"
-        visible: ChargeLimit.percent > 0
-        SettingRows {
-            SettingChoice {
-                view: page.view
-                text: "Charge limit"
-                icon: Icons.batteryLimit
-                options: ["60%", "80%", "100%"]
-                usable: ChargeLimit.percent > 0
-                value: ChargeLimit.percent > 0 ? ChargeLimit.percent + "%" : ""
-                onDecided: name => ChargeLimit.set(parseInt(name))
-            }
+            Idle { text: "Lock screen after"; kind: "lock" }
+            Idle { text: "Turn off display after"; kind: "screenOff" }
+            Idle { text: "Sleep after"; kind: "sleep" }
         }
     }
 }

@@ -19,29 +19,28 @@ Column {
 
     SettingSection {
         title: "Startup"
+        icon: Icons.launch
         visible: page.view.support.startup
         SettingRows {
             SettingGroup {
                 view: page.view
                 text: "Startup apps"
-                icon: Icons.launch
                 content: CardStartup { view: page.view }
             }
         }
     }
     SettingSection {
         title: "Calendar"
+        icon: Icons.calendar
         SettingRows {
             SettingGroup {
                 view: page.view
                 text: "Calendars"
-                icon: Icons.calendar
                 content: CardCalendars { view: page.view }
             }
             SettingChoice {
                 view: page.view
                 text: "Week starts on"
-                icon: Icons.week
                 options: ["System default", "Monday", "Sunday"]
                 value: current
                 current: Options.calendarFirstWeekday === 1 ? "Monday"
@@ -53,13 +52,13 @@ Column {
     }
     SettingSection {
         title: "Screenshots"
+        icon: Icons.captureRegion
         visible: page.view.support.screenshots
         SettingRows {
             SettingToggle {
                 view: page.view
                 text: "Save screenshots"
-                note: on ? "" : "Screenshots are copied to the clipboard."
-                icon: Icons.save
+                note: on ? "" : "Screenshots are only copied to the clipboard."
                 on: Options.screenshotSave
                 onToggled: value => Options.set("screenshotSave", value)
             }
@@ -67,7 +66,6 @@ Column {
                 visible: Options.screenshotSave
                 view: page.view
                 text: "Screenshots folder"
-                icon: Icons.folder
                 value: Screenshot.folder ? Screenshot.folder.replace(Quickshell.env("HOME"), "~") : "Default"
                 chevron: true
                 usable: !FolderChooser.busy
@@ -80,41 +78,33 @@ Column {
     }
     SettingSection {
         title: "Clipboard"
+        icon: Icons.clipboard
         visible: page.view.support.history
         SettingRows {
             SettingToggle {
                 view: page.view
                 text: "Clipboard history"
-                icon: Icons.file
                 on: Options.clipboardRecording
                 onToggled: value => Clipboard.setRecording(value)
             }
             SettingLine {
                 view: page.view
                 text: "Open clipboard history"
-                icon: Icons.clipboard
                 value: Shortcuts.keysOf("clipboard")
                 onChosen: { Cove.tap(); Clipboard.toggle(); }
             }
-            SettingGroup {
+            SettingLine {
                 view: page.view
                 text: "Clear clipboard history"
+                asks: "Clear all but pinned"
                 value: cleared.running ? "Cleared" : Clipboard.clearError !== "" ? "Could not clear history" : ""
-                icon: Icons.clear
-                content: Column {
-                    CardNote { text: "Pinned items are kept." }
-                    SettingLine {
-                        view: page.view
-                        text: "Clear history"
-                        icon: Icons.clear
-                        onChosen: { Cove.tap(); Clipboard.clear(); page.view.opened = ""; }
-                    }
-                }
+                onConfirmed: Clipboard.clear()
             }
         }
     }
     SettingSection {
         title: "Open settings as"
+        icon: Icons.openIn
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice

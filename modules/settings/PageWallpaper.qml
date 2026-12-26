@@ -9,20 +9,19 @@ SettingSection {
     id: page
     required property var view
     title: "Wallpaper"
+    icon: Icons.image
 
     SettingRows {
         SettingLine {
             view: page.view
             text: "Change wallpaper"
             value: WallpaperFile.path.split("/").pop()
-            icon: Icons.image
             chevron: true
             onChosen: Wallpapers.toggle()
         }
         SettingChoice {
             view: page.view
             text: "Change wallpaper automatically"
-            icon: Icons.renew
             options: ["Never", "Hourly", "Daily"]
             value: WallpaperFile.rotation.charAt(0).toUpperCase() + WallpaperFile.rotation.slice(1)
             onDecided: name => WallpaperFile.setRotation(name.toLowerCase())
@@ -30,7 +29,6 @@ SettingSection {
         SettingGroup {
             view: page.view
             text: "Wallpaper options"
-            icon: Icons.tune
             content: Column {
                 SettingLine {
                     view: page.view
@@ -38,7 +36,6 @@ SettingSection {
                     visible: page.view.support.folder
                     value: WallpaperFile.effectiveFolder.replace(Quickshell.env("HOME"), "~")
                     note: WallpaperFile.folderError !== "" ? "Could not use this folder. Choose another one." : ""
-                    icon: Icons.folder
                     usable: !FolderChooser.busy && !WallpaperFile.folderBusy
                     onChosen: {
                         Cove.tap();
@@ -48,7 +45,6 @@ SettingSection {
                 SettingToggle {
                     view: page.view
                     text: "Fade between wallpapers"
-                    icon: Icons.motion
                     on: WallpaperFile.transition !== "none"
                     onToggled: value => WallpaperFile.setOption("transition", value ? "fade" : "none")
                 }
@@ -56,7 +52,6 @@ SettingSection {
                     view: page.view
                     visible: Quickshell.screens.length > 1
                     text: "Separate wallpaper for each display"
-                    icon: Icons.computer
                     on: WallpaperFile.perDisplay
                     onToggled: value => WallpaperFile.setPerDisplay(value)
                 }
