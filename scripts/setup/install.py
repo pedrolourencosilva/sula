@@ -394,7 +394,7 @@ def install(words):
     if plan.login:
         if "login" not in answers and asks:
             print()
-            answers["login"] = yes("Use Sula’s login screen?")
+            answers["login"] = yes("Install a graphical login screen (SDDM)?" if plan.sddm else "Use the Sula theme for SDDM, your login screen?")
         if answers.get("login", True):
             plan.add_login()
     stop = False
