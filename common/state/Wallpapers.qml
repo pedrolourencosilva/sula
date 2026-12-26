@@ -111,7 +111,10 @@ Singleton {
             Qt.callLater(wallpapers.list);
             rotation.reset();
         }
-        function onPathChanged() { rotation.reset(); }
+        function onPathChanged() {
+            if (!wallpapers.drawn) wallpapers.draw();   // the first one
+            rotation.reset();
+        }
         function onSelectionSaved() { rotation.reset(); }
     }
     Process {
@@ -138,7 +141,9 @@ Singleton {
             }
         }
     }
-    readonly property string findImages: `find -L "$folder" -maxdepth 3 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%T@ %p\\0' 2>/dev/null`
+    // Sula's own only while the person has none, in the folder nobody has chosen
+    readonly property string findImages: (WallpaperFile.folder === "" ? `[ -n "$(find -L "$folder" -maxdepth 3 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -print -quit 2>/dev/null)" ] || folder='${Quickshell.shellPath("assets/wallpapers").replace(/'/g, "'\\''")}'
+        ` : "") + `find -L "$folder" -maxdepth 3 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%T@ %p\\0' 2>/dev/null`
 
     function images(text) {
         const found = [];
@@ -350,8 +355,10 @@ Singleton {
     // a symlink to the config does not count as another one. MALLOC_CONF: Quickshell's jemalloc gives
     // back what is freed at once, instead of keeping it in a process that then sits idle for hours
     // (measured: 20 to 30 MB per image read). no-hugepages: see the script.
+    property bool drawn: false
     function draw() {
         if (WallpaperFile.path === "") return;
+        drawn = true;
         Quickshell.execDetached(["sh", "-c", `unset QS_DISABLE_CRASH_HANDLER; MALLOC_CONF=narenas:1,tcache:false,dirty_decay_ms:0,muzzy_decay_ms:0 exec "$2" "$(command -v qs || command -v quickshell)" --no-duplicate --daemonize --path "$(readlink -f "$1")"`,
             "sh", Quickshell.shellDir + "/wallpaper.qml", Quickshell.shellDir + "/scripts/no-hugepages"]);
     }

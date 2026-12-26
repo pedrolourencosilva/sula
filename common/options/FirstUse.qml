@@ -27,7 +27,15 @@ Singleton {
         begun = true;
         Options.set("dockAlwaysOpen", true);
         Shortcuts.start();
+        if (WallpaperFile.path === "") others.running = true;
         welcome();
+    }
+
+    // A wallpaper to begin with, when no other program draws one
+    Process {
+        id: others
+        command: ["sh", "-c", "for name in hyprpaper swww-daemon awww-daemon swaybg wpaperd mpvpaper; do pgrep -x -u \"$(id -u)\" $name >/dev/null && exit 1; done; exit 0"]
+        onExited: code => { if (code === 0 && WallpaperFile.path === "") WallpaperFile.set(Quickshell.shellPath("assets/wallpapers/night-peaks.jpg")); }
     }
 
     // The card that says where things are, with the notifications (WelcomeCard). It stays until it is closed, also after a
