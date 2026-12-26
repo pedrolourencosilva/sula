@@ -109,7 +109,8 @@ Item {
             anchors { left: words.right; leftMargin: Theme.contextPadding; verticalCenter: parent.verticalCenter }
             path: Icons.chevronRight
             size: Theme.smallIconSize
-            rotation: 90
+            rotation: way.value
+            Spring { id: way; moves: true; target: form.helping ? 90 : 0 }
             color: Theme.dimmed
         }
         MouseArea { id: at; anchors.fill: parent; hoverEnabled: true; onClicked: ask.press() }

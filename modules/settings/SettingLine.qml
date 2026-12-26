@@ -13,7 +13,7 @@ Item {
     property string note: ""
     property string value: ""        // dimmed, at the right
     property bool chevron: false     // "›": leaves the page
-    property bool unfolds: false     // "⌄": its choices come out under it
+    property bool unfolds: false     // "›" that turns to "⌄": its choices come out under it
     property bool clickable: true
     property bool usable: true       // false: nothing behind it yet, or nothing to act on now; drawn faded
     property string key: text        // what the search calls it, where two have the same name
@@ -152,7 +152,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             path: Icons.chevronRight
             size: Theme.smallIconSize
-            rotation: line.unfolds ? 90 : 0
+            rotation: way.value
+            Spring { id: way; moves: true; target: line.turned ? 90 : 0 }
             color: BarTone.lit(glow.value)
         }
     }

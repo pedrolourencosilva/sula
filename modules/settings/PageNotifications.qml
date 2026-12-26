@@ -42,6 +42,7 @@ Column {
                 view: page.view
                 text: "App notifications"
                 unfolds: true
+                turned: out
                 readonly property bool out: view.unfolded === key
                 onChosen: { Cove.tap(); view.unfolded = out ? "" : key; }
                 below: SettingUnfold {
