@@ -11,13 +11,13 @@ Singleton {
     readonly property var actions: [
         "volume", "microphone", "brightness", "capslock", "launcher", "clipboard",
         "wallpapers", "control", "network", "media", "calendar", "notices", "settings", "edit",
-        "switcher", "switcher-back", "screenshot", "color-picker", "emoji"
+        "switcher", "switcher-back", "screenshot", "color-picker", "emoji", "lock"
     ]
     // What the person sees of them. The others are keys of the keyboard's own (volume, brightness…).
     readonly property var names: ({
         launcher: "Launcher", clipboard: "Clipboard", emoji: "Emoji", wallpapers: "Wallpapers", control: "Control centre",
         network: "Network", media: "Media", calendar: "Calendar", notices: "Notifications", settings: "Settings", edit: "Edit bar & widgets",
-        switcher: "Next window", "switcher-back": "Previous window", screenshot: "Screenshot", "color-picker": "Colour picker"
+        switcher: "Next window", "switcher-back": "Previous window", screenshot: "Screenshot", "color-picker": "Colour picker", lock: "Lock screen"
     })
     readonly property var keyNames: ({ space: "Space", return: "Return", tab: "Tab", backspace: "Backspace", print: "Print",
         left: "←", right: "→", up: "↑", down: "↓", prior: "Page up", next: "Page down", home: "Home", end: "End",
@@ -63,8 +63,31 @@ Singleton {
         [Qt.Key_Home]: "home", [Qt.Key_End]: "end", [Qt.Key_PageUp]: "prior",
         [Qt.Key_PageDown]: "next", [Qt.Key_Left]: "left", [Qt.Key_Right]: "right",
         [Qt.Key_Up]: "up", [Qt.Key_Down]: "down", [Qt.Key_Print]: "print",
-        [Qt.Key_Menu]: "menu"
+        [Qt.Key_Menu]: "menu", [Qt.Key_Period]: "period"
     })
+
+    // The keys sula gives itself the first time it is used (FirstUse), only those that nothing has: the ones most shells and
+    // Windows use. A second choice for two that Hyprland's own config takes. The last number is where the key is on the keyboard,
+    // for bindings that say that and not a letter. Saved as if they had been chosen: they change and go away in the settings.
+    readonly property var firstKeys: [
+        ["launcher", "space", 64, 65], ["clipboard", "v", 64, 55], ["clipboard", "v", 65, 55], ["emoji", "period", 64, 60],
+        ["control", "a", 64, 38], ["notices", "n", 64, 57], ["media", "m", 64, 58], ["media", "m", 65, 58], ["settings", "i", 64, 31],
+        ["switcher", "tab", 8, 23], ["switcher-back", "tab", 9, 23], ["screenshot", "print", 0, 107], ["color-picker", "c", 65, 54],
+        ["wallpapers", "w", 65, 25], ["lock", "l", 64, 46]
+    ]
+    property bool starting: false
+    function start() { starting = true; refresh(); }
+    function choose(bindings) {   // true once they are saved, which reads it all again
+        starting = false;
+        if (assignments.length > 0) return false;
+        const chosen = [];
+        for (const [actionId, key, mask, nativeScanCode] of firstKeys) {
+            const item = { actionId, key, mask, nativeScanCode };
+            if (chosen.some(other => other.actionId === actionId) || bindings.some(bind => bind.actionId === actionId || matches(bind, item))) continue;
+            chosen.push(item);
+        }
+        return chosen.length > 0 && Options.set("shortcuts", chosen);
+    }
 
     QtObject {
         id: state
@@ -135,7 +158,7 @@ Singleton {
         const mask = modifierBits.reduce((mask, entry) =>
             modifiers & entry[0] ? mask | entry[1] : mask, key === Qt.Key_Backtab ? 1 : 0);
         const letter = key >= Qt.Key_A && key <= Qt.Key_Z;
-        if (letter && !(mask & (64 | 4 | 8))) return reject("needs-modifier");
+        if ((letter || key === Qt.Key_Period) && !(mask & (64 | 4 | 8))) return reject("needs-modifier");
         const functionKey = key >= Qt.Key_F1 && key <= Qt.Key_F35;
         if (functionKey && key <= Qt.Key_F12 && (mask & 12) === 12)
             return reject("reserved");
@@ -206,7 +229,7 @@ Singleton {
             && !(mask & ~77) && Number.isInteger(nativeScanCode) && nativeScanCode >= 0 && nativeScanCode <= 65535
             && (/^[a-z0-9]$/.test(key) || /^f([1-9]|[12][0-9]|3[0-5])$/.test(key)
                 || Object.values(namedKeys).includes(key))
-            && (!/^[a-z]$/.test(key) || !!(mask & 76))
+            && (!/^([a-z]|period)$/.test(key) || !!(mask & 76))
             && (!/^f([1-9]|1[0-2])$/.test(key) || (mask & 12) !== 12);
     }
 
@@ -423,6 +446,7 @@ Singleton {
         state.ready = !error;
         state.bindings = error ? [] : bindings;
 
+        if (!error && starting && choose(bindings)) return;
         if (!error && state.reconcile) reconcile(bindings);
         if (!proposal) return;
         if (error) {

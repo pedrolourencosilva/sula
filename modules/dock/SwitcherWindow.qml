@@ -56,7 +56,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-switcher"
-            // Exclusive: it has to see Super being let go.
+            // Exclusive: it has to see the key that holds it open being let go.
             WlrLayershell.keyboardFocus: Switcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             mask: Switcher.open && Switcher.shown ? null : emptyMask
             Region { id: emptyMask }
@@ -92,11 +92,13 @@ Scope {
                 focus: true
                 // Wait for Wayland to acknowledge the release before asking Hyprland to focus a window.
                 Window.onActiveChanged: if (Window.active) stillHeld.running = true; else panel.focusChosenWindow()
-                // A tap can be over before the keyboard is here, and Super was let go with nobody to hear it: the switcher stayed open.
+                // A tap can be over before the keyboard is here, and the key was let go with nobody to hear it: the switcher stayed open.
                 // Asked once, as the keyboard comes. A Hyprland that cannot tell counts as held.
                 Process {
                     id: stillHeld
-                    command: ["hyprctl", "eval", 'error(tostring(hl.is_key_down("Super_L") or hl.is_key_down("Super_R")))']
+                    command: ["hyprctl", "eval", `local held = false
+                        for _, key in ipairs({ "Super", "Alt", "Meta", "Control" }) do held = held or hl.is_key_down(key .. "_L") or hl.is_key_down(key .. "_R") end
+                        error(tostring(held))`]
                     stdout: StdioCollector { onStreamFinished: if (Switcher.open && /: false\s*$/.test(text)) panel.choose() }
                 }
                 Keys.onPressed: event => {
@@ -111,8 +113,13 @@ Scope {
                     else if (event.key === Qt.Key_Escape) Switcher.close();
                     event.accepted = true;
                 }
+                // Super, Alt or Ctrl, whichever its shortcut has: the last one let go. The event still counts the key it is about.
+                // With Shift down, Alt says it is Meta.
+                readonly property var holds: ({ [Qt.Key_Super_L]: Qt.MetaModifier, [Qt.Key_Super_R]: Qt.MetaModifier, [Qt.Key_Alt]: Qt.AltModifier,
+                    [Qt.Key_Meta]: Qt.MetaModifier | Qt.AltModifier, [Qt.Key_Control]: Qt.ControlModifier })
                 Keys.onReleased: event => {
-                    if (Switcher.open && (event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R || event.key === Qt.Key_Meta))
+                    const own = holds[event.key];
+                    if (Switcher.open && own && !(event.modifiers & (Qt.MetaModifier | Qt.AltModifier | Qt.ControlModifier) & ~own))
                         panel.choose();
                 }
             }

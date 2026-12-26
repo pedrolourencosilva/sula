@@ -26,6 +26,7 @@ Singleton {
         if (!fresh || begun || !Options.ready) return;
         begun = true;
         Options.set("dockAlwaysOpen", true);
+        Shortcuts.start();
         welcome();
     }
 

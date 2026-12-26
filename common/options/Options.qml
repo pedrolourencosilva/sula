@@ -120,7 +120,7 @@ Singleton {
         case "textScale": return [0.9, 1, 1.15, 1.3].includes(value);
         case "pointerSize": return [24, 32, 48].includes(value);
         case "shortcuts":
-            return Array.isArray(value) && value.length <= 16 && value.every(item =>
+            return Array.isArray(value) && value.length <= 32 && value.every(item =>
                 item && typeof item.actionId === "string" && typeof item.key === "string"
                 && Number.isInteger(item.mask) && Number.isInteger(item.nativeScanCode));
         case "keyboardLayouts":

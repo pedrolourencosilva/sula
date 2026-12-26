@@ -84,7 +84,7 @@ ShellRoot {
             Arrange.find("");
         }
     }
-    // The window switcher: Super+Tab and Super+Shift+Tab
+    // The window switcher
     GlobalShortcut { appid: "sula"; name: "switcher"; onPressed: Switcher.next(1, true) }
     GlobalShortcut { appid: "sula"; name: "switcher-back"; onPressed: Switcher.next(-1, true) }
     SwitcherWindow {}
@@ -96,6 +96,7 @@ ShellRoot {
     }
     // Print: a region of the frozen screens to the clipboard
     GlobalShortcut { appid: "sula"; name: "screenshot"; onPressed: if (!colorPicker.open && !Sketch.open) Screenshot.toggle() }
+    GlobalShortcut { appid: "sula"; name: "lock"; onPressed: Quickshell.execDetached(["loginctl", "lock-session"]) }   // hypridle decides what locks
     ScreenshotWindow {}
     ShotBackdrop {}  // under the two below: first, so that it is stacked first
     ShotPreview {}   // what was taken, in a corner

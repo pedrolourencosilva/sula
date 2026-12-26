@@ -161,6 +161,16 @@ Scope {
             Options.data = [];
             Shortcuts.reconcile([row("g", "sula:launcher")]);
             console.log("NONE", JSON.stringify(Shortcuts.overrideScript));
+            // The first time: what is free, the second choice of what is not, and nothing for an action that has keys already
+            Options.data = [];
+            const first = { V: "exec", M: "exit" };
+            const stock = Object.keys(first).map(key => row(key, first[key])).concat([row("G", "sula:settings"), row("", "exec", {keycode: 10}), row("Print", "exec", {modmask: 0})]);
+            test.check(Shortcuts.choose(stock), "first keys");
+            const got = id => { const item = Options.data.find(x => x.actionId === id); return item ? item.mask + item.key : ""; };
+            test.check(got("launcher") === "64space" && got("clipboard") === "65v" && got("media") === "65m" && got("switcher-back") === "9tab" && got("emoji") === "64period", "first choice");
+            test.check(got("settings") === "" && got("screenshot") === "" && Options.data.every(item => Shortcuts.supported(item)), "left alone");
+            test.check(!Shortcuts.choose(stock), "only once");
+            Options.data = [];
             console.log("Shortcuts fixture passed");
             Qt.quit();
         }
