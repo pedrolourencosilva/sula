@@ -13,8 +13,6 @@ Column {
     Component.onCompleted: WallpaperTint.viewers++
     Component.onDestruction: WallpaperTint.viewers--
 
-    PageWallpaper { width: parent.width; view: page.view }
-
     // The detached and floating styles on the same small screen as the notification position sketches (ScreenSketch: 84 × 50,
     // bar 6, the menu 48 wide from x 18): the bar is a plate with a gap around it, or only its items, and the menu stands apart.
     component BarStyleSample: Item {
@@ -51,7 +49,6 @@ Column {
         Column {
             id: material
             readonly property bool automatic: page.view.support.available("Match wallpaper brightness")
-            readonly property bool apps: page.view.support.available("App appearance")
             width: parent.width
             PictureChoice {
                 width: parent.width
@@ -71,61 +68,68 @@ Column {
                 Component { id: paper; MaterialSample { light: true; solid: Theme.paper; least: 0.55 } }   // about the light glass over this
                 SettingFound { view: page.view; name: "Material" }
             }
-            SettingAppear {
-                ready: page.view.support.themesKnown
-                shown: material.automatic || material.apps
+            SettingAppear {   // only with Light or Dark
+                shown: material.automatic
                 Item { width: 1; height: Theme.settingsMargin }
                 SettingRows {
-                    SettingAppear {   // only with Light or Dark; with no apps under it, all of what is below goes with it
-                        ready: page.view.support.themesKnown
-                        shown: material.automatic || !material.apps
-                        SettingToggle {
-                            view: page.view
-                            text: "Match wallpaper brightness"
-                            note: "Uses Light with bright wallpapers and Dark with dark ones."
-                            on: Automatic.on
-                            onToggled: value => Automatic.set(value)
-                        }
-                    }
-                    SettingGroup {
-                        id: apps
+                    SettingToggle {
                         view: page.view
-                        visible: page.view.support.available("App appearance")
-                        text: "App appearance"
-                        // Liquid has no look of its own in the apps yet: not offered
-                        readonly property var themes: [
-                            { value: "", name: "Follow Sula" }, { value: "dark", name: "Dark" },
-                            { value: "light", name: "Light" }, { value: "wallpaper", name: "Wallpaper" }]
-                        readonly property var theme: themes.find(t => t.value === Wallpapers.themes.current.theme) ?? themes[0]
-                        content: Column {
-                            SettingChoice {
-                                view: page.view
-                                text: "Theme"
-                                key: "App theme"
-                                options: apps.themes
-                                value: apps.theme.name
-                                current: apps.theme.value
-                                searchable: false
-                                onDecided: value => Wallpapers.themes.save({ theme: value || undefined })
-                            }
-                            Repeater {
-                                model: page.view.support.themeApps
-                                delegate: SettingToggle {
-                                    required property string modelData
-                                    view: page.view
-                                    text: page.view.support.themeName(modelData)
-                                    key: "app-theme-" + modelData
-                                    note: page.view.support.themeNote(modelData)
-                                    on: Wallpapers.themes.current[modelData] === true
-                                    onToggled: value => Wallpapers.themes.save({ [modelData]: value })
-                                }
-                            }
+                        text: "Match wallpaper brightness"
+                        note: "Uses Light with bright wallpapers and Dark with dark ones."
+                        on: Automatic.on
+                        onToggled: value => Automatic.set(value)
+                    }
+                }
+            }
+        }
+    }
+    SettingSection {
+        id: apps
+        title: "App appearance"
+        icon: Icons.apps
+        visible: page.view.support.available("App appearance")
+        // Liquid has no look of its own in the apps yet: not offered
+        readonly property var themes: [
+            { value: "", name: "Follow Sula" }, { value: "dark", name: "Dark" },
+            { value: "light", name: "Light" }, { value: "wallpaper", name: "Wallpaper" }]
+        readonly property var theme: themes.find(t => t.value === Wallpapers.themes.current.theme) ?? themes[0]
+        SettingRows {
+            SettingChoice {
+                view: page.view
+                text: "Theme"
+                key: "App theme"
+                options: apps.themes
+                value: apps.theme.name
+                current: apps.theme.value
+                searchable: false
+                onDecided: value => Wallpapers.themes.save({ theme: value || undefined })
+            }
+            SettingGroup {
+                view: page.view
+                text: "Apps"
+                key: "App appearance"
+                readonly property int all: page.view.support.themeApps.length
+                readonly property int themed: page.view.support.themedApps.length
+                value: themed === 0 ? "None" : themed === all ? "All" : themed + " of " + all
+                content: Column {
+                    Repeater {
+                        model: page.view.support.themeApps
+                        delegate: SettingToggle {
+                            required property string modelData
+                            view: page.view
+                            text: page.view.support.themeName(modelData)
+                            key: "app-theme-" + modelData
+                            note: page.view.support.themeNote(modelData)
+                            on: Wallpapers.themes.current[modelData] === true
+                            onToggled: value => Wallpapers.themes.save({ [modelData]: value })
                         }
                     }
                 }
             }
         }
     }
+    PageWallpaper { width: parent.width; view: page.view }
+
     SettingSection {
         title: "Bar and menus"
         icon: Icons.barMenu

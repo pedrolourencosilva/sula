@@ -77,6 +77,7 @@ Scope {
         .concat(tools.includes("app-theme") ? Object.keys(Wallpapers.themes.document).filter(key =>
             !(key in ownThemes) && typeof Wallpapers.themes.document[key] === "boolean") : []))
     readonly property var themeApps: JSON.parse(themeKeys)
+    readonly property var themedApps: themeApps.filter(key => Wallpapers.themes.current[key] === true)
     function themeName(key) {
         return ownThemes[key]?.name ?? (key === "kitty" ? "Kitty" : key === "code" ? "VS Code" : key);
     }

@@ -465,7 +465,11 @@ Item {
                 width: parent.width
                 active: settings.displayed?.id === "appearance"
                 visible: active
-                sourceComponent: SettingsPreview { rasterDensity: settings.density }
+                sourceComponent: SettingsPreview {
+                    rasterDensity: settings.density
+                    known: settings.support.themesKnown
+                    apps: settings.support.themedApps.length > 0
+                }
             }
             Loader {
                 id: content

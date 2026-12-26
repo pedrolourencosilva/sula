@@ -102,7 +102,7 @@ Scope {
                 "material theme " + (app === "kitty" ? "terminal" : app === "code" ? "editor" : ""), "app-theme-" + app, "App appearance");
         add("appearance", "", "Match wallpaper brightness", Icons.brightness, "automatic light dark mode theme");
         add("appearance", "", "App appearance", Icons.apps, "applications material theme colours");
-        add("appearance", "App appearance", "Theme", Icons.palette, "apps applications light dark wallpaper follow", "App theme", "App appearance");
+        add("appearance", "App appearance", "Theme", Icons.palette, "apps applications light dark wallpaper follow", "App theme");
         add("notifications", "", "Popup position", Icons.bell, "position left right centre popup");
         add("notifications", "Popups", "Show popups on", Icons.computer, "display screen monitor");
         add("notifications", "Popups", "Hide popups after", Icons.clock, "duration time seconds");
@@ -110,7 +110,7 @@ Scope {
         add("notifications", "Interruptions", "Do not disturb", Icons.bellOff, "dnd silence silent quiet mute focus");
         add("notifications", "Interruptions", "Do not disturb while screen sharing", Icons.screenShare, "silence presentation mirroring");
         add("notifications", "Interruptions", "App notifications", Icons.apps, "silence mute");
-        add("notifications", "Sula", "Update notifications", Icons.update, "updates version new");
+        add("about", "Updates", "Update notifications", Icons.update, "updates version new");
         add("sound", "Devices", "Output device", Icons.speaker, "speakers headphones");
         add("sound", "Devices", "Input device", Icons.microphone, "microphone");
         add("sound", "Sound effects", "Interface sounds", Icons.volumeUp, "audio clicks mute cove");
