@@ -84,6 +84,7 @@ Item {
 
         TileGrid {   // the connections, larger, and the rest around them
             id: tiles
+            opacity: brightness.visible ? 1 : 1 - 0.85 * question.shown   // the question reaches them only with one level
             Layout.fillWidth: true
             Layout.preferredHeight: implicitHeight
             // Wi-Fi is two by two and Bluetooth beside it; with only one of them it is a wide one, and with none there is no airplane mode
@@ -164,12 +165,14 @@ Item {
 
         PowerMode {   // a section of its own; a laptop has it in the battery menu
             id: powerMode
+            opacity: 1 - question.shown
             visible: available && !(UPower.displayDevice?.isPresent ?? false)
             Layout.topMargin: Theme.sectionGap + 4   // tiles fill their height, rows do not
             Layout.fillWidth: true
         }
         BrightnessRow {
             id: brightness
+            opacity: 1 - question.shown
             readonly property real gap: powerMode.visible ? Theme.sectionGap - 2 : Theme.sectionGap + 4
             visible: DisplayBrightness.maximum > 0   // a desktop computer has none
             transform: Translate { y: powerMode.offset }
@@ -177,6 +180,7 @@ Item {
             Layout.preferredHeight: Theme.menuRowHeight
         }
         VolumeRow {
+            opacity: 1 - question.shown
             visible: menu.sink !== null && AudioDevices.present
             transform: Translate { y: powerMode.offset }
             Layout.topMargin: brightness.visible ? 0 : brightness.gap
@@ -273,6 +277,7 @@ Item {
         }
     }
     Balloon {
+        id: question
         item: leave
         origin: menu.origin
         open: menu.leaving

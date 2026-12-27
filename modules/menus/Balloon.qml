@@ -15,11 +15,12 @@ PopupGlass {
     property point origin
     signal answered(bool agreed)
 
+    readonly property real shown: Math.max(0, Math.min(1, out.value))   // what is under it goes with this: clear glass would show it through the words
     readonly property int gap: 8
     readonly property Item tiles: item.parent   // in a column of the menu
     readonly property real middle: tiles.parent.x + tiles.x + item.x + item.width / 2
     readonly property point corner: { x; y; origin; return parent.mapToItem(null, x, y); }
-    screen: item.QsWindow.window?.screen ?? null
+    screen: item.QsWindow?.window?.screen ?? null
     place: Qt.point(origin.x + corner.x, origin.y + corner.y)
     z: 1
     visible: open || out.value > 0
@@ -29,7 +30,7 @@ PopupGlass {
     height: inner.implicitHeight + 2 * Theme.contextPadding
     x: Math.round(Math.max(Theme.contextPadding, Math.min(parent.width - width - Theme.contextPadding, middle - width / 2)))
     y: Math.round(tiles.parent.y + tiles.y + item.y - gap - height)
-    opacity: Math.max(0.0015, Math.min(1, out.value))
+    opacity: Math.max(0.0015, shown)
     transform: Scale {
         origin { x: balloon.middle - balloon.x; y: balloon.height + balloon.gap }
         xScale: 0.7 + 0.3 * out.still(1)   // as the right click menus
