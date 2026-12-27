@@ -77,34 +77,28 @@ Scope {
                     }
                 }
 
-                // The picture is taken as the pointer comes to this screen, or as the lens is asked for again, with the eyedropper hidden,
-                // and kept until the lens is gone.
+                // The picture is taken as the pointer comes to this screen, before the eyedropper is drawn, and kept until it leaves:
+                // the lens comes back at once, and the eyedropper never has to hide for another one.
                 readonly property bool here: picker.open && !picker.sampling && aim.containsMouse
                 readonly property bool wanted: here && picker.magnified
                 readonly property bool ready: picture.item?.hasContent ?? false
-                readonly property bool waiting: wanted && !ready && !late
+                readonly property bool settled: ready || late   // false until there is a picture, so the eyedropper cannot show before
                 property bool drawn: false   // the lens, faint: its first frame is slow
                 property bool late: false    // no picture came: the eyedropper alone
-                property bool inked: false   // the eyedropper was on the screen: it has to clear first
-                onHereChanged: if (!here) inked = false
-                onWantedChanged: {
-                    if (wanted) late = false;
+                onHereChanged: {
+                    if (here) picture.active = true;
                     else if (!come.value) release();
-                }
-                Timer {
-                    interval: overlay.inked ? 100 : 0
-                    running: overlay.wanted && !picture.active
-                    onTriggered: picture.active = true
                 }
                 onReadyChanged: if (ready) lensDrawn.then(() => overlay.drawn = true)
                 function release() {
                     picture.active = false;
                     drawn = false;
+                    late = false;
                 }
                 AfterDrawn { id: lensDrawn }
                 Timer {
                     interval: 2000
-                    running: overlay.waiting
+                    running: overlay.here && !overlay.settled
                     onTriggered: overlay.late = true
                 }
                 Spring {
@@ -112,7 +106,7 @@ Scope {
                     readonly property bool some: value > 0
                     target: overlay.wanted && overlay.ready && overlay.drawn ? 1 : 0
                     onSomeChanged: {
-                        if (!some && !overlay.wanted) overlay.release();
+                        if (!some && !overlay.here) overlay.release();
                         picker.lenses += some ? 1 : -1;   // last: the window may go with it
                     }
                     Component.onDestruction: if (some) picker.lenses--
@@ -128,7 +122,7 @@ Scope {
                     onWheel: wheel => picker.zoomBy(wheel.angleDelta.y / 120)
                     onClicked: mouse => {
                         if (mouse.button === Qt.RightButton) picker.toggle();
-                        else if (!overlay.waiting) picker.pick(overlay.modelData.name, mouse.x / width, mouse.y / height);
+                        else if (overlay.settled) picker.pick(overlay.modelData.name, mouse.x / width, mouse.y / height);
                     }
                 }
 
@@ -204,8 +198,7 @@ Scope {
                     // Mirror around the tip at a screen edge so it stays on the pixel being picked.
                     readonly property real tipX: glyph.width / 8
                     readonly property real tipY: glyph.height * 7 / 8
-                    visible: overlay.here && !overlay.waiting
-                    onVisibleChanged: if (visible) overlay.inked = true
+                    visible: overlay.settled && overlay.here
                     x: aim.mouseX - tipX
                     y: aim.mouseY - tipY
 
