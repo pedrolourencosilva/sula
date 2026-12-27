@@ -41,8 +41,7 @@ Press `Super + Shift + C` and click to copy the colour of a pixel as HEX.
 
 | Do this | To |
 |---|---|
-| Scroll up | Freeze the screen and magnify, up to 16× |
-| Scroll down | Go back |
+| Scroll, or `+` and `-` | Magnify more or less, from 2× to 16× |
 | Click | Copy the colour |
 | `Esc` or right click | Cancel |
 

@@ -3,7 +3,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
-import qs.common.options
 import qs.pieces
 
 // The colour picker: a glass over the frozen screens, and the colour under the pointer copied with a click.
@@ -16,16 +15,12 @@ Scope {
         if (!sampling) open = !open;
     }
 
-    signal zoomed(int steps)   // with the keys: the screen under the pointer may not be the one that has the keyboard
-
-    // That the wheel zooms is told until it is used once, and each time only for a moment.
-    property bool telling: false
-    onOpenChanged: telling = open && !Options.zoomKnown
-    Timer { interval: 4000; running: picker.telling; onTriggered: picker.telling = false }
-    function used() {
-        telling = false;
-        if (!Options.zoomKnown) Options.set("zoomKnown", true);
+    property real level: 3   // each pixel is 2^level large; one for all the screens
+    function zoomBy(steps) {
+        if (open && !sampling) level = Math.max(1, Math.min(4, level + steps));
     }
+    onOpenChanged: if (open && !lenses) level = 3
+    property int lenses: 0   // in sight, also while they go back into the pointer: the windows wait for them
 
     function pick(name, x, y) {
         if (sampling) return;
@@ -51,7 +46,7 @@ Scope {
     }
 
     LazyLoader {
-        active: picker.open
+        active: picker.open || picker.lenses > 0
         Variants {
             model: Quickshell.screens
 
@@ -64,7 +59,9 @@ Scope {
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "sula-color-picker"
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+                WlrLayershell.keyboardFocus: picker.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+                mask: picker.open ? null : nothing
+                Region { id: nothing }
 
                 ClickGuard {}
 
@@ -79,45 +76,49 @@ Scope {
                     }
                 }
 
-                // Clear the eyedropper before freezing this output, once per zoom session.
-                Timer {
-                    interval: 100
-                    running: aim.level > 0 && !picture.active && !picker.sampling && hint.opacity === 0
-                    onTriggered: picture.active = true
+                // The picture is taken as the pointer comes to this screen, with the eyedropper still hidden, and kept until the lens is gone.
+                readonly property bool here: picker.open && !picker.sampling && aim.containsMouse
+                readonly property bool ready: picture.item?.hasContent ?? false
+                readonly property bool waiting: !ready && !late
+                property bool drawn: false   // the lens, faint: its first frame is slow
+                property bool late: false    // no picture came: the eyedropper alone
+                onHereChanged: {
+                    if (here) { late = false; picture.active = true; }
+                    else if (!come.value) release();
                 }
+                onReadyChanged: if (ready) lensDrawn.then(() => overlay.drawn = true)
+                function release() {
+                    picture.active = false;
+                    drawn = false;
+                }
+                AfterDrawn { id: lensDrawn }
                 Timer {
                     interval: 2000
-                    running: picture.active && !aim.ready
-                    onTriggered: aim.level = 0
+                    running: overlay.here && overlay.waiting
+                    onTriggered: overlay.late = true
                 }
                 Spring {
-                    id: zoom
-                    target: aim.ready ? aim.level : 0
-                    onValueChanged: if (value === 0 && !aim.level) picture.active = false
+                    id: come
+                    readonly property bool some: value > 0
+                    target: overlay.here && overlay.ready && overlay.drawn ? 1 : 0
+                    onSomeChanged: {
+                        if (!some && !overlay.here) overlay.release();
+                        picker.lenses += some ? 1 : -1;   // last: the window may go with it
+                    }
+                    Component.onDestruction: if (some) picker.lenses--
                 }
+                Spring { id: zoom; target: picker.level }
 
                 MouseArea {
                     id: aim
-                    property real level: 0
-                    readonly property bool ready: picture.item?.hasContent ?? false
-                    readonly property bool waiting: level > 0 && !ready
-                    onLevelChanged: if (!level && !zoom.value) picture.active = false
-                    onExited: if (!picker.sampling) level = 0
-                    onWheel: wheel => zoomBy(wheel.angleDelta.y / 120)
-                    function zoomBy(steps) {
-                        if (picker.sampling || steps === 0) return;
-                        const to = Math.max(0, Math.min(4, level + steps));
-                        if (to !== level) picker.used();   // turned the other way it does nothing: not learnt yet
-                        level = to;
-                    }
-                    Connections { target: picker; function onZoomed(steps) { if (aim.containsMouse) aim.zoomBy(steps); } }
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.BlankCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onWheel: wheel => picker.zoomBy(wheel.angleDelta.y / 120)
                     onClicked: mouse => {
                         if (mouse.button === Qt.RightButton) picker.toggle();
-                        else if (!waiting) picker.pick(overlay.modelData.name, mouse.x / width, mouse.y / height);
+                        else if (!overlay.waiting) picker.pick(overlay.modelData.name, mouse.x / width, mouse.y / height);
                     }
                 }
 
@@ -125,13 +126,13 @@ Scope {
                     focus: true
                     Keys.onEscapePressed: picker.toggle()
                     Keys.onPressed: e => {
-                        if (e.text === "+" || e.key === Qt.Key_Equal) picker.zoomed(1);
-                        else if (e.text === "-") picker.zoomed(-1);
+                        if (e.text === "+" || e.key === Qt.Key_Equal) picker.zoomBy(1);
+                        else if (e.text === "-") picker.zoomBy(-1);
                     }
                 }
 
                 Loader {
-                    active: aim.ready && !picker.sampling
+                    active: overlay.ready
                     anchors.fill: parent
                     sourceComponent: Item {
                         // Cache the frozen frame once. Move only the clipped texture under the lens.
@@ -143,8 +144,14 @@ Scope {
                                 ? aim.mouseX + Theme.iconSize : aim.mouseX - width - Theme.iconSize
                             y: Math.max(0, Math.min(parent.height - height, aim.mouseY - height / 2))
                             color: Theme.inverse
-                            opacity: Math.min(1, zoom.value)
-                            scale: opacity
+                            // Out of the pointer and back into it.
+                            opacity: Math.max(0.0015, Math.min(1, come.value))
+                            transform: Scale {
+                                origin.x: aim.mouseX - lens.x
+                                origin.y: aim.mouseY - lens.y
+                                xScale: come.still(1)
+                                yScale: xScale
+                            }
                             clip: true
 
                             ShaderEffectSource {
@@ -181,30 +188,13 @@ Scope {
                     }
                 }
 
-                PopupGlass {   // beside the eyedropper, on the side of the lens; off before the picture of the zoom is taken
-                    id: hint
-                    readonly property bool wanted: picker.telling && aim.containsMouse && !picker.sampling && aim.level === 0
-                    width: words.implicitWidth + 20
-                    height: words.implicitHeight + 12
-                    radius: 9
-                    tint: BarTone.panel
-                    screen: overlay.modelData
-                    place: Qt.point(x, y)
-                    x: aim.mouseX + 2 * Theme.iconSize + width <= parent.width ? aim.mouseX + 2 * Theme.iconSize : aim.mouseX - width - Theme.iconSize
-                    y: Math.max(0, Math.min(parent.height - height, aim.mouseY - height / 2))
-                    visible: picker.telling || opacity > 0
-                    opacity: come.value < 0.01 ? 0 : Math.min(1, come.value)
-                    QuickSpring { id: come; quick: aim.level > 0 || picker.sampling; target: hint.wanted && hint.ready ? 1 : 0 }
-                    Label { id: words; anchors.centerIn: parent; text: "Scroll to zoom" }
-                }
-
                 Item {
                     id: cursor
                     // The tip of the filled Material path is at (3, 21) on its 24-unit grid.
                     // Mirror around the tip at a screen edge so it stays on the pixel being picked.
                     readonly property real tipX: glyph.width / 8
                     readonly property real tipY: glyph.height * 7 / 8
-                    visible: aim.containsMouse && !picker.sampling && !aim.waiting
+                    visible: overlay.here && !overlay.waiting
                     x: aim.mouseX - tipX
                     y: aim.mouseY - tipY
 

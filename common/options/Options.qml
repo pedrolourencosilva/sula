@@ -63,7 +63,6 @@ Singleton {
     readonly property real soundVolume: choice("soundVolume")
     // Recording follows the last successful read or write, never a preview or a pending save.
     readonly property bool clipboardRecording: file.document.clipboardRecording !== false
-    readonly property bool zoomKnown: file.document.zoomKnown === true   // the zoom of the colour picker was used once: it is not told any more
     // New versions of sula: "off", "notify" or "install". `updateNotices` is what older files say.
     readonly property string updates: stored("updates") ?? (stored("updateNotices") === false ? "off" : defaults.updates)
 
@@ -79,7 +78,7 @@ Singleton {
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "apple", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
-        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updates: "notify", updateNotices: true, updateAnnounced: "", updateLeft: "", updateInstalled: "", updateFailed: "", welcome: false, zoomKnown: false,
+        screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updates: "notify", updateNotices: true, updateAnnounced: "", updateLeft: "", updateInstalled: "", updateFailed: "", welcome: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
         textScale: 1, pointerSize: 24,
         automatic: false, automaticFor: undefined, nightLightMode: "off", nightLightHeld: undefined, nightLightTemperature: 4500, noticeScreen: "",
@@ -162,7 +161,6 @@ Singleton {
         case "screenshotSave":
         case "updateNotices":
         case "welcome":
-        case "zoomKnown":
         case "noticeHideText":
         case "noticeQuietWhileSharing":
         case "reduceMotion":
