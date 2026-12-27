@@ -32,9 +32,12 @@ Item {
     Component.onDestruction: if (later) Actions.soon(later)
 
     property bool choosingPower: false
+    property bool leaving: false   // asked whether to log out
+    property point origin          // of the window of the menu, on the screen (MenuHost)
+    readonly property int ring: 3  // room under the last tiles for the mark of the arrows
     onChoosingPowerChanged: sure = ""
 
-    // Logging out, restarting and shutting down ask first, in their own line: a second click does it.
+    // Logging out asks in a balloon, as it is only a symbol. Restarting and shutting down ask in their own tile: a second click does it.
     // Leaving the line, or a few seconds, takes the question back. A double click is not an answer.
     property string sure: ""
     property real askedAt: 0
@@ -63,7 +66,7 @@ Item {
     }
 
     implicitWidth: Math.round(320 * Theme.grow)   // the names of the tiles fit with larger text
-    implicitHeight: column.implicitHeight + 26
+    implicitHeight: column.implicitHeight + 32 - (powerList.open ? ring : 0)
 
     function run(...command) {
         chosen();
@@ -184,63 +187,97 @@ Item {
             iconOff: Icons.volumeOff
         }
 
-        MenuRow {
+        TileGrid {
+            id: power
+            readonly property int before: 1 + (menu.canSuspend ? 1 : 0) + (menu.canHibernate ? 1 : 0)   // the ones that come back
+            columns: before + 2
             transform: Translate { y: powerMode.offset }
             Layout.topMargin: Theme.sectionGap - 2
-            icon: Icons.lock
-            text: "Lock"
-            onChosen: menu.run("loginctl", "lock-session")   // hypridle decides what locks
-        }
-        MenuRow {
-            transform: Translate { y: powerMode.offset }
-            icon: Icons.sleep
-            text: "Sleep"
-            visible: menu.canSuspend
-            onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
-        }
-        MenuRow {
-            transform: Translate { y: powerMode.offset }
-            icon: Icons.hibernate
-            text: "Hibernate"
-            visible: menu.canHibernate
-            onChosen: menu.run("systemctl", "hibernate")   // hypridle locks first, as for suspend
-        }
-        MenuRow {
-            transform: Translate { y: powerMode.offset }
-            icon: Icons.power
-            text: "Power"
-            arrow: true
-            turned: menu.choosingPower
-            onChosen: menu.choosingPower = !menu.choosingPower
+            Layout.fillWidth: true
+            Layout.preferredHeight: implicitHeight
+
+            Tile {
+                text: "Lock"
+                icon: Icons.lock
+                action: true
+                cell: Qt.rect(0, 0, 1, 1)
+                onChosen: menu.run("loginctl", "lock-session")   // hypridle decides what locks
+            }
+            Tile {
+                text: "Sleep"
+                icon: Icons.sleep
+                action: true
+                visible: menu.canSuspend
+                cell: Qt.rect(1, 0, 1, 1)
+                onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
+            }
+            Tile {
+                text: "Hibernate"
+                icon: Icons.hibernate
+                action: true
+                visible: menu.canHibernate
+                cell: Qt.rect(power.before - 1, 0, 1, 1)
+                onChosen: menu.run("systemctl", "hibernate")   // hypridle locks first, as for suspend
+            }
+            Tile {
+                id: leave
+                text: "Log out"
+                icon: Icons.logout
+                action: true
+                turned: menu.leaving
+                cell: Qt.rect(power.before, 0, 1, 1)
+                onChosen: { menu.choosingPower = false; menu.leaving = !menu.leaving; }
+            }
+            Tile {
+                text: "Power"
+                icon: Icons.power
+                action: true
+                turned: menu.choosingPower
+                cell: Qt.rect(power.before + 1, 0, 1, 1)
+                onChosen: { menu.leaving = false; menu.choosingPower = !menu.choosingPower; }
+            }
         }
         Unfold {
             id: powerList
             transform: Translate { y: powerMode.offset }
             open: menu.choosingPower
-            contentHeight: powerRows.implicitHeight
+            contentHeight: ends.y + ends.implicitHeight + menu.ring
 
-            ColumnLayout {
-                id: powerRows
-                x: 8 + Theme.menuIndent
-                width: parent.width - x - 8
-                spacing: 0
+            TileGrid {
+                id: ends
+                x: 8; y: 8
+                width: parent.width - 16
+                height: implicitHeight
+                columns: 2
+                cellHeight: Theme.tileHeight
                 Repeater {
                     model: [
-                        { name: "Log out", command: [Quickshell.shellDir + "/scripts/logout"], logout: true },
-                        { name: "Restart", command: ["systemctl", "reboot"] },
-                        { name: "Shut down", command: ["systemctl", "poweroff"] }
+                        { name: "Restart", icon: Icons.restart, command: ["systemctl", "reboot"] },
+                        { name: "Shut down", icon: Icons.power, command: ["systemctl", "poweroff"] }
                     ]
-                    MenuRow {
+                    Tile {
                         required property var modelData
+                        required property int index
                         text: modelData.name
+                        icon: modelData.icon
+                        line: true
+                        action: true
                         question: modelData.name + " now"
                         asking: menu.sure === modelData.name
                         onPointedChanged: if (!pointed && asking) menu.sure = ""
-                        tapSound: !(modelData.logout && asking)
+                        cell: Qt.rect(index, 0, 1, 1)
                         onChosen: if (powerList.open) menu.confirm(modelData)
                     }
                 }
             }
         }
+    }
+    Balloon {
+        item: leave
+        origin: menu.origin
+        open: menu.leaving
+        text: "Log out?"
+        yes: "Log out"
+        onAnswered: agreed => { if (agreed) menu.run(Quickshell.shellDir + "/scripts/logout"); else menu.leaving = false; }
     }
 }

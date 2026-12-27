@@ -5,7 +5,7 @@ import qs.services
 import qs.common.state
 
 // A button of the control centre that stays on or off: white when on. With `detail` it is a large one, with its name and what it is
-// connected to; without, only its symbol, and the name comes in a tooltip.
+// connected to; without, only its symbol, and the name comes in a tooltip. With `line` it is a low one, its name beside the symbol.
 Item {
     id: tile
     property string icon: ""   // a path from Icons
@@ -13,6 +13,11 @@ Item {
     property string detail: ""
     property bool on: false
     property bool action: false   // does something once: never white
+    property bool line: false
+    property string question: ""  // takes the place of the name of a low one while `asking`
+    property bool asking: false
+    property bool turned: false   // what it unfolds is open
+    property bool silent: false   // what it does has a sound of its own
     signal chosen()
 
     // Where it is, in cells of the grid it is in (TileGrid)
@@ -24,7 +29,7 @@ Item {
     property bool picked: false
     readonly property bool takesKeys: true
     readonly property bool pointed: mouse.containsMouse && !Menus.keyed || picked
-    function press() { if (action) Cove.tap(); else Cove.toggle(!on); tip.hover(false); chosen(); }
+    function press() { if (!action) Cove.toggle(!on); else if (!silent) Cove.tap(); tip.hover(false); chosen(); }
     onPointedChanged: tip.hover(pointed)
 
     readonly property bool named: detail !== ""
@@ -39,7 +44,7 @@ Item {
     opacity: enabled ? 1 : 0.4
 
     Spring { id: lit; target: tile.on ? 1 : 0 }
-    QuickSpring { id: hover; quick: true; target: tile.pointed ? 1 : 0 }
+    QuickSpring { id: hover; quick: true; target: tile.pointed || tile.turned ? 1 : 0 }
 
     Rectangle {
         anchors.fill: parent
@@ -67,12 +72,12 @@ Item {
         visible: opacity > 0.01
         QuickSpring { id: ring; quick: true; target: tile.picked ? 1 : 0 }
     }
-    PressSpring { id: push; held: mouse.pressed; symbol: tile.icon }
+    PressSpring { id: push; held: mouse.pressed; contentSize: symbol.size; symbol: tile.icon }
     Icon {
         id: symbol
-        x: tile.named ? tile.margin : (parent.width - width) / 2
+        x: tile.named || tile.line ? tile.margin : (parent.width - width) / 2
         y: tile.tall ? tile.margin : (parent.height - height) / 2
-        size: Theme.largeIconSize
+        size: tile.line ? Theme.iconSize : Theme.largeIconSize
         path: tile.icon
         color: tile.ink
         scale: push.factor
@@ -86,11 +91,22 @@ Item {
         Label { width: parent.width; elide: Text.ElideRight; text: tile.text; color: tile.ink; font.weight: Theme.strongWeight }
         Label { id: link; width: parent.width; elide: Text.ElideRight; text: tile.detail; color: tile.quietInk }
     }
+    Loader {
+        active: tile.line
+        x: symbol.x + symbol.width + 10
+        width: parent.width - x - 9
+        height: parent.height
+        sourceComponent: Item {
+            Label { anchors.fill: parent; elide: Text.ElideRight; text: tile.text; opacity: 1 - question.opacity }
+            Label { id: question; anchors.fill: parent; elide: Text.ElideRight; text: tile.question; opacity: Math.max(0, Math.min(1, asked.value)) }
+            Spring { id: asked; target: tile.asking ? 1 : 0 }
+        }
+    }
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
         onClicked: tile.press()
     }
-    Tip { id: tip; item: tile; text: !tile.named ? tile.text : link.truncated ? tile.detail : "" }
+    Tip { id: tip; item: tile; text: tile.line ? "" : !tile.named ? tile.text : link.truncated ? tile.detail : "" }
 }

@@ -7,9 +7,10 @@ Item {
     property int columns: 4
     property int rows: 1
     readonly property int gap: 8
+    property int cellHeight: Theme.controlTileHeight
     function place(cell) {
-        const wide = (width + gap) / columns, high = Theme.controlTileHeight + gap, x = Math.round(cell.x * wide);
+        const wide = (width + gap) / columns, high = cellHeight + gap, x = Math.round(cell.x * wide);
         return Qt.rect(x, cell.y * high, Math.round((cell.x + cell.width) * wide) - gap - x, cell.height * high - gap);
     }
-    implicitHeight: rows * (Theme.controlTileHeight + gap) - gap
+    implicitHeight: rows * (cellHeight + gap) - gap
 }

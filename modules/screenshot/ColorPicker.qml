@@ -15,9 +15,10 @@ Scope {
         if (!sampling) open = !open;
     }
 
-    property real level: 3   // each pixel is 2^level large; one for all the screens
+    property real level: 3   // each pixel is 2^level large, and at 0 there is no lens; one for all the screens
+    readonly property bool magnified: level >= 0.5   // a touchpad moves it by less than one
     function zoomBy(steps) {
-        if (open && !sampling) level = Math.max(1, Math.min(4, level + steps));
+        if (open && !sampling) level = Math.max(0, Math.min(4, level + steps));
     }
     onOpenChanged: if (open && !lenses) level = 3
     property int lenses: 0   // in sight, also while they go back into the pointer: the windows wait for them
@@ -76,15 +77,24 @@ Scope {
                     }
                 }
 
-                // The picture is taken as the pointer comes to this screen, with the eyedropper still hidden, and kept until the lens is gone.
+                // The picture is taken as the pointer comes to this screen, or as the lens is asked for again, with the eyedropper hidden,
+                // and kept until the lens is gone.
                 readonly property bool here: picker.open && !picker.sampling && aim.containsMouse
+                readonly property bool wanted: here && picker.magnified
                 readonly property bool ready: picture.item?.hasContent ?? false
-                readonly property bool waiting: !ready && !late
+                readonly property bool waiting: wanted && !ready && !late
                 property bool drawn: false   // the lens, faint: its first frame is slow
                 property bool late: false    // no picture came: the eyedropper alone
-                onHereChanged: {
-                    if (here) { late = false; picture.active = true; }
+                property bool inked: false   // the eyedropper was on the screen: it has to clear first
+                onHereChanged: if (!here) inked = false
+                onWantedChanged: {
+                    if (wanted) late = false;
                     else if (!come.value) release();
+                }
+                Timer {
+                    interval: overlay.inked ? 100 : 0
+                    running: overlay.wanted && !picture.active
+                    onTriggered: picture.active = true
                 }
                 onReadyChanged: if (ready) lensDrawn.then(() => overlay.drawn = true)
                 function release() {
@@ -94,20 +104,20 @@ Scope {
                 AfterDrawn { id: lensDrawn }
                 Timer {
                     interval: 2000
-                    running: overlay.here && overlay.waiting
+                    running: overlay.waiting
                     onTriggered: overlay.late = true
                 }
                 Spring {
                     id: come
                     readonly property bool some: value > 0
-                    target: overlay.here && overlay.ready && overlay.drawn ? 1 : 0
+                    target: overlay.wanted && overlay.ready && overlay.drawn ? 1 : 0
                     onSomeChanged: {
-                        if (!some && !overlay.here) overlay.release();
+                        if (!some && !overlay.wanted) overlay.release();
                         picker.lenses += some ? 1 : -1;   // last: the window may go with it
                     }
                     Component.onDestruction: if (some) picker.lenses--
                 }
-                Spring { id: zoom; target: picker.level }
+                Spring { id: zoom; target: Math.max(1, picker.level) }
 
                 MouseArea {
                     id: aim
@@ -195,6 +205,7 @@ Scope {
                     readonly property real tipX: glyph.width / 8
                     readonly property real tipY: glyph.height * 7 / 8
                     visible: overlay.here && !overlay.waiting
+                    onVisibleChanged: if (visible) overlay.inked = true
                     x: aim.mouseX - tipX
                     y: aim.mouseY - tipY
 
