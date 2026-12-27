@@ -175,7 +175,7 @@ PanelWindow {
 
     // Over a window the glass blurs, for its text not to mix with the icons. Hyprland does it, live, only under the plate.
     // A solid one that is see-through blurs everywhere. Once a window has asked for a part, a rule alone no longer blurs it.
-    BackgroundEffect.blurRegion: !Blur.off && !(Options.liquid && (free || Options.dockOptic === "apple")) && spread > 0.02 && Dock.plate > 0.5 ? under : null
+    BackgroundEffect.blurRegion: !Blur.off && !(Options.liquid && (free || glass.whole)) && spread > 0.02 && Dock.plate > 0.5 ? under : null
     Region {
         id: under
         x: Math.round(glass.x)

@@ -13,7 +13,7 @@ Item {
     id: under
     required property var screen
     required property rect part        // the strip, in the screen's own points
-    property bool blurred: true    // no: the glass blurs it itself, less
+    property bool blurred: true    // no: softened only, and the glass blurs the rest
     property Item wallpaper: null      // the wallpaper's Image, as the screen crops it (AppGlass has it)
     readonly property real density: blurred ? 0.5 : 1   // texels in one point: it is blurred anyway
     readonly property Item picture: soft
@@ -115,9 +115,11 @@ Item {
         height: flat.height
         source: flat
         autoPaddingEnabled: false
-        blurEnabled: under.blurred
+        blurEnabled: true
         blur: 1
-        blurMax: 32   // at half the points: about Hyprland's usual blur, so the edge meets the blurred middle
+        // At half the points: about Hyprland's usual blur, so the edge meets the blurred middle. Else just enough for the samples of the
+        // glass (liquid.frag, SOFT) to have no gaps between them: letters came out as dots
+        blurMax: under.blurred ? 32 : 10
         visible: false
         layer.enabled: true
     }

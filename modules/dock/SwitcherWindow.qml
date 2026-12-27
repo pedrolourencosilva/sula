@@ -69,7 +69,7 @@ Scope {
             onGrownChanged: if (grown) blurring = true
             readonly property bool faded: reveal.value <= 0.15
             onFadedChanged: if (faded) blurring = false
-            BackgroundEffect.blurRegion: !Blur.off && Switcher.glass && blurring && !(Options.liquid && Options.dockOptic === "apple")
+            BackgroundEffect.blurRegion: !Blur.off && Switcher.glass && blurring && !plate.whole
                 && (!Options.liquid || Dock.over(screen, Qt.rect((width - glassWidth) / 2, (height - glassHeight) / 2, glassWidth, glassHeight))) ? under : null
             Region {
                 id: under
@@ -130,6 +130,7 @@ Scope {
                 width: panel.glassWidth
                 height: panel.glassHeight
                 AppGlass {
+                    id: plate
                     anchors.fill: parent
                     radius: Theme.menuRadius
                     visible: Switcher.glass

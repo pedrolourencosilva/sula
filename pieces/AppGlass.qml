@@ -22,8 +22,15 @@ Item {
     property var screen: null
     property point place: Qt.point(-1, -1)
     property bool free: false
-    // "apple": Apple's dock, all of it from the pictures of what is behind, only as liquid glass
-    readonly property string optic: Options.dockOptic === "apple" && !liquid ? "stock" : Options.dockOptic
+    // "apple": Apple's dock, all of it from the pictures of what is behind, only as liquid glass. "dark", "light" and "tinted", the
+    // other materials: the same under a light filter of black, white or the wallpaper's colour
+    readonly property var wholes: ["apple", "dark", "light", "tinted"]
+    readonly property string optic: wholes.includes(Options.dockOptic) && !liquid ? "stock" : Options.dockOptic
+    readonly property bool whole: wholes.includes(look)   // it blurs by itself: nothing for Hyprland to do
+    function stainOf(look) {
+        return look === "dark" ? Qt.rgba(0, 0, 0, Theme.filterDark) : look === "light" ? Qt.rgba(1, 1, 1, Theme.filterLight)
+            : look === "tinted" ? Qt.alpha(BarTone.stain(look), Theme.filterTinted) : "transparent";
+    }
     readonly property bool clear: look === "clear"
     // Over windows, what is under it with no sula in it (Underneath), taken when the windows change: the strip it may
     // cover, fixed while it grows so nothing is taken again then
@@ -31,9 +38,6 @@ Item {
     // painted from what is behind: the wallpaper and the windows. Dark: under grey;
     // Wallpaper: under the wallpaper's colour.
     readonly property bool solidClear: look === "solid"
-    // Options.dockOptic "light": Apple's light Regular, as the menus with liquidOptic "light"
-    // "dark": the same model as light, dark, for white text
-    readonly property bool pale: look !== "" && !clear && !solidClear
     readonly property int painted: paintOf(look)
     // Another material comes in over the one before on the spring, as in the menus (HangGlass), and only then: the glass also
     // gets its look when the wallpaper has been read, at each opening of the switcher, and that is not a change of material.
@@ -56,13 +60,13 @@ Item {
     }
     Component.onCompleted: { lookLast = look; opticLast = optic; }
     // The pictures stay until the look that needs them is gone
-    readonly property bool needs: ["apple", "clear", "light", "dark", "tinted"].includes(optic)
+    readonly property bool needs: optic === "clear" || wholes.includes(optic)
     property bool reads: needs
     function settle() { reads = needs || turn < 1; }
     onNeedsChanged: Qt.callLater(settle)
     onTurnChanged: if (turn === 1) Qt.callLater(settle)
     readonly property bool pictured: reads && screen !== null && place.x >= 0 && wallImage.status === Image.Ready
-    function paintOf(look) { return ({ light: 3, dark: 4, tinted: 4, apple: 5 })[look] ?? (look !== "solid" ? 0 : BarTone.tinted ? 2 : 1); }
+    function paintOf(look) { return look === "light" ? 4 : wholes.includes(look) ? 3 : look !== "solid" ? 0 : BarTone.tinted ? 2 : 1; }
     property rect underPart: Qt.rect(place.x - 48, place.y - 48, width + 96, height + 96)
     readonly property bool overWindows: pictured && !free && (under.item?.ready ?? false)
     readonly property bool bends: clear
@@ -73,7 +77,7 @@ Item {
     Loader {
         id: under
         active: plate.pictured && (!plate.free || toWindows.value > 0.001)
-        sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage; blurred: plate.optic !== "apple" }
+        sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage; blurred: !plate.wholes.includes(plate.optic) }
     }
     // What moved inside a window since the last picture (a page scrolled) has no event: who shows the glass asks for a new one
     function refresh() { under.item?.again(); }
@@ -124,12 +128,11 @@ Item {
             readonly property color tint: plate.painted === 1 || plate.painted === 2 ? Qt.alpha(plate.tint, paintedAlpha + (1 - paintedAlpha) * behindOn) : plate.tint
             readonly property real clearOptic: plate.bends ? 1 : 0
             readonly property real painted: plate.painted
-            readonly property real lift: Options.lightLift
-            readonly property color stain: BarTone.stain(plate.look)
+            readonly property color stain: plate.stainOf(plate.look)
             readonly property real turn: plate.turn
             readonly property real paintedFrom: plate.paintOf(plate.lookFrom)
             readonly property real clearFrom: plate.lookFrom === "clear" ? 1 : 0
-            readonly property color stainFrom: BarTone.stain(plate.lookFrom)
+            readonly property color stainFrom: plate.stainOf(plate.lookFrom)
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))
             readonly property Item behind: under.item?.picture ?? wallImage
             readonly property vector4d behindMap: Qt.vector4d(-plate.underPart.x / plate.underPart.width, -plate.underPart.y / plate.underPart.height,

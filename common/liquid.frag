@@ -29,10 +29,9 @@ layout(std140, binding = 0) uniform buf {
     float behindOn;   // 0 the wallpaper, 1 the windows' picture, blurred (pieces/Underneath.qml); between, on a spring
     vec4 behindMap;   // uv = behindMap.xy + screen point * behindMap.zw
     float painted;    // the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
-                      // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's light Regular (dockOptic "light")
+                      // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's dock, 4 its light mode
     vec4 hue;         // black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
-    vec4 stain;       // dark: what it goes to, black or the wallpaper's colour ("tinted")
-    float lift;       // light: how much of the dark behind it keeps (Options.lightLift; Apple 0.47)
+    vec4 stain;       // the filter over Apple's dock in the other materials. a: how much
     float turn;       // while the material changes: how far the new look is over the one before, which is these three
     float paintedFrom;
     float clearFrom;
@@ -54,6 +53,12 @@ vec4 stainNow;
 vec3 seen(vec2 there, float lod) {   // what is behind a point of the screen: the wallpaper, the windows' picture, or on the way
     vec3 w = behindOn < 0.999 ? textureLod(paper, clamp(wall.xy + there * wall.zw, 0.0, 1.0), lod).rgb : vec3(0.0);
     vec3 b = behindOn > 0.001 ? texture(behind, clamp(behindMap.xy + there * behindMap.zw, 0.0, 1.0)).rgb : vec3(0.0);
+    return mix(w, b, behindOn);
+}
+const float SOFT = 0.6;   // the windows' picture is softened already (Underneath): samples this much closer give the wallpaper's blur, 4 points
+vec3 sampled(vec2 there, vec2 off, float lod) {
+    vec3 w = behindOn < 0.999 ? textureLod(paper, clamp(wall.xy + (there + off) * wall.zw, 0.0, 1.0), lod).rgb : vec3(0.0);
+    vec3 b = behindOn > 0.001 ? texture(behind, clamp(behindMap.xy + (there + off * SOFT) * behindMap.zw, 0.0, 1.0)).rgb : vec3(0.0);
     return mix(w, b, behindOn);
 }
 vec3 hsl(vec3 c) {
@@ -87,7 +92,7 @@ void draw() {
     n /= max(length(n), 0.001);
     float u = 1.0 - clamp(-sdf(p, soft) / bezel, 0.0, 1.0);
 
-    if (paintedNow > 4.5) {
+    if (paintedNow > 2.5) {
         // Apple's dock in dark mode (macOS 26), measured on lossless captures over the same background without a dock, 2.5/255 mean
         // error in its light twin: what is behind bent inwards over 0.41 of the half height, up to the middle at the rim, blurred by
         // 4 points, 0.65 of its light and 0.93 of its colour, 20/255 more; a light line of one point all round. The shadow is ours.
@@ -98,42 +103,19 @@ void draw() {
         for (int i = -2; i <= 2; i++)
             for (int j = -2; j <= 2; j++) {
                 float k = exp(-float(i * i + j * j) * 9.0 / 32.0);
-                c += seen(there + vec2(i, j) * 3.0, lod) * k; sum += k;
+                c += sampled(there, vec2(i, j) * 3.0, lod) * k; sum += k;
             }
         c /= sum;
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        float tone = 0.65 * l + 20.0 / 255.0;
-        if (names > 0.0) tone = min(tone, 0.2 + 0.28 * (tone - 0.2));   // over something light, dark enough for white names (4.5:1)
+        bool day = paintedNow > 3.5;   // its light mode
+        float tone = 0.65 * l + (day ? 58.0 : 20.0) / 255.0;
+        if (names > 0.0) tone = day ? max(tone, 0.8 - 0.28 * (0.8 - tone)) : min(tone, 0.2 + 0.28 * (tone - 0.2));   // even enough for the names, dark or white (4.5:1)
         c = clamp(vec3(tone) + 0.93 * (c - l), 0.0, 1.0);
-        if (names > 0.0) c *= 1.0 - 0.35 * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
+        if (names > 0.0 && !day) c *= 1.0 - 0.35 * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
+        c = c * (1.0 - stainNow.a) + stainNow.rgb;   // the filter of the other materials
         c = c * (1.0 - tint.a) + tint.rgb;   // less transparency, from the settings: none of it at the most
         c = mix(c, vec3(1.0), 0.21 * (1.0 - smoothstep(0.5, 1.3, -d)));
         fragColor = mix(under, vec4(c, 1.0) * bend, cover) * qt_Opacity;
-        return;
-    }
-    if (paintedNow > 2.5) {
-        // Apple's light Regular, as the menus (hang.frag): what is far around lifted towards white, 1 - 0.47 of what is
-        // left; what is near kept at 0.4 of how it differs (Apple 0.15); its colour at 0.55, and 0.15 of the colour far around; a rim
-        // of the glass made lighter, towards a warm white, brightest about a point in. Opaque: the glass is the picture.
-        const vec3 Y = vec3(0.299, 0.587, 0.114);
-        vec2 here = place + at;
-        vec3 near = vec3(0.0), around = vec3(0.0);
-        for (int i = -1; i <= 1; i++)
-            for (int j = -1; j <= 1; j++) {
-                near += seen(here + vec2(i, j) * 6.0, 3.0);
-                around += seen(place + size * (0.5 + 0.45 * vec2(i, j)), 5.0);
-            }
-        near /= 9.0; around /= 9.0;
-        bool night = paintedNow > 3.5;   // the same made dark (hang.frag darkGlass), under the cap white names need
-        float l = dot(near, Y), wide = dot(around, Y), ls = dot(stainNow.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much */, 0.36) + 0.4 * (l - wide), 0.0)
-                                                                 : max(1.0 - lift * (1.0 - wide), 0.78) + 0.4 * (l - wide);
-        vec3 c = L + (near - l) * 0.55 + (around - wide) * 0.15 + (night ? (stainNow.rgb - ls) * lift : vec3(0.0));
-        float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
-        if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
-        if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));
-        float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
-        c = mix(c, night ? clamp(near * 1.5 + 0.09, 0.0, 1.0) : clamp(c * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);
-        fragColor = mix(under * (night ? 1.0 : 0.5), vec4(c, 1.0) * bend, cover) * qt_Opacity;
         return;
     }
     float film = bend * dim;

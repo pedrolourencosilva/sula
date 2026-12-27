@@ -24,7 +24,11 @@ Singleton {
     readonly property real liquidWhite: 0.04   // a trace of white over all of it
     readonly property real liquidRim: 0.7      // the light on the edge
     readonly property real liquidGlow: 0.03    // the light that comes in through it, and fades to the middle
-    readonly property int liquidAround: 40     // how far around a menu it takes the colours it reflects
+    // In the other materials it is the same glass under a filter: of black, of white, of the wallpaper's colour
+    readonly property real filterDark: 0.35
+    readonly property real filterLight: 0.2
+    readonly property real filterTinted: 0.35
+    readonly property int liquidAround: 40    // how far around a menu it takes the colours it reflects
     // Of the bar and menus (Options.liquid), which have text on them
     readonly property real liquidBarBezel: 24   // the width of their round edge, which fades into the middle
     readonly property real liquidBarDepth: 2.4

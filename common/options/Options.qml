@@ -53,7 +53,7 @@ Singleton {
     readonly property string materialOptic: light ? "light" : liquidChosen ? "" : tone === "wallpaper" ? "tinted" : "dark"
     readonly property string liquidOptic: materialOptic || choice("liquidOptic")
     readonly property string levelOptic: materialOptic || choice("levelOptic")
-    readonly property string dockOptic: materialOptic || choice("dockOptic")   // "apple": Apple's dock, with Liquid; "clear": the Clear of the material on the dock and the switcher; "light": Apple's light Regular; "dark": the same model, dark
+    readonly property string dockOptic: materialOptic || choice("dockOptic")   // "apple": Apple's dock, with Liquid; "clear": the Clear of the material on the dock and the switcher; "light", "dark", "tinted": Apple's dock under a filter, as the other materials
     // How much of the dark behind the light glass keeps: Apple 0.47; 0.75 here, less white.
     // options.json can try others ("lightLift")
     readonly property real lightLift: typeof file.document.lightLift === "number" ? Math.max(0.3, Math.min(0.9, file.document.lightLift)) : 0.75
