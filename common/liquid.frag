@@ -87,6 +87,30 @@ void draw() {
     n /= max(length(n), 0.001);
     float u = 1.0 - clamp(-sdf(p, soft) / bezel, 0.0, 1.0);
 
+    if (paintedNow > 4.5) {
+        // Apple's dock in dark mode (macOS 26), measured on lossless captures over the same background without a dock, 2.5/255 mean
+        // error in its light twin: what is behind bent inwards over 0.41 of the half height, up to the middle at the rim, blurred by
+        // 4 points, 0.65 of its light and 0.93 of its colour, 20/255 more; a light line of one point all round. The shadow is ours.
+        float v = clamp(1.0 + d / (0.41 * half_), 0.0, 1.0);
+        vec2 there = place + at - n * bend * half_ * (1.4 * (1.0 - sqrt(1.0 - v * v)) + 0.12 * v);
+        float lod = 1.5 /* the wallpaper is read at about a texel in a point */, sum = 0.0;
+        vec3 c = vec3(0.0);
+        for (int i = -2; i <= 2; i++)
+            for (int j = -2; j <= 2; j++) {
+                float k = exp(-float(i * i + j * j) * 9.0 / 32.0);
+                c += seen(there + vec2(i, j) * 3.0, lod) * k; sum += k;
+            }
+        c /= sum;
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        float tone = 0.65 * l + 20.0 / 255.0;
+        if (names > 0.0) tone = min(tone, 0.2 + 0.28 * (tone - 0.2));   // over something light, dark enough for white names (4.5:1)
+        c = clamp(vec3(tone) + 0.93 * (c - l), 0.0, 1.0);
+        if (names > 0.0) c *= 1.0 - 0.35 * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
+        c = c * (1.0 - tint.a) + tint.rgb;   // less transparency, from the settings: none of it at the most
+        c = mix(c, vec3(1.0), 0.21 * (1.0 - smoothstep(0.5, 1.3, -d)));
+        fragColor = mix(under, vec4(c, 1.0) * bend, cover) * qt_Opacity;
+        return;
+    }
     if (paintedNow > 2.5) {
         // Apple's light Regular, as the menus (hang.frag): what is far around lifted towards white, 1 - 0.47 of what is
         // left; what is near kept at 0.4 of how it differs (Apple 0.15); its colour at 0.55, and 0.15 of the colour far around; a rim

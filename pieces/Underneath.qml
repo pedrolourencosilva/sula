@@ -13,8 +13,9 @@ Item {
     id: under
     required property var screen
     required property rect part        // the strip, in the screen's own points
+    property bool blurred: true    // no: the glass blurs it itself, less
     property Item wallpaper: null      // the wallpaper's Image, as the screen crops it (AppGlass has it)
-    readonly property real density: 0.5   // texels in one point: it is blurred anyway
+    readonly property real density: blurred ? 0.5 : 1   // texels in one point: it is blurred anyway
     readonly property Item picture: soft
     // Hyprland draws windows see-through over its blur; their pictures come solid: drawn here as it draws them
     property real activeOpacity: 1
@@ -114,7 +115,7 @@ Item {
         height: flat.height
         source: flat
         autoPaddingEnabled: false
-        blurEnabled: true
+        blurEnabled: under.blurred
         blur: 1
         blurMax: 32   // at half the points: about Hyprland's usual blur, so the edge meets the blurred middle
         visible: false

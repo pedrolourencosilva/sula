@@ -53,7 +53,7 @@ Singleton {
     readonly property string materialOptic: light ? "light" : liquidChosen ? "" : tone === "wallpaper" ? "tinted" : "dark"
     readonly property string liquidOptic: materialOptic || choice("liquidOptic")
     readonly property string levelOptic: materialOptic || choice("levelOptic")
-    readonly property string dockOptic: materialOptic || choice("dockOptic")   // "clear": the Clear of the material on the dock and the switcher; "light": Apple's light Regular; "dark": the same model, dark
+    readonly property string dockOptic: materialOptic || choice("dockOptic")   // "apple": Apple's dock, with Liquid; "clear": the Clear of the material on the dock and the switcher; "light": Apple's light Regular; "dark": the same model, dark
     // How much of the dark behind the light glass keeps: Apple 0.47; 0.75 here, less white.
     // options.json can try others ("lightLift")
     readonly property real lightLift: typeof file.document.lightLift === "number" ? Math.max(0.3, Math.min(0.9, file.document.lightLift)) : 0.75
@@ -77,7 +77,7 @@ Singleton {
     readonly property var defaults: ({
         dockEnabled: true, dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false, light: false,
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true,
-        settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "stock", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
+        settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "apple", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updates: "notify", updateNotices: true, updateAnnounced: "", updateLeft: "", updateInstalled: "", updateFailed: "", welcome: false, zoomKnown: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
@@ -101,7 +101,7 @@ Singleton {
         case "settings": return value === "menu" || value === "window";
         case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft", "light", "dark", "tinted"].includes(value);
         case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft", "light", "dark", "tinted"].includes(value);
-        case "dockOptic": return ["stock", "clear", "light", "dark", "tinted"].includes(value);
+        case "dockOptic": return ["apple", "stock", "clear", "light", "dark", "tinted"].includes(value);
         case "nightLightMode": return ["off", "night", "always"].includes(value);
         case "nightLightHeld":
             return value !== null && typeof value === "object" && typeof value.warm === "boolean" && Number.isFinite(value.until);

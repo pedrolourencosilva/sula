@@ -22,6 +22,8 @@ Item {
     property var screen: null
     property point place: Qt.point(-1, -1)
     property bool free: false
+    // "apple": Apple's dock, all of it from the pictures of what is behind, only as liquid glass
+    readonly property string optic: Options.dockOptic === "apple" && !liquid ? "stock" : Options.dockOptic
     readonly property bool clear: look === "clear"
     // Over windows, what is under it with no sula in it (Underneath), taken when the windows change: the strip it may
     // cover, fixed while it grows so nothing is taken again then
@@ -35,16 +37,16 @@ Item {
     readonly property int painted: paintOf(look)
     // Another material comes in over the one before on the spring, as in the menus (HangGlass), and only then: the glass also
     // gets its look when the wallpaper has been read, at each opening of the switcher, and that is not a change of material.
-    readonly property string look: !needs || !pictured ? "" : Options.dockOptic !== "clear" ? Options.dockOptic : plate.liquid ? "clear" : "solid"
+    readonly property string look: !needs || !pictured ? "" : optic !== "clear" ? optic : plate.liquid ? "clear" : "solid"
     property string lookFrom: ""
     property string lookLast: ""
     property string opticLast: ""   // the material `lookLast` is of
     readonly property real turn: Math.max(0, Math.min(1, turning.value))
     Spring { id: turning; target: 1 }
     onLookChanged: {
-        const last = lookLast, changed = opticLast !== Options.dockOptic;
+        const last = lookLast, changed = opticLast !== optic;
         lookLast = look;
-        opticLast = Options.dockOptic;
+        opticLast = optic;
         if (!changed || !visible) return;
         const back = turning.running && lookFrom === look;   // from where it was
         turning.value = back ? 1 - turning.value : 0;
@@ -52,15 +54,15 @@ Item {
         lookFrom = last;
         turning.start();
     }
-    Component.onCompleted: { lookLast = look; opticLast = Options.dockOptic; }
+    Component.onCompleted: { lookLast = look; opticLast = optic; }
     // The pictures stay until the look that needs them is gone
-    readonly property bool needs: ["clear", "light", "dark", "tinted"].includes(Options.dockOptic)
+    readonly property bool needs: ["apple", "clear", "light", "dark", "tinted"].includes(optic)
     property bool reads: needs
     function settle() { reads = needs || turn < 1; }
     onNeedsChanged: Qt.callLater(settle)
     onTurnChanged: if (turn === 1) Qt.callLater(settle)
     readonly property bool pictured: reads && screen !== null && place.x >= 0 && wallImage.status === Image.Ready
-    function paintOf(look) { return ({ light: 3, dark: 4, tinted: 4 })[look] ?? (look !== "solid" ? 0 : BarTone.tinted ? 2 : 1); }
+    function paintOf(look) { return ({ light: 3, dark: 4, tinted: 4, apple: 5 })[look] ?? (look !== "solid" ? 0 : BarTone.tinted ? 2 : 1); }
     property rect underPart: Qt.rect(place.x - 48, place.y - 48, width + 96, height + 96)
     readonly property bool overWindows: pictured && !free && (under.item?.ready ?? false)
     readonly property bool bends: clear
@@ -71,7 +73,7 @@ Item {
     Loader {
         id: under
         active: plate.pictured && (!plate.free || toWindows.value > 0.001)
-        sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage }
+        sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage; blurred: plate.optic !== "apple" }
     }
     // What moved inside a window since the last picture (a page scrolled) has no event: who shows the glass asks for a new one
     function refresh() { under.item?.again(); }
