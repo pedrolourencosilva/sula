@@ -61,6 +61,8 @@ Singleton {
         [eyeOff, 0.942],
         [lock, 0.877],
         [hibernate, 1.019],
+        [logout, 1.067],
+        [restart, 1.185],
         [nightLight, 1.133],
         [coffee, 0.891],
         [plug, 1.153],
