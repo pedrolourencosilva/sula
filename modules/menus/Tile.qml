@@ -1,32 +1,41 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.common
+import qs.pieces
 import qs.services
 import qs.common.state
 
-// A button that stays on or off: white when on.
+// A button of the control centre that stays on or off: white when on. With `detail` it is a large one, with its name and what it is
+// connected to; without, only its symbol, and the name comes in a tooltip.
 Item {
     id: tile
     property string icon: ""   // a path from Icons
     property string text: ""
+    property string detail: ""
     property bool on: false
+    property bool action: false   // does something once: never white
     signal chosen()
+
+    // Where it is, in cells of the grid it is in (TileGrid)
+    property rect cell
+    readonly property rect at: parent.place(cell)
+    x: at.x; y: at.y; width: at.width; height: at.height
 
     // For the arrows (MenuKeys)
     property bool picked: false
     readonly property bool takesKeys: true
     readonly property bool pointed: mouse.containsMouse && !Menus.keyed || picked
-    function press() { Cove.toggle(!on); chosen(); }
+    function press() { if (action) Cove.tap(); else Cove.toggle(!on); tip.hover(false); chosen(); }
+    onPointedChanged: tip.hover(pointed)
+
+    readonly property bool named: detail !== ""
+    readonly property bool tall: cell.height > 1   // the symbol above the names, not beside them
+    readonly property int margin: 13
 
     readonly property real glow: Math.max(0, Math.min(1, lit.value))
-    readonly property color ink: Qt.rgba(
-        Theme.text.r + (Theme.inverse.r - Theme.text.r) * glow,
-        Theme.text.g + (Theme.inverse.g - Theme.text.g) * glow,
-        Theme.text.b + (Theme.inverse.b - Theme.text.b) * glow, Theme.text.a)
+    function between(a, b) { return Qt.rgba(a.r + (b.r - a.r) * glow, a.g + (b.g - a.g) * glow, a.b + (b.b - a.b) * glow, a.a + (b.a - a.a) * glow); }
+    readonly property color ink: between(Theme.text, Theme.inverse)
+    readonly property color quietInk: between(Theme.dimmed, Qt.alpha(Theme.inverse, Theme.dimmed.a))
 
-    Layout.fillWidth: true
-    Layout.preferredWidth: 1   // equal shares
-    implicitHeight: Theme.tileHeight
     opacity: enabled ? 1 : 0.4
 
     Spring { id: lit; target: tile.on ? 1 : 0 }
@@ -34,37 +43,48 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.tileRadius
+        radius: Theme.controlTileRadius
         color: Theme.highlight
     }
     Rectangle {
         anchors.fill: parent
-        radius: Theme.tileRadius
+        radius: Theme.controlTileRadius
         color: Theme.highlight
         opacity: hover.value * (1 - tile.glow)
     }
     Rectangle {
         anchors.fill: parent
-        radius: Theme.tileRadius
+        radius: Theme.controlTileRadius
         color: Theme.text
         opacity: tile.glow * (1 - 0.1 * hover.value)
     }
     Rectangle {   // picked with the arrows: on a white one the shade hardly shows
         anchors { fill: parent; margins: -3 }
-        radius: Theme.tileRadius + 3
+        radius: Theme.controlTileRadius + 3
         color: "transparent"
         border { width: 2; color: Theme.dimmed }
         opacity: ring.value
         visible: opacity > 0.01
         QuickSpring { id: ring; quick: true; target: tile.picked ? 1 : 0 }
     }
-    Row {
-        x: 12
-        height: parent.height
-        spacing: 9
-        PressSpring { id: push; held: mouse.pressed; contentSize: Theme.iconSize; symbol: tile.icon }
-        Icon { anchors.verticalCenter: parent.verticalCenter; path: tile.icon; color: tile.ink; scale: push.factor }
-        Label { height: parent.height; text: tile.text; color: tile.ink }
+    PressSpring { id: push; held: mouse.pressed; symbol: tile.icon }
+    Icon {
+        id: symbol
+        x: tile.named ? tile.margin : (parent.width - width) / 2
+        y: tile.tall ? tile.margin : (parent.height - height) / 2
+        size: Theme.largeIconSize
+        path: tile.icon
+        color: tile.ink
+        scale: push.factor
+    }
+    Column {
+        id: names
+        visible: tile.named
+        x: tile.tall ? tile.margin : symbol.x + symbol.width + 9
+        y: tile.tall ? parent.height - height - tile.margin + 2 : Math.round((parent.height - height) / 2)
+        width: parent.width - x - 9
+        Label { width: parent.width; elide: Text.ElideRight; text: tile.text; color: tile.ink; font.weight: Theme.strongWeight }
+        Label { id: link; width: parent.width; elide: Text.ElideRight; text: tile.detail; color: tile.quietInk }
     }
     MouseArea {
         id: mouse
@@ -72,4 +92,5 @@ Item {
         hoverEnabled: true
         onClicked: tile.press()
     }
+    Tip { id: tip; item: tile; text: !tile.named ? tile.text : link.truncated ? tile.detail : "" }
 }

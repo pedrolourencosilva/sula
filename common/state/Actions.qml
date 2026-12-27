@@ -17,6 +17,11 @@ Singleton {
 
     signal pickColour()   // the picker is in shell.qml
 
+    // After the window that asked for it is off the screen, for what reads it (`late`).
+    property var next: null
+    function soon(run) { next = run; gone.restart(); }
+    Timer { id: gone; interval: 60; onTriggered: { const run = actions.next; actions.next = null; run?.(); } }
+
     // The programs some need, asked for with the first search, and again only while one is missing.
     property var tools: null
     function look() { if (!has("grim", "jq", "wl-copy", "wl-paste", "cliphist") && !finder.running) finder.running = true; }

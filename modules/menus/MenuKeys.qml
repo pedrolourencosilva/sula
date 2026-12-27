@@ -53,7 +53,9 @@ Item {
         for (let i = all.indexOf(item) - 1; i >= 0; i--) if (all[i].turned === true && foldOf(all[i]) !== fold) return all[i];
         return null;
     }
-    function together(a, b) { return a.parent === b.parent && Math.abs(a.y - b.y) < 2; }   // side by side
+    function together(a, b) {   // side by side: at the same height for half of the shorter one. One may be beside several rows
+        return a.parent === b.parent && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > Math.min(a.height, b.height) / 2;
+    }
 
     function move(by) {
         const all = stops(root);
@@ -64,15 +66,16 @@ Item {
         while (all[to] && together(all[to], all[from])) to += by;
         if (!all[to]) { pick(all[from]); return; }   // the last one: it stays
         const middle = all[from].x + all[from].width / 2, away = item => Math.abs(item.x + item.width / 2 - middle);
-        const row = all.filter(item => together(item, all[to]));
-        pick(together(all[from], all[to]) || all[from].parent !== all[to].parent ? (by > 0 ? row[0] : row[row.length - 1])
+        const row = all.filter(item => together(item, all[to]) && !together(item, all[from]));
+        pick(all[from].parent !== all[to].parent ? (by > 0 ? row[0] : row[row.length - 1])
             : row.reduce((best, item) => away(item) < away(best) ? item : best));
     }
     function sideways(by) {   // false when there is nothing on that side
         if (!picked) { if (root?.turnPage) root.turnPage(by); return false; }
         if (picked.step) { picked.step(by); return true; }
-        const all = stops(root), next = all[all.indexOf(picked) + by];
-        if (next && together(next, picked)) { pick(next); return true; }
+        const all = stops(root), near = item => (item.x - picked.x) * by;
+        const next = all.filter(item => near(item) > 0 && together(item, picked)).reduce((best, item) => !best || near(item) < near(best) ? item : best, null);
+        if (next) { pick(next); return true; }
         if (picked.arrow === true && picked.turned === (by < 0)) { picked.press(); return true; }
         if (picked.folds === true && picked.turned === (by < 0)) { picked.fold(); return true; }   // one that also opens something
         if (by > 0 && picked.more === true) { picked.offer(); return true; }

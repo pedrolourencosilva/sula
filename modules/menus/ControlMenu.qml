@@ -20,6 +20,16 @@ Item {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
+    readonly property var network: Networking.devices.values.find(d => d.type === DeviceType.Wifi && d.connected)?.networks.values.find(n => n.connected) ?? null
+    readonly property var paired: Bluetooth.devices.values.filter(d => d.connected)
+    // An adapter may go away with airplane mode: its tile stays while the menu is open.
+    property bool hasBluetooth: adapter !== null
+    onAdapterChanged: if (adapter) hasBluetooth = true
+
+    // What reads the screen starts once the menu has left it.
+    property var later: null
+    Component.onCompleted: Actions.look()
+    Component.onDestruction: if (later) Actions.soon(later)
 
     property bool choosingPower: false
     onChoosingPowerChanged: sure = ""
@@ -69,42 +79,58 @@ Item {
         width: parent.width - 32
         spacing: 0
 
-        GridLayout {   // switches, in pairs: connections, being left alone, the screen
+        TileGrid {   // the connections, larger, and the rest around them
+            id: tiles
             Layout.fillWidth: true
-            columns: 2
-            rowSpacing: 8
-            columnSpacing: 8
+            Layout.preferredHeight: implicitHeight
+            // Wi-Fi is two by two and Bluetooth beside it; with only one of them it is a wide one, and with none there is no airplane mode
+            readonly property int links: (menu.hasWifi ? 1 : 0) + (menu.hasBluetooth ? 1 : 0)
+            columns: links === 0 ? 5 : 4
+            rows: [1, 2, 3][links]
+            function square(n) {   // the place of the small one number `n`
+                const at = links === 2 ? [[2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2]][n]
+                    : links === 1 ? [[2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1]][n] : [n - 1, 0];
+                return Qt.rect(at[0], at[1], 1, 1);
+            }
 
             Tile {
                 text: "Wi-Fi"
+                detail: !on ? "Off" : menu.network?.name || "Not connected"
                 icon: on ? Icons.wifi : Icons.offline
-                enabled: menu.hasWifi
+                visible: menu.hasWifi
+                cell: tiles.links === 2 ? Qt.rect(0, 0, 2, 2) : Qt.rect(0, 0, 2, 1)
                 on: Networking.wifiEnabled
                 onChosen: Networking.wifiEnabled = !Networking.wifiEnabled
             }
             Tile {
                 text: "Bluetooth"
+                detail: !on ? "Off" : menu.paired.length > 1 ? menu.paired.length + " devices" : menu.paired[0]?.name || "Not connected"
                 icon: on ? Icons.bluetooth : Icons.bluetoothOff
+                visible: menu.hasBluetooth
                 enabled: menu.adapter !== null
+                cell: tiles.links === 2 ? Qt.rect(2, 0, 2, 1) : Qt.rect(0, 0, 2, 1)
                 on: menu.adapter?.enabled ?? false
                 onChosen: menu.adapter.enabled = !menu.adapter.enabled
             }
             Tile {
                 text: "Airplane mode"
                 icon: Icons.airplane
-                enabled: menu.hasWifi || menu.adapter !== null
+                visible: tiles.links > 0
+                cell: tiles.square(0)
                 on: Airplane.on
                 onChosen: Airplane.set(!Airplane.on)
             }
             Tile {
                 text: "Do not disturb"
                 icon: Icons.bellOff
+                cell: tiles.square(1)
                 on: Notices.quiet
                 onChosen: Notices.setQuiet(!Notices.quiet)
             }
             Tile {
                 text: "Keep awake"
                 icon: Icons.coffee
+                cell: tiles.square(2)
                 on: Awake.on
                 onChosen: Awake.set(!Awake.on)
             }
@@ -112,9 +138,24 @@ Item {
                 text: "Night light"
                 icon: Icons.nightLight
                 enabled: NightLight.available || !NightLight.ready   // not dimmed while it is asked
+                cell: tiles.square(3)
                 on: NightLight.warm
                 onChosen: NightLight.toggle()
                 Component.onCompleted: if (!NightLight.available) NightLight.refresh()
+            }
+            Repeater {
+                model: ["screenshot", "colour"]
+                Tile {
+                    required property string modelData
+                    required property int index
+                    readonly property var does: Actions.list.find(a => a.id === modelData)
+                    text: does.name
+                    icon: does.icon
+                    action: true
+                    enabled: Actions.tools === null || does.can()
+                    cell: tiles.square(4 + index)
+                    onChosen: { menu.later = does.run; menu.chosen(); }
+                }
             }
         }
 
