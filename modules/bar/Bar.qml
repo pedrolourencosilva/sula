@@ -30,6 +30,8 @@ PanelWindow {
     exclusiveZone: Theme.barHeight
     color: "transparent"
     mask: Region { item: strip }
+    StartsUnder { id: starts; screen: bar.screen }
+    WlrLayershell.layer: starts.layer
     WlrLayershell.namespace: "sula-bar"
     WlrLayershell.keyboardFocus: launcher.writing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
