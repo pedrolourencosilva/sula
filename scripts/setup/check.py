@@ -53,7 +53,7 @@ def session(r):
     elif count > 1:
         r.line("note", "Sula", f"running {count} times", "sula restart")
     elif os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-        r.line("note", "Sula", "not running", "sula restart")
+        r.line("note", "Sula", "not running", "sula start")
     else:
         r.line("note", "Sula", "not running, log in to Hyprland to start it")
     if s.starts_with_session():

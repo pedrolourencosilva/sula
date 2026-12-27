@@ -15,6 +15,8 @@ Commands:
   check       Check for problems
   update      Update to the latest version
   rollback    Go back to the previous version
+  start       Start Sula
+  stop        Stop Sula
   restart     Restart Sula
   report      Report a problem
   telemetry   Turn usage statistics on or off
@@ -40,8 +42,8 @@ def main(words):
         import report
         import telemetry
         return (report if words[0] == "report" else telemetry).main(words[1:])
-    if words == ["restart"]:
-        os.execv(here / "restart", [str(here / "restart")])
+    if words in (["start"], ["stop"], ["restart"]):
+        os.execv(here / "restart", [str(here / "restart"), *(word for word in words if word != "restart")])
     print(f"error: unknown command '{' '.join(words)}'\nRun 'sula help' for a list of commands.", file=sys.stderr)
     return 2
 

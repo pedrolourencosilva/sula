@@ -1,6 +1,8 @@
 #!/bin/sh
 # Restarts sula's shell (shell.qml) once, leaving the wallpaper and the password prompt alone.
-#   scripts/restart
+#   scripts/restart          `sula restart`: also starts it when it is not running
+#   scripts/restart start    `sula start`: only when it is not running
+#   scripts/restart stop     `sula stop`: until `sula start` or the next login
 # Why not `qs kill`: Quickshell 0.3.2 segfaults while it tears down its Wayland objects on the way out
 # (every `qs kill` leaves a report in ~/.cache/quickshell/crashes), and its crash handler
 # starts the shell again in the same process. Starting it by hand after that gave two bars. A process
@@ -21,6 +23,10 @@ for i in json.loads(said[start.start():]) if start else []:
 }
 
 running=$(pids) || exit 1   # not known: another one would go on top of it
+if [ "$1" = start ] && [ -n "$running" ]; then echo "Sula is already running."; exit 0; fi
+if [ "$1" = stop ] && [ -z "$running" ]; then echo "Sula is not running."; fi
+# Between a crash and the new start there is only what starts it again: it would bring one more
+pkill -KILL -u "$(id -u)" -f '^[^ ]*sh [^ ]*quickshell/sula/scripts/start( |$)'
 for pid in $running; do
     # First what would start it again (scripts/start)
     parent=$(sed 's/.*) . \([0-9]*\) .*/\1/' "/proc/$pid/stat" 2>/dev/null)
@@ -31,9 +37,14 @@ done
 tries=0
 while [ -n "$(pids)" ]; do
     tries=$((tries + 1))
-    if [ "$tries" -gt 50 ]; then echo "sula is still running, not starting another" >&2; exit 1; fi
+    if [ "$tries" -gt 50 ]; then echo "error: Sula is still running" >&2; exit 1; fi
     sleep 0.1
 done
 
+[ "$1" = stop ] && exit 0
+
 # Through Hyprland, so the shell is its child (as at login) and not the caller's.
-hyprctl eval 'hl.exec_cmd("~/.config/quickshell/sula/scripts/start --restart")' >/dev/null
+hyprctl eval 'hl.exec_cmd("~/.config/quickshell/sula/scripts/start --restart")' >/dev/null || {
+    printf 'error: Sula could not be started\nLog in to Hyprland and try again.\n' >&2
+    exit 1
+}

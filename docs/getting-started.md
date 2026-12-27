@@ -27,6 +27,8 @@ Sula only takes shortcuts that nothing else uses. If one of these does nothing, 
 | `sula check` | Check for problems |
 | `sula update` | Update to the latest version |
 | `sula rollback` | Go back to the previous version |
+| `sula start` | Start Sula |
+| `sula stop` | Stop Sula |
 | `sula restart` | Restart Sula |
 | `sula report` | Report a problem |
 | `sula uninstall` | Uninstall Sula and restore the files it changed |
