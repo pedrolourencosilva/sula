@@ -73,6 +73,8 @@ Item {
         active: plate.pictured && (!plate.free || toWindows.value > 0.001)
         sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage }
     }
+    // What moved inside a window since the last picture (a page scrolled) has no event: who shows the glass asks for a new one
+    function refresh() { under.item?.again(); }
     Image {
         id: wallImage
         visible: false

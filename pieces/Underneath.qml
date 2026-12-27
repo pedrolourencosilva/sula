@@ -73,16 +73,28 @@ Item {
             onCountChanged: under.recount()
             ScreencopyView {
                 required property var modelData
+                // A capture that fails (a window that has just opened, with nothing drawn yet) ends for good, and says nothing: with
+                // no picture, only a new source starts another. A few tries by itself, then one at each event.
+                property bool on: true
+                property int tries: 0
+                function insist() { if (!hasContent && tries < 5) { tries++; settle.restart(); } }
+                function take() {
+                    if (hasContent) { captureFrame(); return; }
+                    on = false;
+                    on = true;
+                    insist();
+                }
+                Component.onCompleted: insist()
                 readonly property var ipc: modelData.lastIpcObject
                 x: ipc.at[0] - under.screen.x - under.part.x
                 y: ipc.at[1] - under.screen.y - under.part.y
                 width: ipc.size[0]
                 height: ipc.size[1]
-                captureSource: modelData.wayland
+                captureSource: on ? modelData.wayland : null
                 live: false
                 opacity: modelData.activated ? under.activeOpacity : under.inactiveOpacity
                 constraintSize: Qt.size(Math.ceil(width * under.density), Math.ceil(height * under.density))
-                onHasContentChanged: under.recount()
+                onHasContentChanged: { if (hasContent) tries = 0; else insist(); under.recount(); }
                 Component.onDestruction: Qt.callLater(under.recount)
             }
         }
@@ -110,7 +122,7 @@ Item {
     }
 
     // Taken again a moment after the windows change, not while they move
-    function again() { for (let i = 0; i < shots.count; i++) shots.itemAt(i)?.captureFrame(); }
+    function again() { for (let i = 0; i < shots.count; i++) shots.itemAt(i)?.take(); }
     Timer { id: settle; interval: 250; onTriggered: under.again() }
     Connections {
         target: Hyprland

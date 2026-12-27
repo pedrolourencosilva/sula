@@ -88,6 +88,9 @@ PanelWindow {
         }
         else rest.restart();
     }
+    // The glass keeps its picture of the windows while folded: a new one as the dock opens, and as the pointer comes to an open one
+    onGrownChanged: if (grown) glass.refresh()
+    onInsideChanged: if (inside && grown) glass.refresh()
     Component.onCompleted: { grown = wanted; reserve(); }
     Timer { id: rest; interval: 250; onTriggered: panel.grown = false }
     Spring { id: grow; target: panel.grown ? 1 : 0 }
