@@ -91,6 +91,7 @@ Singleton {
             daemon.running = true;
             return;
         }
+        fade.stop();
         state.inFlight = state.desired;
         ipc.command = ["timeout", "-k", "1", "2", "hyprctl", "hyprsunset"].concat(
             state.inFlight === null ? ["identity"] : ["temperature", String(state.inFlight)]);
@@ -116,6 +117,13 @@ Singleton {
             if (state.starting) state.failure = "daemon";
             daemon.signal(9);
         }
+    }
+
+    // Hyprland fades to the new colours in half a second, but drops them at once when hyprsunset goes: it stays until the end.
+    Timer {
+        id: fade
+        interval: 700
+        onTriggered: if (state.connected && state.desired === null) root.stop()
     }
 
     Process {
@@ -145,6 +153,7 @@ Singleton {
         }
         onExited: (code, status) => {
             deadline.stop();
+            fade.stop();
             if (!state.stopping) {
                 root.recordStatus(status === 0 ? code : -1, "daemon");
                 state.attempted = state.desired;
@@ -164,7 +173,7 @@ Singleton {
         onExited: (code, status) => {
             if (state.connected && code === 0 && status === 0 && reply.text.trim() === "ok") {
                 state.applied = state.inFlight;
-                if (state.inFlight === null) root.stop();
+                if (state.inFlight === null) fade.restart();
             } else if (state.connected) {
                 state.failure = "ipc";
                 root.stop();
