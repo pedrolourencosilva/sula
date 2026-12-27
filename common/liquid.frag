@@ -157,7 +157,9 @@ void draw() {
             float shift = bend * (0.74 * half_ * pow(v, 1.67) + 0.56 * half_ * exp(-depth / max(0.011 * half_, 0.3)));
             vec2 there = place + at - n * shift;
             vec3 bent = seen(there, 0.0);
-            float keep = smoothstep(0.0, 0.35, v);   // fades out where the bend is nearly none
+            // Fades out where the bend is nearly none. Over windows, over the whole edge: the middle is Hyprland's blur, of other
+            // strength and colour than this picture's, and a short fade showed as a line. Not over the wallpaper: two sharp pictures would ghost
+            float keep = smoothstep(0.0, mix(0.35, 1.0, behindOn), v);
             plate += vec4(bent, 1.0) * keep * (1.0 - plate.a);
         }
     }
