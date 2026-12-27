@@ -80,7 +80,10 @@ Item {
         sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage; blurred: !plate.wholes.includes(plate.optic) }
     }
     // What moved inside a window since the last picture (a page scrolled) has no event: who shows the glass asks for a new one
-    function refresh() { under.item?.again(); }
+    // Not at once: the dock also opens because the last window closed, and that one is still in the list here. Hyprland ends the shell
+    // that asks for a picture of a window that is gone ("invalid object")
+    function refresh() { Qt.callLater(retake); }
+    function retake() { under.item?.again(); }
     Image {
         id: wallImage
         visible: false
