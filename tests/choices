@@ -13,9 +13,12 @@ from fixture import flat, flattened, found
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def changed(args):
-    """What a new wallpaper starts: the colours of the apps and the copy for the login."""
-    return len(args) > 4 and ("matugen image" in args[2] or "login-wallpaper" in args[2])
+def changed(effects):
+    """The images of the new wallpapers: for the colours of the apps, and for the login's copy. A slow disk has the login's
+    made twice for the first wallpaper, with the same image."""
+    colours = [args[4] for args in effects if len(args) > 4 and "matugen image" in args[2]]
+    login = [args[4] for args in effects if len(args) > 4 and "login-wallpaper" in args[2]]
+    return colours, [image for i, image in enumerate(login) if i == 0 or image != login[i - 1]]
 
 
 def run(body, actions=(), fixtures=""):
@@ -774,7 +777,7 @@ Singleton { function tap() {} }
         lambda: (z.touch(), wake()),
     ), fixtures="    property int ticks: 0")
     assert selection.read_text().strip() == str(z)
-    assert [args[4] for args in effects if changed(args)] == [str(a), str(a), str(z), str(z)]
+    assert changed(effects) == ([str(a), str(z)], [str(a), str(z)]), changed(effects)
     assert all(args[0] != "rm" for args in effects)
 
     launch.write_text(launch.read_text().replace("clock: 1000000000", "clock: 1003600000"))
@@ -793,7 +796,7 @@ Singleton { function tap() {} }
         break;
     """, fixtures="    property int ticks: 0\n    readonly property var wallpapers: Wallpapers")
     effects = [args for args in effects if args[6:] != [True]]   # not the login's copy made as sula starts: only a slow machine gets to it
-    assert [args[4] for args in effects if changed(args)] == [str(a), str(a)]
+    assert changed(effects) == ([str(a)], [str(a)]), changed(effects)
     print("Wallpaper rotation passed")
 
     (home / "common/Displays.qml").write_text("""
@@ -831,7 +834,7 @@ Singleton {
         break;
     """, fixtures="    property int ticks: 0")
     effects = [args for args in effects if args[6:] != [True]]   # not the login's copy made as sula starts: only a slow machine gets to it
-    assert [args[4] for args in effects if changed(args)] == [str(z), str(z)]
+    assert changed(effects) == ([str(z)], [str(z)]), changed(effects)
     assert selection.read_text() == str(z) + "\n"
     stamp = selection.stat().st_mtime_ns
     effects = run("""

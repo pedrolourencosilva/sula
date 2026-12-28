@@ -218,7 +218,7 @@ Scope {
                     break;
                 case 1:
                     if (scenario !== "owned") {
-                        if (!NightLight.ready) return;
+                        if (!NightLight.ready || !NightLight.error) return;   // connected comes a moment before the first command
                         check(NightLight.error === scenario && !NightLight.owned);
                         check(NightLight.appliedTemperature === null);
                         console.log("PASS");
