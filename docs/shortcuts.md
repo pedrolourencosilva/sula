@@ -26,7 +26,7 @@ The shortcut of a menu also closes it.
 
 To see them all, open the launcher and search for **Show keyboard shortcuts**.
 
-Go to **Settings → Keyboard & mouse → Keyboard shortcuts**, select a shortcut and press the new keys.
+Go to **Settings → Keyboard & mouse → Keyboard shortcuts**, select a shortcut and press the new keys. Backspace leaves it with none, and × brings back the default.
 
 ## In Hyprland's config
 

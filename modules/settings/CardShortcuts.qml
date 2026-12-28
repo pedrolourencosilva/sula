@@ -26,18 +26,8 @@ Column {
                 text: Shortcuts.names[modelData]
                 note: chip.note
                 takesKeys: false   // the arrows go to the keys, and from them to what is beside
-                warm: chip.picked || chip.waiting || noKeys.pointed || cross.pointed
+                warm: chip.picked || chip.waiting || cross.pointed
                 onChosen: chip.toggle()
-                CardUndo {   // while the new keys are waited for
-                    id: noKeys
-                    text: "None"
-                    readonly property bool wanted: chip.waiting && chip.value !== "None"
-                    visible: opacity > 0.01
-                    enabled: wanted
-                    opacity: Math.max(0, Math.min(1, come.value))
-                    QuickSpring { id: come; quick: true; target: noKeys.wanted ? 1 : 0 }   // the keys beside it change at once
-                    onClicked: chip.none()
-                }
                 KeyChip {
                     id: chip
                     actionId: entry.modelData
@@ -52,6 +42,6 @@ Column {
     CardNote {
         text: Shortcuts.error !== "" ? "Could not read the shortcuts."
             : Shortcuts.applyError !== "" ? "Could not save the shortcut. Try again."
-            : "Select a shortcut, then press the new keys. Select × to restore the default."
+            : "Select a shortcut, then press the new keys, or Backspace for none. Select × to restore the default."
     }
 }
