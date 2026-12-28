@@ -90,7 +90,7 @@ Item {
         y: tile.tall ? parent.height - height - tile.margin + 2 : Math.round((parent.height - height) / 2)
         width: parent.width - x - 9
         Label { width: parent.width; elide: Text.ElideRight; text: tile.text; color: tile.ink; font.weight: Theme.strongWeight }
-        Label { id: link; width: parent.width; elide: Text.ElideRight; text: tile.detail; color: tile.quietInk }
+        FadeText { id: link; width: parent.width; text: tile.detail; color: tile.quietInk }
     }
     Loader {
         active: tile.line

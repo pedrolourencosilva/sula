@@ -6,6 +6,7 @@ Item {
     id: fade
     property string text: ""
     property alias font: now.font
+    readonly property alias truncated: now.truncated
     property color color: Theme.text
     property string former: ""
     property bool ready: false
@@ -14,11 +15,16 @@ Item {
 
     Component.onCompleted: { now.text = text; ready = true; }
     onTextChanged: {
-        if (!ready) return;
-        former = now.text;
+        if (!ready || text === now.text) return;
+        const at = Math.max(0, Math.min(1, turn.value));
+        // Changed again on the way, it goes on from what is seen: the new one, partly there, goes out from where it is,
+        // and the old one, still going, goes on, or comes back if it is the one asked for.
+        if (at > 0.5 || text === former) {
+            former = at > 0.5 ? now.text : "";
+            turn.value = 1 - at;
+            turn.velocity = 0;
+        }
         now.text = text;
-        turn.value = 0;
-        turn.velocity = 0;
         turn.start();
     }
     Spring { id: turn; target: 1; onRunningChanged: if (!running) fade.former = "" }
