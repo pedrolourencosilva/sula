@@ -32,7 +32,8 @@ def sample(output, x, y):
 def main(output, x, y):
     color = sample(output, float(x), float(y))
     subprocess.run(["wl-copy", "--type", "text/plain", color], check=True, timeout=5)
-    subprocess.run(["notify-send", "Colour copied", color], check=False, timeout=5)
+    # As sula, or the notification says "notify-send" and has no icon.
+    subprocess.run(["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Colour copied", color], check=False, timeout=5)
 
 
 if __name__ == "__main__":
