@@ -10,7 +10,7 @@ Sula sets these the first time you use it, except those that your Hyprland confi
 | `Print` | [Screenshot](screenshots.md) |
 | `Super + Shift + C` | [Colour picker](screenshots.md#colour-picker) |
 | `Alt + Tab` | [Window switcher](dock.md#window-switcher) |
-| `Alt + Shift + Tab` | Window switcher, back |
+| `Alt + Shift + Tab` | Switcher, back |
 | `Super + A` | [Control centre](bar.md) |
 | `Super + N` | Notifications |
 | `Super + M` | Media, while something plays |

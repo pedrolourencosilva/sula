@@ -18,7 +18,7 @@ Singleton {
     readonly property var names: Object.assign({
         launcher: "Launcher", clipboard: "Clipboard", emoji: "Emoji",
         screenshot: "Screenshot", "color-picker": "Colour picker",
-        switcher: "Window switcher", "switcher-back": "Window switcher, back",
+        switcher: "Window switcher", "switcher-back": "Switcher, back",
         control: "Control centre", notices: "Notifications", calendar: "Calendar", media: "Media", network: "Network",
         settings: "Settings", edit: "Edit bar & widgets", wallpapers: "Wallpapers",
         lock: "Lock screen"
