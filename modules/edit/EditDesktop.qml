@@ -17,34 +17,7 @@ Item {
     required property real shown      // 0 as it is, 1 edited
     required property real band       // what the boxes beside the bar take, from it
     required property bool editing
-    // It has the whole screen, under the bar too. The side is the one chosen, at once: the bar may still be on its way
-    readonly property string side: Options.barSide
-    readonly property bool upright: Place.isUpright(side)
-    readonly property rect area: {   // what the bar leaves
-        const bar = whole(Theme.barHeight);
-        return Qt.rect(side === "left" ? bar : 0, side === "top" ? bar : 0, width - (upright ? bar : 0), height - (upright ? 0 : bar));
-    }
-    // On another side all of this moves: from where it was, not from nothing
-    property var before: null
-    onSideChanged: Qt.callLater(slide)   // once all is worked out for it, and before it is drawn
-    function slide() {
-        const from = before;
-        if (!from) return;
-        moveX.go(from.x - desktop.centre);
-        moveY.go(from.y - desktop.middle);
-        grow.go(from.fit - fit);
-    }
-    function note() { before = editing && gone === 1 ? { x: desktop.centre + moveX.value, y: desktop.middle + moveY.value, fit: fit + grow.value } : null; }
-    Connections { target: Arrange; function onBarHeldChanged() { if (Arrange.barHeld) edit.note(); } }
-    component Way: Spring {
-        moves: true
-        function go(by) { if (by === 0) return; value = by; span = Math.abs(by); start(); }
-    }
-    Way { id: moveX }
-    Way { id: moveY }
-    Way { id: grow }
-    required property bool stripped   // the boxes, the piles and "Done" are out of the way of the bar
-    Spring { id: aside; target: edit.stripped ? 0 : 1 }
+    readonly property point inset: Place.inset(screen, width, height)   // where this starts on the screen
     readonly property bool loaded: paper.status !== Image.Loading || late
     // Made as it is offered (Arrange.near), and drawn once out of sight before it moves: the first frame of all of it took 65 to 130 ms (measured)
     readonly property bool ready: drawn > 1 && complete
@@ -84,20 +57,20 @@ Item {
 
     readonly property color mark: Options.light ? Theme.dark : Theme.paperPopup   // what is drawn over the plates
     // The boxes are beside the bar, on any side, and the piles where no menu of it reaches: under the desktop, or over it with the bar at the bottom
-    readonly property bool hung: side === "bottom"
+    readonly property bool hung: Place.bar === "bottom"
     readonly property int below: Theme.widgetCell   // kept free for the piles
     Spring { id: beside; moves: true; target: edit.band }
-    readonly property real start: upright ? 2 * Theme.widgetGap : hung ? below : beside.value   // the height there is for it, and from where
-    readonly property real high: area.height - below - (upright ? start : beside.value)
+    readonly property real start: Place.upright ? 2 * Theme.widgetGap : hung ? below : beside.value   // the height there is for it, and from where
+    readonly property real high: height - below - (Place.upright ? start : beside.value)
     readonly property real fit: {   // in whole pixels, as its picture (`sheet`)
         const wide = screen.width * density;
-        const across = upright ? (area.width - beside.value - 2 * Theme.widgetGap) / screen.width : 1;
+        const across = Place.upright ? (width - beside.value - 2 * Theme.widgetGap) / screen.width : 1;
         return Math.round(wide * Math.min(Theme.editDesktop, high / screen.height, across)) / wide;
     }
     // Of the window: that of `Screen` is rounded up, 2 at a scale of 1.5
     readonly property real density: QsWindow.window?.devicePixelRatio ?? Screen.devicePixelRatio
     function whole(at) { return Math.round(at * density) / density; }
-    readonly property real size: 1 - (1 - fit - grow.value) * gone
+    readonly property real size: 1 - (1 - fit) * gone
     // For what is on it (EditSlab, EditPiece, EditLanding): the desktop, with its plates at rest and what is held over it
     readonly property alias desktop: desktop
     readonly property alias ground: ground
@@ -133,7 +106,7 @@ Item {
         }
     }
     Around { anchors.fill: parent; piece: Item {
-        EditBackdrop { anchors.fill: parent; screen: edit.screen }
+        EditBackdrop { anchors.fill: parent; screen: edit.screen; from: edit.inset }
         RectangularShadow {
             x: desktop.x
             y: desktop.y
@@ -191,7 +164,7 @@ Item {
     }
     function discard(widget) { const key = keyOf(widget); if (key !== "") remove([key]); }
     function widgetAt(at) {   // at a point of the screen
-        const p = edit.mapToItem(desktop, at.x, at.y);
+        const p = edit.mapToItem(desktop, at.x - inset.x, at.y - inset.y);
         const key = placed().find(key => { const r = seats[key]?.rect; return r && p.x >= r.x && p.x < r.x + r.width && p.y >= r.y && p.y < r.y + r.height; });
         return key === undefined ? null : widgets[key];
     }
@@ -299,13 +272,13 @@ Item {
         height: edit.screen.height
         transformOrigin: Item.TopLeft
         scale: edit.size
-        x: edit.gone < 1 ? centre * edit.gone : edit.whole(centre + moveX.value)
-        y: edit.gone < 1 ? middle * edit.gone : edit.whole(middle + moveY.value)
+        x: edit.gone < 1 ? centre * edit.gone - edit.inset.x * (1 - edit.gone) : edit.whole(centre)
+        y: edit.gone < 1 ? middle * edit.gone - edit.inset.y * (1 - edit.gone) : edit.whole(middle)
         readonly property real centre: {   // of all there is, but off the boxes
-            const spare = edit.area.width - edit.fit * width;
-            return edit.area.x + (edit.side === "left" ? Math.max(beside.value, spare / 2) : edit.side === "right" ? Math.min(spare - beside.value, spare / 2) : spare / 2);
+            const spare = edit.width - edit.fit * width;
+            return Place.bar === "left" ? Math.max(beside.value, spare / 2) : Place.bar === "right" ? Math.min(spare - beside.value, spare / 2) : spare / 2;
         }
-        readonly property real middle: edit.area.y + edit.start + (edit.high - edit.fit * height) / 2
+        readonly property real middle: edit.start + (edit.high - edit.fit * height) / 2
 
         // The wallpaper and the plates at rest are one picture, drawn again only when something in it changes: moving
         // it, or something over it, each frame costs one picture instead of all the glass.
@@ -342,14 +315,12 @@ Item {
 
     WidgetPiles {
         id: piles
-        x: edit.area.x; y: edit.area.y; width: edit.area.width; height: edit.area.height
-        visible: aside.value > 0.001
+        anchors.fill: parent
         edit: edit
         room: edit.below
-        shown: edit.gone * Math.max(0, Math.min(1, aside.value))
+        shown: edit.gone
         now: time.date
     }
-    BarInHand { anchors.fill: parent; edit: edit }
     Item {   // the desktop again, for what is held: over the piles
         id: air
         x: desktop.x

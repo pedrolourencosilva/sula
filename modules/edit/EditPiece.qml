@@ -122,7 +122,7 @@ Item {
         visible: piece.known !== null && !piece.turning
         enabled: !piece.isNew   // turned off it still gives its cursor: the pile that holds a new one is no longer under the pointer
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        function spot(e) { const p = mapToItem(desk, e.x, e.y); return Qt.point(p.x, p.y); }   // on the screen
+        function spot(e) { const p = mapToItem(desk, e.x, e.y); return Qt.point(p.x + desk.inset.x, p.y + desk.inset.y); }   // on the screen
         hoverEnabled: true
         cursorShape: piece.held || pressedButtons & Qt.LeftButton ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         onPressed: e => {
@@ -157,7 +157,7 @@ Item {
         onClicked: {
             Arrange.pile = "";
             const p = mapToItem(desk, width / 2, height + 8);
-            Menus.desktop(desk.screen, Qt.point(p.x, p.y), piece.known);
+            Menus.desktop(desk.screen, Qt.point(p.x + desk.inset.x, p.y + desk.inset.y), piece.known);
         }
     }
     component Corner: Rectangle {
