@@ -72,6 +72,7 @@ Item {
             }
         }
         MenuRow {
+            visible: menu.key !== "mark"   // it stays in the bar
             Layout.topMargin: Theme.sectionGap - 2
             icon: Icons.close
             text: "Remove from the bar"

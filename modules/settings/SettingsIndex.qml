@@ -149,9 +149,9 @@ Scope {
             clock: "time date", weather: "forecast temperature", inUse: "microphone camera recording", stats: "memory ram cpu gpu processor temperature usage monitor",
             layout: "language input", network: "wifi internet ethernet", bluetooth: "devices", sound: "volume audio", battery: "charge power",
             notices: "bell unread", control: "center quick settings" };
-        for (const key in modules) {
+        for (const key of ["mark", ...Object.keys(modules)]) {
             const can = () => Menus.bars.length > 0 && Arrange.usable(key);
-            place("module " + key, Arrange.names[key], Arrange.symbols[key], "Bar", "module bar " + modules[key], can, () => Arrange.find(key));
+            if (key in modules) place("module " + key, Arrange.names[key], Arrange.symbols[key], "Bar", "module bar " + modules[key], can, () => Arrange.find(key));
             for (const one of ModuleOptions.items[key] ?? [])
                 place("option " + one.option, one.name, one.icon, "Bar · " + Arrange.names[key], "show bar " + one.words, can, () => Arrange.find(key, one.option));
         }

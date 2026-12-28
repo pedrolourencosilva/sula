@@ -13,6 +13,7 @@ Singleton {
     readonly property string error: file.error || MediaOptions.error
 
     readonly property bool showArtist: MediaOptions.showArtist
+    readonly property bool distroLogo: choice("distroLogo")   // in place of the mark
     readonly property bool allWorkspaces: choice("allWorkspaces")   // those of the other displays too
     readonly property bool emptyWorkspaces: choice("emptyWorkspaces")   // the ones not open too
     readonly property int workspaceCount: choice("workspaceCount")   // how many of them at least
@@ -43,6 +44,7 @@ Singleton {
     // What the menu of each module has (ModuleMenu), and the search. `words`: what else they are looked for by.
     // `count`: a number in the same line, from `least` to `most`, there while it is on.
     readonly property var items: ({
+        mark: Distro.logo !== "" ? [{ icon: Icons.computer, name: "Distro logo", option: "distroLogo", words: "distribution linux os system icon symbol start menu" }] : [],
         workspaces: [...(Hyprland.monitors.values.length > 1
                 ? [{ icon: Icons.computer, name: "All displays", option: "allWorkspaces", words: "workspaces monitor monitors screen screens every other" }] : []),
             { icon: Icons.text, name: "Numbers", option: "workspaceNumbers", words: "workspaces workspace number labels digits dots" },
@@ -93,6 +95,7 @@ Singleton {
     }
 
     readonly property var defaults: Object.freeze({
+        distroLogo: false,
         allWorkspaces: false,
         emptyWorkspaces: false,
         workspaceCount: 10,

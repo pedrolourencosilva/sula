@@ -32,6 +32,10 @@ Right click the bar and choose **Edit bar & widgets** to add, remove and move it
 
 The bar can be on any side of the screen, but not on the same side as the [dock](dock.md): **Settings → Bar & Dock**.
 
+## Sula's mark
+
+To have your distribution's logo in its place, right click it and turn on **Distro logo**. The switch is only there when the logo is installed.
+
 ## Workspaces
 
 Each bar shows the workspaces open on its own monitor. Right click them for more:

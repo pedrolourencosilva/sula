@@ -194,8 +194,8 @@ Scope {
                 notes: ({ "Search": Shortcuts.keysOf("launcher") })
                 commands: {
                     const edit = !host.desk && Menus.bars.some(bar => bar.screen?.name === host.screen?.name) ? ["Edit bar & widgets"] : [];   // it is done from the bar
-                    if (host.module !== null) return host.module && host.module !== "mark"
-                        ? [...host.options.map(one => one.name), ...(host.options.length ? [""] : []), ...edit, "Remove"] : ["Search", "", ...edit];
+                    if (host.module !== null) return host.module && (host.module !== "mark" || host.options.length)
+                        ? [...host.options.map(one => one.name), ...(host.options.length ? [""] : []), ...edit, ...(host.module !== "mark" ? ["Remove"] : [])] : ["Search", "", ...edit];
                     if (!host.widget) return ["Search", "", ...edit, "Change wallpaper"];
                     const versions = Object.keys(host.turns);
                     return [...versions, ...(versions.length ? [""] : []), ...edit, "Remove"];

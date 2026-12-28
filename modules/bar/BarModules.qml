@@ -122,7 +122,7 @@ Item {
     Component { id: menuB; ModuleMenu { onRemoved: modules.takeOut(key) } }
     property bool other: false
     function openMenu(key, item) {
-        if (key === "mark") return;   // it stays in the bar, with nothing to set
+        if (key === "mark" && !ModuleOptions.items.mark.length) return;   // it stays in the bar, with nothing to set
         if (menus.openItem !== item && menus.open) other = !other;
         Arrange.selected = key;
         menus.toggle(item, other ? menuB : menuA);
@@ -194,7 +194,7 @@ Item {
         BarItem {
             id: markItem
             Component.onCompleted: modules.markItem = markItem
-            icon: Icons.sula
+            lead: Component { MarkSymbol { color: markItem.color } }
             active: modules.settingsMenu.open || Settings.open
             onLeftPressed: modules.settingsMenu.prepare()
             onPointedChanged: if (!pointed) modules.settingsMenu.unexpect()
