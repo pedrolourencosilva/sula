@@ -115,6 +115,18 @@ Rectangle {
         Item { readonly property string login: model.name; readonly property string icon: model.icon }
     }
 
+    // What starts after the login: the last session used, or another chosen from its menu (or with Left/Right)
+    property int session: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
+    Repeater {
+        id: sessions
+        model: sessionModel
+        Item { readonly property string label: model.name }
+    }
+    // The middle of the capitals, in em from the top of a line: a symbol and the text beside it share it (common/TextLine.qml)
+    TextMetrics { id: capital; text: "H"; font { family: root.font; weight: Font.Medium; pixelSize: 1000 } }
+    FontMetrics { id: capitalLine; font: capital.font }
+    readonly property real textMiddle: (capitalLine.ascent + capital.tightBoundingRect.y + capital.tightBoundingRect.height / 2) / 1000
+
     // Moves `value` towards `target` like a spring (common/Spring.qml): 0.4 s, almost no bounce.
     // Runs only while moving.
     component Spring: FrameAnimation {
@@ -143,12 +155,12 @@ Rectangle {
     Spring { id: shake; stiffness: 1936; damping: 17 }
     Spring { id: blush }              // the red that passes through it with the shake (common/RefusedGlow.qml)
     Spring { id: bump }               // the name, when it changes to another person
+    Spring { id: sessionBump }        // the session, when it changes to another
     Spring { id: waiting; target: root.checking ? 1 : 0 }   // the wheel, while PAM checks
 
     property bool checking: false
-    property bool choosing: false   // the power choices are open
-    Spring { id: reveal; target: root.choosing ? 1 : 0 }
-    onChoosingChanged: if (!choosing) password.forceActiveFocus()
+    property string menu: ""   // the one that is open: "power" or "session"
+    onMenuChanged: if (menu === "") password.forceActiveFocus()
 
     component T: Text {
         color: root.text
@@ -156,6 +168,100 @@ Rectangle {
         font.family: root.font
         font.weight: Font.Medium
         font.features: { "tnum": 1 }
+    }
+
+    // The choices, as sula's right click menus (PopupGlass, ContextMenu): over what was clicked, they
+    // grow up out of it and go back into it. In a list to choose from, the chosen one has a tick.
+    component Choices: Rectangle {
+        id: choices
+        property Item from
+        property bool open: false
+        property bool list: false
+        property int chosen: -1    // its place in the list: not in the options, which would make every line anew
+        property var options: []   // { label, run }
+        // Over the middle of a symbol. A list ends with the text that opens it, its tick under the same edge:
+        // that edge stays when another choice makes the text longer or shorter.
+        readonly property real origin: list ? width - root.px(6 + 10) : width / 2
+        readonly property real widest: {
+            let most = 0;
+            for (const option of options) most = Math.max(most, ruler.advanceWidth(option.label));
+            return most * root.px(15) / 1000;
+        }
+        FontMetrics { id: ruler; font { family: root.font; weight: choices.list ? Font.DemiBold : Font.Medium; pixelSize: 1000 } }
+        Spring { id: reveal; target: choices.open ? 1 : 0 }
+        x: from.x + (list ? from.width : from.width / 2) - origin
+        anchors.bottom: power.top
+        anchors.bottomMargin: root.px(16)
+        width: Math.min(Math.ceil(widest), root.px(320)) + root.px(20 + 12) + (list ? root.px(15 + 16) : 0)
+        height: lines.implicitHeight + root.px(12)
+        radius: root.px(12)
+        color: root.highlight
+        border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.12) }   // Theme.outline
+        opacity: Math.max(0, Math.min(1, reveal.value))
+        visible: opacity > 0.005
+        transform: Scale {
+            origin { x: choices.origin; y: choices.height }
+            xScale: 0.96 + 0.04 * reveal.value
+            yScale: xScale
+        }
+
+        Column {
+            id: lines
+            x: root.px(6); y: root.px(6)
+            Repeater {
+                model: choices.options
+                Item {
+                    id: line
+                    required property var modelData
+                    required property int index
+                    readonly property bool chosen: choices.list && index === choices.chosen
+                    width: choices.width - root.px(12)
+                    height: root.px(30)
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: root.px(7)
+                        color: root.highlight
+                        opacity: glow.value
+                        Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
+                    }
+                    T {
+                        id: label
+                        x: root.px(10)
+                        y: line.height / 2 - root.textMiddle * font.pixelSize
+                        width: line.width - root.px(20) - (choices.list ? root.px(15 + 16) : 0)
+                        elide: Text.ElideRight
+                        text: line.modelData.label
+                        color: !choices.list || line.chosen || mouse.containsMouse ? root.text : root.dimmed
+                        font.weight: line.chosen ? Font.DemiBold : Font.Medium
+                        font.pixelSize: root.px(15)
+                    }
+                    Shape {
+                        opacity: Math.max(0, Math.min(1, tick.value))
+                        visible: opacity > 0.01
+                        Spring { id: tick; target: line.chosen ? 1 : 0 }
+                        x: line.width - root.px(10) - width
+                        y: (line.height - height) / 2
+                        width: root.px(15)
+                        height: width
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            fillColor: root.text
+                            strokeWidth: -1
+                            scale: Qt.size(root.px(15) / 24, root.px(15) / 24)
+                            PathSvg { path: "m9.55 15.15l8.475-8.475q.3-.3.7-.3t.7.3t.3.713t-.3.712l-9.175 9.2q-.3.3-.7.3t-.7-.3L4.55 13q-.3-.3-.288-.712t.313-.713t.713-.3t.712.3z" }   // Icons.check
+                        }
+                    }
+                    MouseArea {
+                        id: mouse
+                        anchors.fill: parent
+                        enabled: choices.open
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { root.menu = ""; line.modelData.run(); }
+                    }
+                }
+            }
+        }
     }
 
     // The chosen person's wallpaper, written by their sula: small, blurred and darkened already.
@@ -238,9 +344,10 @@ Rectangle {
                     onTextEdited: { if (typing.item) typing.item.play(text === "" || length < written); written = length; }
                     onTextChanged: if (text === "") written = 0
                     onAccepted: {
+                        if (root.menu !== "") { root.menu = ""; return; }
                         if (text === "" || !root.person || root.checking) return;
                         root.checking = true;
-                        sddm.login(root.person.login, text, sessionModel.lastIndex);
+                        sddm.login(root.person.login, text, root.session);
                     }
                     // A count as the model would make every dot anew at each key: a list keeps the
                     // ones there, so only the new dot grows in
@@ -248,9 +355,11 @@ Rectangle {
                         while (dots.count < length) dots.append({});
                         if (dots.count > length) dots.remove(length, dots.count - length);
                     }
-                    Keys.onEscapePressed: root.choosing = false
-                    Keys.onUpPressed: root.next(-1)
-                    Keys.onDownPressed: root.next(1)
+                    Keys.onEscapePressed: root.menu = ""
+                    Keys.onUpPressed: root.menu === "session" ? root.start(root.session - 1) : root.next(-1)
+                    Keys.onDownPressed: root.menu === "session" ? root.start(root.session + 1) : root.next(1)
+                    Keys.onLeftPressed: root.start(root.session - 1)
+                    Keys.onRightPressed: root.start(root.session + 1)
                 }
                 Row {   // as hyprlock draws them: 8 across, 4.8 apart, the first centred on the text
                     x: root.inset - root.dot / 2
@@ -419,10 +528,10 @@ Rectangle {
             preferredRendererType: Shape.CurveRenderer
             // It grows under the pointer and gives a little when pressed, both on the spring
             scale: 1 + 0.12 * hover.value - 0.1 * push.value
-            Spring { id: hover; target: press.containsMouse || root.choosing ? 1 : 0 }
+            Spring { id: hover; target: press.containsMouse || root.menu === "power" ? 1 : 0 }
             Spring { id: push; target: press.pressed ? 1 : 0 }
             ShapePath {
-                fillColor: press.containsMouse || root.choosing ? root.text : root.dimmed
+                fillColor: press.containsMouse || root.menu === "power" ? root.text : root.dimmed
                 strokeWidth: -1
                 scale: Qt.size(power.width / 24, power.width / 24)
                 PathSvg { path: "M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12q0-1.825.613-3.463T4.3 5.6q.275-.35.663-.325t.662.275t.363.65t-.263.825q-.8 1.025-1.263 2.288T4 12q0 3.35 2.325 5.675T12 20t5.675-2.325T20 12q0-1.425-.462-2.687t-1.263-2.288q-.35-.425-.262-.825t.362-.65t.663-.275t.662.325q1.075 1.3 1.688 2.938T22 12q0 2.075-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m-.712-9.287Q11 12.425 11 12V3q0-.425.288-.712T12 2t.713.288T13 3v9q0 .425-.288.713T12 13t-.712-.288" }
@@ -433,80 +542,69 @@ Rectangle {
                 anchors.margins: -root.px(10)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.choosing = !root.choosing
+                onClicked: root.menu = "power"
+            }
+        }
+
+        // What will start, left of the power symbol. Only with more than one session to choose from.
+        T {
+            id: starts
+            visible: sessions.count > 1
+            x: (power.visible ? power.x - root.px(20) : power.x + power.width) - width
+            y: power.y + power.height / 2 - root.textMiddle * font.pixelSize + root.px(6) * sessionBump.value
+            width: Math.min(implicitWidth, root.px(320))
+            elide: Text.ElideRight
+            opacity: 1 - 0.6 * sessionBump.value
+            text: sessions.count > root.session ? sessions.itemAt(root.session).label : ""
+            color: which.containsMouse || root.menu === "session" ? root.text : root.dimmed
+            font.pixelSize: root.px(15)
+            MouseArea {
+                id: which
+                anchors.fill: parent
+                anchors.margins: -root.px(8)
+                enabled: !root.checking
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.menu = "session"
             }
         }
 
         MouseArea {   // while the choices are open, a click anywhere else only closes them
             anchors.fill: parent
-            enabled: root.choosing
-            onClicked: root.choosing = false
+            enabled: root.menu !== ""
+            onClicked: root.menu = ""
         }
 
-        // The choices, as sula's right click menus (PopupGlass, ContextMenu): centred over the symbol,
-        // they grow up out of it and go back into it
-        Rectangle {
-            id: choices
-            anchors.horizontalCenter: power.horizontalCenter
-            anchors.bottom: power.top
-            anchors.bottomMargin: root.px(16)
-            width: Math.ceil(widest.advanceWidth) + root.px(20 + 12)
-            height: lines.implicitHeight + root.px(12)
-            radius: root.px(12)
-            color: root.highlight
-            border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.12) }   // Theme.outline
-            opacity: Math.max(0, Math.min(1, reveal.value))
-            scale: 0.96 + 0.04 * reveal.value
-            transformOrigin: Item.Bottom
-            visible: opacity > 0.005
-
-            TextMetrics {   // the longer of the two lines
-                id: widest
-                text: "Shut Down"
-                font { family: root.font; weight: Font.Medium; pixelSize: root.px(15) }
-            }
-            Column {
-                id: lines
-                x: root.px(6); y: root.px(6)
-                Repeater {
-                    model: [
-                        { label: "Restart", can: sddm.canReboot, run: () => sddm.reboot() },
-                        { label: "Shut Down", can: sddm.canPowerOff, run: () => sddm.powerOff() }
-                    ]
-                    Item {
-                        id: line
-                        required property var modelData
-                        visible: modelData.can
-                        width: choices.width - root.px(12)
-                        height: root.px(30)
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: root.px(7)
-                            color: root.highlight
-                            opacity: glow.value
-                            Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
-                        }
-                        T {
-                            id: label
-                            x: root.px(10)
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: line.modelData.label
-                            font.pixelSize: root.px(15)
-                        }
-                        MouseArea {
-                            id: mouse
-                            anchors.fill: parent
-                            enabled: root.choosing
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { root.choosing = false; line.modelData.run(); }
-                        }
-                    }
-                }
+        Choices {
+            from: power
+            open: root.menu === "power"
+            options: [
+                { label: "Restart", can: sddm.canReboot, run: () => sddm.reboot() },
+                { label: "Shut Down", can: sddm.canPowerOff, run: () => sddm.powerOff() }
+            ].filter(option => option.can)
+        }
+        Choices {
+            from: starts
+            open: root.menu === "session"
+            list: true
+            chosen: root.session
+            options: {
+                const all = [];
+                for (let i = 0; i < sessions.count; i++)
+                    all.push({ label: sessions.itemAt(i)?.label ?? "", run: () => root.start(i) });
+                return all;
             }
         }
     }
 
+    function start(index) {
+        if (sessions.count < 2 || checking) return;
+        const to = (index + sessions.count) % sessions.count;
+        if (to === session) return;
+        session = to;
+        sessionBump.value = 1;   // the new name rises into place, as the person's does
+        sessionBump.start();
+    }
     function next(step) {
         if (people.count < 2 || checking) return;
         user = (user + step + people.count) % people.count;

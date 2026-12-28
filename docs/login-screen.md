@@ -2,7 +2,7 @@
 
 A theme for [SDDM](https://github.com/sddm/sddm) with the look of the [lock screen](lock-screen.md), so logging in and unlocking feel the same.
 
-It shows the time, the last person to log in, the password field, and buttons to restart or turn off the computer. Click the name to choose another person. It starts the last session used.
+It shows the time, the last person to log in, the password field, and buttons to restart or turn off the computer. Click the name to choose another person. It starts the last session used. With more than one installed (Hyprland and KDE Plasma, say), its name is beside the power button: click it to choose another, or press Left or Right.
 
 ## Set it up by hand
 
