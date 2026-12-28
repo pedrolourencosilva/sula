@@ -12,19 +12,25 @@ Item {
     readonly property int gap: Theme.settingsMargin   // between the columns, at least
     readonly property int apart: Theme.settingsTileGap     // between a name and its keys, at least, and between groups
     readonly property var columns: {
+        // The groups go to the side where the two columns end closest, in their order within each. The little that is still
+        // missing goes between the groups of the shorter one, so that both end at the same line.
         const all = Cheatsheet.groups;
-        const high = groups => groups.reduce((sum, group) => sum + (group.lines.length + 1) * Theme.menuRowHeight, Math.max(0, groups.length - 1) * apart);
-        const one = [measured(all)];
-        if (all.length < 2) return one;
-        let best = 1;
-        for (let i = 2; i < all.length; i++)
-            if (Math.max(high(all.slice(0, i)), high(all.slice(i))) < Math.max(high(all.slice(0, best)), high(all.slice(best)))) best = i;
-        const two = [measured(all.slice(0, best)), measured(all.slice(best))];
-        return two[0].wide + two[1].wide + gap + 2 * pad <= width ? two : one;
+        let best = null;
+        for (let sides = 0; sides < 1 << (all.length - 1); sides++) {   // the first is always at the left
+            const right = all.filter((group, i) => i > 0 && sides >> (i - 1) & 1), left = all.filter(group => !right.includes(group));
+            if (right.length === 0) continue;
+            const two = [measured(left), measured(right)], off = Math.abs(two[0].high - two[1].high);
+            if (two[0].wide + two[1].wide + gap + 2 * pad <= width && (!best || off < best.off)) best = { two: two, off: off };
+        }
+        if (!best) return [measured(all)];
+        const short = best.two[0].high < best.two[1].high ? best.two[0] : best.two[1];
+        if (best.off <= Theme.menuRowHeight && short.groups.length > 1) short.between += best.off / (short.groups.length - 1);
+        return best.two;
     }
     function measured(groups) {
         const lines = [].concat(...groups.map(group => group.lines));
-        return { groups: groups, wide: Math.max(0, ...lines.map(line => Math.ceil(font.advanceWidth(line.name)) + apart + Math.ceil(font.advanceWidth(line.keys)))) };
+        return { groups: groups, between: apart, high: (lines.length + groups.length) * Theme.menuRowHeight + Math.max(0, groups.length - 1) * apart,
+            wide: Math.max(0, ...lines.map(line => Math.ceil(font.advanceWidth(line.name)) + apart + Math.ceil(font.advanceWidth(line.keys)))) };
     }
     FontMetrics { id: font; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSize; font.weight: Theme.normalWeight }
 
@@ -72,7 +78,7 @@ Item {
                     id: column
                     required property var modelData
                     width: modelData.wide
-                    spacing: sheet.apart
+                    spacing: modelData.between
                     Repeater {
                         model: column.modelData.groups
                         Column {
