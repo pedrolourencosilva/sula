@@ -126,6 +126,13 @@ Column {
     SettingSection {
         title: "Window switcher"
         icon: Icons.copy
+        SwitcherPreviewChoice {
+            width: parent.width
+            pictureHeight: Theme.settingsChoice
+            value: Options.switcherPreview
+            onChosen: value => Options.set("switcherPreview", value)
+            SettingFound { view: page.view; name: "Switcher preview" }
+        }
         AppBackground {
             width: parent.width
             pictureHeight: Theme.settingsChoice

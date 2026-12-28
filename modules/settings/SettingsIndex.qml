@@ -81,6 +81,7 @@ Scope {
         add("bar-dock", "Dock", "Show Search in the Dock", Icons.search, "launcher apps icon button");
         add("bar-dock", "Dock", "Always show the Dock", Icons.pin, "dock hide auto keep visible");
         add("bar-dock", "Dock", "Make room for the Dock", Icons.makeRoom, "screen space reserve push room keep windows clear of the dock");
+        add("bar-dock", "", "Switcher preview", Icons.copy, "window switcher alt tab super thumbnails full size");
         add("bar-dock", "", "Switcher background", Icons.apps, "window switcher alt tab super");
         add("displays", "Arrangement", "Mirror built-in display", Icons.devices, "monitor duplicate");
         add("displays", "Arrangement", "Enable display", Icons.power, "monitor off");
