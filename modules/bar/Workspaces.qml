@@ -87,7 +87,7 @@ Grid {   // one line, or one column on an upright bar
         if (gone.length > 0) drawn = drawn.filter(key => !gone.includes(key));
     }
 
-    readonly property int figure: Theme.fontSize + 5    // the pill of a number, across the bar
+    readonly property int figure: Theme.fontSize + 3    // the pill of a number, across the bar
 
     Repeater {
         id: repeater
@@ -115,7 +115,7 @@ Grid {   // one line, or one column on an upright bar
             function arrive() { born = true; }
             Component.onCompleted: row.settled ? Qt.callLater(arrive) : arrive()   // later: a spring starts at its target
             readonly property real part: Math.max(0, presence.value)
-            readonly property real space: (stretch.value + 6 - 4 * figures.value) * part
+            readonly property real space: (stretch.value + 6 - 3 * figures.value) * part
             width: Place.upright ? Theme.barHeight : space
             height: Place.upright ? space : Theme.barHeight
             opacity: Math.min(1, part)
@@ -143,18 +143,18 @@ Grid {   // one line, or one column on an upright bar
                 Spring {   // along the bar
                     id: stretch; moves: true
                     target: !dot.numbered ? (dot.lit ? 22 : shape.small)
-                          : Place.upright ? (dot.lit ? row.figure + 6 : row.figure)
-                          : Math.max(dot.lit ? row.figure + 7 : row.figure - 2, Math.ceil(label.implicitWidth) + (dot.lit ? 14 : 8))
+                          : Place.upright ? (dot.lit ? row.figure + 4 : row.figure)
+                          : Math.max(dot.lit ? row.figure + 4 : row.figure, Math.ceil(label.implicitWidth) + (dot.lit ? 12 : 8))
                 }
                 Spring {
                     id: thick; moves: true
                     target: !dot.numbered ? (dot.lit ? 8 : shape.small)
-                          : Place.upright ? Math.max(row.figure, Math.ceil(label.implicitWidth) + 8) : row.figure
+                          : Place.upright ? Math.max(row.figure, Math.ceil(label.implicitWidth) + 6) : row.figure
                 }
                 Spring {
                     id: strength
                     target: dot.lit ? row.ink.a
-                          : dot.numbered ? (mouse.containsMouse ? Theme.highlight.a : 0)
+                          : dot.numbered ? Theme.highlight.a * ((dot.full ? 1 : 0) + (mouse.containsMouse ? 1 : 0))   // with windows, on a plate
                           : mouse.containsMouse ? Theme.dimmed.a : 0.32
                 }
                 Label {
@@ -169,7 +169,7 @@ Grid {   // one line, or one column on an upright bar
                     // On the pill, the opposite of it. With no windows, dimmed.
                     readonly property color rest: dot.full || mouse.containsMouse ? row.ink : Qt.alpha(row.ink, row.ink.a * Theme.dimmed.a)
                     readonly property color over: row.ink.hslLightness > 0.5 ? Qt.rgba(0, 0, 0, 1) : Qt.rgba(1, 1, 1, 1)
-                    color: dot.urgent ? over : BarTone.between(rest, over, Math.max(0, Math.min(1, (strength.value - Theme.highlight.a) / (row.ink.a - Theme.highlight.a))))
+                    color: dot.urgent ? over : BarTone.between(rest, over, Math.max(0, Math.min(1, (strength.value - 2 * Theme.highlight.a) / (row.ink.a - 2 * Theme.highlight.a))))
                 }
             }
 
