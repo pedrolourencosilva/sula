@@ -158,7 +158,7 @@ Item {
         return false;
     }
     Keys.onPressed: e => e.accepted = !search.typing.activeFocus && takeKey(e)
-    function inSight(item) { flick.inSight(item); }
+    function hold(item, opens) { flick.hold(item, opens); }
 
     function dismiss() {
         if (search.searching) search.clear();
@@ -413,33 +413,40 @@ Item {
             }
             scroll.target = target;
         }
-        // The line that was clicked stays where it is on the screen, also when what was open above it folds
-        // away. The page only moves up as far as what comes out needs, and never past its line. In the same step
-        // as the growth, with no spring of its own, or the two would disagree and the page would jump.
+        // As in the Finder: the line that was clicked stays where it is on the screen, under the pointer, as its list comes
+        // out and as it goes in, also when what was open above it folds away. The person scrolls to see the rest. In the
+        // same step as the growth, with no spring of its own, or the two would disagree and the page would jump.
         property Item follow: null
+        property bool lost: false   // someone scrolled: it is let go
+        property bool taken: false   // by one that opens: the one that closes for it does not count
         property real seat: 0   // where it is, from the top of the page's window
         property real mine: 0   // the last place given here: further than a pixel from it (Qt rounds), someone scrolled
+        // A page that gets shorter keeps its height as far as it shows, or the line would come down. What is empty then
+        // goes as one scrolls up, once the page stops: a page that shrinks on the way stops the wheel.
+        property real floor: 0
+        function settle() { floor = Math.min(floor, contentY + height); }
+        onContentYChanged: if (!moving && floor > 0) Qt.callLater(settle)   // later: the height it changes is what moved the page
+        onMovementEnded: settle()
         readonly property real followTop: topOf(follow)
-        readonly property real followHeight: follow?.height ?? 0
         onFollowTopChanged: catchUp()
-        onFollowHeightChanged: catchUp()
         function topOf(from) {
             let top = 0;
             for (let item = from; item && item !== contentItem; item = item.parent) top += item.y;
             return top;
         }
-        function inSight(item) {
-            settings.wanted = null;
-            scroll.stop();
+        function hold(item, opens) {
+            if (!opens && taken) return;
+            if (opens) { settings.wanted = null; scroll.stop(); taken = true; Qt.callLater(() => flick.taken = false); }
             follow = null;
+            lost = false;
             seat = topOf(item) - contentY;
             mine = contentY;
+            floor = contentY + height;
             follow = item;
         }
         function catchUp() {
-            if (!follow) return;
-            if (settings.wanted || Math.abs(contentY - mine) > 1) { follow = null; return; }
-            if (follow.out) seat = Math.min(seat, Math.max(Theme.settingsAction, height - followHeight - Theme.settingsGap));
+            if (!follow || lost) return;
+            if (settings.wanted || Math.abs(contentY - mine) > 1) { lost = true; return; }
             contentY = Math.max(0, Math.min(scrollEnd, followTop - seat));
             mine = contentY;
         }
@@ -460,11 +467,11 @@ Item {
         y: settings.whole(headerHeight)
         width: settings.whole(settings.width - x)
         height: settings.whole(settings.height - y)
-        contentHeight: body.y + body.height + Theme.settingsGap
+        contentHeight: Math.max(floor, body.y + body.height + Theme.settingsGap)
         opacity: Math.max(0, Math.min(1, pageIn.value)) * (1 - search.shown)
         visible: opacity > 0
         enabled: !search.searching && settings.displayed === settings.current
-        function resetPosition() { cancelFlick(); scroll.stop(); contentY = 0; }
+        function resetPosition() { cancelFlick(); scroll.stop(); follow = null; floor = 0; contentY = 0; }
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
         clip: true

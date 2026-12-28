@@ -16,7 +16,7 @@ Item {
     visible: height > 0.5
     height: (inside.item ? inside.item.height + 2 * unfold.pad : 0) * Math.max(0, spread.value)
     clip: true
-    onOutChanged: if (out) view.inSight(unfold)
+    onOutChanged: view.hold(unfold, out)
     Spring { id: fade; target: unfold.out ? 1 : 0 }   // with Reduce motion it only fades in
     Spring { id: spread; moves: true; target: unfold.out ? 1 : 0 }
     Loader {
