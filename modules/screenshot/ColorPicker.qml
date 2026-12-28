@@ -21,7 +21,7 @@ Scope {
         if (open && !sampling) level = Math.max(0, Math.min(4, level + steps));
     }
     onOpenChanged: if (open && !lenses) level = 3
-    property int lenses: 0   // in sight, also while they go back into the pointer: the windows wait for them
+    property int lenses: 0   // screens with a lens or an eyedropper in sight, also while they go back into the pointer: the windows wait for them
 
     function pick(name, x, y) {
         if (sampling) return;
@@ -32,7 +32,7 @@ Scope {
 
     // Let the glyph clear before grim reads the pixel. Keep the input layer in place
     // during the capture so the window underneath does not gain hover in between.
-    Timer { id: sampleDelay; interval: 100; onTriggered: sample.running = true }
+    Timer { id: sampleDelay; interval: 130; onTriggered: sample.running = true }
     Process {
         id: sample
         onRunningChanged: {
@@ -79,16 +79,22 @@ Scope {
 
                 // The picture is taken as the pointer comes to this screen, before the eyedropper is drawn, and kept until it leaves:
                 // the lens comes back at once, and the eyedropper never has to hide for another one.
-                readonly property bool here: picker.open && !picker.sampling && aim.containsMouse
+                readonly property bool here: picker.open && aim.containsMouse
                 readonly property bool wanted: here && picker.magnified
                 readonly property bool ready: picture.item?.hasContent ?? false
                 readonly property bool settled: ready || late   // false until there is a picture, so the eyedropper cannot show before
                 property bool drawn: false   // the lens, faint: its first frame is slow
                 property bool late: false    // no picture came: the eyedropper alone
+                readonly property bool live: come.value > 0 || grow.value > 0   // the lens or the eyedropper, also on their way back
                 onHereChanged: {
                     if (here) picture.active = true;
-                    else if (!come.value) release();
+                    else if (!live) release();
                 }
+                onLiveChanged: {
+                    if (!live && !here) release();
+                    picker.lenses += live ? 1 : -1;   // last: the window may go with it
+                }
+                Component.onDestruction: if (live) picker.lenses--
                 onReadyChanged: if (ready) lensDrawn.then(() => overlay.drawn = true)
                 function release() {
                     picture.active = false;
@@ -103,13 +109,12 @@ Scope {
                 }
                 Spring {
                     id: come
-                    readonly property bool some: value > 0
                     target: overlay.wanted && overlay.ready && overlay.drawn ? 1 : 0
-                    onSomeChanged: {
-                        if (!some && !overlay.here) overlay.release();
-                        picker.lenses += some ? 1 : -1;   // last: the window may go with it
-                    }
-                    Component.onDestruction: if (some) picker.lenses--
+                }
+                QuickSpring {   // with the lens. After a click it has to be gone before the pixel under it is read
+                    id: grow
+                    quick: picker.sampling
+                    target: overlay.here && !picker.sampling && (overlay.drawn || overlay.late) ? 1 : 0
                 }
                 Spring { id: zoom; target: Math.max(1, picker.level) }
 
@@ -198,15 +203,16 @@ Scope {
                     // Mirror around the tip at a screen edge so it stays on the pixel being picked.
                     readonly property real tipX: glyph.width / 8
                     readonly property real tipY: glyph.height * 7 / 8
-                    visible: overlay.settled && overlay.here
+                    visible: grow.value > 0.02
+                    opacity: Math.min(1, grow.value)
                     x: aim.mouseX - tipX
                     y: aim.mouseY - tipY
 
                     transform: Scale {
                         origin.x: cursor.tipX
                         origin.y: cursor.tipY
-                        xScale: aim.mouseX > aim.width - glyph.width ? -1 : 1
-                        yScale: aim.mouseY < glyph.height ? -1 : 1
+                        xScale: (aim.mouseX > aim.width - glyph.width ? -1 : 1) * grow.still(1)
+                        yScale: (aim.mouseY < glyph.height ? -1 : 1) * grow.still(1)
                     }
 
                     Icon {

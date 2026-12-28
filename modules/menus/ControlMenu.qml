@@ -29,7 +29,7 @@ Item {
     // What reads the screen starts once the menu has left it.
     property var later: null
     Component.onCompleted: Actions.look()
-    Component.onDestruction: if (later) Actions.soon(later)
+    Component.onDestruction: if (later) Actions.soon(later.run, later.id === "colour" ? 0 : 60)
 
     property bool choosingPower: false
     property bool leaving: false   // asked whether to log out
@@ -160,7 +160,7 @@ Item {
                     action: true
                     enabled: Actions.tools === null || does.can()
                     cell: tiles.square(4 + index)
-                    onChosen: { menu.later = does.run; menu.chosen(); }
+                    onChosen: { menu.later = does; menu.chosen(); }
                 }
             }
         }

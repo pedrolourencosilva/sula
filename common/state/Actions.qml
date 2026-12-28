@@ -17,10 +17,11 @@ Singleton {
 
     signal pickColour()   // the picker is in shell.qml
 
-    // After the window that asked for it is off the screen, for what reads it (`late`).
+    // After the window that asked for it is off the screen, for what reads it (`late`). The colour picker needs no wait: Hyprland
+    // hears that the window went before it is asked for the picture, on the same connection. Other programs have their own.
     property var next: null
-    function soon(run) { next = run; gone.restart(); }
-    Timer { id: gone; interval: 60; onTriggered: { const run = actions.next; actions.next = null; run?.(); } }
+    function soon(run, wait = 60) { next = run; gone.interval = wait; gone.restart(); }
+    Timer { id: gone; onTriggered: { const run = actions.next; actions.next = null; run?.(); } }
 
     // The programs some need, asked for with the first search, and again only while one is missing.
     property var tools: null
