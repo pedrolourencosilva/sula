@@ -33,11 +33,11 @@ Item {
 
     property bool choosingPower: false
     property bool leaving: false   // asked whether to log out
-    property point origin          // of the window of the menu, on the screen (MenuHost)
     readonly property int ring: 3  // room under the last tiles for the mark of the arrows
     onChoosingPowerChanged: sure = ""
+    onLeavingChanged: if (leaving) askedAt = Date.now()
 
-    // Logging out asks in a balloon, as it is only a symbol. Restarting and shutting down ask in their own tile: a second click does it.
+    // Logging out is only a symbol: it asks over the levels, in two tiles that come out of it. Restarting and shutting down ask in their own tile: a second click does it.
     // Leaving the line, or a few seconds, takes the question back. A double click is not an answer.
     property string sure: ""
     property real askedAt: 0
@@ -84,7 +84,6 @@ Item {
 
         TileGrid {   // the connections, larger, and the rest around them
             id: tiles
-            opacity: brightness.visible ? 1 : 1 - 0.85 * question.shown   // the question reaches them only with one level
             Layout.fillWidth: true
             Layout.preferredHeight: implicitHeight
             // Wi-Fi is two by two and Bluetooth beside it; with only one of them it is a wide one, and with none there is no airplane mode
@@ -165,14 +164,13 @@ Item {
 
         PowerMode {   // a section of its own; a laptop has it in the battery menu
             id: powerMode
-            opacity: 1 - question.shown
             visible: available && !(UPower.displayDevice?.isPresent ?? false)
             Layout.topMargin: Theme.sectionGap + 4   // tiles fill their height, rows do not
             Layout.fillWidth: true
         }
         BrightnessRow {
             id: brightness
-            opacity: 1 - question.shown
+            opacity: question.levelsShown
             readonly property real gap: powerMode.visible ? Theme.sectionGap - 2 : Theme.sectionGap + 4
             visible: DisplayBrightness.maximum > 0   // a desktop computer has none
             transform: Translate { y: powerMode.offset }
@@ -180,7 +178,8 @@ Item {
             Layout.preferredHeight: Theme.menuRowHeight
         }
         VolumeRow {
-            opacity: 1 - question.shown
+            id: volume
+            opacity: question.levelsShown
             visible: menu.sink !== null && AudioDevices.present
             transform: Translate { y: powerMode.offset }
             Layout.topMargin: brightness.visible ? 0 : brightness.gap
@@ -189,6 +188,58 @@ Item {
             nodes: menu.sink ? [menu.sink] : []
             iconOn: Icons.volumeUp
             iconOff: Icons.volumeOff
+        }
+
+        Item {   // the question of Log out, in the place of the levels; with none, the menu makes room for it
+            id: question
+            readonly property real shown: Math.max(0, Math.min(1, asked.value))
+            readonly property real levelsShown: 1 - Math.min(1, 2 * shown)   // gone before the tiles are over them
+            readonly property real levels: ((brightness.visible ? 1 : 0) + (volume.visible ? 1 : 0)) * Theme.menuRowHeight
+            z: 1
+            transform: Translate { y: powerMode.offset }
+            Layout.fillWidth: true
+            Layout.preferredHeight: levels > 0 ? 0 : shown * (brightness.gap + answers.height)
+            Spring { id: asked; target: menu.leaving ? 1 : 0 }
+            MouseArea {   // the levels do not move meanwhile
+                y: -height
+                width: parent.width
+                height: question.levels
+                visible: menu.leaving
+                hoverEnabled: true
+                onWheel: {}
+            }
+            TileGrid {
+                id: answers
+                y: Math.round(question.levels > 0 ? -(question.levels + height) / 2 : question.height - height)
+                width: parent.width
+                height: implicitHeight
+                columns: 2
+                cellHeight: Theme.tileHeight
+                visible: question.shown > 0
+                opacity: question.shown
+                transform: Scale {   // out of the button
+                    origin { x: leave.x + leave.width / 2; y: power.y + leave.height / 2 - question.y - answers.y }
+                    xScale: 0.7 + 0.3 * asked.still(1)   // as the right click menus
+                    yScale: xScale
+                }
+                Tile {
+                    readonly property Item opener: leave
+                    text: "Cancel"
+                    line: true
+                    action: true
+                    cell: Qt.rect(0, 0, 1, 1)
+                    onChosen: menu.leaving = false
+                }
+                Tile {
+                    readonly property Item opener: leave
+                    text: "Log out now"
+                    line: true
+                    action: true
+                    silent: true
+                    cell: Qt.rect(1, 0, 1, 1)
+                    onChosen: if (menu.leaving && Date.now() - menu.askedAt > 400) menu.run(Quickshell.shellDir + "/scripts/logout")
+                }
+            }
         }
 
         TileGrid {
@@ -275,14 +326,5 @@ Item {
                 }
             }
         }
-    }
-    Balloon {
-        id: question
-        item: leave
-        origin: menu.origin
-        open: menu.leaving
-        text: "Log out?"
-        yes: "Log out"
-        onAnswered: agreed => { if (agreed) menu.run(Quickshell.shellDir + "/scripts/logout"); else menu.leaving = false; }
     }
 }
