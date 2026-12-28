@@ -1,7 +1,6 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Networking
 
@@ -17,17 +16,17 @@ Singleton {
         if (wanted) {
             const radios = ["on"];
             if (Networking.wifiEnabled) radios.push("wifi");
-            if (Bluetooth.defaultAdapter?.enabled) radios.push("bluetooth");
+            if (BluetoothLink.powered) radios.push("bluetooth");
             keep(radios);
             Networking.wifiEnabled = false;
-            if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = false;
+            BluetoothLink.power(false);
             Quickshell.execDetached(["nmcli", "radio", "wwan", "off"]);
             return;
         }
         const radios = before;
         keep([]);
         if (radios.includes("wifi")) Networking.wifiEnabled = true;
-        if (radios.includes("bluetooth") && Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = true;
+        if (radios.includes("bluetooth")) BluetoothLink.power(true);
         Quickshell.execDetached(["nmcli", "radio", "wwan", "on"]);
     }
     function keep(radios) {
@@ -48,7 +47,7 @@ Singleton {
         function onWifiEnabledChanged() { if (Networking.wifiEnabled && airplane.on) airplane.keep([]); }
     }
     Connections {
-        target: Bluetooth.defaultAdapter
-        function onEnabledChanged() { if (Bluetooth.defaultAdapter?.enabled && airplane.on) airplane.keep([]); }
+        target: BluetoothLink
+        function onPoweredChanged() { if (BluetoothLink.powered && airplane.on) airplane.keep([]); }
     }
 }

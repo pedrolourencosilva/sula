@@ -12,7 +12,7 @@ Item {
     id: menu
 
     readonly property var adapter: Bluetooth.defaultAdapter
-    readonly property bool on: adapter?.enabled ?? false
+    readonly property bool on: BluetoothLink.powered
     // All that the two lists depend on, so that they are arranged again when it changes.
     readonly property var seen: Bluetooth.devices.values.map(d => [d.connected, d.paired, d.blocked, d.deviceName, d.icon])
     property var shown: []    // devices with a line of their own
@@ -136,7 +136,7 @@ Item {
             tapSound: false
             onChosen: if (menu.adapter) {
                 Cove.toggle(!menu.on);
-                menu.adapter.enabled = !menu.adapter.enabled;
+                BluetoothLink.power(!menu.on);
             }
             Switch {
                 anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }

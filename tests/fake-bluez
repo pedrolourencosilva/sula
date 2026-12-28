@@ -64,6 +64,29 @@ class Thing(dbus.service.Object):
 
 
 class Adapter(Thing):
+    turning = False
+
+    @dbus.service.method(PROPS, "ssv", async_callbacks=("ok", "bad"))
+    def Set(self, iface, name, value, ok, bad):   # the radio takes its time, and refuses another change until it is there
+        print("set", name, value, flush=True)
+        if name != "Powered":
+            self.change(**{name: value})
+            return ok()
+        if self.turning:
+            print("busy", flush=True)
+            return bad(Failure("Busy", ""))
+        if value == self.props["Powered"]:
+            return ok()
+        self.turning = True
+        self.change(PowerState="off-enabling" if value else "on-disabling")
+
+        def there():
+            self.turning = False
+            self.change(Powered=value, PowerState="on" if value else "off")
+            ok()
+            return False
+        GLib.timeout_add(int(1500 / SPEED), there)
+
     @dbus.service.method("org.bluez.Adapter1")
     def StartDiscovery(self):
         self.change(Discovering=dbus.Boolean(True))

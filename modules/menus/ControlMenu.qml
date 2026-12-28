@@ -113,8 +113,8 @@ Item {
                 visible: menu.hasBluetooth
                 enabled: menu.adapter !== null
                 cell: tiles.links === 2 ? Qt.rect(2, 0, 2, 1) : Qt.rect(0, 0, 2, 1)
-                on: menu.adapter?.enabled ?? false
-                onChosen: menu.adapter.enabled = !menu.adapter.enabled
+                on: BluetoothLink.powered
+                onChosen: BluetoothLink.power(!on)
             }
             Tile {
                 text: "Airplane mode"

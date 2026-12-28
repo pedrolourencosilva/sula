@@ -18,6 +18,50 @@ Singleton {
     property var failed: null     // the last one that could not be
     property string problem: ""   // and why, in a word or two
 
+    // --- on and off ---
+
+    // The radio takes a second or two, and until then BlueZ refuses another change ("Busy"). Written to Quickshell's `enabled`,
+    // the second of two quick clicks was lost, and the switch went back by itself. Here the last one asked for is kept, and
+    // sent again until it is taken.
+    readonly property bool powered: goal ?? Bluetooth.defaultAdapter?.enabled ?? false
+    property var goal: null       // what was asked for, until the radio is there
+    function power(on) {
+        if (!Bluetooth.defaultAdapter) return;
+        goal = on;
+        switching.tries = 0;
+        lag.stop();
+        if (!switching.running) switching.send();
+    }
+    function arrived() {
+        if (goal !== null && !switching.running && switching.sent === goal && Bluetooth.defaultAdapter?.enabled === goal) goal = null;
+    }
+    Process {
+        id: switching
+        property bool sent: false
+        property int tries: 0
+        function send() {
+            const adapter = Bluetooth.defaultAdapter;
+            if (link.goal === null) return;
+            if (!adapter) { link.goal = null; return; }
+            sent = link.goal;
+            command = ["busctl", "--system", "--timeout=10", "set-property", "org.bluez", "/org/bluez/" + adapter.adapterId,
+                "org.bluez.Adapter1", "Powered", "b", String(sent)];
+            running = true;
+        }
+        onExited: code => {
+            if (code !== 0 && ++tries > 12) { link.goal = null; return; }   // blocked, or broken: the switch says how it is
+            if (code !== 0) again.restart();
+            else if (sent !== link.goal) send();
+            else { lag.restart(); link.arrived(); }
+        }
+    }
+    Timer { id: again; interval: 250; onTriggered: if (!switching.running) switching.send() }
+    Timer { id: lag; interval: 2000; onTriggered: link.goal = null }   // taken, but the news of it never came
+    Connections {
+        target: Bluetooth.defaultAdapter
+        function onEnabledChanged() { link.arrived(); link.scan(); link.expose(); }   // the list may have been opened before it was on
+    }
+
     // --- the question of the agent ---
 
     // "" none, "ask" waits for an answer here, "wait" for the other side, then "accepted" or "refused" for a moment
