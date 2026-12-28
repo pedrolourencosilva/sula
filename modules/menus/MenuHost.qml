@@ -41,7 +41,7 @@ Scope {
     property real center: 0
 
     Binding on center {
-        when: host.open || host.coming !== null
+        when: (host.open || host.coming !== null) && !(loader.item?.stays ?? false)
         restoreMode: Binding.RestoreNone
         value: {
             const opener = host.openItem ?? host.coming;
@@ -128,6 +128,7 @@ Scope {
         PanelWindow {
             id: panel
             readonly property bool ready: start.ready
+            readonly property bool stays: (body.item?.stays ?? false) && Arrange.held === ""   // where it is, while its item moves
 
             readonly property int curve: Theme.menuRadius
             readonly property int menuWidth: body.item?.implicitWidth ?? 0

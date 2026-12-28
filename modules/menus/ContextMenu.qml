@@ -172,7 +172,6 @@ PopupWindow {
     }
     property real shut: 0   // what was as it opened: beside the pointer, it grows from where it is
     onFoldedChanged: if (reveal.value < 0.01) shut = folded
-    readonly property real top: up ? folded : 0   // of the box in that room
     // Where the box ends up: at the pointer, slid to fit the screen.
     // The room for the shadow slides with it, so the box stops `pad` short of an edge.
     readonly property int lead: back ? boxWidth : centred && !level ? Math.round(boxWidth / 2) : 0
@@ -190,12 +189,12 @@ PopupWindow {
     anchor.adjustment: PopupAdjustment.Slide
     implicitWidth: boxWidth + 2 * pad
     implicitHeight: tall + 2 * pad
-    mask: Region { x: menu.pad; y: menu.pad + Math.round(menu.top); width: menu.shown ? menu.boxWidth : 0; height: menu.shown ? Math.round(menu.boxHeight) : 0 }   // not `item`: it kept the first, small size
+    mask: Region { x: menu.pad; y: menu.pad; width: menu.shown ? menu.boxWidth : 0; height: menu.shown ? Math.round(menu.boxHeight) : 0 }   // not `item`: it kept the first, small size
     // Hyprland blurs popups wherever something is drawn, the shadow too: a hard cut around the box. Asked
     // for only under it (as it grows), which is all that the matte plate needs.
     BackgroundEffect.blurRegion: Region {
         x: menu.pad + Math.round(menu.boxWidth * (1 - menu.grown) * (menu.back ? 1 : menu.centred && !menu.level ? 0.5 : 0))
-        y: menu.pad + Math.round(menu.top + menu.boxHeight * (1 - menu.grown) * (menu.up ? 1 : menu.level ? 0.5 : 0))
+        y: menu.pad + Math.round(menu.boxHeight * (1 - menu.grown) * (menu.up ? 1 : menu.level ? 0.5 : 0))
         width: menu.shown ? Math.round(menu.boxWidth * menu.grown) : 0
         height: menu.shown ? Math.round(menu.boxHeight * menu.grown) : 0
         radius: Theme.contextRadius
@@ -240,7 +239,7 @@ PopupWindow {
 
     Item {
         id: box
-        x: menu.pad; y: menu.pad + menu.top
+        x: menu.pad; y: menu.pad
         width: menu.boxWidth
         height: menu.boxHeight
         opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, menu.seen)) * menu.fade   // as GlassReady.unseen
@@ -258,7 +257,7 @@ PopupWindow {
                 readonly property real pad: menu.pad
                 readonly property real radius: Theme.contextRadius
                 readonly property size size: Qt.size(menu.boxWidth, menu.boxHeight)
-                readonly property point origin: Qt.point(capture.item.margin, capture.item.margin + menu.top)
+                readonly property point origin: Qt.point(capture.item.margin, capture.item.margin)
                 readonly property size whole: Qt.size(menu.boxWidth + 2 * capture.item.margin, menu.tall + 2 * capture.item.margin)
                 readonly property real through: BarTone.through
                 readonly property color tint: Theme.darkPopup
@@ -361,7 +360,11 @@ PopupWindow {
                         visible: unfold.value > 0.01
                         clip: unfold.value < 1
                         opacity: unfold.veil() * Math.min(1, unfold.value)
-                        Spring { id: unfold; moves: true; target: line.count?.there() === false ? 0 : 1 }
+                        // From a bar at the bottom the menu could only grow upwards, and what was clicked would leave the
+                        // pointer: there the line is always in it, dimmed while it has nothing to say
+                        readonly property bool able: line.count?.there() !== false
+                        Spring { id: unfold; moves: true; target: line.able || menu.up ? 1 : 0 }
+                        Spring { id: lit; target: line.able ? 1 : 0 }
                         implicitWidth: Theme.menuIndent + label.wide + 20 + (count ? stepper.implicitWidth : toggle ? 30 + Theme.menuIndent : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
                         height: slot.implicitHeight - slot.folded
 
@@ -406,6 +409,7 @@ PopupWindow {
                             height: parent.height
                             elide: Text.ElideRight
                             text: menu.labels[line.modelData] ?? line.modelData
+                            color: BarTone.between(Theme.disabled, Theme.text, lit.value)
                             font.weight: line.modelData !== "" && line.modelData === menu.strong ? Theme.strongWeight : Theme.normalWeight
                         }
                         Label { id: keys; anchors { right: parent.right; rightMargin: 10 } height: parent.height; text: menu.notes[line.modelData] ?? ""; color: BarTone.lit(glow.value) }
@@ -429,7 +433,8 @@ PopupWindow {
                         Stepper {
                             id: stepper
                             visible: line.count !== null
-                            enabled: menu.open
+                            enabled: menu.open && line.able
+                            able: lit.value
                             anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
                             value: line.count?.value() ?? 0
                             least: line.count?.least ?? 0

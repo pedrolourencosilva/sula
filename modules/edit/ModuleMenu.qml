@@ -24,7 +24,9 @@ Item {
     implicitWidth: 260
     // Where it ends, at once: MenuHost goes there with the same spring as the lines, and they arrive together. The lines
     // that unfold keep their whole room in the layout, as in ContextMenu.
-    implicitHeight: column.implicitHeight + 20 - Theme.menuRowHeight * options.filter(one => one.under && !ModuleOptions.isOn(one.under)).length
+    implicitHeight: column.implicitHeight + 20 - Theme.menuRowHeight * (rises ? 0 : options.filter(one => one.under && !ModuleOptions.isOn(one.under)).length)
+    readonly property bool rises: Place.bar === "bottom"   // it would grow upwards: the line is always there, as in ContextMenu
+    property bool stays: false   // after a click in it: what was clicked stays under the pointer, though the piece changes size (MenuHost)
     readonly property var options: ModuleOptions.items[key] ?? []
     property int made: 0
     function before(index) {   // what is folded over a line
@@ -58,7 +60,9 @@ Item {
                 readonly property real folded: height * (1 - Math.max(0, Math.min(1, unfold.value)))
                 Layout.fillWidth: true
                 Layout.preferredHeight: Theme.menuRowHeight
-                Spring { id: unfold; moves: true; target: !slot.nested || ModuleOptions.isOn(slot.modelData.under) ? 1 : 0 }
+                readonly property bool able: !nested || ModuleOptions.isOn(modelData.under)
+                Spring { id: unfold; moves: true; target: slot.able || menu.rises ? 1 : 0 }
+                Spring { id: lit; target: slot.able ? 1 : 0 }
                 MenuRow {
                     id: line
                     readonly property var modelData: slot.modelData
@@ -71,21 +75,25 @@ Item {
                     opacity: unfold.veil() * Math.min(1, unfold.value)
                     icon: modelData.icon
                     text: modelData.name
+                    color: BarTone.between(Theme.disabled, Theme.text, lit.value)
                     active: Arrange.option === modelData.option   // it was searched for
                     clickable: !slot.nested
                     tapSound: false
                     onChosen: {
                         if (slot.nested) return;
+                        menu.stays = true;
                         const on = !ModuleOptions.isOn(modelData.option);
                         if (ModuleOptions.set(modelData.option, on)) Cove.toggle(on);
                     }
                     Stepper {
                         visible: slot.nested
+                        enabled: slot.able
+                        able: lit.value
                         anchors { right: parent.right; rightMargin: -4; verticalCenter: parent.verticalCenter }
                         value: slot.nested ? ModuleOptions[line.modelData.option] : 0
                         least: line.modelData.least ?? 0
                         most: line.modelData.most ?? 0
-                        onChosen: value => ModuleOptions.set(line.modelData.option, value)
+                        onChosen: value => { menu.stays = true; ModuleOptions.set(line.modelData.option, value); }
                     }
                     Switch {
                         visible: !slot.nested
