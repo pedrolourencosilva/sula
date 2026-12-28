@@ -6,8 +6,8 @@ import Quickshell.Wayland
 import qs.common
 import qs.common.state
 
-// While the desktop is edited: a smaller one over the rest of the screen (EditDesktop), the modules taken out at its
-// top, "Done", and what is being carried. Nothing exists otherwise.
+// While the desktop is edited: a smaller one over the rest of the screen (EditDesktop), the modules taken out beside
+// the bar, "Done", and what is being carried. Nothing exists otherwise.
 Scope {
     id: host
     required property var screen
@@ -15,7 +15,6 @@ Scope {
     readonly property bool editing: Arrange.screen === screen.name
     readonly property bool near: Arrange.near === screen.name   // made, unseen, before it is asked for
     readonly property point inset: desk.item ? Place.inset(screen, desk.item.width, desk.item.height) : Qt.point(0, 0)   // where these windows start
-    property real room: screen.width - (Place.upright ? Place.edge(screen) : 0)   // the width there is for the boxes
     // The settings come back over the dark, which goes once they are there: with every frame of it the whole
     // screen is drawn again, and both at once lost half the frames (measured).
     property bool held: false
@@ -30,7 +29,7 @@ Scope {
         else if (Arrange.veiled === screen.name) Arrange.veiled = "";
         if (!hides && Arrange.over === screen.name) Arrange.over = "";
     }
-    property int rows: 1               // of boxes
+    property real depth: Place.upright ? 96 : 32   // of the lines of boxes, away from the bar
     Spring { id: tools; target: host.editing ? 1 : 0 }   // the boxes and "Done", which go at once
     readonly property real offered: Math.max(0, Math.min(1, tools.value))
 
@@ -93,7 +92,7 @@ Scope {
                 screen: host.screen
                 shown: host.shown
                 editing: host.editing
-                band: 2 * 14 + host.rows * 40 - 8
+                band: 2 * 14 + host.depth
             }
         }
     }
@@ -104,8 +103,11 @@ Scope {
         activeAsync: host.near && (item !== null || (desk.item?.ready ?? false)) || host.editing || tools.value > 0   // one window at a time
         PanelWindow {
             screen: host.screen
-            anchors { top: true; left: true; right: true }
-            implicitHeight: 2 * tray.edge + tray.rows * (32 + tray.gap)
+            id: beds
+            anchors { top: Place.bar !== "bottom"; bottom: Place.bar !== "top"; left: Place.bar !== "right"; right: Place.bar !== "left" }
+            readonly property real reach: 2 * tray.edge + host.depth + tray.gap
+            implicitWidth: Place.upright ? reach : 100   // the other one is of the screen
+            implicitHeight: Place.upright ? 100 : reach
             exclusionMode: ExclusionMode.Normal
             exclusiveZone: 0
             color: "transparent"
@@ -116,30 +118,51 @@ Scope {
             mask: Region { item: host.editing ? beside : null }
             MouseArea { id: beside; anchors.fill: parent; onClicked: Arrange.back() }
             ClickGuard {}
-            Item {   // what is out of the bar, each on its own, in as many centred lines as it takes
+            Item {   // what is out of the bar, each on its own, in as many centred lines as it takes: beside the bar, the first the nearest to it
                 id: tray
                 readonly property real edge: 14
                 readonly property int gap: 8
-                readonly property real room: host.room - 2 * edge
-                width: parent.width
-                y: edge - 20 * (1 - host.offered)
+                // Its corner is at the edge of the bar, so that nothing moves as the window grows with the lines
+                readonly property bool upright: Place.upright
+                readonly property int away: Place.isFar(Place.bar) ? -1 : 1
+                readonly property real length: upright ? beds.height - Theme.widgetCell : beds.width   // off the piles
+                readonly property real room: length - 2 * edge
+                function corner(width, height) {
+                    const far = away < 0 ? (upright ? width : height) - edge : edge;
+                    return upright ? Qt.point(far, 0) : Qt.point(0, far);
+                }
+                readonly property point at: corner(beds.width, beds.height)
+                readonly property real late: -20 * away * (1 - host.offered)
+                x: at.x + (upright ? late : 0)
+                y: at.y + (upright ? 0 : late)
+                // And on the screen, for what lands on a box
+                readonly property point onScreen: {
+                    const p = corner(desk.item?.width ?? 0, desk.item?.height ?? 0);
+                    return Qt.point(p.x + host.inset.x, p.y + host.inset.y);
+                }
+                function toScreen(p) {   // from a point of this window
+                    return Qt.point(p.x - at.x + onScreen.x, p.y - at.y + onScreen.y);
+                }
+                function longOf(box) { return upright ? box.height : box.width; }
                 opacity: Math.max(0.0015, host.offered)   // as EditDesktop: drawn before it is asked for
                 property int made: 0   // the boxes that exist, for `places` to look again
                 function split(shown, room) {
                     const lines = [];
                     for (const box of shown) {
                         let line = lines[lines.length - 1];
-                        if (!line || line.width + gap + box.width > room) lines.push(line = { width: -gap, boxes: [] });
+                        if (!line || line.width + gap + longOf(box) > room) lines.push(line = { width: -gap, boxes: [] });
                         line.boxes.push(box);
-                        line.width += gap + box.width;
+                        line.width += gap + longOf(box);
                     }
                     return lines;
                 }
-                property int rows: 1
-                onRowsChanged: host.rows = rows
-                readonly property var places: {   // by key: the corner of its box
+                readonly property bool sized: room > 0 && (desk.item?.width ?? 0) > 0   // the windows have no size yet: placed now, they slid in from half a screen away
+                readonly property real depth: laid.depth
+                readonly property var places: laid.places
+                onDepthChanged: if (depth > 0) host.depth = depth
+                readonly property var laid: {   // by key: the corner of its box; and how far from the bar they go
                     const shown = [], places = {};
-                    if (width <= 0) return places;   // the window has no size yet: placed now, they slid in from half a screen away
+                    if (!sized) return { places, depth: 0 };
                     for (let i = 0; i < made; i++) if (boxes.itemAt(i)?.here) shown.push(boxes.itemAt(i));
                     let lines = split(shown, room);
                     // More than one: as even as they go, not a full one and what is left
@@ -149,19 +172,22 @@ Scope {
                             const even = split(shown, width);
                             if (even.length === count) { lines = even; break; }
                         }
-                    rows = Math.max(1, lines.length);
-                    lines.forEach((line, row) => {
-                        let x = Math.round((width - line.width) / 2);
+                    let from = 0;
+                    for (const line of lines) {
+                        let along = Math.round((length - line.width) / 2);
                         for (const box of line.boxes) {
-                            places[box.modelData] = Qt.point(x, row * (box.height + gap));
-                            x += box.width + gap;
+                            const across = away * from - (away < 0 ? (upright ? box.width : box.height) : 0);
+                            places[box.modelData] = upright ? Qt.point(across, along) : Qt.point(along, across);
+                            along += longOf(box) + gap;
                         }
-                    });
-                    return places;
+                        from += gap + (upright ? Math.max(...line.boxes.map(box => box.width)) : line.boxes[0].height);
+                    }
+                    return { places, depth: Math.max(0, from - gap) };
                 }
                 Off {   // where to drop the one held, with none there to show it; the mark stays in the bar
                     id: spot
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    x: tray.upright ? (tray.away < 0 ? -width : 0) : (tray.length - width) / 2
+                    y: tray.upright ? (tray.length - height) / 2 : tray.away < 0 ? -height : 0
                     readonly property string key: Arrange.held
                     onKeyChanged: if (key !== "") width = boxes.itemAt(Arrange.keys.indexOf(key))?.width ?? width
                     width: 96
@@ -202,7 +228,7 @@ Scope {
                             y = place.y;
                             // Where it is (without the slide), for what lands on it
                             Arrange.slots = Object.assign({}, Arrange.slots, { [modelData]:
-                                Qt.point(x + width / 2 + host.inset.x, tray.edge + y + height / 2 + host.inset.y) });
+                                Qt.point(x + width / 2 + tray.onScreen.x, y + height / 2 + tray.onScreen.y) });
                         }
                         component Slide: Spring {
                             moves: true
@@ -225,12 +251,12 @@ Scope {
                             cursorShape: Qt.OpenHandCursor
                             onPositionChanged: e => {
                                 if (!pressed) return;
-                                const p = mapToItem(null, e.x, e.y), at = Qt.point(p.x + host.inset.x, p.y + host.inset.y);
+                                const at = tray.toScreen(mapToItem(null, e.x, e.y));
                                 if (Arrange.held !== chip.modelData) {
-                                    const c = chip.mapToItem(null, chip.width / 2, chip.height / 2);
+                                    const c = tray.toScreen(chip.mapToItem(null, chip.width / 2, chip.height / 2));
                                     if (!(chip.modelData in Arrange.shots))   // until its picture comes, the real one stays unseen
                                         Arrange.shots = Object.assign({}, Arrange.shots, { [chip.modelData]: null });
-                                    Arrange.lift(chip.modelData, Qt.point(c.x + host.inset.x, c.y + host.inset.y), at);
+                                    Arrange.lift(chip.modelData, c, at);
                                 }
                                 host.row.carry(chip.modelData, at);
                             }
@@ -247,8 +273,13 @@ Scope {
         activeAsync: host.near && offers.item !== null || host.editing || tools.value > 0
         PanelWindow {
             screen: host.screen
-            anchors { bottom: true; right: true }   // the middle is for the widgets to add
-            margins { bottom: (Theme.widgetCell - implicitHeight) / 2; right: 2 * Theme.widgetGap - 10 }
+            // In line with the piles, which have the middle, and in the corner where no menu of the bar comes
+            readonly property bool high: Place.bar === "bottom"
+            readonly property bool left: Place.bar === "right"
+            readonly property real level: (Theme.widgetCell - implicitHeight) / 2
+            readonly property real side: 2 * Theme.widgetGap - 10
+            anchors { bottom: !high; top: high; right: !left; left: left }
+            margins { bottom: high ? 0 : level; top: high ? level : 0; right: left ? 0 : side; left: left ? side : 0 }
             implicitWidth: Theme.editDoneWidth + 20
             implicitHeight: Theme.editDoneHeight + 20
             exclusionMode: ExclusionMode.Normal

@@ -9,13 +9,13 @@ import qs.common.state
 // The desktop while it is edited: the wallpaper with the widgets, smaller, to make room for what goes in
 // the bar and on it. The real ones are behind the windows, so these are others, drawn alike.
 // A widget is dragged to another place, or out of the desktop to take it away; or its cross does. New ones
-// are dragged from the piles under it (WidgetPiles). Let go over another, they join in one plate; pulled
+// are dragged from the piles beside it (WidgetPiles). Let go over another, they join in one plate; pulled
 // out of it, one is alone again; by its grip, a plate goes whole.
 Item {
     id: edit
     required property var screen
     required property real shown      // 0 as it is, 1 edited
-    required property real band       // what the boxes under the bar take
+    required property real band       // what the boxes beside the bar take, from it
     required property bool editing
     readonly property point inset: Place.inset(screen, width, height)   // where this starts on the screen
     readonly property bool loaded: paper.status !== Image.Loading || late
@@ -56,11 +56,16 @@ Item {
     opacity: Math.max(ready ? 0 : 0.0015, veil)   // as GlassReady.unseen: too faint to see, but drawn
 
     readonly property color mark: Options.light ? Theme.dark : Theme.paperPopup   // what is drawn over the plates
-    readonly property int below: Theme.widgetCell   // kept free under it
-    Spring { id: top; moves: true; target: edit.band }
+    // The boxes are beside the bar, on any side, and the piles where no menu of it reaches: under the desktop, or over it with the bar at the bottom
+    readonly property bool hung: Place.bar === "bottom"
+    readonly property int below: Theme.widgetCell   // kept free for the piles
+    Spring { id: beside; moves: true; target: edit.band }
+    readonly property real start: Place.upright ? 2 * Theme.widgetGap : hung ? below : beside.value   // the height there is for it, and from where
+    readonly property real high: height - below - (Place.upright ? start : beside.value)
     readonly property real fit: {   // in whole pixels, as its picture (`sheet`)
         const wide = screen.width * density;
-        return Math.round(wide * Math.min(Theme.editDesktop, (height - top.value - below) / screen.height)) / wide;
+        const across = Place.upright ? (width - beside.value - 2 * Theme.widgetGap) / screen.width : 1;
+        return Math.round(wide * Math.min(Theme.editDesktop, high / screen.height, across)) / wide;
     }
     // Of the window: that of `Screen` is rounded up, 2 at a scale of 1.5
     readonly property real density: QsWindow.window?.devicePixelRatio ?? Screen.devicePixelRatio
@@ -269,8 +274,11 @@ Item {
         scale: edit.size
         x: edit.gone < 1 ? centre * edit.gone - edit.inset.x * (1 - edit.gone) : edit.whole(centre)
         y: edit.gone < 1 ? middle * edit.gone - edit.inset.y * (1 - edit.gone) : edit.whole(middle)
-        readonly property real centre: (edit.width - edit.fit * width) / 2
-        readonly property real middle: top.value + (edit.height - top.value - edit.below - edit.fit * height) / 2
+        readonly property real centre: {   // of all there is, but off the boxes
+            const spare = edit.width - edit.fit * width;
+            return Place.bar === "left" ? Math.max(beside.value, spare / 2) : Place.bar === "right" ? Math.min(spare - beside.value, spare / 2) : spare / 2;
+        }
+        readonly property real middle: edit.start + (edit.high - edit.fit * height) / 2
 
         // The wallpaper and the plates at rest are one picture, drawn again only when something in it changes: moving
         // it, or something over it, each frame costs one picture instead of all the glass.

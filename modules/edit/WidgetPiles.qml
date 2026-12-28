@@ -7,12 +7,12 @@ import qs.services
 import qs.common.state
 import qs.modules.widgets
 
-// The widgets to add, under the desktop being edited: a pile of small plates for each kind. A click spreads its
+// The widgets to add, under the desktop being edited, or over it with the bar at the bottom (`edit.hung`): a pile of small plates for each kind. A click spreads its
 // versions out over it, and one dragged from there, or off the pile, goes to the desktop.
 Item {
     id: piles
     required property var edit
-    required property real room    // the height it has, at the bottom
+    required property real room    // the height it has, at the bottom or the top
     required property real shown   // 0 to 1, with the desktop
     required property date now
     readonly property real k: Theme.editPile
@@ -25,7 +25,7 @@ Item {
     readonly property int count: Widgets.catalog.length
     property int there: 0   // of them, made (EditDesktop)
     readonly property real gap: Math.max(Theme.widgetGap, Math.min(3 * Theme.widgetGap, (free - count * face) / (count - 1)))
-    readonly property real line: edit.whole(height - room + Theme.widgetGap + 2 * peek)
+    readonly property real line: edit.whole((edit.hung ? 0 : height - room) + Theme.widgetGap + 2 * peek)
     readonly property real around: edit.whole(2 * Theme.widgetGap)   // room for what is outside a plate, in its picture
 
     component Picture: Item {   // drawn once, pixel for pixel: at rest it must be on whole ones, or it is soft
@@ -85,8 +85,8 @@ Item {
         readonly property real from: piles.edit.whole(piles.line - 60)   // whole pixels, or the picture is soft
         readonly property real above: piles.line - from
         width: piles.width
-        height: piles.edit.whole(piles.height - from)
-        y: piles.shown < 1 ? from + 20 * (1 - piles.shown) : from
+        height: piles.edit.whole(piles.room + 60)
+        y: piles.shown < 1 ? from + (piles.edit.hung ? -20 : 20) * (1 - piles.shown) : from
         opacity: piles.edit.ready ? Math.max(0.0015, piles.shown) : 1
         Repeater {
             model: ScriptModel { values: Widgets.catalog.slice(0, piles.there) }
@@ -187,8 +187,8 @@ Item {
                 readonly property real wide: widths.reduce((sum, width) => sum + width, 0) + (widths.length - 1) * between + 2 * edge
                 readonly property real high: tall + 2 * edge + 20
                 readonly property real fit: Math.min(1, (piles.width - 2 * Theme.widgetGap) / wide)   // a narrow screen
-                readonly property rect box: Qt.rect((piles.width - wide) / 2, piles.line - 2 * piles.peek - Theme.widgetGap / 2 - high, wide, high)
-                transform: Scale { origin.x: piles.width / 2; origin.y: fan.box.y + fan.high; xScale: fan.fit; yScale: fan.fit }
+                readonly property rect box: Qt.rect((piles.width - wide) / 2, piles.edit.hung ? piles.room : piles.line - 2 * piles.peek - Theme.widgetGap / 2 - high, wide, high)
+                transform: Scale { origin.x: piles.width / 2; origin.y: fan.box.y + (piles.edit.hung ? 0 : fan.high); xScale: fan.fit; yScale: fan.fit }
 
                 MouseArea {   // between them, nothing
                     x: fan.box.x
