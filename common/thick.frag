@@ -63,7 +63,9 @@ void main() {
         c = mix(night ? (optic > 6.5 ? stain.rgb : vec3(0.110, 0.133, 0.149)) : vec3(0.957, 0.965, 0.969), c, through);   // paper or darkPopup
         // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
-        c = mix(c, night ? clamp(b * 1.5 + 0.09, 0.0, 1.0) : clamp(c * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);
+        // tinted: the wallpaper's colour made lighter, not white
+        if (optic > 6.5) c = mix(c, clamp(stain.rgb * 4.0, 0.0, 1.0), max(0.5 * exp(-ring * ring), 0.32 * exp(-max(-d, 0.0) / 7.0)));
+        else c = mix(c, night ? clamp(b * 1.5 + 0.09, 0.0, 1.0) : clamp(c * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);
         fragColor = mix(night ? under : vec4(0.0, 0.0, 0.0, 0.2 * wide_ * wide_), vec4(c, 1.0), cover) * qt_Opacity;   // Apple's shadow here is wide and faint
         return;
     }
