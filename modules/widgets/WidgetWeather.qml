@@ -68,7 +68,8 @@ Item {
             }
         }
     }
-    component Days: Column {
+    // Not "Days": that would hide the service of that name in this file
+    component DayList: Column {
         id: list
         property real line: Theme.menuRowHeight
         Repeater {
@@ -105,14 +106,14 @@ Item {
     }
     Component {
         id: days
-        Item { Days { width: parent.width; line: parent.height / 4 } }
+        Item { DayList { width: parent.width; line: parent.height / 4 } }
     }
     Component {
         id: all
         Item {
             Top { id: top; width: parent.width }
             Hours { id: next; width: parent.width; y: top.height + (parent.height - top.height - height - rest.height) / 2 }
-            Days { id: rest; width: parent.width; anchors.bottom: parent.bottom; line: 1.15 * Theme.menuRowHeight }
+            DayList { id: rest; width: parent.width; anchors.bottom: parent.bottom; line: 1.15 * Theme.menuRowHeight }
         }
     }
 }
