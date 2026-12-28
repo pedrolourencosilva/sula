@@ -13,7 +13,6 @@ SettingRows {
         clickable: false
         visible: value !== ""
     }
-    CardNote { text: About.ready ? "" : "Loading system information…" }
     Fact {
         text: "Sula"
         value: Updates.current || (About.sulaRevision ?? "").slice(0, 7)

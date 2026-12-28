@@ -16,6 +16,7 @@ Column {
     }
     // Whether sharing can be told apart is only known while something listens.
     property var release: null
+    readonly property bool settled: ScreenSharing.known   // until then it waits, unseen
     Component.onCompleted: release = ScreenSharing.acquire()
     Component.onDestruction: if (release) release()
 
@@ -32,7 +33,7 @@ Column {
             }
             SettingToggle {
                 view: page.view
-                visible: Notices.sharingAvailable   // hidden where it cannot be told
+                visible: ScreenSharing.supported   // hidden where it cannot be told
                 text: "Do not disturb while screen sharing"
                 on: Notices.quietWhileSharing
                 onToggled: value => Notices.setQuietWhileSharing(value)

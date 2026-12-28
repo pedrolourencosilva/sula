@@ -9,6 +9,9 @@ Singleton {
     id: sharing
 
     readonly property bool available: state.ready
+    // The last answer, kept while nobody asks: a page is whole as it opens
+    readonly property bool known: state.known         // it was asked, and answered or failed
+    readonly property bool supported: state.supported
     readonly property int count: state.count
     readonly property bool active: count > 0
     readonly property string error: state.error
@@ -33,6 +36,8 @@ Singleton {
         property int attempts: 0
         property var monitor: null
         property bool ready: false
+        property bool known: false
+        property bool supported: false
         property int count: 0
         property string error: ""
 
@@ -64,6 +69,8 @@ Singleton {
             stop();
             attempts = tried;
             error = reason;
+            supported = false;
+            known = true;
             if (users && attempts < 4) retry.start();
         }
     }
@@ -144,6 +151,8 @@ Singleton {
                     state.error = "";
                     state.count = Object.values(stream.nodes).filter(n => n.capture && n.running).length;
                     state.ready = true;
+                    state.supported = true;
+                    state.known = true;
                 }
             }
         }

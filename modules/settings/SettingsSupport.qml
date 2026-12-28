@@ -46,18 +46,19 @@ Scope {
     }
     Component.onDestruction: { stop(); peeked(); }
 
-    // What the pages of the power and of the keyboard and mouse show takes a moment to read: read once, when the settings
+    // What some pages show (power, keyboard and mouse, notifications, about) takes a moment to read: read once, when the settings
     // have come in, so that a page is whole as it opens.
     property var peeking: []
     function peeked() { for (const release of peeking) release(); peeking = []; }
-    readonly property bool seen: PowerOptions.ready && (InputDevices.ready && InputDevices.hardwareReady || InputDevices.error !== "")
+    readonly property bool seen: PowerOptions.ready && (InputDevices.ready && InputDevices.hardwareReady || InputDevices.error !== "") && ScreenSharing.known
     onSeenChanged: if (seen) Qt.callLater(peeked)
     Timer {
         interval: 500
         running: support.pages
         onTriggered: {
             if (!IdleOptions.ready) IdleOptions.refresh();
-            if (!support.seen) support.peeking = [PowerOptions.acquire(), InputDevices.acquire()];
+            About.load();   // once for each start of the shell
+            if (!support.seen) support.peeking = [PowerOptions.acquire(), InputDevices.acquire(), ScreenSharing.acquire()];
         }
     }
 
@@ -161,7 +162,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Kernel": return !!About.kernelRelease;
         case "Graphics": return !!About.graphics?.length;
         case "Show popups on": case "Separate wallpaper for each display": return Quickshell.screens.length > 1;
-        case "Do not disturb while screen sharing": return Notices.sharingAvailable;
+        case "Do not disturb while screen sharing": return ScreenSharing.supported;
         case "Input device": return AudioDevices.inputs.length > 0;
         case "Output device": return AudioDevices.outputs.length > 0;
         case "Interface sounds": case "Notification sound": case "Sound effects volume": return Cove.allowed;

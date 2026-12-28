@@ -8,6 +8,7 @@ import qs.services
 Column {
     id: page
     required property var view
+    readonly property bool settled: About.ready   // until then it waits, unseen
     Component.onCompleted: Updates.look()
 
     SettingAppear {
