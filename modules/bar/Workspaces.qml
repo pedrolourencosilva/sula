@@ -6,14 +6,12 @@ import qs.common.options
 import qs.common.state
 import qs.services
 
-// One dot per workspace on this screen; the active one stretches into a pill. With those of all the displays (an option), a group for
-// each, in the order they stand: the one another display shows is a pill too, dimmed.
+// One dot per workspace on this screen; the active one stretches into a pill. With those of all the displays (an option), still
+// one line by number, so that one that changes display stays in its place: the one another display shows is a pill too, dimmed.
 Grid {   // one line, or one column on an upright bar
     columns: Place.upright ? 1 : 1000
     id: row
     required property var monitor   // this screen's HyprlandMonitor
-
-    function order(a, b) { return a === b ? 0 : a.x - b.x || a.y - b.y || a.name.localeCompare(b.name); }   // from left to right, then down
 
     // Those of the other displays: out of their dots, and back, as the option is switched. Otherwise in place at once.
     readonly property bool wanted: ModuleOptions.allWorkspaces
@@ -41,7 +39,7 @@ Grid {   // one line, or one column on an upright bar
         model: ScriptModel {   // keeps the dots that stay: a workspace that opens elsewhere does not touch these
             values: Hyprland.workspaces.values
                 .filter(w => !w.name.startsWith("special") && w.monitor && (row.all || w.monitor === row.monitor))
-                .sort((a, b) => row.order(a.monitor, b.monitor) || (a.id > 0 && b.id > 0 ? a.id - b.id : (b.id > 0) - (a.id > 0) || a.name.localeCompare(b.name)))   // named ones may all share one id: after the numbers, by name
+                .sort((a, b) => a.id > 0 && b.id > 0 ? a.id - b.id : (b.id > 0) - (a.id > 0) || a.name.localeCompare(b.name))   // named ones may all share one id: after the numbers, by name
         }
 
         Item {
@@ -49,16 +47,14 @@ Grid {   // one line, or one column on an upright bar
             required property var modelData
             required property int index
             readonly property bool here: modelData.monitor === row.monitor
-            // Before the first of another display, on top of the 6 between any two
-            readonly property real gap: index > 0 && repeater.model.values[index - 1]?.monitor !== modelData.monitor ? 4 * row.part : 0
             readonly property real part: here ? 1 : row.part
-            width: Place.upright ? Theme.barHeight : (stretch.value + 6) * part + gap
-            height: Place.upright ? (stretch.value + 6) * part + gap : Theme.barHeight
+            width: Place.upright ? Theme.barHeight : (stretch.value + 6) * part
+            height: Place.upright ? (stretch.value + 6) * part : Theme.barHeight
             opacity: Math.min(1, part)
 
             Rectangle {
                 id: shape
-                anchors { centerIn: parent; horizontalCenterOffset: Place.upright ? 0 : dot.gap / 2; verticalCenterOffset: Place.upright ? dot.gap / 2 : 0 }
+                anchors.centerIn: parent
                 width: Place.upright ? 8 : stretch.value
                 height: Place.upright ? stretch.value : 8
                 radius: 4
