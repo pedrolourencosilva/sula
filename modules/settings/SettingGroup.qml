@@ -1,18 +1,18 @@
 import QtQuick
 import qs.services
 
-// A group can stay open while a choice inside it unfolds.
+// Lines that come out under a line.
 SettingLine {
     id: group
     required property Component content
     unfolds: true
-    turned: view.opened === key
-    onChosen: { Cove.tap(); view.opened = view.opened === key ? "" : key; }
+    turned: view.isOut(key)
+    onChosen: { Cove.tap(); view.toggle(group); }
 
     below: SettingUnfold {
         view: group.view
         pad: 0
-        out: group.view.opened === group.key
+        out: group.view.isOut(group.key)
         x: group.nest
         width: group.width - x
         content: group.content

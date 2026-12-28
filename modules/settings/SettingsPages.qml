@@ -49,8 +49,8 @@ Item {
     }
     function openEntry(entry) {
         if (entry.connector && content.item) content.item.pick(entry.connector);
-        if (entry.card) opened = entry.card;
-        if (entry.unfold) unfolded = entry.unfold;   // and in it, what opens
+        if (entry.card) unfold(entry.card);
+        if (entry.unfold) unfold(entry.unfold, entry.card);   // and in it, what opens
         mark(entry.genericName ? entry.id : "");
     }
     function mark(key) {
@@ -61,19 +61,21 @@ Item {
     }
     function reveal(item) { wanted = item; Qt.callLater(flick.reveal); }
 
-    property string opened: ""
-    property string unfolded: ""
-    property string lastOpened: ""
-    property string lastUnfolded: ""
-    onOpenedChanged: {
-        unfolded = "";
+    // The lines whose lists are out, the last one opened at the end. Any number of them, as the folders of the Finder.
+    property var unfolded: []   // { key, within: the key of the line it is in }
+    function isOut(key) { return unfolded.some(one => one.key === key); }
+    function unfold(key, within = "") { if (!isOut(key)) unfolded = unfolded.concat({ key: key, within: within }); }
+    function fold(key) {   // and what is out inside it
+        if (!isOut(key)) return;
+        unfolded = unfolded.filter(one => one.key !== key && one.within !== key);
         search.listen();
-        if (opened === "") arrows.back(lastOpened);
-        lastOpened = opened;
+        arrows.back(key);
     }
-    onUnfoldedChanged: {
-        if (unfolded === "") { search.listen(); arrows.back(lastUnfolded); }
-        lastUnfolded = unfolded;
+    function toggle(line) {
+        if (isOut(line.key)) { fold(line.key); return; }
+        let up = line.parent;
+        while (up && !(up.unfolds && up.key)) up = up.parent;
+        unfold(line.key, up?.key);
     }
 
     // The keyboard: up and down go through the pages at the side, right or Tab goes into the page, and left back out of it.
@@ -162,9 +164,13 @@ Item {
 
     function dismiss() {
         if (search.searching) search.clear();
-        else if (unfolded !== "") unfolded = "";
-        else if (opened !== "") opened = "";
-        else return false;
+        else if (unfolded.length > 0) {   // all at once, or Escape would take as many presses as there are lists
+            const last = unfolded[unfolded.length - 1];
+            flick.letGo();
+            unfolded = [];
+            search.listen();
+            arrows.back(last.within || last.key);
+        } else return false;
         return true;
     }
 
@@ -206,10 +212,8 @@ Item {
         if (displayed === current) return;
         inside = false;
         mark("");
-        flick.follow = null;
         flick.resetPosition();
-        opened = "";
-        unfolded = "";
+        unfolded = [];
         displayed = current;
         const entry = pendingEntry;
         pendingEntry = null;
@@ -218,7 +222,7 @@ Item {
     }
     function showAnchor() {
         if (displayed !== current) return;
-        if (Settings.anchor === "Calendars") opened = Settings.anchor;
+        if (Settings.anchor === "Calendars") unfold(Settings.anchor);
         mark(Settings.anchor);
     }
     Spring {
@@ -418,7 +422,7 @@ Item {
         // same step as the growth, with no spring of its own, or the two would disagree and the page would jump.
         property Item follow: null
         property bool lost: false   // someone scrolled: it is let go
-        property bool taken: false   // by one that opens: the one that closes for it does not count
+        property bool taken: false   // for this moment: what closes now does not count
         property real seat: 0   // where it is, from the top of the page's window
         property real mine: 0   // the last place given here: further than a pixel from it (Qt rounds), someone scrolled
         // A page that gets shorter keeps its height as far as it shows, or the line would come down. What is empty then
@@ -434,9 +438,11 @@ Item {
             for (let item = from; item && item !== contentItem; item = item.parent) top += item.y;
             return top;
         }
+        function take() { taken = true; Qt.callLater(() => flick.taken = false); }
+        function letGo() { follow = null; floor = 0; take(); }   // closed from the keyboard: no pointer to stay under
         function hold(item, opens) {
             if (!opens && taken) return;
-            if (opens) { settings.wanted = null; scroll.stop(); taken = true; Qt.callLater(() => flick.taken = false); }
+            if (opens) { settings.wanted = null; scroll.stop(); take(); }
             follow = null;
             lost = false;
             seat = topOf(item) - contentY;

@@ -40,20 +40,21 @@ Column {
         }
     }
     SettingLine {
+        id: adding
         view: card.view
         key: "Add a calendar"
         text: "Add a calendar…"
         unfolds: true
         turned: out
-        readonly property bool out: card.view.unfolded === key
-        onChosen: { Cove.tap(); card.view.unfolded = out ? "" : key; }
+        readonly property bool out: card.view.isOut(key)
+        onChosen: { Cove.tap(); card.view.toggle(adding); }
         below: SettingUnfold {
             view: card.view
-            out: card.view.unfolded === "Add a calendar"
+            out: adding.out
             width: parent.width
             content: CalendarForm {
                 width: parent?.width ?? 0
-                onDone: card.view.unfolded = ""
+                onDone: card.view.fold(adding.key)
             }
         }
     }

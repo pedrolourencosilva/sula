@@ -22,7 +22,7 @@ Column {
         value: device?.name ?? ""
         current: device?.id
         options: devices.map(d => ({ value: d.id, name: d.name }))
-        onClickableChanged: if (!clickable && view?.unfolded === key) view.unfolded = ""
+        onClickableChanged: if (!clickable) view?.fold(key)
         onDecided: id => AudioDevices.set(kind, id)
     }
 

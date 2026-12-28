@@ -11,8 +11,8 @@ SettingLine {
     signal decided(var value)
     unfolds: true
     turned: out
-    readonly property bool out: view.unfolded === key
-    onChosen: { Cove.tap(); view.unfolded = out ? "" : key; }
+    readonly property bool out: view.isOut(key)
+    onChosen: { Cove.tap(); view.toggle(choice); }
 
     below: SettingUnfold {
         view: choice.view
@@ -26,7 +26,7 @@ SettingLine {
                 ? choice.options.map(name => ({ value: name, name: name })) : choice.options
             current: choice.current
             searchable: choice.searchable
-            onChosen: value => { choice.view.unfolded = ""; choice.decided(value); }
+            onChosen: value => { choice.view.fold(choice.key); choice.decided(value); }
             Component.onCompleted: reset()
         }
     }
