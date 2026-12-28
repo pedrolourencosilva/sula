@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.common
 import qs.services
 
@@ -12,6 +13,7 @@ Singleton {
     readonly property string error: file.error || MediaOptions.error
 
     readonly property bool showArtist: MediaOptions.showArtist
+    readonly property bool allWorkspaces: choice("allWorkspaces")   // those of the other displays too
     readonly property bool showDate: choice("showDate")
     readonly property bool twelveHour: choice("twelveHour")
     readonly property bool fahrenheit: choice("fahrenheit")   // the weather only
@@ -37,6 +39,8 @@ Singleton {
 
     // What the menu of each module has (ModuleMenu), and the search. `words`: what else they are looked for by.
     readonly property var items: ({
+        workspaces: Hyprland.monitors.values.length > 1
+            ? [{ icon: Icons.computer, name: "All displays", option: "allWorkspaces", words: "workspaces monitor monitors screen screens every other" }] : [],
         media: [{ icon: Icons.text, name: "Artist with the song", option: "showArtist", words: "song music track title" }],
         clock: [{ icon: Icons.calculate, name: "Date", option: "showDate", words: "show day clock" },
             { icon: Icons.sleep, name: "12-hour clock", option: "twelveHour", words: "24-hour 24 hour time format am pm" }],
@@ -82,6 +86,7 @@ Singleton {
     }
 
     readonly property var defaults: Object.freeze({
+        allWorkspaces: false,
         showDate: true,
         twelveHour: false,
         fahrenheit: Qt.locale().measurementSystem === Locale.ImperialUSSystem,   // as the region of the system

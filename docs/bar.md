@@ -32,6 +32,10 @@ Right click the bar and choose **Edit bar & widgets** to add, remove and move it
 
 The bar can be on any side of the screen, but not on the same side as the [dock](dock.md): **Settings → Bar & Dock**.
 
+## Workspaces
+
+Each bar shows the workspaces on its own monitor. With more than one monitor, right click them and turn on **All displays** to see every monitor's, in groups. The one on another monitor is dimmer.
+
 ## Choose the monitors
 
 The bar is on every monitor. To have it only on some, put their names in `~/.config/sula/screens`, one per line:
