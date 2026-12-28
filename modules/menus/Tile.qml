@@ -4,7 +4,7 @@ import qs.pieces
 import qs.services
 import qs.common.state
 
-// A button of the control centre that stays on or off: white when on. With `detail` it is a large one, with its name and what it is
+// A button of the control centre that stays on or off: white when on, or a light tone of the wallpaper with its material. With `detail` it is a large one, with its name and what it is
 // connected to; without, only its symbol, and the name comes in a tooltip. With `line` it is a low one, its name beside the symbol, or alone in the middle.
 Item {
     id: tile
@@ -39,7 +39,9 @@ Item {
     readonly property real glow: Math.max(0, Math.min(1, lit.value))
     function between(a, b) { return Qt.rgba(a.r + (b.r - a.r) * glow, a.g + (b.g - a.g) * glow, a.b + (b.b - a.b) * glow, a.a + (b.a - a.a) * glow); }
     readonly property color ink: between(Theme.text, Theme.inverse)
-    readonly property color quietInk: between(Theme.dimmed, Qt.alpha(Theme.inverse, Theme.dimmed.a))
+    // On the wallpaper's tone, less light than white, the small text is stronger, to keep 4.5:1
+    readonly property real quiet: Theme.settingsTinted() ? (Theme.dimmed.a + Theme.text.a) / 2 : Theme.dimmed.a
+    readonly property color quietInk: between(Theme.dimmed, Qt.alpha(Theme.inverse, quiet))
 
     opacity: enabled ? 1 : 0.4
 
@@ -60,7 +62,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.controlTileRadius
-        color: Theme.text
+        color: Theme.settingsAccent()
         opacity: tile.glow * (1 - 0.1 * hover.value)
     }
     Rectangle {   // picked with the arrows: on a white one the shade hardly shows

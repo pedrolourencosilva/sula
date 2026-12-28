@@ -15,7 +15,7 @@ Item {
     Rectangle {
         anchors.centerIn: parent
         width: 28; height: 28; radius: 14
-        color: cell.today ? Theme.text : Theme.highlight
+        color: cell.today ? Theme.settingsAccent() : Theme.highlight
         opacity: cell.today ? 1 : cell.glow
     }
     Label {
