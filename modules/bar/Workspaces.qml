@@ -155,7 +155,7 @@ Grid {   // one line, or one column on an upright bar
                     id: strength
                     target: dot.lit ? row.ink.a
                           : dot.numbered ? Theme.highlight.a * ((dot.full ? 1 : 0) + (mouse.containsMouse ? 1 : 0))   // with windows, on a plate
-                          : mouse.containsMouse ? Theme.dimmed.a : 0.32
+                          : mouse.containsMouse ? Theme.dimmed.a : dot.more ? 0.32 : dot.full ? 0.55 : 0.22   // brighter with windows
                 }
                 Label {
                     id: label
