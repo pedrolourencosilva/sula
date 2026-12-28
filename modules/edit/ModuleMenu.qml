@@ -22,7 +22,16 @@ Item {
 
     signal removed()
     implicitWidth: 260
-    implicitHeight: column.implicitHeight + 20
+    // Where it ends, at once: MenuHost goes there with the same spring as the lines, and they arrive together. The lines
+    // that unfold keep their whole room in the layout, as in ContextMenu.
+    implicitHeight: column.implicitHeight + 20 - Theme.menuRowHeight * options.filter(one => one.under && !ModuleOptions.isOn(one.under)).length
+    readonly property var options: ModuleOptions.items[key] ?? []
+    property int made: 0
+    function before(index) {   // what is folded over a line
+        let sum = made * 0;
+        for (let i = 0; i < index; i++) sum += rows.itemAt(i)?.folded ?? 0;
+        return sum;
+    }
 
     ColumnLayout {
         id: column
@@ -37,45 +46,58 @@ Item {
             font.weight: Theme.strongWeight
         }
         Repeater {
-            model: ModuleOptions.items[menu.key] ?? []
-            MenuRow {
-                id: line
+            id: rows
+            model: menu.options
+            onItemAdded: menu.made++
+            onItemRemoved: menu.made++
+            Item {   // its room
+                id: slot
                 required property var modelData
-                icon: modelData.icon
-                text: modelData.name
-                active: Arrange.option === modelData.option   // it was searched for
+                required property int index
                 readonly property bool nested: !!modelData.under
-                readonly property bool there: !nested || ModuleOptions.isOn(modelData.under)
-                clickable: !nested
-                Layout.leftMargin: nested ? Theme.menuIndent : 0
-                Layout.preferredHeight: Theme.menuRowHeight * Math.max(0, unfold.value)
-                visible: unfold.value > 0.01
-                clip: unfold.value < 1
-                opacity: unfold.veil() * Math.min(1, unfold.value)
-                Spring { id: unfold; moves: true; target: line.there ? 1 : 0 }
-                tapSound: false
-                onChosen: {
-                    if (nested) return;
-                    const on = !ModuleOptions.isOn(modelData.option);
-                    if (ModuleOptions.set(modelData.option, on)) Cove.toggle(on);
-                }
-                Stepper {
-                    visible: line.nested
-                    anchors { right: parent.right; rightMargin: -4; verticalCenter: parent.verticalCenter }
-                    value: line.nested ? ModuleOptions[line.modelData.option] : 0
-                    least: line.modelData.least ?? 0
-                    most: line.modelData.most ?? 0
-                    onChosen: value => ModuleOptions.set(line.modelData.option, value)
-                }
-                Switch {
-                    visible: !line.nested
-                    anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
-                    on: !line.nested && ModuleOptions.isOn(line.modelData.option)
+                readonly property real folded: height * (1 - Math.max(0, Math.min(1, unfold.value)))
+                Layout.fillWidth: true
+                Layout.preferredHeight: Theme.menuRowHeight
+                Spring { id: unfold; moves: true; target: !slot.nested || ModuleOptions.isOn(slot.modelData.under) ? 1 : 0 }
+                MenuRow {
+                    id: line
+                    readonly property var modelData: slot.modelData
+                    x: slot.nested ? Theme.menuIndent : 0
+                    y: -menu.before(slot.index)
+                    width: slot.width - x
+                    height: slot.height - slot.folded
+                    visible: unfold.value > 0.01
+                    clip: unfold.value < 1
+                    opacity: unfold.veil() * Math.min(1, unfold.value)
+                    icon: modelData.icon
+                    text: modelData.name
+                    active: Arrange.option === modelData.option   // it was searched for
+                    clickable: !slot.nested
+                    tapSound: false
+                    onChosen: {
+                        if (slot.nested) return;
+                        const on = !ModuleOptions.isOn(modelData.option);
+                        if (ModuleOptions.set(modelData.option, on)) Cove.toggle(on);
+                    }
+                    Stepper {
+                        visible: slot.nested
+                        anchors { right: parent.right; rightMargin: -4; verticalCenter: parent.verticalCenter }
+                        value: slot.nested ? ModuleOptions[line.modelData.option] : 0
+                        least: line.modelData.least ?? 0
+                        most: line.modelData.most ?? 0
+                        onChosen: value => ModuleOptions.set(line.modelData.option, value)
+                    }
+                    Switch {
+                        visible: !slot.nested
+                        anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
+                        on: !slot.nested && ModuleOptions.isOn(line.modelData.option)
+                    }
                 }
             }
         }
         MenuRow {
             Layout.topMargin: Theme.sectionGap - 2
+            transform: Translate { y: -menu.before(rows.count) }
             icon: Icons.close
             text: "Remove from the bar"
             onChosen: menu.removed()
