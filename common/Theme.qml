@@ -260,8 +260,10 @@ Singleton {
     // What the keyboard moves, and the label after another one: nine tenths there in about 50 ms, no bounce.
     readonly property real quickStiffness: 6000
     readonly property real quickDamping: 155
+    // The knob of a switch, on the usual stiffness: it goes 6 % too far, about 0.7 px, and comes back.
+    readonly property real switchDamping: 21
     // The shake of a wrong password, as people know it from everywhere: about three swings in half a
-    // second, ~10 px (the only motion with another spring).
+    // second, ~10 px.
     readonly property real shakeStiffness: 1936
     readonly property real shakeDamping: 17
     readonly property real shakeSpeed: Accessibility.reduceMotion ? 0 : 620   // with reduced motion only the red glow shows
