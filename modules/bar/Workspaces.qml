@@ -88,6 +88,9 @@ Grid {   // one line, or one column on an upright bar
     }
 
     readonly property int figure: Theme.fontSize + 3    // the pill of a number, across the bar
+    // The middle of the figures, in the middle of the pill; and that in the middle of the text beside it (as TextLine and Icon)
+    FontMetrics { id: line; font.family: Theme.fontFamily; font.pixelSize: Theme.badgeFontSize; font.weight: Theme.normalWeight; font.variableAxes: TextLine.cut(Theme.badgeFontSize) }
+    readonly property real rise: Math.ceil(line.height) / 2 - line.ascent + TextLine.figures * Theme.badgeFontSize / 2
 
     Repeater {
         id: repeater
@@ -123,7 +126,7 @@ Grid {   // one line, or one column on an upright bar
             Rectangle {
                 id: shape
                 x: (parent.width - width) / 2   // not anchors: they round, and it jumped a pixel as the spring ended
-                y: (parent.height - height) / 2
+                y: (parent.height - height) / 2 - (Place.upright ? 0 : TextLine.rise * figures.value)
                 readonly property real across: thick.value
                 width: Place.upright ? across : stretch.value
                 height: Place.upright ? stretch.value : across
@@ -159,8 +162,9 @@ Grid {   // one line, or one column on an upright bar
                 }
                 Label {
                     id: label
+                    font.pixelSize: Theme.badgeFontSize
                     x: (parent.width - width) / 2
-                    y: (parent.height - height) / 2
+                    y: (parent.height - height) / 2 + row.rise
                     visible: opacity > 0.01
                     opacity: shown.value
                     Spring { id: shown; target: dot.numbered ? 1 : 0 }

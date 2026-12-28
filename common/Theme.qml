@@ -102,6 +102,7 @@ Singleton {
     readonly property string fontFamily: FontOptions.family   // "sans-serif" unless one was chosen
     // Text and symbol sizes. App icons use launcherIcon, dockIcon and switcherIcon.
     readonly property int fontSize: Math.round(13 * textScale)
+    readonly property int badgeFontSize: Math.round(11 * textScale)   // only a number inside a small shape: the workspaces of the bar
     readonly property int largeFontSize: Math.round(16 * textScale)   // lyrics, the calendar's arrows
     readonly property int pageFontSize: Math.round(20 * textScale)    // the name of a page of the settings
     readonly property int codeFontSize: Math.round(30 * textScale)   // only the codes to pair Bluetooth devices
