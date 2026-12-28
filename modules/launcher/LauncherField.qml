@@ -90,7 +90,7 @@ Item {
         color: field.dimmedInk
         font.weight: Theme.strongWeight
     }
-    component Prompt: Label {   // that this is written in: the magnifier and what it searches. What is written starts where the word does
+    component FieldHint: Label {   // that this is written in: the magnifier and what it searches. What is written starts where the word does
         property real shown: 1
         visible: input.text === ""
         anchors { centerIn: parent; horizontalCenterOffset: -Theme.launcherNudge }
@@ -104,9 +104,9 @@ Item {
             color: field.dimmedInk
         }
     }
-    Prompt { id: hint; text: "Search"; shown: 1 - 2 * Math.max(field.swapped, field.picked, field.listed, field.turned) }
-    Prompt { id: clipboardHint; text: "Search clipboard"; shown: 2 * (field.swapped - field.picked - field.listed - field.turned) - 1 }
-    Prompt { id: emojiHint; text: "Search emoji"; shown: 2 * (field.picked - field.listed - field.turned) - 1 }
-    Prompt { id: shortcutsHint; text: "Search shortcuts"; shown: 2 * (field.listed - field.turned) - 1 }
-    Prompt { id: wallpaperHint; text: "Search wallpapers"; shown: 2 * field.turned - 1 }
+    FieldHint { id: hint; text: "Search"; shown: 1 - 2 * Math.max(field.swapped, field.picked, field.listed, field.turned) }
+    FieldHint { id: clipboardHint; text: "Search clipboard"; shown: 2 * (field.swapped - field.picked - field.listed - field.turned) - 1 }
+    FieldHint { id: emojiHint; text: "Search emoji"; shown: 2 * (field.picked - field.listed - field.turned) - 1 }
+    FieldHint { id: shortcutsHint; text: "Search shortcuts"; shown: 2 * (field.listed - field.turned) - 1 }
+    FieldHint { id: wallpaperHint; text: "Search wallpapers"; shown: 2 * field.turned - 1 }
 }

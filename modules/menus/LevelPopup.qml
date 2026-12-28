@@ -133,7 +133,7 @@ Scope {
         id: microphone
         Item {
             PwObjectTracker { objects: [Pipewire.defaultAudioSource] }
-            Notice {
+            LevelNotice {
                 readonly property bool muted: Pipewire.defaultAudioSource?.audio?.muted ?? false
                 icon: muted ? Icons.microphoneOff : Icons.microphone
                 text: !Pipewire.defaultAudioSource ? "No microphone" : muted ? "Microphone off" : "Microphone on"
@@ -144,7 +144,7 @@ Scope {
     Component {
         id: capslock
         Item {
-            Notice {
+            LevelNotice {
                 icon: Icons.capsLock
                 text: Levels.capsLock ? "Caps Lock on" : "Caps Lock off"
                 faded: !Levels.capsLock
@@ -155,14 +155,14 @@ Scope {
     Component {
         id: layout
         Item {
-            Notice {
+            LevelNotice {
                 icon: Icons.keyboard
                 text: KeyLayout.nameOf(KeyLayout.index)
             }
         }
     }
 
-    component Notice: Item {
+    component LevelNotice: Item {
         id: notice
         property string icon: ""
         property string text: ""

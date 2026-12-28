@@ -49,7 +49,7 @@ Item {
             Art { id: art; x: Theme.widgetGap; y: x; width: height; height: parent.height - 2 * y }
             Item {
                 anchors { left: art.right; right: parent.right; top: art.top; bottom: art.bottom; leftMargin: Theme.widgetGap; rightMargin: Theme.widgetGap }
-                Names { y: (controls.y - height) / 2; width: parent.width; lines: 2 }
+                SongNames { y: (controls.y - height) / 2; width: parent.width; lines: 2 }
                 Controls { id: controls; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.widgetGap / 4 } }
             }
         }
@@ -68,7 +68,7 @@ Item {
                 y: parent.height - height - Theme.widgetGap
                 width: parent.width - 2 * x
                 height: names.height
-                Names { id: names; width: parent.width - controls.width - Theme.widgetGap }
+                SongNames { id: names; width: parent.width - controls.width - Theme.widgetGap }
                 Controls { id: controls; anchors { right: parent.right; rightMargin: -6; verticalCenter: parent.verticalCenter } }
             }
         }
@@ -78,7 +78,7 @@ Item {
         address: music.any ? music.track.art : ""
         symbolColor: music.any ? Theme.dimmed : Theme.disabled
     }
-    component Names: Column {
+    component SongNames: Column {
         property int lines: 1
         spacing: Theme.widgetGap / 8
         Label {
