@@ -26,6 +26,13 @@ float sdf(vec2 p, float r) {
     vec2 q = abs(p) - size * 0.5 + r;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
 }
+// The edge of the Wallpaper material: its colour made lighter, held so that a strong one (red, teal) does not glow as neon
+vec3 edgeOf(vec3 c) {
+    c = clamp(c * 4.0, 0.0, 1.0);
+    float most = max(c.r, max(c.g, c.b)), least = min(c.r, min(c.g, c.b));
+    c = most - (most - c) * min(1.0, 0.53 * most / max(most - least, 1e-4));
+    return c * min(1.0, 0.51 / max(dot(c, vec3(0.299, 0.587, 0.114)), 1e-4));
+}
 void main() {
     vec2 at = qt_TexCoord0 * (size + 2.0 * pad) - pad, p = at - size * 0.5;
     float d = sdf(p, radius);
@@ -64,7 +71,7 @@ void main() {
         // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
         // tinted: the wallpaper's colour made lighter, not white
-        if (optic > 6.5) c = mix(c, clamp(stain.rgb * 4.0, 0.0, 1.0), max(0.5 * exp(-ring * ring), 0.32 * exp(-max(-d, 0.0) / 7.0)));
+        if (optic > 6.5) c = mix(c, edgeOf(stain.rgb), max(0.36 * exp(-ring * ring), 0.21 * exp(-max(-d, 0.0) / 7.0)));
         else c = mix(c, night ? clamp(b * 1.5 + 0.09, 0.0, 1.0) : clamp(c * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);
         fragColor = mix(night ? under : vec4(0.0, 0.0, 0.0, 0.2 * wide_ * wide_), vec4(c, 1.0), cover) * qt_Opacity;   // Apple's shadow here is wide and faint
         return;
