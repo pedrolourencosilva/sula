@@ -188,7 +188,13 @@ Scope {
                 }
                 switches: {
                     const all = {};
-                    for (const one of host.options) all[one.name] = { on: () => ModuleOptions.isOn(one.option), set: on => { Arrange.tune(); return ModuleOptions.set(one.option, on); } };
+                    for (const one of host.options) if (!one.under) all[one.name] = { on: () => ModuleOptions.isOn(one.option), set: on => { Arrange.tune(); return ModuleOptions.set(one.option, on); } };
+                    return all;
+                }
+                counts: {
+                    const all = {};
+                    for (const one of host.options) if (one.under) all[one.name] = { value: () => ModuleOptions[one.option], there: () => ModuleOptions.isOn(one.under), least: one.least, most: one.most,
+                        set: value => ModuleOptions.set(one.option, value) };
                     return all;
                 }
                 notes: ({ "Search": Shortcuts.keysOf("launcher") })

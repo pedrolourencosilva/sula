@@ -44,14 +44,33 @@ Item {
                 icon: modelData.icon
                 text: modelData.name
                 active: Arrange.option === modelData.option   // it was searched for
+                readonly property bool nested: !!modelData.under
+                readonly property bool there: !nested || ModuleOptions.isOn(modelData.under)
+                clickable: !nested
+                Layout.leftMargin: nested ? Theme.menuIndent : 0
+                Layout.preferredHeight: Theme.menuRowHeight * Math.max(0, unfold.value)
+                visible: unfold.value > 0.01
+                clip: unfold.value < 1
+                opacity: unfold.veil() * Math.min(1, unfold.value)
+                Spring { id: unfold; moves: true; target: line.there ? 1 : 0 }
                 tapSound: false
                 onChosen: {
+                    if (nested) return;
                     const on = !ModuleOptions.isOn(modelData.option);
                     if (ModuleOptions.set(modelData.option, on)) Cove.toggle(on);
                 }
+                Stepper {
+                    visible: line.nested
+                    anchors { right: parent.right; rightMargin: -4; verticalCenter: parent.verticalCenter }
+                    value: line.nested ? ModuleOptions[line.modelData.option] : 0
+                    least: line.modelData.least ?? 0
+                    most: line.modelData.most ?? 0
+                    onChosen: value => ModuleOptions.set(line.modelData.option, value)
+                }
                 Switch {
+                    visible: !line.nested
                     anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
-                    on: ModuleOptions.isOn(line.modelData.option)
+                    on: !line.nested && ModuleOptions.isOn(line.modelData.option)
                 }
             }
         }

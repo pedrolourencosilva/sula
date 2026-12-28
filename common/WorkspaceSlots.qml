@@ -5,8 +5,8 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.common.options
 
-// The numbers of the workspaces a display has, open or not, for "Empty workspaces": those the rules of Hyprland give it, or
-// 1 to 10 without rules. Asked once, and again when its config changes, only with that option on.
+// The numbers of the workspaces a display has, open or not, for "Empty workspaces": the first of those the rules of
+// Hyprland give it, or from 1 on without rules, as many as were chosen. Asked once, and again when its config changes, only with that option on.
 Singleton {
     id: slots
     readonly property bool wanted: ModuleOptions.emptyWorkspaces
@@ -41,8 +41,10 @@ Singleton {
         if (!known) return [];   // or others would show first, for an instant
         const connected = Hyprland.monitors.values;
         const ruled = rules.filter(rule => connected.some(one => fits(rule, one)));
-        const own = (monitor ? ruled.filter(rule => fits(rule, monitor)) : ruled).map(rule => rule.id);
-        if (own.length > 0) return own;
-        return Array.from({ length: 10 }, (_, i) => i + 1).filter(id => !ruled.some(rule => rule.id === id));   // the others belong to another
+        const count = ModuleOptions.workspaceCount;
+        const own = [].concat(...(monitor ? [monitor] : connected).map(one =>
+            ruled.filter(rule => fits(rule, one)).map(rule => rule.id).sort((a, b) => a - b).slice(0, count)));
+        if (own.length > 0) return [...new Set(own)];
+        return Array.from({ length: count }, (_, i) => i + 1).filter(id => !ruled.some(rule => rule.id === id));   // the others belong to another
     }
 }

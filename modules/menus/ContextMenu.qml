@@ -28,6 +28,7 @@ PopupWindow {
     property var symbols: ({})      // of commands not known below
     property var letters: ({})      // a character in place of the symbol, by command; "" is the title's
     property var switches: ({})     // of commands that turn something on and off: { on, set }. The menu stays
+    property var counts: ({})       // of numbers with less and more: { value, there, least, most, set }. A part of the line over it, there with it
     property var notes: ({})        // at the right of a command: its keys
     property var labels: ({})       // what a command is shown as, when that is not its name: the title of a window
     property string strong: ""      // the command that is the one in use
@@ -56,6 +57,8 @@ PopupWindow {
     onOpenChanged: if (open) pick(-1)
     function pick(index) { if (index >= 0) Menus.keyed = true; picked = index; }
     function take(name) {   // the ones of the strip are numbered after the commands
+        const count = counts[commands[picked]];
+        if (count && (name === "left" || name === "right")) { stepped(name === "left" ? -1 : 1); return; }
         const first = commands.length, last = first + strip.length - 1;
         if (picked >= first && (name === "left" || name === "right")) pick(Math.max(first, Math.min(last, picked + (name === "left" ? -1 : 1))));
         else if (picked >= first && name === "up") pick(first - 1);
@@ -65,11 +68,13 @@ PopupWindow {
         else if ((name === "up" || name === "down") && picked < first) {
             const by = name === "up" ? -1 : 1;
             let to = picked < 0 ? (by > 0 ? 0 : commands.length - 1) : picked + by;
-            while (commands[to] === "") to += by;
+            while (commands[to] === "" || counts[commands[to]]?.there() === false) to += by;
             if (to >= 0 && to < commands.length) pick(to);
         }
     }
+    signal stepped(int by)   // of the line picked with the arrows
     function run(command) {
+        if (counts[command]) return;
         const toggle = switches[command];
         if (toggle) {
             const on = !toggle.on();
@@ -154,13 +159,21 @@ PopupWindow {
     readonly property bool there: open && reveal.value > 0.8 && !reveal.running   // still
     readonly property int pad: 34   // around the box, for its shadow
     readonly property int boxWidth: Math.max(Theme.contextWidth, Math.ceil(lines.implicitWidth) + 2 * Theme.contextPadding)
-    readonly property int boxHeight: lines.implicitHeight + 2 * Theme.contextPadding
+    readonly property int boxHeight: Math.round(lines.implicitHeight) + 2 * Theme.contextPadding
+    // With what may still unfold in it: the window has room for all from the start, and does not change size
+    readonly property int tall: boxHeight + Math.round(folded)
+    readonly property real folded: {
+        let sum = 0;
+        for (let i = 0; i < rows.count; i++) sum += rows.itemAt(i)?.folded ?? 0;
+        return sum;
+    }
+    readonly property int top: up ? tall - boxHeight : 0   // of the box in that room
     // Where the box ends up: at the pointer, slid to fit the screen.
     // The room for the shadow slides with it, so the box stops `pad` short of an edge.
     readonly property int lead: back ? boxWidth : centred && !level ? Math.round(boxWidth / 2) : 0
     readonly property int rise: level ? Math.round(boxHeight / 2) : 0
     readonly property point place: Qt.point(Math.max(pad, Math.min(cursor.x - lead, (screen?.width ?? 0) - boxWidth - pad)),
-        Math.max(pad, Math.min(up ? cursor.y - boxHeight : cursor.y - rise, (screen?.height ?? 0) - boxHeight - pad)))
+        Math.max(pad, Math.min(up ? cursor.y - tall : cursor.y - rise, (screen?.height ?? 0) - tall - pad)))
 
     visible: open || coming || waiting !== null || reveal.value > 0.005
     readonly property bool shown: open || reveal.value > 0.005
@@ -171,13 +184,13 @@ PopupWindow {
     anchor.gravity: (up ? Edges.Top : Edges.Bottom) | Edges.Right
     anchor.adjustment: PopupAdjustment.Slide
     implicitWidth: boxWidth + 2 * pad
-    implicitHeight: boxHeight + 2 * pad
-    mask: Region { x: menu.pad; y: menu.pad; width: menu.shown ? menu.boxWidth : 0; height: menu.shown ? menu.boxHeight : 0 }   // not `item`: it kept the first, small size
+    implicitHeight: tall + 2 * pad
+    mask: Region { x: menu.pad; y: menu.pad + menu.top; width: menu.shown ? menu.boxWidth : 0; height: menu.shown ? menu.boxHeight : 0 }   // not `item`: it kept the first, small size
     // Hyprland blurs popups wherever something is drawn, the shadow too: a hard cut around the box. Asked
     // for only under it (as it grows), which is all that the matte plate needs.
     BackgroundEffect.blurRegion: Region {
         x: menu.pad + Math.round(menu.boxWidth * (1 - menu.grown) * (menu.back ? 1 : menu.centred && !menu.level ? 0.5 : 0))
-        y: menu.pad + Math.round(menu.boxHeight * (1 - menu.grown) * (menu.up ? 1 : menu.level ? 0.5 : 0))
+        y: menu.pad + menu.top + Math.round(menu.boxHeight * (1 - menu.grown) * (menu.up ? 1 : menu.level ? 0.5 : 0))
         width: menu.shown ? Math.round(menu.boxWidth * menu.grown) : 0
         height: menu.shown ? Math.round(menu.boxHeight * menu.grown) : 0
         radius: Theme.contextRadius
@@ -201,7 +214,7 @@ PopupWindow {
                 hideSource: true
                 visible: false
                 width: menu.boxWidth + 2 * parent.margin
-                height: menu.boxHeight + 2 * parent.margin
+                height: menu.tall + 2 * parent.margin
                 sourceRect: Qt.rect(menu.place.x - parent.margin, menu.place.y - parent.margin, width, height)
                 textureSize: Qt.size(width, height)
                 live: true
@@ -222,7 +235,7 @@ PopupWindow {
 
     Item {
         id: box
-        x: menu.pad; y: menu.pad
+        x: menu.pad; y: menu.pad + menu.top
         width: menu.boxWidth
         height: menu.boxHeight
         opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, menu.seen)) * menu.fade   // as GlassReady.unseen
@@ -240,8 +253,8 @@ PopupWindow {
                 readonly property real pad: menu.pad
                 readonly property real radius: Theme.contextRadius
                 readonly property size size: Qt.size(menu.boxWidth, menu.boxHeight)
-                readonly property point origin: Qt.point(capture.item.margin, capture.item.margin)
-                readonly property size whole: Qt.size(menu.boxWidth + 2 * capture.item.margin, menu.boxHeight + 2 * capture.item.margin)
+                readonly property point origin: Qt.point(capture.item.margin, capture.item.margin + menu.top)
+                readonly property size whole: Qt.size(menu.boxWidth + 2 * capture.item.margin, menu.tall + 2 * capture.item.margin)
                 readonly property real through: BarTone.through
                 readonly property color tint: Theme.darkPopup
                 readonly property Item behind: menu.plate
@@ -319,6 +332,7 @@ PopupWindow {
                 Rectangle { x: 10; y: Theme.menuRowHeight + 4; width: parent.width - 20; height: 1; color: Theme.outline }
             }
             Repeater {
+                id: rows
                 model: menu.commands
                 Item {
                     id: line
@@ -326,8 +340,14 @@ PopupWindow {
                     required property int index
                     Layout.fillWidth: true
                     readonly property var toggle: menu.switches[modelData] ?? null
-                    implicitWidth: Theme.menuIndent + label.wide + 20 + (toggle ? 30 + Theme.menuIndent : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
-                    implicitHeight: modelData ? Theme.menuRowHeight : Theme.contextGap
+                    readonly property var count: menu.counts[modelData] ?? null
+                    readonly property real folded: count ? Theme.menuRowHeight - implicitHeight : 0
+                    visible: unfold.value > 0.01
+                    clip: unfold.value < 1
+                    opacity: unfold.veil() * Math.min(1, unfold.value)
+                    Spring { id: unfold; moves: true; target: line.count?.there() === false ? 0 : 1 }
+                    implicitWidth: Theme.menuIndent + label.wide + 20 + (count ? stepper.implicitWidth : toggle ? 30 + Theme.menuIndent : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
+                    implicitHeight: modelData ? Theme.menuRowHeight * Math.max(0, Math.min(1, unfold.value)) : Theme.contextGap
 
                     Rectangle {
                         visible: !line.modelData
@@ -347,7 +367,7 @@ PopupWindow {
                             yScale: push.factor
                         }
                         PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
-                        QuickSpring { id: glow; quick: true; target: mouse.containsMouse && !Menus.keyed || menu.picked === line.index ? 1 : 0 }
+                        QuickSpring { id: glow; quick: true; target: mouse.containsMouse && !line.count && !Menus.keyed || menu.picked === line.index ? 1 : 0 }
                     }
                     Label {
                         visible: text !== ""
@@ -357,7 +377,7 @@ PopupWindow {
                         font.pixelSize: Theme.smallIconSize
                     }
                     Icon {
-                        visible: line.modelData !== "" && !(line.modelData in menu.letters)
+                        visible: line.modelData !== "" && !line.count && !(line.modelData in menu.letters)
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         path: menu.symbolOf(line.modelData)
                         size: Theme.smallIconSize
@@ -389,6 +409,17 @@ PopupWindow {
                             last = Qt.point(e.x, e.y);
                         }
                         onClicked: menu.run(line.modelData)
+                    }
+                    Stepper {
+                        id: stepper
+                        visible: line.count !== null
+                        enabled: menu.open
+                        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                        value: line.count?.value() ?? 0
+                        least: line.count?.least ?? 0
+                        most: line.count?.most ?? 0
+                        onChosen: value => line.count.set(value)
+                        Connections { target: line.count ? menu : null; function onStepped(by) { if (menu.picked === line.index) stepper.step(by); } }
                     }
                 }
             }
