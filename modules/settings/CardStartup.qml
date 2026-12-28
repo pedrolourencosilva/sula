@@ -42,7 +42,6 @@ Column {
                 Switch {
                     anchors.verticalCenter: parent?.verticalCenter
                     on: entry.startup?.enabled ?? false
-                    activeColor: Theme.settingsAccent()
                 }
             }
         }
