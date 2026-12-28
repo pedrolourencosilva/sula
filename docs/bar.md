@@ -34,7 +34,13 @@ The bar can be on any side of the screen, but not on the same side as the [dock]
 
 ## Workspaces
 
-Each bar shows the workspaces on its own monitor. With more than one monitor, right click them and turn on **All displays** to see every monitor's on every bar, with the one in use highlighted.
+Each bar shows the workspaces open on its own monitor. Right click them for more:
+
+- **All displays:** every monitor's, the same on every bar, with the one in use highlighted. Only with more than one monitor.
+- **Numbers:** numbers in place of the dots, and the first letter of the named ones.
+- **Empty workspaces:** the ones not open too. They are those your Hyprland rules give the monitor, or 1 to 10.
+
+At most ten show at once. A tiny dot at an end means there are more.
 
 ## Choose the monitors
 
