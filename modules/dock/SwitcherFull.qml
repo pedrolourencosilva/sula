@@ -72,7 +72,7 @@ Item {
             opacity: index === full.showing && ready ? 1 : full.unseen   // from one to the other in one frame
             Timer {
                 interval: full.settle
-                running: full.on && (shot.now || shot.next) && shot.source === null && shot.tries < 4
+                running: full.on && Captures.calm && (shot.now || shot.next) && shot.source === null && shot.tries < 4
                 onTriggered: {
                     if (shot.modelData.size[0] < 1 || shot.modelData.size[1] < 1) return;
                     shot.source = Hyprland.toplevels.values.find(w => "0x" + w.address === shot.modelData.address)?.wayland ?? null;

@@ -117,7 +117,7 @@ Item {
 
             Timer {
                 interval: shot.now ? preview.settle : 1
-                running: preview.on && shot.needed && !shot.wanted
+                running: preview.on && Captures.calm && shot.needed && !shot.wanted
                 onTriggered: {
                     shot.wanted = true;
                     // Hyprland gives a crowded window a negative size, and a capture of it, or of one that is gone, ends the shell

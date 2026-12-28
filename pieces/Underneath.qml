@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.common.state
 
 // What is under a strip of the screen with no sula in it: the wallpaper and the windows there, each window captured on
 // its own (a capture of the screen would hold the dock itself), then blurred once. Taken again only when the windows
@@ -76,16 +77,18 @@ Item {
                 required property var modelData
                 // A capture that fails (a window that has just opened, with nothing drawn yet) ends for good, and says nothing: with
                 // no picture, only a new source starts another. A few tries by itself, then one at each event.
-                property bool on: true
+                property bool on: false
                 property int tries: 0
                 function insist() { if (!hasContent && tries < 5) { tries++; settle.restart(); } }
                 function take() {
+                    if (!Captures.calm) { settle.restart(); return; }
                     if (hasContent) { captureFrame(); return; }
                     on = false;
                     on = true;
                     insist();
                 }
-                Component.onCompleted: insist()
+                // One that comes under the strip because another closed waits as well
+                Component.onCompleted: { if (Captures.calm) on = true; insist(); }
                 readonly property var ipc: modelData.lastIpcObject
                 x: ipc.at[0] - under.screen.x - under.part.x
                 y: ipc.at[1] - under.screen.y - under.part.y
