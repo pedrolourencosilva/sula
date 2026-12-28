@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.options
 
-// The shortcuts of Sula: each line ends in its keys. Only these can be changed; what is in the user's
+// The shortcuts of Sula: each line ends in its keys, and lights up whole under the pointer, so that it shows whose they are. Only these can be changed; what is in the user's
 // own Hyprland config is not touched. Twice as high as the other lists: a few at a time were hard to go through.
 Column {
     id: card
@@ -25,7 +25,9 @@ Column {
                 key: "Shortcut " + modelData
                 text: Shortcuts.names[modelData]
                 note: chip.note
-                clickable: false
+                takesKeys: false   // the arrows go to the keys, and from them to what is beside
+                warm: chip.picked || chip.waiting || noKeys.pointed || cross.pointed
+                onChosen: chip.toggle()
                 CardUndo {   // while the new keys are waited for
                     id: noKeys
                     text: "None"
@@ -41,8 +43,9 @@ Column {
                     actionId: entry.modelData
                     value: Shortcuts.keysOf(entry.modelData) || (Shortcuts.unsure(entry.modelData) ? "Unknown" : "None")
                     ownerName: card.whose
+                    light: entry.light
                 }
-                CardCross { anchors.verticalCenter: parent.verticalCenter; visible: entry.changed; onClicked: Shortcuts.reset(entry.modelData) }
+                CardCross { id: cross; anchors.verticalCenter: parent.verticalCenter; visible: entry.changed; onClicked: Shortcuts.reset(entry.modelData) }
             }
         }
     }

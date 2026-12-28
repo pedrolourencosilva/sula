@@ -46,8 +46,10 @@ Item {
     property bool picked: false
     property bool turned: false      // what it unfolds is out
     readonly property bool arrow: unfolds
-    readonly property bool takesKeys: clickable && usable
+    property bool takesKeys: clickable && usable
     readonly property bool pointed: mouse.containsMouse && !Menus.keyed || picked
+    property bool warm: false        // lit by what it holds: that has the pointer or the keys
+    readonly property real light: glow.value
     readonly property var inner: [end, under]
     function press() { chosen(); }
 
@@ -74,7 +76,7 @@ Item {
             color: Theme.highlight
             opacity: glow.value
             transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
-            QuickSpring { id: glow; quick: true; target: line.clickable && line.pointed || line.found ? 1 : 0 }
+            QuickSpring { id: glow; quick: true; target: line.clickable && line.pointed || line.warm || line.found ? 1 : 0 }
             PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
         }
         MouseArea {

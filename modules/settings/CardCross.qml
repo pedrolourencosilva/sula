@@ -10,6 +10,7 @@ Item {
     height: width
     // For the arrows (MenuKeys)
     property bool picked: false
+    readonly property bool pointed: mouse.containsMouse || picked
     readonly property bool takesKeys: true
     function press() { Cove.tap(); clicked(); }
     PickRing { on: cross.picked; around: cross.width / 2 }
@@ -20,7 +21,7 @@ Item {
         scale: push.factor
         color: BarTone.lit(lit.value)
     }
-    Spring { id: lit; target: mouse.containsMouse || cross.picked ? 1 : 0 }
+    Spring { id: lit; target: cross.pointed ? 1 : 0 }
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
     MouseArea {
         id: mouse

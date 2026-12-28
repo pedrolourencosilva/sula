@@ -5,7 +5,7 @@ import qs.common
 import qs.common.options
 import qs.services
 
-// The keys of one shortcut, as a key to click. A click waits for the new keys (the modifiers show as
+// The keys of one shortcut, as a key. A click anywhere in its line (`toggle`) waits for the new keys (the modifiers show as
 // they go down); Escape or another click gives up. Keys that are refused shake the key, with a soft red
 // glow, and say why under the name. The checking is Shortcuts', which never changes anything until
 // the keys are free. Backspace leaves it with none, as in GNOME; so does the button beside it (CardShortcuts).
@@ -15,6 +15,7 @@ Item {
     property string value
     property var ownerName: collision => "another shortcut"   // who has the keys asked for
     property bool waiting: false
+    property real light: 0             // of its line, under the pointer
     property string held: ""           // the modifiers down now
     property string note: ""
     implicitWidth: label.implicitWidth + 24
@@ -74,17 +75,15 @@ Item {
     }
 
     Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
-    Spring { id: glowLevel; target: over.containsMouse || over.pressed || chip.waiting || chip.picked ? 1 : 0 }
-    PressSpring { id: push; held: over.pressed; contentSize: chip.width }
+    Spring { id: glowLevel; target: chip.waiting || chip.picked ? 1 : 0 }
     Item {
         anchors.fill: parent
-        scale: push.factor
         transform: Translate { x: shake.value }
         Rectangle {
             anchors.fill: parent
             radius: Theme.settingsButtonRadius
             color: Qt.alpha(Theme.settingsTileColor,
-                Theme.settingsTileColor.a + (Theme.highlight.a - Theme.settingsTileColor.a) * Math.max(0, Math.min(1, glowLevel.value)))
+                Theme.settingsTileColor.a + (Theme.highlight.a - Theme.settingsTileColor.a) * Math.max(0, Math.min(1, Math.max(glowLevel.value, chip.light))))
             border { width: chip.waiting ? 1 : 0; color: Theme.text }
             RefusedGlow { id: glow }
             PickRing { on: chip.picked && !chip.waiting }
@@ -93,8 +92,7 @@ Item {
             id: label
             anchors.centerIn: parent
             text: !chip.waiting ? chip.value : chip.held !== "" ? chip.held + " + …" : "Press the new keys"
-            color: chip.waiting ? Theme.text : Theme.dimmed
+            color: chip.waiting ? Theme.text : BarTone.lit(chip.light)
         }
     }
-    MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: chip.toggle() }
 }
