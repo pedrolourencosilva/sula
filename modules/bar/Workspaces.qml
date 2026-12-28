@@ -14,8 +14,8 @@ Grid {   // one line, or one column on an upright bar
     Repeater {
         id: repeater
         model: Hyprland.workspaces.values
-            .filter(w => w.id > 0 && w.monitor === row.monitor)
-            .sort((a, b) => a.id - b.id)
+            .filter(w => !w.name.startsWith("special") && w.monitor === row.monitor)
+            .sort((a, b) => a.id > 0 && b.id > 0 ? a.id - b.id : (b.id > 0) - (a.id > 0) || a.name.localeCompare(b.name))   // named ones may all share one id: after the numbers, by name
 
         Item {
             id: dot

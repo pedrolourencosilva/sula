@@ -10,12 +10,12 @@ Item {
     property real limit: 320   // the longest it gets
     required property var monitor
 
-    // Last focused window of each workspace: { workspace id: window }
+    // Last focused window of each workspace: { workspace name: window } (named workspaces may all share one id)
     property var lastFocused: ({})
     function remember() {
         const window = Hyprland.activeToplevel;
         if (window && window.workspace)
-            lastFocused = Object.assign({}, lastFocused, { [window.workspace.id]: window });
+            lastFocused = Object.assign({}, lastFocused, { [window.workspace.name]: window });
     }
     Connections {
         target: Hyprland
@@ -27,7 +27,7 @@ Item {
         const ws = monitor?.activeWorkspace;
         if (!ws) return null;
         const open = ws.toplevels.values;
-        const last = lastFocused[ws.id];
+        const last = lastFocused[ws.name];
         return open.includes(last) ? last : (open[0] ?? null);
     }
 

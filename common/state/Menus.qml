@@ -56,9 +56,9 @@ Singleton {
         model: Hyprland.monitors.values
         QtObject {
             required property var modelData
-            readonly property int shown: modelData.activeWorkspace?.id ?? 0
-            property int before: 0
-            onShownChanged: { if (before !== 0 && shown !== 0) Menus.left(modelData.name); if (shown !== 0) before = shown; }
+            readonly property string shown: modelData.activeWorkspace?.name ?? ""   // not the id: named ones may all share one
+            property string before: ""
+            onShownChanged: { if (before !== "" && shown !== "") Menus.left(modelData.name); if (shown !== "") before = shown; }
             Component.onCompleted: before = shown
         }
     }

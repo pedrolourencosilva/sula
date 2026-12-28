@@ -87,7 +87,7 @@ Singleton {
             onStreamFinished: {
                 let list = [];
                 try { list = JSON.parse(text); } catch (e) {}
-                list = list.filter(c => c.mapped && !c.hidden && c.workspace.id > 0)
+                list = list.filter(c => c.mapped && !c.hidden && !c.workspace.name.startsWith("special"))
                     .sort((a, b) => a.focusHistoryID - b.focusHistoryID);
                 if (list.length === 0) { switcher.close(); return; }
                 const before = list[1] ?? list[0], order = [];

@@ -9,14 +9,14 @@ Spring {
     required property var monitor
     required property bool kept   // something is open in the bar
     readonly property bool on: WorkspaceSlide.wanted && (Place.upright ? WorkspaceSlide.sideways : WorkspaceSlide.vertical)
-    readonly property int shown: monitor?.activeWorkspace?.id ?? 0
-    property int before: 0
+    readonly property string shown: monitor?.activeWorkspace?.name ?? ""   // not the id: named ones may all share one
+    property string before: ""
     onShownChanged: {
         const last = before;
-        if (shown === 0) return;
+        if (shown === "") return;
         before = shown;
-        if (last === 0 || !on || kept) return;
-        if (!Hyprland.toplevels.values.some(w => w.workspace && (w.workspace.id === shown || w.workspace.id === last))) return;   // nothing crosses it
+        if (last === "" || !on || kept) return;
+        if (!Hyprland.toplevels.values.some(w => w.workspace && (w.workspace.name === shown || w.workspace.name === last))) return;   // nothing crosses it
         target = 1;
         back.restart();
     }
