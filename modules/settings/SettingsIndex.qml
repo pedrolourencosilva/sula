@@ -122,7 +122,7 @@ Scope {
         add("power", "When inactive", "Sleep after", Icons.sleep, "suspend idle");
         add("power", "Battery", "Charge limit", Icons.batteryLimit, "battery limit health");
         add("input", "Keyboard", "Keyboard layouts", Icons.globe, "language keys");
-        add("input", "", "Keyboard shortcuts", Icons.keyboard, "keys bindings");
+        add("input", "Keyboard", "Keyboard shortcuts", Icons.keyboard, "keys bindings keybinds hotkeys", "Keyboard shortcuts", "Keyboard shortcuts");
         add("input", "Keyboard layouts", "Add a layout", Icons.globe, "language keys", "Add a layout", "Keyboard layouts");
         add("input", "Mouse", "Natural scrolling", Icons.scrolling, "mouse wheel direction", "Mouse natural scrolling");
         add("input", "Touchpad", "Natural scrolling", Icons.scrolling, "touchpad direction");
@@ -139,7 +139,7 @@ Scope {
         add("about", "Feedback", "Report a problem", Icons.edit, "bug crash issue github feedback");
         add("about", "Credits", "Weather data", Icons.partlyCloudy, "open-meteo forecast source licence");
         for (const id in Shortcuts.names)
-            add("input", "Keyboard shortcuts", Shortcuts.names[id] + " shortcut", Icons.keyboard, "keys binding hotkey", "Shortcut " + id);
+            add("input", "Keyboard shortcuts", Shortcuts.names[id] + " shortcut", Icons.keyboard, "keys binding hotkey", "Shortcut " + id, "Keyboard shortcuts");
 
         // What is set where it is, in "Edit bar & widgets": the modules of the bar, with the options of each, and the widgets.
         const place = (id, name, icon, where, words, can, open) => list.push({ id: id, name: name, icon: icon, genericName: where, category: where,

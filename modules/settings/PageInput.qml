@@ -21,25 +21,20 @@ Column {
         onToggled: value => TouchpadOptions.set(field, value)
     }
 
-    SettingSection {   // open and first: under a line to unfold nobody found them
-        id: shortcuts
-        readonly property bool found: page.view.found === "Keyboard shortcuts"
-        onFoundChanged: if (found) page.view.reveal(shortcuts)
-        Component.onCompleted: if (found) page.view.reveal(shortcuts)
-        title: "Keyboard shortcuts"
-        icon: Icons.keyboard
-        visible: Shortcuts.readable
-        note: list.note
-        CardShortcuts { id: list; view: page.view }
-    }
     SettingSection {
         title: "Keyboard"
-        icon: Icons.globe
-        visible: page.view.support.layouts
+        icon: Icons.keyboard
         SettingRows {
             SettingGroup {
                 view: page.view
+                text: "Keyboard shortcuts"
+                visible: Shortcuts.readable
+                content: CardShortcuts { view: page.view }
+            }
+            SettingGroup {
+                view: page.view
                 text: "Keyboard layouts"
+                visible: page.view.support.layouts
                 content: CardLayouts { view: page.view }
             }
         }

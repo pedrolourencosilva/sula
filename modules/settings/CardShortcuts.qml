@@ -3,19 +3,21 @@ import qs.common
 import qs.common.options
 
 // The shortcuts of Sula: each line ends in its keys. Only these can be changed; what is in the user's
-// own Hyprland config is not touched.
-SettingRows {
+// own Hyprland config is not touched. All of them in sight, with no scroll of their own: seven at a time were hard to go through.
+Column {
     id: card
     required property var view
-    readonly property string note: Shortcuts.error !== "" ? "Could not read the shortcuts."
-        : Shortcuts.applyError !== "" ? "Could not save the shortcut. Try again."
-        : "Select a shortcut, then press the new keys. Select × to restore the default."
     Component.onCompleted: Shortcuts.refresh()
 
     function whose(collision) {
         return collision?.actionId ? Shortcuts.names[collision.actionId] ?? "another shortcut" : "your Hyprland config";
     }
 
+    CardNote {
+        text: Shortcuts.error !== "" ? "Could not read the shortcuts."
+            : Shortcuts.applyError !== "" ? "Could not save the shortcut. Try again."
+            : "Select a shortcut, then press the new keys. Select × to restore the default."
+    }
     Repeater {
         model: Object.keys(Shortcuts.names)
         SettingLine {

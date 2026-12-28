@@ -31,7 +31,7 @@ StandingCard {
         ...["clipboard", "screenshot", "edit", "settings"].map(id => Actions.usable.find(action => action.id === id)).filter(action => action).map(action => ({
             name: ({ clipboard: "Clipboard history", settings: "Settings" })[action.id] ?? action.name, icon: action.icon, keys: Actions.keysOf(action), run: action.run })),
         ...(Shortcuts.readable ? [{ name: "Keyboard shortcuts", icon: Icons.keyboard, keys: "",
-            run: () => Settings.show({ page: "input", id: "Keyboard shortcuts", genericName: "Keyboard & mouse" }) }] : []),
+            run: () => Settings.show({ page: "input", card: "Keyboard shortcuts", id: "Keyboard shortcuts", genericName: "Keyboard" }) }] : []),
         ...(card.themed ? [{ name: "Theme other apps", icon: Icons.palette, keys: "",
             run: () => Settings.show({ page: "appearance", card: "App appearance", id: "App appearance", genericName: "Material" }) }] : [])
     ]
