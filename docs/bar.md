@@ -34,7 +34,7 @@ The bar can be on any side of the screen, but not on the same side as the [dock]
 
 ## Workspaces
 
-Each bar shows the workspaces on its own monitor. With more than one monitor, right click them and turn on **All displays** to see every monitor's, in order. The one another monitor shows is dimmer.
+Each bar shows the workspaces on its own monitor. With more than one monitor, right click them and turn on **All displays** to see every monitor's on every bar, with the one in use highlighted.
 
 ## Choose the monitors
 

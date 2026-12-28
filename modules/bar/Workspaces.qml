@@ -6,8 +6,8 @@ import qs.common.options
 import qs.common.state
 import qs.services
 
-// One dot per workspace on this screen; the active one stretches into a pill. With those of all the displays (an option), still
-// one line by number, so that one that changes display stays in its place: the one another display shows is a pill too, dimmed.
+// One dot per workspace on this screen; the active one stretches into a pill. With those of all the displays (an option), the
+// same line on every bar, by number, as if they were one display: the pill is the one in use, wherever it is.
 Grid {   // one line, or one column on an upright bar
     columns: Place.upright ? 1 : 1000
     id: row
@@ -47,6 +47,7 @@ Grid {   // one line, or one column on an upright bar
             required property var modelData
             required property int index
             readonly property bool here: modelData.monitor === row.monitor
+            readonly property bool lit: row.wanted ? modelData.focused : modelData.active
             readonly property real part: here ? 1 : row.part
             width: Place.upright ? Theme.barHeight : (stretch.value + 6) * part
             height: Place.upright ? (stretch.value + 6) * part : Theme.barHeight
@@ -69,11 +70,11 @@ Grid {   // one line, or one column on an upright bar
                     target: dot.modelData
                     function onUrgentChanged() { if (dot.modelData.urgent) { pulse.velocity = 5; pulse.start(); } }
                 }
-                Spring { id: stretch; moves: true; target: dot.modelData.active ? 22 : 8 }
+                Spring { id: stretch; moves: true; target: dot.lit ? 22 : 8 }
                 Spring {
                     id: strength
-                    target: dot.modelData.active && dot.here ? row.ink.a
-                          : dot.modelData.active || mouse.containsMouse ? Theme.dimmed.a : 0.32
+                    target: dot.lit ? row.ink.a
+                          : mouse.containsMouse ? Theme.dimmed.a : 0.32
                 }
             }
 
