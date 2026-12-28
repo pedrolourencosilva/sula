@@ -51,7 +51,9 @@ Item {
                     const on = !ModuleOptions.isOn(modelData.option);
                     if (ModuleOptions.set(modelData.option, on)) Cove.toggle(on);
                 }
+                readonly property var step: modelData.count && ModuleOptions.isOn(modelData.option) ? by => stepper.item.step(by) : null   // the arrows (MenuKeys)
                 Loader {
+                    id: stepper
                     active: !!line.modelData.count
                     anchors { right: parent.right; rightMargin: 2 + 30 + 6; verticalCenter: parent.verticalCenter }
                     sourceComponent: Stepper {
