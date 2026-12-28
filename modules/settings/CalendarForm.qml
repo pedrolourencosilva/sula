@@ -52,9 +52,9 @@ Item {
         readonly property Item field: address
         function press() { form.submit(); }
         width: parent.width - add.width - 8
-        height: Theme.settingsItem
-        radius: Theme.menuRadius
-        color: Theme.settingsTileColor
+        height: Theme.settingsAction
+        radius: Theme.tileRadius
+        color: Theme.highlight
         transform: Translate { x: shake.value }
         RefusedGlow { id: glow }
         Label { x: 16; height: parent.height; verticalAlignment: Text.AlignVCenter; visible: address.text === ""; text: "Calendar URL"; color: Theme.dimmed }
@@ -70,25 +70,25 @@ Item {
     Item {
         id: add
         anchors.right: parent.right
-        width: 88
-        height: Theme.settingsItem
+        width: caption.implicitWidth + 2 * Theme.settingsInset
+        height: Theme.settingsAction
         property bool picked: false
         readonly property bool takesKeys: true
         function press() { form.submit(); }
         Rectangle {
             anchors.fill: parent
             PickRing { on: add.picked }
-            radius: Theme.menuRadius
-            color: address.text === "" ? Theme.settingsTileColor : Theme.text
+            radius: Theme.tileRadius
+            color: address.text === "" ? Theme.highlight : Theme.text
             scale: press.factor
-            Label { anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: address.text === "" ? Theme.disabled : Theme.inverse }
+            Label { id: caption; anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: address.text === "" ? Theme.disabled : Theme.inverse }
         }
         PressSpring { id: press; held: over.pressed; contentSize: add.width }
         MouseArea { id: over; anchors.fill: parent; onClicked: form.submit() }
     }
     Item {   // the help, only when asked for
         id: ask
-        y: Theme.settingsItem + 8
+        y: Theme.settingsAction + 8
         width: 2 * Theme.settingsInset + words.width + Theme.contextPadding + chevron.width
         height: Theme.settingsButton
         property bool picked: false
