@@ -137,7 +137,7 @@ Item {
                             Mini {
                                 id: front
                                 look: Widgets.look(pile.modelData.kind, pile.modelData.versions[0])
-                                place: Qt.rect(pile.x + piles.edit.inset.x, piles.line + piles.edit.inset.y, 0, 0)
+                                place: Qt.rect(pile.x + piles.x, piles.line + piles.y, 0, 0)
                                 scale: 1 + 0.05 * lit.value
                             }
                         }
@@ -225,7 +225,7 @@ Item {
                                 x: piles.around
                                 y: piles.around
                                 look: Widgets.look(loader.modelData.kind, one.modelData)
-                                place: Qt.rect(one.toX + piles.edit.inset.x, one.toY + piles.edit.inset.y, 0, 0)
+                                place: Qt.rect(one.toX + piles.x, one.toY + piles.y, 0, 0)
                             }
                         }
                         RectangularShadow {   // the name may fall on the wallpaper, on a small screen
