@@ -6,7 +6,7 @@ Item {
     id: grid
     property int columns: 4
     property int rows: 1
-    readonly property int gap: 8
+    readonly property int gap: 6
     property int cellHeight: Theme.controlTileHeight
     function place(cell) {
         const wide = (width + gap) / columns, high = cellHeight + gap, x = Math.round(cell.x * wide);

@@ -34,7 +34,7 @@ Item {
 
     readonly property bool named: detail !== ""
     readonly property bool tall: cell.height > 1   // the symbol above the names, not beside them
-    readonly property int margin: 13
+    readonly property int margin: 12
 
     readonly property real glow: Math.max(0, Math.min(1, lit.value))
     function between(a, b) { return Qt.rgba(a.r + (b.r - a.r) * glow, a.g + (b.g - a.g) * glow, a.b + (b.b - a.b) * glow, a.a + (b.a - a.a) * glow); }
@@ -77,7 +77,7 @@ Item {
         id: symbol
         x: tile.named || tile.line ? tile.margin : (parent.width - width) / 2
         y: tile.tall ? tile.margin : (parent.height - height) / 2
-        size: tile.line ? Theme.iconSize : Theme.largeIconSize
+        size: tile.tall ? Theme.largeIconSize : Theme.iconSize
         path: tile.icon
         color: tile.ink
         scale: push.factor
@@ -85,7 +85,7 @@ Item {
     Column {
         id: names
         visible: tile.named
-        x: tile.tall ? tile.margin : symbol.x + symbol.width + 9
+        x: tile.tall ? tile.margin : symbol.x + symbol.width + 8
         y: tile.tall ? parent.height - height - tile.margin + 2 : Math.round((parent.height - height) / 2)
         width: parent.width - x - 9
         Label { width: parent.width; elide: Text.ElideRight; text: tile.text; color: tile.ink; font.weight: Theme.strongWeight }

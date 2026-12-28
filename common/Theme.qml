@@ -138,8 +138,8 @@ Singleton {
     readonly property int menuIndent: iconSize + 10   // under the text of a line with an icon
     readonly property int tileHeight: Math.round(40 * grow)
     readonly property int tileRadius: 10
-    readonly property int controlTileHeight: Math.round(56 * grow)   // one square of the control centre
-    readonly property int controlTileRadius: 14
+    readonly property int controlTileHeight: Math.round(48 * grow)   // one square of the control centre
+    readonly property int controlTileRadius: 11
     readonly property int scrollLine: 3        // where a long list is (ScrollLine)
     readonly property int scrollLineHeld: 7    // under the pointer, to be dragged
     readonly property int scrollLineGap: 3     // from the side of the list

@@ -65,7 +65,7 @@ Item {
         }
     }
 
-    implicitWidth: Math.round(320 * Theme.grow)   // the names of the tiles fit with larger text
+    implicitWidth: Math.round(300 * Theme.grow)   // the names of the tiles fit with larger text
     implicitHeight: column.implicitHeight + 32 - (powerList.open ? ring : 0)
 
     function run(...command) {
@@ -108,7 +108,7 @@ Item {
             }
             Tile {
                 text: "Bluetooth"
-                detail: !on ? "Off" : menu.paired.length > 1 ? menu.paired.length + " devices" : menu.paired[0]?.name || "Not connected"
+                detail: !on ? "Off" : menu.paired.length > 1 ? menu.paired.length + " devices" : menu.paired[0]?.name || "No devices"
                 icon: on ? Icons.bluetooth : Icons.bluetoothOff
                 visible: menu.hasBluetooth
                 enabled: menu.adapter !== null
@@ -249,7 +249,7 @@ Item {
 
             TileGrid {
                 id: ends
-                x: 8; y: 8
+                x: 8; y: power.gap
                 width: parent.width - 16
                 height: implicitHeight
                 columns: 2
