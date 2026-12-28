@@ -7,18 +7,18 @@ Sula sets these the first time you use it, except those that your Hyprland confi
 | `Super + Space` | [Launcher](launcher.md) |
 | `Super + V` | [Clipboard history](clipboard.md) |
 | `Super + .` | Emoji |
+| `Print` | [Screenshot](screenshots.md) |
+| `Super + Shift + C` | [Colour picker](screenshots.md#colour-picker) |
+| `Alt + Tab` | [Next window](dock.md#window-switcher) |
+| `Alt + Shift + Tab` | Previous window |
 | `Super + A` | [Control centre](bar.md) |
 | `Super + N` | Notifications |
 | `Super + M` | Media, while something plays |
 | `Super + I` | [Settings](settings.md) |
-| `Alt + Tab` | [Next window](dock.md#window-switcher) |
-| `Alt + Shift + Tab` | Previous window |
-| `Print` | [Screenshot](screenshots.md) |
-| `Super + Shift + C` | [Colour picker](screenshots.md#colour-picker) |
 | `Super + Shift + W` | [Wallpapers](wallpaper.md) |
 | `Super + L` | [Lock screen](lock-screen.md) |
 
-If `Super + V` or `Super + M` is taken, Sula tries it with `Shift`. Network, Calendar and Edit bar & widgets have no shortcut until you give them one.
+If `Super + V` or `Super + M` is taken, Sula tries it with `Shift`. Calendar, Network, Edit bar & widgets and Sleep have no shortcut until you give them one.
 
 The shortcut of a menu also closes it.
 
@@ -39,18 +39,19 @@ hl.bind("SUPER + X", hl.dsp.global("sula:launcher"))
 | `sula:launcher` | Launcher |
 | `sula:clipboard` | Clipboard history |
 | `sula:emoji` | Emoji |
-| `sula:control` | Control centre |
-| `sula:notices` | Notifications |
-| `sula:network` | Network |
-| `sula:media` | Media |
-| `sula:calendar` | Calendar |
-| `sula:settings` | Settings |
-| `sula:edit` | Edit bar & widgets |
-| `sula:switcher`, `sula:switcher-back` | Next and previous window |
 | `sula:screenshot` | Screenshot |
 | `sula:color-picker` | Colour picker |
+| `sula:switcher`, `sula:switcher-back` | Next and previous window |
+| `sula:control` | Control centre |
+| `sula:notices` | Notifications |
+| `sula:calendar` | Calendar |
+| `sula:media` | Media |
+| `sula:network` | Network |
+| `sula:settings` | Settings |
+| `sula:edit` | Edit bar & widgets |
 | `sula:wallpapers` | Wallpapers |
 | `sula:lock` | Lock screen |
+| `sula:sleep` | Sleep |
 
 ## Volume and brightness keys
 

@@ -99,6 +99,7 @@ ShellRoot {
     // Print: a region of the frozen screens to the clipboard
     GlobalShortcut { appid: "sula"; name: "screenshot"; onPressed: if (!colorPicker.open && !Sketch.open) Screenshot.toggle() }
     GlobalShortcut { appid: "sula"; name: "lock"; onPressed: Quickshell.execDetached(["loginctl", "lock-session"]) }   // hypridle decides what locks
+    GlobalShortcut { appid: "sula"; name: "sleep"; onPressed: Quickshell.execDetached(["systemctl", "suspend"]) }   // hypridle locks first
     ScreenshotWindow {}
     ShotBackdrop {}  // under the two below: first, so that it is stacked first
     ShotPreview {}   // what was taken, in a corner

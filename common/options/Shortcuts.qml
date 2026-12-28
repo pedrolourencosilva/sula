@@ -11,14 +11,18 @@ Singleton {
     readonly property var actions: [
         "volume", "microphone", "brightness", "capslock", "launcher", "clipboard",
         "wallpapers", "control", "network", "media", "calendar", "notices", "settings", "edit",
-        "switcher", "switcher-back", "screenshot", "color-picker", "emoji", "lock"
+        "switcher", "switcher-back", "screenshot", "color-picker", "emoji", "lock", "sleep"
     ]
     // What the person sees of them. The others are keys of the keyboard's own (volume, brightness…).
-    readonly property var names: ({
-        launcher: "Launcher", clipboard: "Clipboard", emoji: "Emoji", wallpapers: "Wallpapers", control: "Control centre",
-        network: "Network", media: "Media", calendar: "Calendar", notices: "Notifications", settings: "Settings", edit: "Edit bar & widgets",
-        switcher: "Next window", "switcher-back": "Previous window", screenshot: "Screenshot", "color-picker": "Colour picker", lock: "Lock screen"
-    })
+    // In the order they are listed: what is typed in, what reads the screen, windows, menus of the bar, how sula looks, leaving.
+    readonly property var names: Object.assign({
+        launcher: "Launcher", clipboard: "Clipboard", emoji: "Emoji",
+        screenshot: "Screenshot", "color-picker": "Colour picker",
+        switcher: "Next window", "switcher-back": "Previous window",
+        control: "Control centre", notices: "Notifications", calendar: "Calendar", media: "Media", network: "Network",
+        settings: "Settings", edit: "Edit bar & widgets", wallpapers: "Wallpapers",
+        lock: "Lock screen"
+    }, state.canSleep ? { sleep: "Sleep" } : {})
     readonly property var keyNames: ({ space: "Space", return: "Return", tab: "Tab", backspace: "Backspace", print: "Print",
         left: "←", right: "→", up: "↑", down: "↓", prior: "Page up", next: "Page down", home: "Home", end: "End",
         insert: "Insert", delete: "Delete", menu: "Menu", escape: "Esc", period: ".", comma: ",", slash: "/", minus: "-", equal: "=",
@@ -92,6 +96,7 @@ Singleton {
     QtObject {
         id: state
         property var bindings: []
+        property bool canSleep: true
         property bool ready: false
         property string error: ""
         property bool pending: false
@@ -466,6 +471,12 @@ Singleton {
             collisions: error ? [] : collisions });
     }
 
+    Process {   // once: some machines cannot
+        running: true
+        command: ["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "CanSuspend"]
+        stdout: StdioCollector { onStreamFinished: if (text.trim() !== "") state.canSleep = /"(yes|challenge)"/.test(text) }
+        stderr: StdioCollector {}
+    }
     Process {
         id: reader
         command: ["timeout", "3s", "hyprctl", "-j", "binds"]
