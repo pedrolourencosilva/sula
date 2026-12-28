@@ -100,6 +100,8 @@ Scope {
                                 id: words
                                 visible: hand.writing
                                 color: Sketch.ink
+                                selectionColor: Qt.alpha(Sketch.ink, Theme.highlight.a)   // of its own ink: seen on any picture the words are
+                                selectedTextColor: color
                                 font { family: Theme.fontFamily; pixelSize: Theme.shotText * win.ratio; weight: Theme.strongWeight; features: ({ "tnum": 1 }) }
                                 renderType: Text.CurveRendering
                                 cursorDelegate: TextCursor { field: words; tint: Sketch.ink; width: 1.5 * win.ratio }

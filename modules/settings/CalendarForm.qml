@@ -62,6 +62,7 @@ Item {
             id: address
             anchors { fill: parent; leftMargin: 16; rightMargin: 44 }
             readOnly: form.waiting
+            selectionColor: Theme.settingsSelection(Theme.highlight)   // as the other fields of the settings
             onAccepted: form.submit()
         }
         Wheel { anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } turning: form.waiting }

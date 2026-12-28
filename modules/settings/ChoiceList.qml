@@ -58,6 +58,8 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
             clip: text !== ""
             color: Theme.text
+            selectionColor: Theme.settingsSelection(Theme.highlight)
+            selectedTextColor: Theme.text
             renderType: TextInput.CurveRendering
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
