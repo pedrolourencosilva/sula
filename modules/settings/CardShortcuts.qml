@@ -7,6 +7,7 @@ import qs.common.options
 Column {
     id: card
     required property var view
+    property string changing: ""   // the one that waits for its new keys
     Component.onCompleted: Shortcuts.refresh()
 
     function whose(collision) {
@@ -33,15 +34,16 @@ Column {
                     actionId: entry.modelData
                     value: Shortcuts.keysOf(entry.modelData) || (Shortcuts.unsure(entry.modelData) ? "Unknown" : "None")
                     ownerName: card.whose
+                    onWaitingChanged: if (waiting) card.changing = actionId; else if (card.changing === actionId) card.changing = ""
                     light: entry.light
                 }
-                CardCross { id: cross; anchors.verticalCenter: parent.verticalCenter; visible: entry.changed; onClicked: Shortcuts.reset(entry.modelData) }
+                CardCross { id: cross; anchors.verticalCenter: parent.verticalCenter; visible: entry.changed; tip: "Restore default"; onClicked: Shortcuts.reset(entry.modelData) }
             }
         }
     }
     CardNote {
         text: Shortcuts.error !== "" ? "Could not read the shortcuts."
             : Shortcuts.applyError !== "" ? "Could not save the shortcut. Try again."
-            : "Select a shortcut, then press the new keys, or Backspace for none. Select × to restore the default."
+            : card.changing !== "" ? "Backspace for none, Esc to cancel." : "Select a shortcut to change it."
     }
 }

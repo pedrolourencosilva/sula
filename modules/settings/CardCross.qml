@@ -1,18 +1,22 @@
 import QtQuick
 import qs.common
+import qs.pieces
 import qs.services
 
-// Takes an item out of a list.
+// Takes an item out of a list, or does what `tip` says.
 Item {
     id: cross
     signal clicked()
+    property alias tip: label.text
     width: Theme.smallIconSize
     height: width
     // For the arrows (MenuKeys)
     property bool picked: false
     readonly property bool pointed: mouse.containsMouse || picked
     readonly property bool takesKeys: true
-    function press() { Cove.tap(); clicked(); }
+    function press() { label.hover(false); Cove.tap(); clicked(); }
+    onPointedChanged: label.hover(pointed)
+    Tip { id: label; item: cross; side: "top" }   // under it, whatever the side of the bar
     PickRing { on: cross.picked; around: cross.width / 2 }
     Icon {
         anchors.centerIn: parent
