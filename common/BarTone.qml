@@ -33,6 +33,7 @@ Singleton {
     readonly property bool tinted: Options.tone === "wallpaper" && !Options.liquidChosen && WallpaperTint.known   // Liquid has its own, dark
     // What the dark glass goes to, by its optic: black, or with "tinted" the wallpaper's colour.
     function stain(optic) { return optic === "tinted" && WallpaperTint.known ? tint(Theme.tintLightness) : Qt.rgba(0, 0, 0, 1); }
+    function lift(optic) { return optic === "tinted" ? Theme.tintLift : Options.lightLift; }   // and how far
     function tint(lightness) {
         const found = Math.min(Theme.tintSaturation, WallpaperTint.saturation * Theme.dockTintSaturation);
         return Qt.hsla(WallpaperTint.hue, WallpaperTint.saturation < Theme.tintGrey ? found : Math.max(Theme.tintLeastSaturation, found), lightness, 1);

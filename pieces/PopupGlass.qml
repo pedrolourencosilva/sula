@@ -74,7 +74,7 @@ Rectangle {
             readonly property Item behind: capture.item.soft
             readonly property real optic: box.optic
             readonly property real cap: Theme.liquidCap
-            readonly property real lift: Options.lightLift
+            readonly property real lift: BarTone.lift(Options.liquidOptic)
             readonly property color stain: BarTone.stain(Options.liquidOptic)
             fragmentShader: Qt.resolvedUrl("../common/thick.frag.qsb")
         }

@@ -247,7 +247,7 @@ PopupWindow {
                 readonly property Item behind: menu.plate
                 readonly property real optic: ({ regular4: 3, regular4soft: 4, light: 5, dark: 6, tinted: 7 })[Options.liquidOptic] ?? 0
                 readonly property real cap: Theme.liquidCap
-                readonly property real lift: Options.lightLift
+                readonly property real lift: BarTone.lift(Options.liquidOptic)
                 readonly property color stain: BarTone.stain(Options.liquidOptic)
                 readonly property vector3d shade: Qt.vector3d(Theme.smallShadowStrength, Theme.smallShadowReach, Theme.smallShadowDrop)
                 readonly property vector3d contact: Qt.vector3d(Theme.contactShadowStrength, Theme.contactShadowReach, Theme.contactShadowDrop)

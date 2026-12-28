@@ -55,6 +55,7 @@ Singleton {
     readonly property real tintPopupLightness: 0.25   // a step above tintLightness, as darkPopup above dark
     readonly property real tintSaturation: 0.6        // and at most this strong: it covers large areas
     readonly property real tintLeastSaturation: 0.35  // and at least this, so it never reads as Dark,
+    readonly property real tintLift: 0.6              // how far its glass takes what is behind towards that colour
     readonly property real tintGrey: 0.05             // unless the wallpaper is grey: then it stays grey
     readonly property real sharpAlpha: 0.94           // the least dense any glass gets without blur: the text behind must not read
     // Increase contrast: the same white, stronger.

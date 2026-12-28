@@ -93,7 +93,8 @@ ShaderEffect {
     readonly property real around: Theme.liquidAround
     readonly property real blend: Theme.liquidBlend
     readonly property real cap: Theme.liquidCap
-    readonly property real lift: Options.lightLift
+    readonly property real lift: lifting.value
+    Spring { id: lifting; target: BarTone.lift(glass.opticName) }   // with the stain, from one Material to another
     readonly property color stain: staining.now
     BarTone.Tint { id: staining; to: BarTone.stain(glass.opticName) }
     readonly property real loaded: paper.implicitWidth > 0 ? 1 : 0   // not its status: the last one stays while a new one loads
