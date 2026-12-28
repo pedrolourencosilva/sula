@@ -394,12 +394,7 @@ Item {
         // To what was searched for, if it is out of sight.
         readonly property real scrollEnd: Math.max(0, contentHeight - height)
         // Track the positioners that place the result, including after a page loads.
-        readonly property real wantedTop: {
-            let top = 0;
-            for (let item = settings.wanted; item && item !== contentItem; item = item.parent)
-                top += item.y;
-            return top;
-        }
+        readonly property real wantedTop: topOf(settings.wanted)
         readonly property real wantedHeight: settings.wanted?.height ?? 0
         onWantedTopChanged: if (settings.wanted) Qt.callLater(reveal)
         onWantedHeightChanged: if (settings.wanted) Qt.callLater(reveal)
@@ -418,25 +413,42 @@ Item {
             }
             scroll.target = target;
         }
-        // What unfolds under the fold is brought up as it grows: moved in the same step as the
-        // growth, with no spring of its own, or the two would disagree and the page would jump.
+        // The line that was clicked stays where it is on the screen, also when what was open above it folds
+        // away. The page only moves up as far as what comes out needs, and never past its line. In the same step
+        // as the growth, with no spring of its own, or the two would disagree and the page would jump.
         property Item follow: null
-        property real was: 0
-        function inSight(item) { settings.wanted = null; scroll.stop(); follow = item; }
+        property real seat: 0   // where it is, from the top of the page's window
+        property real mine: 0   // the last place given here: further than a pixel from it (Qt rounds), someone scrolled
+        readonly property real followTop: topOf(follow)
+        readonly property real followHeight: follow?.height ?? 0
+        onFollowTopChanged: catchUp()
+        onFollowHeightChanged: catchUp()
+        function topOf(from) {
+            let top = 0;
+            for (let item = from; item && item !== contentItem; item = item.parent) top += item.y;
+            return top;
+        }
+        function inSight(item) {
+            settings.wanted = null;
+            scroll.stop();
+            follow = null;
+            seat = topOf(item) - contentY;
+            mine = contentY;
+            follow = item;
+        }
         function catchUp() {
-            const before = was;
-            was = contentHeight;
-            const item = follow, end = contentHeight - height;
-            if (contentHeight <= before || !item || settings.wanted || end <= contentY) return;
-            const top = item.mapToItem(contentItem, 0, 0).y;
-            // At the foot of the page it stays there; else only as far as what grows needs.
-            const stuck = before > height && contentY >= before - height - 1;
-            const want = Math.min(stuck ? end : top + item.height + Theme.settingsGap - height, end, top - Theme.settingsAction);
-            if (want > contentY) contentY = want;
+            if (!follow) return;
+            if (settings.wanted || Math.abs(contentY - mine) > 1) { follow = null; return; }
+            if (follow.out) seat = Math.min(seat, Math.max(Theme.settingsAction, height - followHeight - Theme.settingsGap));
+            contentY = Math.max(0, Math.min(scrollEnd, followTop - seat));
+            mine = contentY;
         }
         // Folding away what was at the end does not leave the page past it.
         onScrollEndChanged: {
+            const held = Math.abs(contentY - mine) <= 1;
             if (contentY > scrollEnd) contentY = scrollEnd;
+            if (held) mine = contentY;
+            catchUp();
             if (settings.wanted) Qt.callLater(reveal);
         }
         onHeightChanged: if (settings.wanted) Qt.callLater(reveal)
