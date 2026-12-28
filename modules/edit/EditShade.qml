@@ -125,8 +125,8 @@ Scope {
                 // Its corner is at the edge of the bar, so that nothing moves as the window grows with the lines
                 readonly property bool upright: Place.upright
                 readonly property int away: Place.isFar(Place.bar) ? -1 : 1
-                readonly property real length: upright ? beds.height - Theme.widgetCell : beds.width   // off the piles
-                readonly property real room: length - 2 * edge
+                readonly property real length: upright ? beds.height : beds.width
+                readonly property real room: length - 2 * (upright ? Theme.widgetCell : edge)   // upright, off the piles, and as much at the other end: the middle is the bar's
                 function corner(width, height) {
                     const far = away < 0 ? (upright ? width : height) - edge : edge;
                     return upright ? Qt.point(far, 0) : Qt.point(0, far);
