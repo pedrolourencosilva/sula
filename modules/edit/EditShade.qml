@@ -4,6 +4,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.common
+import qs.common.options
 import qs.common.state
 
 // While the desktop is edited: a smaller one over the rest of the screen (EditDesktop), the modules taken out beside
@@ -14,7 +15,9 @@ Scope {
     required property var row          // the bar's BarModules
     readonly property bool editing: Arrange.screen === screen.name
     readonly property bool near: Arrange.near === screen.name   // made, unseen, before it is asked for
-    readonly property point inset: desk.item ? Place.inset(screen, desk.item.width, desk.item.height) : Qt.point(0, 0)   // where these windows start
+    readonly property string side: Place.barTo   // the one chosen, as in EditDesktop
+    readonly property bool upright: Place.isUpright(side)
+    readonly property bool stripped: editing && Arrange.barAway
     // The settings come back over the dark, which goes once they are there: with every frame of it the whole
     // screen is drawn again, and both at once lost half the frames (measured).
     property bool held: false
@@ -29,8 +32,8 @@ Scope {
         else if (Arrange.veiled === screen.name) Arrange.veiled = "";
         if (!hides && Arrange.over === screen.name) Arrange.over = "";
     }
-    property real depth: Place.upright ? 96 : 32   // of the lines of boxes, away from the bar
-    Spring { id: tools; target: host.editing ? 1 : 0 }   // the boxes and "Done", which go at once
+    property real depth: host.upright ? 96 : 32   // of the lines of boxes, away from the bar
+    Spring { id: tools; target: host.editing && !host.stripped ? 1 : 0 }   // the boxes and "Done", which go at once
     readonly property real offered: Math.max(0, Math.min(1, tools.value))
 
     // What is drawn over the dark is light with every material, Light too.
@@ -77,8 +80,7 @@ Scope {
             readonly property real veil: desktop.veil
             screen: host.screen
             anchors { top: true; bottom: true; left: true; right: true }
-            exclusionMode: ExclusionMode.Normal   // the bar stays lit
-            exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore   // as large as the screen: the bar is over it
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "sula-shade"
@@ -92,6 +94,7 @@ Scope {
                 screen: host.screen
                 shown: host.shown
                 editing: host.editing
+                stripped: host.stripped
                 band: 2 * 14 + host.depth
             }
         }
@@ -105,11 +108,16 @@ Scope {
             screen: host.screen
             id: beds
             anchors { top: Place.bar !== "bottom"; bottom: Place.bar !== "top"; left: Place.bar !== "right"; right: Place.bar !== "left" }
+            margins {   // from where the bar ends
+                top: Place.bar === "top" ? Theme.barHeight : 0
+                bottom: Place.bar === "bottom" ? Theme.barHeight : 0
+                left: Place.bar === "left" ? Theme.barHeight : 0
+                right: Place.bar === "right" ? Theme.barHeight : 0
+            }
             readonly property real reach: 2 * tray.edge + host.depth + tray.gap
             implicitWidth: Place.upright ? reach : 100   // the other one is of the screen
             implicitHeight: Place.upright ? 100 : reach
-            exclusionMode: ExclusionMode.Normal
-            exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-shade"
@@ -117,15 +125,23 @@ Scope {
             Shortcut { sequence: "Escape"; onActivated: Arrange.back() }
             mask: Region { item: host.editing ? beside : null }
             MouseArea { id: beside; anchors.fill: parent; onClicked: Arrange.back() }
+            BarGrip {
+                upright: host.upright
+                far: tray.away < 0
+                edge: tray.edge
+                opacity: Math.max(0.0015, host.offered)
+                toScreen: tray.toScreen
+                screen: host.screen
+            }
             ClickGuard {}
             Item {   // what is out of the bar, each on its own, in as many centred lines as it takes: beside the bar, the first the nearest to it
                 id: tray
                 readonly property real edge: 14
                 readonly property int gap: 8
                 // Its corner is at the edge of the bar, so that nothing moves as the window grows with the lines
-                readonly property bool upright: Place.upright
-                readonly property int away: Place.isFar(Place.bar) ? -1 : 1
-                readonly property real length: upright ? beds.height : beds.width
+                readonly property bool upright: host.upright
+                readonly property int away: Place.isFar(host.side) ? -1 : 1
+                readonly property real length: upright ? host.screen.height : host.screen.width
                 readonly property real room: length - 2 * (upright ? Theme.widgetCell : edge)   // upright, off the piles, and as much at the other end: the middle is the bar's
                 function corner(width, height) {
                     const far = away < 0 ? (upright ? width : height) - edge : edge;
@@ -137,8 +153,9 @@ Scope {
                 y: at.y + (upright ? 0 : late)
                 // And on the screen, for what lands on a box
                 readonly property point onScreen: {
-                    const p = corner(desk.item?.width ?? 0, desk.item?.height ?? 0);
-                    return Qt.point(p.x + host.inset.x, p.y + host.inset.y);
+                    const bar = Theme.barHeight;
+                    const p = corner(host.screen.width - (host.upright ? bar : 0), host.screen.height - (host.upright ? 0 : bar));
+                    return Qt.point(p.x + (host.side === "left" ? bar : 0), p.y + (host.side === "top" ? bar : 0));
                 }
                 function toScreen(p) {   // from a point of this window
                     return Qt.point(p.x - at.x + onScreen.x, p.y - at.y + onScreen.y);
@@ -156,7 +173,7 @@ Scope {
                     }
                     return lines;
                 }
-                readonly property bool sized: room > 0 && (desk.item?.width ?? 0) > 0   // the windows have no size yet: placed now, they slid in from half a screen away
+                readonly property bool sized: room > 0   // the window has no size yet: placed now, they slid in from half a screen away
                 readonly property real depth: laid.depth
                 readonly property var places: laid.places
                 onDepthChanged: if (depth > 0) host.depth = depth
@@ -282,8 +299,7 @@ Scope {
             margins { bottom: high ? 0 : level; top: high ? level : 0; right: left ? 0 : side; left: left ? side : 0 }
             implicitWidth: Theme.editDoneWidth + 20
             implicitHeight: Theme.editDoneHeight + 20
-            exclusionMode: ExclusionMode.Normal
-            exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "sula-shade"
@@ -354,8 +370,8 @@ Scope {
                 }
                 x: cx.value - width / 2 + shake.value
                 y: cy.value - height / 2
-                readonly property real wide: Place.upright ? 24 : inBar
-                readonly property real tall: Place.upright ? inBar : 24
+                readonly property real wide: host.upright ? 24 : inBar
+                readonly property real tall: host.upright ? inBar : 24
                 width: wide + (asBox - wide) * morph.value
                 height: tall + (32 - tall) * morph.value
                 radius: 7 + 2 * morph.value
@@ -382,8 +398,8 @@ Scope {
                 Off { anchors.fill: parent; opacity: ghost.gone }
                 Image {
                     anchors.centerIn: parent
-                    width: !ghost.shot ? 0 : Place.upright ? Theme.barHeight : ghost.inBar
-                    height: Place.upright ? ghost.inBar : Theme.barHeight
+                    width: !ghost.shot ? 0 : host.upright ? Theme.barHeight : ghost.inBar
+                    height: host.upright ? ghost.inBar : Theme.barHeight
                     fillMode: Image.PreserveAspectFit
                     source: ghost.shot?.url ?? ""
                     opacity: 1 - ghost.gone

@@ -31,7 +31,8 @@ PanelWindow {
     color: "transparent"
     mask: Region { item: strip }
     StartsUnder { id: starts; screen: bar.screen }
-    WlrLayershell.layer: starts.layer
+    // Edited, it is over the desktop drawn smaller, which is as large as the screen: so nothing there changes size as the bar changes side
+    WlrLayershell.layer: edit.editing || edit.shown > 0 ? WlrLayer.Overlay : starts.layer
     WlrLayershell.namespace: "sula-bar"
     WlrLayershell.keyboardFocus: launcher.writing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
@@ -60,6 +61,7 @@ PanelWindow {
         property bool edited: false
         target: Arrange
         function onHeldChanged() { if (Arrange.held !== "") menuHost.close(); }
+        function onBarHeldChanged() { if (Arrange.barHeld) menuHost.close(); }
         function onScreenChanged() {   // coming and going: Done is over the catcher of the menus
             if (Arrange.screen === bar.modelData.name || edited) menuHost.close();
             edited = Arrange.screen === bar.modelData.name;
@@ -93,8 +95,35 @@ PanelWindow {
     Rectangle {
         id: strip
         // Another side was chosen: it leaves by its edge and comes in by the new one
-        readonly property rect at: Place.box(Place.bar, 0, -Place.barOut * (Theme.barHeight + 1), bar.upright ? bar.height : bar.width, Theme.barHeight, bar.width, bar.height)
+        readonly property rect at: Place.box(Place.bar, 0, -(carried.unmoved ? 0 : Place.barOut) * (Theme.barHeight + 1), bar.upright ? bar.height : bar.width, Theme.barHeight, bar.width, bar.height)
         x: at.x; y: at.y; width: at.width; height: at.height
+        opacity: carried.seen
+        Item {   // the bar dragged to another side (BarInHand)
+            id: carried
+            readonly property bool away: Arrange.barAway && edit.editing
+            property bool unmoved: false   // its own way out and in is not for this screen
+            onAwayChanged: if (away) unmoved = true; else settled()
+            function settled() { if (!away && Place.still) unmoved = false; }
+            Connections { target: Place; function onStillChanged() { carried.settled(); } }
+            Spring { id: sight; target: carried.away ? 0 : 1 }
+            readonly property real seen: Math.max(away ? 0.0015 : 0, Math.min(1, sight.value))   // away it is drawn all the same: as it comes, it is ready
+        }
+        MouseArea {   // where no module is
+            anchors.fill: parent
+            visible: edit.editing   // not `enabled`: turned off it still gives its cursor
+            cursorShape: Arrange.barHeld ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            property point start
+            function spot(e) { return modules.onScreen(mapToItem(null, e.x, e.y)); }
+            onPressed: e => start = spot(e)
+            onPositionChanged: e => {
+                if (!pressed) return;
+                const at = spot(e);
+                if (!Arrange.barHeld && (Math.hypot(at.x - start.x, at.y - start.y) < 6 || Arrange.barAway || !Arrange.liftBar(start))) return;
+                Arrange.carryBar(at, bar.screen.width, bar.screen.height);
+            }
+            onReleased: Arrange.dropBar()
+            onCanceled: Arrange.keepBar()
+        }
         color: Options.liquid ? "transparent" : Qt.alpha(BarTone.color, BarTone.color.a * Place.plate)
         // Floating, the bar is edited in the dark with the rest: lit, the wallpaper behind it looked like a strip.
         readonly property real shaded: Options.floatingBar ? edit.shown : 0
@@ -247,6 +276,7 @@ PanelWindow {
                 }
                 anchors.fill: parent
                 enabled: Arrange.screen !== bar.modelData.name && !launcher.open
+                visible: Arrange.screen !== bar.modelData.name   // or it gives its cursor over what can be dragged there
                 acceptedButtons: Qt.RightButton
                 onPressed: e => {
                     find(e.x, e.y);

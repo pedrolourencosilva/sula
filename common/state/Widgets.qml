@@ -179,7 +179,7 @@ Singleton {
 
     function span(cells) { return cells * Theme.widgetCell + (cells - 1) * Theme.widgetGap; }
 
-    function edgeOf(screen, side) { return (Place.bar === side ? Place.edge(screen) : 0) + 2 * Theme.widgetGap; }   // free at each side of the screen, past the bar
+    function edgeOf(screen, side) { return ((Place.next?.bar ?? Place.bar) === side ? Place.edge(screen) : 0) + 2 * Theme.widgetGap; }   // free at each side of the screen, past the bar
     function lastCell(cells, screen) {   // the farthest from its corner that so many can be
         const most = (room, count) => Math.max(0, Math.floor((room + Theme.widgetGap) / (Theme.widgetCell + Theme.widgetGap)) - count);
         return { column: most(screen.width - edgeOf(screen, "left") - edgeOf(screen, "right"), cells[0]),

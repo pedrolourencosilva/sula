@@ -114,6 +114,9 @@ Singleton {
         if (!on || on === screen) return;
         if (editing) {   // from one screen to another: what waits for the end goes on waiting
             release();
+            keepBar();
+            Place.settle();
+            barAway = false;
             ghost = "";
             pile = "";
             screen = on;
@@ -123,10 +126,13 @@ Singleton {
         if (window) Settings.open = false;
         screen = on;
     }
-    function back() { if (Menus.host?.overEdit && Menus.host.open) Menus.host.close(); else if (pile !== "") pile = ""; else stop(); }   // Escape, or a click on nothing
+    function back() { if (barAway) keepBar(); else if (Menus.host?.overEdit && Menus.host.open) Menus.host.close(); else if (pile !== "") pile = ""; else stop(); }   // Escape, or a click on nothing
     function stop() {
         if (!editing) return;
         release();
+        keepBar();
+        Place.settle();
+        barAway = false;
         wanted = "";
         kind = "";
         screen = "";
@@ -135,6 +141,49 @@ Singleton {
         if (window) Settings.open = true;
         window = false;
     }
+
+    // --- the bar itself, dragged to another side ---
+    // It gathers in the hand (BarInHand), and unrolls along the side it is let go on. The real one is unseen from the press until it
+    // is there, on the screen being edited; on the others it goes and comes as when the side is chosen in the settings.
+    property bool barHeld: false
+    property bool barAway: false        // in the hand, or on its way from it
+    property string barTo: ""           // the side it would go to
+    property point barFrom              // where it was taken
+    readonly property bool trades: Options.dockEnabled && barTo === Options.dockSide   // the dock is there: it goes where the bar was
+    function liftBar(at) {
+        if (!editing || barAway || held !== "" || ghost !== "" || Place.next || Place.bar !== Options.barSide) return false;
+        Place.resting = false;   // just put down, the others may still wait for it
+        pile = "";
+        wanted = "";
+        barFrom = at;
+        pointer = at;
+        barTo = Place.bar;
+        barAway = true;
+        barHeld = true;
+        return true;
+    }
+    function carryBar(at, width, height) {
+        if (!barHeld) return;
+        pointer = at;
+        // The nearest side, for the shape of the screen; past the line between two by a little, or it would tremble there
+        const far = { top: at.y / height, bottom: 1 - at.y / height, left: at.x / width, right: 1 - at.x / width };
+        const near = Object.keys(far).reduce((best, side) => far[side] < far[best] ? side : best);
+        if (far[near] < far[barTo] - 0.03) barTo = near;
+    }
+    function dropBar() {
+        if (!barHeld) return;
+        barHeld = false;
+        const from = Options.barSide;
+        if (barTo !== from) Place.next = { bar: barTo, dock: barTo === Options.dockSide ? from : Options.dockSide };   // chosen once it is there (BarInHand)
+    }
+    function catchBar(at) {   // on its way, before it is there: taken again from where it is
+        if (!barAway || barHeld || Place.resting) return false;
+        pointer = at;
+        barHeld = true;
+        Place.next = null;
+        return true;
+    }
+    function keepBar() { if (barHeld) { barTo = Options.barSide; barHeld = false; } }   // back where it was
 
     function lift(key, centre, at) {
         wanted = "";

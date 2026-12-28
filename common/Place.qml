@@ -17,17 +17,32 @@ Singleton {
     readonly property real dockOut: Math.max(0, Math.min(1, dockMove.value))
     Component.onCompleted: { bar = Options.barSide; dock = Options.dockSide; barMove.snap(); dockMove.snap(); apartMove.snap(); plateMove.snap(); }
     readonly property bool dockHere: Options.dockEnabled || dockOut < 0.98   // turned off, it goes out by its edge and is then unloaded
+    // Let go on another side in Edit (Arrange.dropBar), before it is chosen: both go out already, and nothing else is worked out until what
+    // moves there is still. The new side of three bars holds the shell for 13 to 34 ms (measured).
+    property var next: null        // { bar, dock }
+    readonly property string barTo: next?.bar ?? Options.barSide
+    readonly property string dockTo: next?.dock ?? Options.dockSide
+    property bool resting: false   // there: they come in once the one being edited is in its place, not while it comes
+    function settle() {
+        if (!next) return;
+        const to = next;
+        resting = true;
+        Options.setSides(to.bar, to.dock);
+        if (barMove.value > 0.98 && dockMove.value > (to.dock === dock ? -1 : 0.98)) { bar = to.bar; dock = to.dock; }   // first, or for a moment it is where it was
+        next = null;
+        turn();
+    }
     property bool held: false      // the settings, open as a menu, go back into the bar before it goes
-    readonly property bool turning: Options.barSide !== bar || barOut > 0.02
-    readonly property bool still: !barMove.running && !dockMove.running && bar === Options.barSide && dock === Options.dockSide
+    readonly property bool turning: barTo !== bar || barOut > 0.02
+    readonly property bool still: !resting && barOut === 0 && !barMove.running && !dockMove.running && bar === barTo && dock === dockTo
     Spring {
         id: barMove; moves: true
-        target: Options.barSide !== place.bar && !place.held ? 1 : 0
+        target: place.barTo !== place.bar && !place.held || place.resting ? 1 : 0
         onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turn)
     }
     Spring {
         id: dockMove; moves: true
-        target: Options.dockSide !== place.dock || !Options.dockEnabled ? 1 : 0
+        target: place.dockTo !== place.dock || !Options.dockEnabled || place.resting ? 1 : 0
         onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(place.turn)
     }
     // The style of the bar, as it changes: how far its menus are from being one piece with it, and how much of its own glass it has.
@@ -45,6 +60,7 @@ Singleton {
 
     // When they trade sides, neither comes in where the other has not gone out yet.
     function turn() {
+        if (next) return;
         const barGone = barMove.target === 1 && barMove.value > 0.98, dockGone = dockMove.target === 1 && dockMove.value > 0.98;
         const barGoes = barGone && (dock !== Options.barSide || dockGone), dockGoes = dockGone && (bar !== Options.dockSide || barGone);
         if (barGoes) bar = Options.barSide;
