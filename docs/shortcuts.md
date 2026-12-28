@@ -9,8 +9,8 @@ Sula sets these the first time you use it, except those that your Hyprland confi
 | `Super + .` | Emoji |
 | `Print` | [Screenshot](screenshots.md) |
 | `Super + Shift + C` | [Colour picker](screenshots.md#colour-picker) |
-| `Alt + Tab` | [Next window](dock.md#window-switcher) |
-| `Alt + Shift + Tab` | Previous window |
+| `Alt + Tab` | [Window switcher](dock.md#window-switcher) |
+| `Alt + Shift + Tab` | Window switcher, back |
 | `Super + A` | [Control centre](bar.md) |
 | `Super + N` | Notifications |
 | `Super + M` | Media, while something plays |
@@ -43,7 +43,7 @@ hl.bind("SUPER + X", hl.dsp.global("sula:launcher"))
 | `sula:emoji` | Emoji |
 | `sula:screenshot` | Screenshot |
 | `sula:color-picker` | Colour picker |
-| `sula:switcher`, `sula:switcher-back` | Next and previous window |
+| `sula:switcher`, `sula:switcher-back` | Window switcher, forwards and backwards |
 | `sula:control` | Control centre |
 | `sula:notices` | Notifications |
 | `sula:calendar` | Calendar |
