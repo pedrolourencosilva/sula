@@ -55,7 +55,7 @@ Scope {
             });
         };
         add("appearance", "", "Material", Icons.palette, "color colour liquid glass dark light mode solid tone theme tint");
-        add("bar-dock", "", "Bar style", Icons.apps, "connected detached floating transparent strip layout");
+        add("bar-dock", "Bar", "Bar style", Icons.apps, "connected detached floating transparent strip layout");
         add("appearance", "Material", "Glass clarity", Icons.opacity, "frosted clear transparency opacity blur diffusion soft see through");
         add("appearance", "Material", "Transparency", Icons.opacity, "opacity solid clear see through glass");
         add("appearance", "Material", "Blur", Icons.apps, "glass soft background");

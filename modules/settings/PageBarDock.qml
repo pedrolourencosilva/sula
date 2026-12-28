@@ -32,17 +32,14 @@ Column {
     SettingSection {
         title: "Bar"
         icon: Icons.barTop
-        SideChoice {
-            width: parent.width
-            shows: "bar"
-            value: Options.barSide
-            onChosen: side => Options.setSides(side, Options.dockSide === side ? Options.barSide : Options.dockSide)
-            SettingFound { view: page.view; name: "Bar position" }
+        SettingRows {
+            SettingSide {
+                view: page.view
+                key: "Bar position"
+                current: Options.barSide
+                onDecided: side => Options.setSides(side, Options.dockSide === side ? Options.barSide : Options.dockSide)
+            }
         }
-    }
-    SettingSection {
-        title: "Bar style"
-        icon: Icons.barMenu
         PictureChoice {
             width: parent.width
             pictureHeight: Theme.settingsChoice
@@ -78,12 +75,13 @@ Column {
                 Column {
                     width: parent.width
                     spacing: Theme.settingsMargin
-                    SideChoice {
-                        width: parent.width
-                        shows: "dock"
-                        value: Options.dockSide
-                        onChosen: side => Options.setSides(Options.barSide === side ? Options.dockSide : Options.barSide, side)
-                        SettingFound { view: page.view; name: "Dock position" }
+                    SettingRows {
+                        SettingSide {
+                            view: page.view
+                            key: "Dock position"
+                            current: Options.dockSide
+                            onDecided: side => Options.setSides(Options.barSide === side ? Options.dockSide : Options.barSide, side)
+                        }
                     }
                     AppBackground {
                         width: parent.width

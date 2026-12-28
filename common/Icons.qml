@@ -124,7 +124,6 @@ Singleton {
         [clipboard, 0.924],
         [crop, 1.058],
         [arrow, 1.428],
-        [barMenu, 0.972],
         [pointer, 1.381],
         [window, 0.953],
         [bubble, 0.868],
@@ -259,7 +258,6 @@ Singleton {
     readonly property string crop: "M17 22v-3H7q-.825 0-1.412-.587T5 17V7H2q-.425 0-.712-.288T1 6t.288-.712T2 5h3V2q0-.425.288-.712T6 1t.713.288T7 2v15h15q.425 0 .713.288T23 18t-.288.713T22 19h-3v3q0 .425-.288.713T18 23t-.712-.288T17 22m0-7V7H9V5h8q.825 0 1.413.588T19 7v8z"
     readonly property string arrow: "m16 8.4l-8.9 8.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7L14.6 7H7q-.425 0-.712-.288T6 6t.288-.712T7 5h10q.425 0 .713.288T18 6v10q0 .425-.288.713T17 17t-.712-.288T16 16z"
     readonly property string barTop: "M5 4H19Q21 4 21 6V8H3V6Q3 4 5 4ZM3 10H21V18Q21 20 19 20H5Q3 20 3 18Z"   // drawn here, as the next four
-    readonly property string barMenu: "M5 4H19Q21 4 21 6V9H3V6Q3 4 5 4ZM3 11H13V18Q13 20 11 20H5Q3 20 3 18Z"
     readonly property string pointer: "M6 2.5V20.5L10.7 16H17.8Z"
     readonly property string window: "M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4ZM5 9V18H19V9Z"
     readonly property string bubble: "M5 3H19Q21 3 21 5V15Q21 17 19 17H7L3 21V5Q3 3 5 3Z"

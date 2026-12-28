@@ -7,12 +7,11 @@ import qs.pieces
 // drawn joined to it, with the curves of the menus; beside an upright one, notices are loose.
 Item {
     id: screen
-    property string shows: "notice"   // "notice", "menu", "window", or the side of the "bar" or the "dock"
+    property string shows: "notice"   // "notice", "menu" or "window"
     property string side: Place.bar
     property real at: 0               // of a notice: left, centre, right
     readonly property real bar: 6
     readonly property real turn: 5
-    readonly property bool placed: shows === "bar" || shows === "dock"
     readonly property bool menu: shows === "menu"
     readonly property bool upright: Place.isUpright(side)
     readonly property real l: !menu ? 5 + at * (84 - 10 - 32) : upright ? 10 : 18
@@ -26,15 +25,8 @@ Item {
         Turned {
             side: screen.side
             Rectangle {
-                visible: screen.shows !== "dock"
                 width: parent.width; height: screen.bar; topLeftRadius: 6; topRightRadius: 6
-                color: screen.placed ? Theme.text : Qt.alpha(Theme.text, 0.35)
-            }
-            Rectangle {
-                visible: screen.shows === "dock"
-                x: (parent.width - width) / 2; y: 3
-                width: 30; height: 7; radius: 3
-                color: Theme.text
+                color: Qt.alpha(Theme.text, 0.35)
             }
             Shape {
                 visible: screen.menu || screen.shows === "notice" && !screen.upright
