@@ -49,8 +49,8 @@ Grid {   // one line, or one column on an upright bar
             required property var modelData
             required property int index
             readonly property bool here: modelData.monitor === row.monitor
-            // Before the first of another display
-            readonly property real gap: index > 0 && repeater.model.values[index - 1]?.monitor !== modelData.monitor ? 10 * row.part : 0
+            // Before the first of another display, on top of the 6 between any two
+            readonly property real gap: index > 0 && repeater.model.values[index - 1]?.monitor !== modelData.monitor ? 4 * row.part : 0
             readonly property real part: here ? 1 : row.part
             width: Place.upright ? Theme.barHeight : (stretch.value + 6) * part + gap
             height: Place.upright ? (stretch.value + 6) * part + gap : Theme.barHeight
