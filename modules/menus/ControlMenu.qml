@@ -36,8 +36,11 @@ Item {
     readonly property int ring: 3  // room under the last tiles for the mark of the arrows
     onChoosingPowerChanged: sure = ""
     onLeavingChanged: if (leaving) askedAt = Date.now()
+    property bool asksToLeave: false   // which of the two is under the row, also while it closes
+    function under(leave) { asksToLeave = leave; if (!below.visible) swap.snap(); }
+    Spring { id: swap; target: menu.asksToLeave ? 1 : 0 }
 
-    // Logging out is only a symbol: it asks over the levels, in two tiles that come out of it. Restarting and shutting down ask in their own tile: a second click does it.
+    // Logging out is only a symbol: it asks under the row, where Power unfolds, and one takes the place of the other. Restarting and shutting down ask in their own tile: a second click does it.
     // Leaving the line, or a few seconds, takes the question back. A double click is not an answer.
     property string sure: ""
     property real askedAt: 0
@@ -66,7 +69,7 @@ Item {
     }
 
     implicitWidth: Math.round(300 * Theme.grow)   // the names of the tiles fit with larger text
-    implicitHeight: column.implicitHeight + 32 - (powerList.open ? ring : 0)
+    implicitHeight: column.implicitHeight + 32 - (below.open ? ring : 0)
 
     function run(...command) {
         chosen();
@@ -170,7 +173,6 @@ Item {
         }
         BrightnessRow {
             id: brightness
-            opacity: question.levelsShown
             readonly property real gap: powerMode.visible ? Theme.sectionGap - 2 : Theme.sectionGap + 4
             visible: DisplayBrightness.maximum > 0   // a desktop computer has none
             transform: Translate { y: powerMode.offset }
@@ -178,8 +180,6 @@ Item {
             Layout.preferredHeight: Theme.menuRowHeight
         }
         VolumeRow {
-            id: volume
-            opacity: question.levelsShown
             visible: menu.sink !== null && AudioDevices.present
             transform: Translate { y: powerMode.offset }
             Layout.topMargin: brightness.visible ? 0 : brightness.gap
@@ -188,58 +188,6 @@ Item {
             nodes: menu.sink ? [menu.sink] : []
             iconOn: Icons.volumeUp
             iconOff: Icons.volumeOff
-        }
-
-        Item {   // the question of Log out, in the place of the levels; with none, the menu makes room for it
-            id: question
-            readonly property real shown: Math.max(0, Math.min(1, asked.value))
-            readonly property real levelsShown: 1 - Math.min(1, 2 * shown)   // gone before the tiles are over them
-            readonly property real levels: ((brightness.visible ? 1 : 0) + (volume.visible ? 1 : 0)) * Theme.menuRowHeight
-            z: 1
-            transform: Translate { y: powerMode.offset }
-            Layout.fillWidth: true
-            Layout.preferredHeight: levels > 0 ? 0 : shown * (brightness.gap + answers.height)
-            Spring { id: asked; target: menu.leaving ? 1 : 0 }
-            MouseArea {   // the levels do not move meanwhile
-                y: -height
-                width: parent.width
-                height: question.levels
-                visible: menu.leaving
-                hoverEnabled: true
-                onWheel: {}
-            }
-            TileGrid {
-                id: answers
-                y: Math.round(question.levels > 0 ? -(question.levels + height) / 2 : question.height - height)
-                width: parent.width
-                height: implicitHeight
-                columns: 2
-                cellHeight: Theme.tileHeight
-                visible: question.shown > 0
-                opacity: question.shown
-                transform: Scale {   // out of the button
-                    origin { x: leave.x + leave.width / 2; y: power.y + leave.height / 2 - question.y - answers.y }
-                    xScale: 0.7 + 0.3 * asked.still(1)   // as the right click menus
-                    yScale: xScale
-                }
-                Tile {
-                    readonly property Item opener: leave
-                    text: "Cancel"
-                    line: true
-                    action: true
-                    cell: Qt.rect(0, 0, 1, 1)
-                    onChosen: menu.leaving = false
-                }
-                Tile {
-                    readonly property Item opener: leave
-                    text: "Log out now"
-                    line: true
-                    action: true
-                    silent: true
-                    cell: Qt.rect(1, 0, 1, 1)
-                    onChosen: if (menu.leaving && Date.now() - menu.askedAt > 400) menu.run(Quickshell.shellDir + "/scripts/logout")
-                }
-            }
         }
 
         TileGrid {
@@ -275,13 +223,12 @@ Item {
                 onChosen: menu.run("systemctl", "hibernate")   // hypridle locks first, as for suspend
             }
             Tile {
-                id: leave
                 text: "Log out"
                 icon: Icons.logout
                 action: true
                 turned: menu.leaving
                 cell: Qt.rect(power.before, 0, 1, 1)
-                onChosen: { menu.choosingPower = false; menu.leaving = !menu.leaving; }
+                onChosen: { menu.under(true); menu.leaving = !menu.leaving; menu.choosingPower = false; }
             }
             Tile {
                 text: "Power"
@@ -289,13 +236,13 @@ Item {
                 action: true
                 turned: menu.choosingPower
                 cell: Qt.rect(power.before + 1, 0, 1, 1)
-                onChosen: { menu.leaving = false; menu.choosingPower = !menu.choosingPower; }
+                onChosen: { menu.under(false); menu.choosingPower = !menu.choosingPower; menu.leaving = false; }
             }
         }
         Unfold {
-            id: powerList
+            id: below
             transform: Translate { y: powerMode.offset }
-            open: menu.choosingPower
+            open: menu.choosingPower || menu.leaving
             contentHeight: ends.y + ends.implicitHeight + menu.ring
 
             TileGrid {
@@ -305,6 +252,8 @@ Item {
                 height: implicitHeight
                 columns: 2
                 cellHeight: Theme.tileHeight
+                opacity: Math.max(0, Math.min(1, 1 - swap.value))
+                visible: opacity > 0
                 Repeater {
                     model: [
                         { name: "Restart", icon: Icons.restart, command: ["systemctl", "reboot"] },
@@ -321,8 +270,32 @@ Item {
                         asking: menu.sure === modelData.name
                         onPointedChanged: if (!pointed && asking) menu.sure = ""
                         cell: Qt.rect(index, 0, 1, 1)
-                        onChosen: if (powerList.open) menu.confirm(modelData)
+                        onChosen: if (menu.choosingPower) menu.confirm(modelData)
                     }
+                }
+            }
+            TileGrid {
+                x: ends.x; y: ends.y
+                width: ends.width
+                height: implicitHeight
+                columns: 2
+                cellHeight: Theme.tileHeight
+                opacity: Math.max(0, Math.min(1, swap.value))
+                visible: opacity > 0
+                Tile {
+                    text: "Cancel"
+                    line: true
+                    action: true
+                    cell: Qt.rect(0, 0, 1, 1)
+                    onChosen: menu.leaving = false
+                }
+                Tile {
+                    text: "Log out now"
+                    line: true
+                    action: true
+                    silent: true
+                    cell: Qt.rect(1, 0, 1, 1)
+                    onChosen: if (menu.leaving && Date.now() - menu.askedAt > 400) menu.run(Quickshell.shellDir + "/scripts/logout")
                 }
             }
         }

@@ -72,7 +72,7 @@ Item {
         visible: opacity > 0.01
         QuickSpring { id: ring; quick: true; target: tile.picked ? 1 : 0 }
     }
-    PressSpring { id: push; held: mouse.pressed; contentSize: symbol.visible ? symbol.size : tile.width; symbol: tile.icon }
+    PressSpring { id: push; held: mouse.pressed; contentSize: tile.icon !== "" ? symbol.size : tile.width; symbol: tile.icon }
     Icon {
         id: symbol
         visible: path !== ""
@@ -94,12 +94,12 @@ Item {
     }
     Loader {
         active: tile.line
-        x: symbol.visible ? symbol.x + symbol.width + 10 : 9
-        scale: symbol.visible ? 1 : push.factor
+        x: tile.icon !== "" ? symbol.x + symbol.width + 10 : 9
+        scale: tile.icon !== "" ? 1 : push.factor
         width: parent.width - x - 9
         height: parent.height
         sourceComponent: Item {
-            Label { anchors.fill: parent; horizontalAlignment: symbol.visible ? Text.AlignLeft : Text.AlignHCenter; elide: Text.ElideRight; text: tile.text; opacity: 1 - question.opacity }
+            Label { anchors.fill: parent; horizontalAlignment: tile.icon !== "" ? Text.AlignLeft : Text.AlignHCenter; elide: Text.ElideRight; text: tile.text; opacity: 1 - question.opacity }
             Label { id: question; anchors.fill: parent; elide: Text.ElideRight; text: tile.question; opacity: Math.max(0, Math.min(1, asked.value)) }
             Spring { id: asked; target: tile.asking ? 1 : 0 }
         }
