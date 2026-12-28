@@ -206,6 +206,7 @@ PanelWindow {
                 sourceComponent: LauncherField {
                     swapped: launcher.swapped
                     picked: launcher.picked
+                    listed: launcher.listed
                     turned: launcher.turned
                     ink: BarTone.barInk
                 }

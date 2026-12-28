@@ -9,11 +9,12 @@ Item {
     id: field
     property real swapped: 0   // from the launcher (0) to the clipboard history (1)
     property real picked: 0    // to the emoji
+    property real listed: 0    // to the shortcuts
     property color ink: Theme.text
     readonly property color dimmedInk: Qt.alpha(ink, BarTone.barDimmed)
     property real turned: 0    // and from either to the wallpaper picker
     readonly property var source: Launch.source
-    readonly property var prompt: ({ apps: hint, clipboard: clipboardHint, emoji: emojiHint, wallpapers: wallpaperHint })[Launch.mode]
+    readonly property var prompt: ({ apps: hint, clipboard: clipboardHint, emoji: emojiHint, shortcuts: shortcutsHint, wallpapers: wallpaperHint })[Launch.mode]
     clip: true
 
     Component.onCompleted: input.forceActiveFocus()
@@ -103,8 +104,9 @@ Item {
             color: field.dimmedInk
         }
     }
-    Prompt { id: hint; text: "Search"; shown: 1 - 2 * Math.max(field.swapped, field.picked, field.turned) }
-    Prompt { id: clipboardHint; text: "Search clipboard"; shown: 2 * (field.swapped - field.picked - field.turned) - 1 }
-    Prompt { id: emojiHint; text: "Search emoji"; shown: 2 * (field.picked - field.turned) - 1 }
+    Prompt { id: hint; text: "Search"; shown: 1 - 2 * Math.max(field.swapped, field.picked, field.listed, field.turned) }
+    Prompt { id: clipboardHint; text: "Search clipboard"; shown: 2 * (field.swapped - field.picked - field.listed - field.turned) - 1 }
+    Prompt { id: emojiHint; text: "Search emoji"; shown: 2 * (field.picked - field.listed - field.turned) - 1 }
+    Prompt { id: shortcutsHint; text: "Search shortcuts"; shown: 2 * (field.listed - field.turned) - 1 }
     Prompt { id: wallpaperHint; text: "Search wallpapers"; shown: 2 * field.turned - 1 }
 }

@@ -46,6 +46,7 @@ ShellRoot {
             ["capture the", found => found[0] === "Capture the entire screen"],
             ["color picker", found => found[0] === "Pick a colour"],
             ["colour picker", found => found[0] === "Pick a colour"],
+            ["shortcuts", found => found.includes("Show keyboard shortcuts") === Shortcuts.readable && found.includes("Keyboard shortcuts") === Shortcuts.readable],
             ["calculator", found => found[0] === "Calculate and convert"],
             ["convert", found => found[0] === "Calculate and convert"],
             ["volume", found => found[0] === "Volume Control" && found.includes("Sound effects volume") === !!Cove.allowed],

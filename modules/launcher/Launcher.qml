@@ -62,6 +62,14 @@ Scope {
         onTargetChanged: if (reveal.value < 0.005) snap()
     }
 
+    // And to the shortcuts.
+    readonly property real listed: list.value
+    Spring {
+        id: list
+        target: Launch.mode === "shortcuts" ? 1 : 0
+        onTargetChanged: if (reveal.value < 0.005) snap()
+    }
+
     // And from either to the wallpaper picker, which has a strip of its own under the bar.
     readonly property var strip: wallpaperStrip
     readonly property real turned: turn.value
@@ -92,6 +100,7 @@ Scope {
             readonly property real around: gap + (launcher.floating ? 0 : gap)
             readonly property real listHeight: Launch.mode === "emoji" ? (emoji.item?.wanted ?? 0) + around
                 : Launch.mode === "clipboard" ? (clips.item?.wanted ?? 0) + around
+                : Launch.mode === "shortcuts" ? (shortcuts.item?.wanted ?? 0) + around
                 : Launch.mode === "wallpapers" || Launch.results.length === 0 ? 0
                 : apps.viewHeight + around + (Launch.query === "" ? Theme.launcherRow : 0)   // the prefixes
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.grown())
@@ -199,14 +208,14 @@ Scope {
                         active: launcher.floating
                         width: parent.width
                         height: Theme.launcherField
-                        sourceComponent: LauncherField { swapped: launcher.swapped; picked: launcher.picked; turned: launcher.turned }
+                        sourceComponent: LauncherField { swapped: launcher.swapped; picked: launcher.picked; listed: launcher.listed; turned: launcher.turned }
                     }
 
                     ResultList {
                         id: apps
                         anchors.fill: parent
                         active: launcher.open && Launch.mode === "apps"
-                        opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(launcher.swapped, launcher.picked)))
+                        opacity: Math.max(0, Math.min(1, 1 - 2 * Math.max(launcher.swapped, launcher.picked, launcher.listed)))
                         visible: opacity > 0
                         gap: panel.gap
                         room: panel.room
@@ -249,6 +258,16 @@ Scope {
                                 contextMenu.show(x + panel.margin + panel.gap, y + emoji.y + emoji.parent.y + area.y);
                             })
                         }
+                    }
+
+                    Loader {
+                        id: shortcuts
+                        active: Launch.mode === "shortcuts" || launcher.listed > 0.005
+                        x: panel.gap
+                        y: launcher.floating ? panel.fieldHeight : panel.gap
+                        width: parent.width - 2 * panel.gap
+                        opacity: Math.max(0, Math.min(1, 2 * launcher.listed - 1))
+                        sourceComponent: ShortcutSheet { room: panel.room }
                     }
 
                     Loader {

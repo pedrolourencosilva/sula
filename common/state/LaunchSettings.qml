@@ -61,7 +61,7 @@ Scope {
         index.item.want(found.map(m => m.entry));
         matched = found.map(m => m.entry);
         const shown = found.map(m => ({ points: uses.worth(m.points, ">" + m.entry.id, now), entry: index.item.fit(m.entry) }))
-            .filter(m => m.entry && !covered.includes(m.entry.id) && !found.some(other => other.entry.id === m.entry.card))
+            .filter(m => m.entry && !covered.includes(m.entry.id) && (m.entry.card === m.entry.id || !found.some(other => other.entry.id === m.entry.card)))
             .slice(0, 4);
         const where = m => {
             const twice = shown.some(other => other !== m && other.entry.name === m.entry.name);
@@ -69,7 +69,9 @@ Scope {
             return m.entry.category ? "Settings · " + m.entry.category : "Settings";
         };
         return shown.map(m => ({ points: m.points, make: () => ({
-            kind: "setting", title: m.entry.name, entry: m.entry, glyph: m.entry.icon, toggle: index.item.switchOf(m.entry.id), detail: where(m)
+            kind: "setting", title: m.entry.name, entry: m.entry,
+            glyph: m.entry.id === "Keyboard shortcuts" ? Icons.tune : m.entry.icon,   // beside the action that shows them, with the same symbol
+            toggle: index.item.switchOf(m.entry.id), detail: where(m)
         }) }));
     }
 }

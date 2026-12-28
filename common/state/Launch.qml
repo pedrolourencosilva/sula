@@ -19,8 +19,8 @@ Singleton {
 
     property string screenName: ""   // "" = closed
     readonly property bool open: screenName !== ""
-    property string mode: "apps"     // or "clipboard", "emoji" or "wallpapers"
-    readonly property var source: mode === "clipboard" ? Clipboard : mode === "emoji" ? Emoji : mode === "wallpapers" ? Wallpapers : launch   // what the field searches
+    property string mode: "apps"     // or "clipboard", "emoji", "shortcuts" or "wallpapers"
+    readonly property var source: mode === "clipboard" ? Clipboard : mode === "emoji" ? Emoji : mode === "shortcuts" ? Cheatsheet : mode === "wallpapers" ? Wallpapers : launch   // what the field searches
 
     readonly property var prefixes: [   // shown under the apps until something is written
         { key: ">", name: "Settings" }, { key: "/", name: "Files" }, { key: "?", name: "Web" }, { key: ":", name: "Emoji" }

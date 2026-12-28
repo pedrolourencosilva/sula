@@ -24,7 +24,9 @@ The shortcut of a menu also closes it.
 
 ## Change a shortcut
 
-Go to **Settings → Keyboard & mouse**, select a shortcut and press the new keys.
+To see them all, open the launcher and search for **Show keyboard shortcuts**.
+
+Go to **Settings → Keyboard & mouse → Keyboard shortcuts**, select a shortcut and press the new keys.
 
 ## In Hyprland's config
 

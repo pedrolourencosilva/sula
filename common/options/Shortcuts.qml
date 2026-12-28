@@ -23,6 +23,15 @@ Singleton {
         settings: "Settings", edit: "Edit bar & widgets", wallpapers: "Wallpapers",
         lock: "Lock screen"
     }, state.canSleep ? { sleep: "Sleep" } : {})
+    // The same, in the same order, by group, to be looked at (Cheatsheet)
+    readonly property var groups: [
+        { name: "Search", ids: ["launcher", "clipboard", "emoji"] },
+        { name: "Capture", ids: ["screenshot", "color-picker"] },
+        { name: "Windows", ids: ["switcher", "switcher-back"] },
+        { name: "Menus", ids: ["control", "notices", "calendar", "media", "network"] },
+        { name: "Customise", ids: ["settings", "edit", "wallpapers"] },
+        { name: "Session", ids: ["lock", "sleep"] }
+    ]
     readonly property var keyNames: ({ space: "Space", return: "Return", tab: "Tab", backspace: "Backspace", print: "Print",
         left: "←", right: "→", up: "↑", down: "↓", prior: "Page up", next: "Page down", home: "Home", end: "End",
         insert: "Insert", delete: "Delete", menu: "Menu", escape: "Esc", period: ".", comma: ",", slash: "/", minus: "-", equal: "=",
