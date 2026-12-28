@@ -522,7 +522,7 @@ Rectangle {
             anchors.right: parent.right
             anchors.rightMargin: root.edge
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: root.bottomGap - Math.round(root.px(20) * 2 / 24)
+            anchors.bottomMargin: root.bottomGap - height * 2 / 24   // not rounded: it would leave the line of the field
             width: root.px(20)
             height: width
             preferredRendererType: Shape.CurveRenderer
