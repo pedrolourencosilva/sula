@@ -4,50 +4,46 @@ import qs.common.options
 
 // The shortcuts of Sula: each line ends in its keys. Only these can be changed; what is in the user's
 // own Hyprland config is not touched.
-Column {
+SettingRows {
     id: card
     required property var view
+    readonly property string note: Shortcuts.error !== "" ? "Could not read the shortcuts."
+        : Shortcuts.applyError !== "" ? "Could not save the shortcut. Try again."
+        : "Select a shortcut, then press the new keys. Select × to restore the default."
     Component.onCompleted: Shortcuts.refresh()
 
     function whose(collision) {
         return collision?.actionId ? Shortcuts.names[collision.actionId] ?? "another shortcut" : "your Hyprland config";
     }
 
-    CardList {
-        Repeater {
-            model: Object.keys(Shortcuts.names)
-            SettingLine {
-                id: entry
-                required property string modelData
-                readonly property bool changed: Shortcuts.assignments.some(a => a.actionId === modelData)
-                view: card.view
-                key: "Shortcut " + modelData
-                text: Shortcuts.names[modelData]
-                note: chip.note
-                clickable: false
-                CardUndo {   // while the new keys are waited for
-                    id: noKeys
-                    text: "None"
-                    readonly property bool wanted: chip.waiting && chip.value !== "None"
-                    visible: opacity > 0.01
-                    enabled: wanted
-                    opacity: Math.max(0, Math.min(1, come.value))
-                    Spring { id: come; target: noKeys.wanted ? 1 : 0 }
-                    onClicked: chip.none()
-                }
-                KeyChip {
-                    id: chip
-                    actionId: entry.modelData
-                    value: Shortcuts.keysOf(entry.modelData) || (Shortcuts.unsure(entry.modelData) ? "Unknown" : "None")
-                    ownerName: card.whose
-                }
-                CardCross { anchors.verticalCenter: parent.verticalCenter; visible: entry.changed; onClicked: Shortcuts.reset(entry.modelData) }
+    Repeater {
+        model: Object.keys(Shortcuts.names)
+        SettingLine {
+            id: entry
+            required property string modelData
+            readonly property bool changed: Shortcuts.assignments.some(a => a.actionId === modelData)
+            view: card.view
+            key: "Shortcut " + modelData
+            text: Shortcuts.names[modelData]
+            note: chip.note
+            clickable: false
+            CardUndo {   // while the new keys are waited for
+                id: noKeys
+                text: "None"
+                readonly property bool wanted: chip.waiting && chip.value !== "None"
+                visible: opacity > 0.01
+                enabled: wanted
+                opacity: Math.max(0, Math.min(1, come.value))
+                Spring { id: come; target: noKeys.wanted ? 1 : 0 }
+                onClicked: chip.none()
             }
+            KeyChip {
+                id: chip
+                actionId: entry.modelData
+                value: Shortcuts.keysOf(entry.modelData) || (Shortcuts.unsure(entry.modelData) ? "Unknown" : "None")
+                ownerName: card.whose
+            }
+            CardCross { anchors.verticalCenter: parent.verticalCenter; visible: entry.changed; onClicked: Shortcuts.reset(entry.modelData) }
         }
-    }
-    CardNote {
-        text: Shortcuts.error !== "" ? "Could not read the shortcuts."
-            : Shortcuts.applyError !== "" ? "Could not save the shortcut. Try again."
-            : "Select a shortcut, then press the new keys. Select × to restore the default."
     }
 }
