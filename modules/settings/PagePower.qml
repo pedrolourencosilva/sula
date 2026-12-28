@@ -114,7 +114,7 @@ Column {
             : IdleOptions.available ? ""
             : IdleOptions.error === "stopped" ? "Start the idle service to change these times."
             : IdleOptions.error === "missing" ? "Set up the idle service before changing these times."
-            : IdleOptions.error === "custom" || IdleOptions.error === "conflict" ? "These times are managed outside Sula. Change them in your idle settings."
+            : IdleOptions.error === "custom" || IdleOptions.error === "conflict" ? "Change these times in your idle settings."
             : "Could not load these times. Reopen settings to try again."
         SettingRows {
             visible: IdleOptions.available

@@ -48,6 +48,6 @@ Column {
     }
     CardNote {
         text: KeyboardOptions.error === "" ? "" : KeyboardOptions.error === "custom-keymap"
-            ? "A custom keyboard map controls your layouts. Edit it to make changes." : "Could not change the layouts. Try again."
+            ? "Edit your custom keyboard map to change the layouts." : "Could not change the layouts. Try again."
     }
 }

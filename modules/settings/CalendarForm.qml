@@ -141,6 +141,6 @@ Item {
                 Label { id: step; x: 20; width: parent.width - x; text: parent.modelData; wrapMode: Text.WordWrap }
             }
         }
-        Label { width: parent.width; text: "Anyone with the URL can view the calendar. Sula uses it for read-only access."; color: Theme.dimmed; wrapMode: Text.WordWrap }
+        Label { width: parent.width; text: "Anyone with the URL can view the calendar."; color: Theme.dimmed; wrapMode: Text.WordWrap }
     }
 }
