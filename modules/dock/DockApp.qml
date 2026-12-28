@@ -78,16 +78,54 @@ Item {
         radius: mark.radius
         blur: 10
         offset: Qt.vector2d(0, 1)
-        color: Qt.rgba(0, 0, 0, 0.45 * mark.color.a)
+        color: Qt.rgba(0, 0, 0, 0.45 * Math.max(0, strength.value))
     }
-    Rectangle {   // the mark
+    // The mark: a line, cut into a part for each window, up to four, with the one in use lit. It is as long whole or cut,
+    // so folded the marks keep their places.
+    Item {
         id: mark
         readonly property real thick: 3 + 2 * Math.max(0, dock.noticed) * (1 - Math.max(0, Math.min(1, dock.spread)))
         readonly property real long: Theme.dockMark * Math.min(1, dock.squeeze * Theme.dockSlot / Theme.dockMarkSlot) + 1.5 * (thick - 3)
         readonly property rect at: app.box((Theme.dockEdge - thick) / 2 + dock.raised, long * Math.max(0, size.grown()), thick)
         x: at.x; y: at.y; width: at.width; height: at.height
-        radius: thick / 2
-        color: Qt.alpha(dock.ink, Math.max(0, strength.value))
+        readonly property real radius: thick / 2
+        readonly property bool upright: Place.isUpright(dock.side)
+        readonly property real line: upright ? height : width
+        readonly property real gap: line / 8
+        readonly property real part: (line - gap * (split.value - 1)) / split.value   // the length of a whole one
+        readonly property real open: Theme.disabled.a + 0.1   // of an app with windows, not in use
+        readonly property int inUse: app.windows.findIndex(w => w.activated)
+        // The light goes from one part to another. Out of use it stays where it was, unseen; back in use it starts at its place
+        onInUseChanged: place()
+        Component.onCompleted: { place(); lit.snap(); }
+        function place() {
+            if (inUse < 0) return;
+            const hidden = strength.value <= open;
+            lit.target = Math.min(inUse, split.target - 1);
+            if (hidden) lit.snap();
+        }
+        Spring {
+            id: split
+            moves: true
+            target: Math.max(1, Math.min(4, app.windows.length))
+            onTargetChanged: { if (lit.target > target - 1) lit.target = target - 1; mark.place(); }
+        }
+        Spring { id: lit }
+        Repeater {   // made only as many as there are to see. They hold nothing of their own: a new count makes them again
+            model: Math.max(1, Math.ceil(Math.max(split.target, split.value) - 0.01))
+            Rectangle {
+                required property int index
+                readonly property real there: Math.max(0, Math.min(1, split.value - index))   // the last one while it comes or goes
+                readonly property real start: index * mark.part + Math.min(index, split.value - 1) * mark.gap   // its gap comes with it
+                readonly property real light: Math.max(0, 1 - Math.abs(lit.value - index))
+                x: mark.upright ? 0 : start
+                y: mark.upright ? start : 0
+                width: mark.upright ? mark.thick : mark.part * there
+                height: mark.upright ? mark.part * there : mark.thick
+                radius: Math.min(width, height) / 2
+                color: Qt.alpha(dock.ink, Math.max(0, Math.min(strength.value, mark.open) + Math.max(0, strength.value - mark.open) * light))
+            }
+        }
         // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
         readonly property bool starting: Dock.isStarting(app.key)
         property bool beat: false
@@ -95,7 +133,7 @@ Item {
         Spring {
             id: strength
             target: mark.starting ? (mark.beat ? Theme.text.a : Theme.disabled.a)
-                : app.focused ? Theme.text.a : app.windows.length > 0 ? Theme.disabled.a + 0.1 : dock.grown ? 0 : 0.18
+                : app.focused ? Theme.text.a : app.windows.length > 0 ? mark.open : dock.grown ? 0 : 0.18
             onRunningChanged: if (!running && mark.starting) breath.restart()
         }
         Timer { id: breath; interval: Theme.dockBreath; onTriggered: if (mark.starting) mark.beat = !mark.beat }
