@@ -51,6 +51,7 @@ Item {
                             + names.monthName(clock.now.getMonth(), Locale.ShortFormat).slice(0, 3)
                     horizontalAlignment: Text.AlignHCenter
                     font.pixelSize: clock.wide ? Theme.largeFontSize : Theme.fontSize
+                    font.variableAxes: TextLine.cut(clock.wide ? Theme.largeFontSize : Theme.fontSize)
                     color: Theme.dimmed
                     elide: Text.ElideRight
                 }

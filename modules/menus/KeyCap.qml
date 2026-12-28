@@ -38,7 +38,7 @@ Item {
         y: (cap.height - height) / 2 + TextLine.rise
         color: cap.color
         font.weight: Theme.strongWeight
-        TextMetrics { id: large; font.family: Theme.fontFamily; font.pixelSize: 500; font.weight: Theme.strongWeight; text: letters.text }
+        TextMetrics { id: large; font.family: Theme.fontFamily; font.pixelSize: 500; font.weight: Theme.strongWeight; font.variableAxes: TextLine.cut(letters.font.pixelSize); text: letters.text }
     }
     Letters {
         id: now

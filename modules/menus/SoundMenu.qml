@@ -90,7 +90,7 @@ Item {
         objects: [menu.sink, menu.source, ...menu.streams].filter(n => n)
     }
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
     ColumnLayout {

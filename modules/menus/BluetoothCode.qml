@@ -34,7 +34,7 @@ Item {
     }
     function reopened() { live = true; BluetoothLink.shown = true; }
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: buttons.y + buttons.height + 10
     visible: turn > 0.001
     enabled: phase !== ""

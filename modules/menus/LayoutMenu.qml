@@ -7,7 +7,7 @@ import qs.services
 Item {
     id: menu
     signal chosen()
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
     // The keys as wide as the widest, so that the names line up.

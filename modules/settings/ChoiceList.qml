@@ -64,6 +64,7 @@ Item {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
             font.weight: Theme.normalWeight
+            font.variableAxes: TextLine.usual
             cursorDelegate: TextCursor { field: typed }
             onAccepted: {
                 const first = list.lit?.modelData ?? (text !== "" ? list.shown[0] : null);

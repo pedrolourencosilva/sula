@@ -24,7 +24,7 @@ Item {
     property var order: []     // names of the apps in the list
     readonly property int listLength: 6
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
     Component.onCompleted: Sensors.watchers++

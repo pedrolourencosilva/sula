@@ -41,6 +41,7 @@ Item {
         font.family: Theme.fontFamily   // as the clock
         font.pixelSize: Theme.fontSize
         font.weight: Theme.strongWeight
+        font.variableAxes: TextLine.usual
 
         cursorDelegate: TextCursor {
             field: input
@@ -89,6 +90,7 @@ Item {
         text: field.source.completion
         color: field.dimmedInk
         font.weight: Theme.strongWeight
+        font.variableAxes: TextLine.usual
     }
     component FieldHint: Label {   // that this is written in: the magnifier and what it searches. What is written starts where the word does
         property real shown: 1
@@ -97,6 +99,7 @@ Item {
         opacity: Math.max(0, Math.min(1, shown))
         color: field.dimmedInk
         font.weight: Theme.strongWeight
+        font.variableAxes: TextLine.usual
         Icon {
             anchors { right: parent.left; rightMargin: 7; verticalCenter: parent.verticalCenter }
             path: Icons.search

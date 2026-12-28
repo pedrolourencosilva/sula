@@ -46,7 +46,7 @@ TextInput {
         color: Theme.text
         opacity: Math.max(0, Math.min(1, seen.value))
         visible: text !== ""
-        font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
+        font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight; variableAxes: TextLine.usual }
     }
     selectedTextColor: color
     selectionColor: Theme.highlight
@@ -55,12 +55,13 @@ TextInput {
         family: Theme.fontFamily
         pixelSize: Theme.fontSize
         weight: Theme.normalWeight
+        variableAxes: TextLine.usual
         letterSpacing: hidden ? pitch - bullet.advanceWidth : 0
     }
     TextMetrics {
         id: bullet
         text: input.passwordCharacter
-        font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
+        font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight; variableAxes: TextLine.usual }
     }
 
     cursorDelegate: Item {

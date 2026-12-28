@@ -28,7 +28,7 @@ Item {
         return Dock.recent.find(mine) ?? ToplevelManager.toplevels.values.find(mine) ?? null;
     }
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
     ColumnLayout {

@@ -47,7 +47,7 @@ Item {
     onTurnedChanged: if (!turned) arrange()
     Spring { id: turn; target: menu.coded ? 1 : 0 }
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: coded ? page.implicitHeight : column.implicitHeight + 20
 
     Component.onCompleted: arrange()

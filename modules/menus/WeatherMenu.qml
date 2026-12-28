@@ -25,7 +25,7 @@ Item {
     readonly property real strength: Math.max(0, Math.min(1, fresh.value))
     Spring { id: fresh; target: Weather.known || menu.now === null ? 1 : 0.4 }
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
     Component.onCompleted: { take(); Weather.retry(); }
@@ -121,7 +121,7 @@ Item {
                     selectionColor: Theme.highlight
                     selectedTextColor: Theme.text
                     renderType: TextInput.CurveRendering
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSize; weight: Theme.normalWeight; variableAxes: TextLine.usual }
                     cursorDelegate: TextCursor { field: input; visible: field.activeFocus }
                     property int written: 0   // its length at the last edit, to tell deleting from writing
                     onTextEdited: { Cove.typed(text.length < written); written = text.length; pause.restart(); }

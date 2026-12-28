@@ -26,7 +26,7 @@ Item {
     readonly property var popup: contextMenu
     property bool climbs: false   // set by it: there is no room below (ListHold)
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
     Component.onCompleted: { arrange(); Vpn.refresh(); }

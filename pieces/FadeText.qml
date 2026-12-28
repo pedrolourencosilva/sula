@@ -33,7 +33,7 @@ Item {
         visible: fade.former !== ""
         width: parent.width
         text: fade.former
-        font: now.font
+        font { pixelSize: now.font.pixelSize; weight: now.font.weight; features: now.font.features }
         elide: Text.ElideRight
         color: fade.color
         opacity: Math.max(0, 1 - 2 * turn.value)

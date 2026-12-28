@@ -90,6 +90,7 @@ Item {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
             font.weight: Theme.normalWeight
+            font.variableAxes: TextLine.usual
             cursorDelegate: TextCursor {
                 field: input
                 visible: search.writing

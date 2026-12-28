@@ -32,7 +32,7 @@ Item {
         return { groups: groups, between: apart, high: (lines.length + groups.length) * Theme.menuRowHeight + Math.max(0, groups.length - 1) * apart,
             wide: Math.max(0, ...lines.map(line => Math.ceil(font.advanceWidth(line.name)) + apart + Math.ceil(font.advanceWidth(line.keys)))) };
     }
-    FontMetrics { id: font; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSize; font.weight: Theme.normalWeight }
+    FontMetrics { id: font; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSize; font.weight: Theme.normalWeight; font.variableAxes: TextLine.usual }
 
     readonly property bool empty: Cheatsheet.groups.length === 0
     readonly property real viewHeight: empty ? Theme.launcherRow : Math.min(room, body.height)

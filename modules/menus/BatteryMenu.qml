@@ -25,7 +25,7 @@ Item {
 
     property bool choosingLimit: false
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
     Component.onCompleted: ChargeLimit.refresh()
