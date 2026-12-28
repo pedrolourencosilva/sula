@@ -65,10 +65,19 @@ Item {
     function settle() { reads = needs || turn < 1; }
     onNeedsChanged: Qt.callLater(settle)
     onTurnChanged: if (turn === 1) Qt.callLater(settle)
-    readonly property bool pictured: reads && screen !== null && place.x >= 0 && wallImage.status === Image.Ready
+    readonly property bool pictured: reads && screen !== null && place.x >= 0 && wallpaper.status === Image.Ready
     function paintOf(look) { return look === "light" ? 4 : wholes.includes(look) ? 3 : look !== "solid" ? 0 : BarTone.tinted ? 2 : 1; }
     property rect underPart: Qt.rect(place.x - 48, place.y - 48, width + 96, height + 96)
-    readonly property bool overWindows: pictured && !free && (under.item?.ready ?? false)
+    // Another's picture of what is behind instead of one of its own, and the part of the screen it is of
+    property Item lent: null
+    property rect lentPart
+    // And its wallpaper: each one that reads it for itself holds it in the GPU again
+    property Item lentPaper: null
+    readonly property alias paper: wallImage
+    readonly property Item wallpaper: lentPaper ?? wallImage
+    readonly property Item lending: under.item?.ready ? under.item.picture : null
+    readonly property rect seenPart: lent !== null ? lentPart : underPart
+    readonly property bool overWindows: pictured && (lent !== null || !free && (under.item?.ready ?? false))
     readonly property bool bends: clear
     // From the wallpaper to the windows' picture and back on the spring, not in one frame: until the
     // picture comes, and while a window leaves, the wallpaper. Both are read only while it moves.
@@ -76,7 +85,7 @@ Item {
     readonly property real overAmount: toWindows.value
     Loader {
         id: under
-        active: plate.pictured && (!plate.free || toWindows.value > 0.001)
+        active: plate.lent === null && plate.pictured && (!plate.free || toWindows.value > 0.001)
         sourceComponent: Underneath { screen: plate.screen; part: plate.underPart; wallpaper: wallImage; blurred: !plate.wholes.includes(plate.optic) }
     }
     // What moved inside a window since the last picture (a page scrolled) has no event: who shows the glass asks for a new one
@@ -89,7 +98,7 @@ Item {
         visible: false
         // Nothing is read with no plate to draw (the dock's default): each screen's dock held the wallpaper at its
         // width, and took the windows under it again at every change of window. `under` waits for this one.
-        source: plate.opacity > 0 && plate.reads && plate.screen !== null && WallpaperFile.path !== ""
+        source: plate.lentPaper === null && plate.opacity > 0 && plate.reads && plate.screen !== null && WallpaperFile.path !== ""
             ? "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/") : ""
         sourceSize.width: plate.screen?.width ?? 1280   // sharp: what is behind the clear glass is not blurred
         mipmap: true   // the solid materials' Clear reads it blurred
@@ -137,14 +146,14 @@ Item {
             readonly property real clearFrom: plate.lookFrom === "clear" ? 1 : 0
             readonly property color stainFrom: plate.stainOf(plate.lookFrom)
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))
-            readonly property Item behind: under.item?.picture ?? wallImage
-            readonly property vector4d behindMap: Qt.vector4d(-plate.underPart.x / plate.underPart.width, -plate.underPart.y / plate.underPart.height,
-                                                              1 / plate.underPart.width, 1 / plate.underPart.height)
+            readonly property Item behind: plate.lent ?? under.item?.picture ?? plate.wallpaper
+            readonly property vector4d behindMap: Qt.vector4d(-plate.seenPart.x / plate.seenPart.width, -plate.seenPart.y / plate.seenPart.height,
+                                                              1 / plate.seenPart.width, 1 / plate.seenPart.height)
             readonly property real half_: Math.min(plate.width, plate.height) / 2
             readonly property point place: plate.place
-            readonly property Item paper: wallImage
+            readonly property Item paper: plate.wallpaper
             readonly property vector4d wall: {
-                const w = Math.max(1, wallImage.implicitWidth), h = Math.max(1, wallImage.implicitHeight);
+                const w = Math.max(1, plate.wallpaper.implicitWidth), h = Math.max(1, plate.wallpaper.implicitHeight);
                 const sw = plate.screen?.width ?? 1, sh = plate.screen?.height ?? 1;
                 const scale = Math.max(sw / w, sh / h), x = 1 / (w * scale), y = 1 / (h * scale);
                 return Qt.vector4d((1 - sw * x) / 2, (1 - sh * y) / 2, x, y);

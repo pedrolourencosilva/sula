@@ -59,14 +59,22 @@ Singleton {
         if (window.class === AppNames.own) return Dock.icon(window.class);
         return Launch.iconOf(Dock.entryOf(window.class)?.icon || window.class);
     }
-    // The windows of an app with more than one here are told apart by their titles
-    readonly property var repeated: {
-        const count = {};
-        for (const window of windows) count[window.class] = (count[window.class] ?? 0) + 1;
-        return count;
+    // One icon for each app, in the order of its last used window, and its windows together in the list: Tab goes through all of them
+    readonly property var apps: {
+        const found = [];
+        windows.forEach((window, i) => {
+            const last = found[found.length - 1];
+            if (last && last.class === window.class) last.count++;
+            else found.push({ class: window.class, first: i, count: 1, window: window });
+        });
+        return found;
     }
-    readonly property bool titled: Object.values(repeated).some(n => n > 1)
-    function titleOf(window) { return repeated[window.class] > 1 ? Find.shortTitle(window.title, nameOf(window)) : ""; }
+    readonly property int appIndex: apps.findIndex(a => selected >= a.first && selected < a.first + a.count)
+    readonly property var app: apps[appIndex] ?? null
+    function nextApp(delta) {   // the arrows up and down, with one row
+        if (apps.length === 0) return;
+        selected = apps[(appIndex + delta + apps.length) % apps.length].first;
+    }
     function nameOf(window) {
         if (window.class === AppNames.own) return AppNames.of(window.class);
         return Dock.entryOf(window.class)?.name || window.class;
@@ -82,9 +90,13 @@ Singleton {
                 list = list.filter(c => c.mapped && !c.hidden && c.workspace.id > 0)
                     .sort((a, b) => a.focusHistoryID - b.focusHistoryID);
                 if (list.length === 0) { switcher.close(); return; }
+                const before = list[1] ?? list[0], order = [];
+                for (const c of list) if (!order.includes(c.class)) order.push(c.class);
+                list = [].concat(...order.map(name => list.filter(c => c.class === name)));
                 switcher.windows = list;
-                // The one before this, or the last when going back
-                switcher.selected = (switcher.step % list.length + list.length) % list.length;
+                // The one before this, or the last when going back; each Tab more, one further
+                const start = switcher.step > 0 ? list.indexOf(before) + switcher.step - 1 : switcher.step;
+                switcher.selected = (start % list.length + list.length) % list.length;
                 const name = Hyprland.focusedMonitor?.name;
                 const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
                 if (!screen) { switcher.close(); return; }

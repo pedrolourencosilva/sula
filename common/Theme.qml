@@ -241,11 +241,21 @@ Singleton {
     readonly property color editPlate: Qt.alpha(darkPopup, 0.92)   // under a module lifted or hovered
     readonly property real editOutAlpha: 0.4      // of the menu's tone, in a module taken out
 
-    readonly property int switcherCell: 88    // the window switcher: one card per window
+    readonly property int pickerSwatch: 88    // the width of the colour in the colour picker
+    readonly property int switcherCell: 76    // the window switcher: one card per app
+    readonly property int switcherTile: 72    // the height of the box of the chosen one
     readonly property int switcherIcon: 52
     readonly property int switcherGap: 6      // between cards
     readonly property int switcherPadding: 12
-    readonly property int switcherTitle: 52   // the room under the cards, for the name of the chosen one
+    readonly property int switcherName: 28    // the room under the cards, for the name of the chosen one
+    readonly property int switcherDot: 5      // one for each window of an app with several, this far from the bottom of the box
+    readonly property int previewWidth: 440   // at most, of the chosen window over the switcher; the others of its app half as large
+    readonly property int previewHeight: 280
+    readonly property int previewLeast: 90    // with less room than this over the switcher, none
+    readonly property int previewFrame: 6
+    readonly property int previewGap: 10      // between those of one app
+    readonly property int previewWait: 15     // on a window before it is captured, in ms: with Tab held down, not all of them
+    readonly property real previewShade: 0.45 // over the rest of the screen, with the chosen window at full size
     readonly property int switcherWait: 150   // Super held this long shows it, in ms: a quicker tap changes window with nothing drawn
 
     readonly property real pressScale: 0.90   // held scale at largeIconSize

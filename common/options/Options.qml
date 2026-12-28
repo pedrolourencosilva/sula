@@ -21,6 +21,7 @@ Singleton {
     readonly property bool dockMakeRoom: file.document.dockMakeRoom === true   // with it always open, windows end above it
     readonly property string switcherChosen: choice("switcher")
     readonly property string switcher: solid ? "none" : switcherChosen
+    readonly property string switcherPreview: choice("switcherPreview")   // the chosen window in the switcher: "none", "thumbnail" or "full" (size)
     readonly property bool dockGlass: dock === "glass" || dock === "shelf"
     readonly property string barStyle: choice("barStyle")
     readonly property string barSide: choice("barSide")     // Place has where they are now
@@ -74,7 +75,7 @@ Singleton {
         ? file.document.calendarFirstWeekday : undefined
 
     readonly property var defaults: ({
-        dockEnabled: true, dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", tone: "dark", liquid: false, light: false,
+        dockEnabled: true, dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", switcherPreview: "thumbnail", tone: "dark", liquid: false, light: false,
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "apple", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
@@ -93,6 +94,7 @@ Singleton {
         switch (key) {
         case "dock":
         case "switcher": return ["none", "shelf", "glass"].includes(value);
+        case "switcherPreview": return ["none", "thumbnail", "full"].includes(value);
         case "barStyle": return ["connected", "detached", "floating"].includes(value);
         case "barSide":
         case "dockSide": return ["top", "bottom", "left", "right"].includes(value);

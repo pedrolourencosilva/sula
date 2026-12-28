@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -22,19 +23,31 @@ Scope {
 
         PanelWindow {
             id: panel
+            // One icon per app and low, after fSwitcher
             readonly property int cell: Theme.switcherCell
+            readonly property int tile: Theme.switcherTile
             readonly property int pad: Theme.switcherPadding
             readonly property int gap: Theme.switcherGap
-            // A line under each row for the titles of the windows of the same app, when there are any
-            readonly property int caption: Switcher.titled ? Math.ceil(metrics.height) + (Switcher.glass ? 0 : 4) : 0
-            readonly property int line: cell + caption
-            FontMetrics { id: metrics; font { family: Theme.fontFamily; pixelSize: Theme.fontSize } }
+            readonly property int nameRoom: Theme.switcherName
+            readonly property int line: tile + nameRoom - gap
             // Breaks into rows when they do not fit, with room left at the sides.
-            readonly property int count: Switcher.windows.length
+            readonly property int count: Switcher.apps.length
             readonly property int perRow: Math.max(1, Math.min(count, Math.floor((width - 160 - 2 * pad + gap) / (cell + gap))))
             readonly property int rows: Math.ceil(count / perRow)
-            readonly property real glassWidth: perRow * (cell + gap) - gap + 2 * pad
-            readonly property real glassHeight: rows * (line + gap) - gap + pad + Theme.switcherTitle
+            readonly property int rowWidth: perRow * (cell + gap) - gap
+            readonly property real glassWidth: Math.max(rowWidth + 2 * pad, 2.2 * glassHeight / rows)   // never as tall as it is wide
+            readonly property real glassHeight: pad + rows * (line + gap)
+            readonly property real left: (glassWidth - rowWidth) / 2
+            readonly property real middleOfChosen: left + (Switcher.appIndex % perRow) * (cell + gap) + cell / 2
+            readonly property bool thumbs: Options.switcherPreview === "thumbnail"
+            readonly property bool fullSize: Options.switcherPreview === "full"
+            // The part of the screen whose picture the glass draws from: the switcher and, with them, the small windows over it
+            readonly property rect glassPart: {
+                const x = (width - glassWidth) / 2 - 48, y = (height - glassHeight) / 2 - 48;
+                if (!thumbs) return Qt.rect(x, y, glassWidth + 96, glassHeight + 96);
+                const top = Math.max(0, y - Theme.previewHeight - 20);
+                return Qt.rect(0.1 * width, top, 0.8 * width, y + glassHeight + 96 - top);
+            }
 
             function choose() {
                 root.pendingAddress = Switcher.current?.address ?? "";
@@ -79,6 +92,32 @@ Scope {
                 height: Math.round(glass.height * glass.scale)
                 radius: Theme.menuRadius
             }
+            Loader {   // The chosen window at its own size, under the switcher
+                id: whole
+                anchors.fill: parent
+                active: panel.fullSize
+                opacity: Math.max(0.0015, Math.min(1, reveal.value))
+                sourceComponent: SwitcherFull { screen: panel.screen; onPicked: panel.choose() }
+            }
+            Item {   // what the glass is over then: what is really behind, and that window on top
+                id: scene
+                visible: false
+                width: panel.glassPart.width; height: panel.glassPart.height
+                clip: true
+                Rectangle { anchors.fill: parent; color: Theme.dark }
+                ShaderEffectSource { anchors.fill: parent; sourceItem: panel.fullSize ? plate.lending : null; visible: sourceItem !== null }
+                ShaderEffectSource { anchors.fill: parent; sourceItem: panel.fullSize ? whole : null; sourceRect: panel.glassPart }
+            }
+            ShaderEffectSource { id: flat; sourceItem: panel.fullSize ? scene : null; visible: false; width: scene.width; height: scene.height }
+            MultiEffect {
+                id: soft
+                width: scene.width; height: scene.height
+                source: panel.fullSize ? flat : null
+                visible: false
+                autoPaddingEnabled: false
+                blurEnabled: true; blur: 1; blurMax: 10   // as Underneath
+                layer.enabled: panel.fullSize
+            }
             ClickGuard {}
             MouseArea {
                 anchors.fill: parent
@@ -107,8 +146,8 @@ Scope {
                         Switcher.next(backwards ? -1 : 1, !event.isAutoRepeat);
                     } else if (event.key === Qt.Key_Right) Switcher.next(1);
                     else if (event.key === Qt.Key_Left) Switcher.next(-1);
-                    else if (event.key === Qt.Key_Down) Switcher.next(panel.perRow);
-                    else if (event.key === Qt.Key_Up) Switcher.next(-panel.perRow);
+                    else if (event.key === Qt.Key_Down) Switcher.nextApp(panel.rows > 1 ? panel.perRow : 1);
+                    else if (event.key === Qt.Key_Up) Switcher.nextApp(panel.rows > 1 ? -panel.perRow : -1);
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) panel.choose();
                     else if (event.key === Qt.Key_Escape) Switcher.close();
                     event.accepted = true;
@@ -135,11 +174,14 @@ Scope {
                     radius: Theme.menuRadius
                     visible: Switcher.glass
                     bend: reveal.value
-                    names: Theme.switcherTitle
+                    names: panel.nameRoom
                     // Its window covers the screen: where it is in it is where it is on the screen
                     screen: panel.screen
                     place: Qt.point((panel.width - panel.glassWidth) / 2, (panel.height - panel.glassHeight) / 2)
-                    free: !Dock.over(panel.screen, Qt.rect(place.x, place.y, panel.glassWidth, panel.glassHeight))
+                    underPart: panel.glassPart
+                    free: !Dock.over(panel.screen, panel.glassPart)
+                    lent: panel.fullSize ? soft : null
+                    lentPart: panel.glassPart
                 }
                 // Grows out of the middle, and back into it.
                 scale: 0.94 + 0.06 * reveal.still(1)
@@ -147,19 +189,35 @@ Scope {
 
                 MouseArea { anchors.fill: parent }   // a click on the glass is not one outside
 
+                Loader {   // The windows of the chosen app in small
+                    active: panel.thumbs
+                    y: -Theme.settingsTileGap
+                    sourceComponent: SwitcherPreview {
+                        screen: panel.screen
+                        origin: Qt.point((panel.width - panel.glassWidth) / 2, (panel.height - panel.glassHeight) / 2 - Theme.settingsTileGap)
+                        behind: plate.lending
+                        behindPart: panel.glassPart
+                        paper: plate.paper
+                        room: origin.y - Theme.barHeight - Theme.sectionGap
+                        middle: panel.middleOfChosen
+                        leftmost: Theme.sectionGap - origin.x
+                        rightmost: panel.width - Theme.sectionGap - origin.x
+                        onPicked: panel.choose()
+                    }
+                }
+
                 Rectangle {   // the chosen one
                     id: chosen
                     visible: Switcher.glass
-                    readonly property int column: Switcher.selected % panel.perRow
-                    readonly property int row: Math.floor(Switcher.selected / panel.perRow)
-                    x: panel.pad + across.value
+                    readonly property int column: Math.max(0, Switcher.appIndex) % panel.perRow
+                    readonly property int row: Math.floor(Math.max(0, Switcher.appIndex) / panel.perRow)
+                    x: panel.left + across.value
                     y: panel.pad + down.value
                     width: panel.cell
-                    height: Math.max(0, tall.value)
+                    height: panel.tile
                     radius: Theme.tileRadius + 4
                     color: Theme.highlight
                     QuickSpring { id: across; moves: true; quick: true; target: chosen.column * (panel.cell + panel.gap) }
-                    QuickSpring { id: tall; moves: true; quick: true; target: Switcher.current && Switcher.titleOf(Switcher.current) !== "" ? panel.line : panel.cell }
                     QuickSpring { id: down; moves: true; quick: true; target: chosen.row * (panel.line + panel.gap) }
                 }
 
@@ -169,28 +227,30 @@ Scope {
                         required property int index
                         readonly property int cards: Math.min(panel.perRow, panel.count - index * panel.perRow)
                         width: cards * (panel.cell + panel.gap) - panel.gap + 2 * panel.pad
-                        y: panel.pad + index * (panel.line + panel.gap) + panel.cell - height
+                        x: panel.left - panel.pad
+                        y: panel.pad + index * (panel.line + panel.gap) + panel.tile - height
                         bend: reveal.value
                     }
                 }
 
                 Flow {
-                    x: panel.pad
+                    x: panel.left
                     y: panel.pad
-                    width: panel.perRow * (panel.cell + panel.gap) - panel.gap
+                    width: panel.rowWidth
                     spacing: panel.gap
                     Repeater {
-                        model: Switcher.windows
+                        model: Switcher.apps
                         Item {
                             id: card
                             required property var modelData
                             required property int index
+                            readonly property bool chosen: index === Switcher.appIndex
                             width: panel.cell
                             height: panel.line
-                            Spring { id: grow; moves: true; target: !Switcher.glass && card.index === Switcher.selected ? Theme.dockZoom : 1 }
+                            QuickSpring { id: grow; moves: true; quick: true; target: !Switcher.glass && card.chosen ? Theme.dockZoom : 1 }
                             Item {
                                 id: picture
-                                width: panel.cell; height: panel.cell
+                                width: panel.cell; height: panel.tile - (Switcher.glass ? 8 : 0)   // the dots go under it
                                 Image {
                                     id: image
                                     // Drawn at the grown size, with its shadow, and made smaller: sharp at
@@ -198,12 +258,13 @@ Scope {
                                     anchors.centerIn: parent
                                     // Keep the bottom of the enlarged icon on its own shelf.
                                     anchors.verticalCenterOffset: Switcher.shelf
-                                        ? (panel.cell - Theme.switcherIcon * grow.value) / 2 - Theme.dockEdge : 0
+                                        ? (parent.height - Theme.switcherIcon * grow.value) / 2 - Theme.dockEdge
+                                        : Switcher.glass ? 0 : (parent.height - Theme.switcherIcon * grow.value) / 2 - 12   // over the dots
                                     width: Theme.switcherIcon * Theme.dockZoom
                                     height: width
                                     scale: grow.value / Theme.dockZoom
                                     sourceSize: Qt.size(3 * width, 3 * height)   // above the pixels it is drawn with (scale 1.5)
-                                    source: Switcher.iconOf(card.modelData)
+                                    source: Switcher.iconOf(card.modelData.window)
                                     asynchronous: true
                                     smooth: true
                                     mipmap: true
@@ -228,70 +289,53 @@ Scope {
                                     }
                                 }
                             }
+                            Row {   // a dot for each window of an app with several, the chosen one lit
+                                visible: card.modelData.count > 1
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: panel.tile - height - Theme.switcherDot
+                                spacing: 4
+                                layer.enabled: visible && !Switcher.glass
+                                layer.effect: DockShadow {}
+                                Repeater {
+                                    model: Math.min(6, card.modelData.count)
+                                    Rectangle {
+                                        id: dot
+                                        required property int index
+                                        readonly property bool lit: card.chosen && index === Math.min(5, Switcher.selected - card.modelData.first)
+                                        width: Theme.switcherDot; height: width; radius: width / 2
+                                        color: Theme.text
+                                        opacity: 0.4 + 0.6 * bright.value
+                                        QuickSpring { id: bright; quick: true; target: dot.lit ? 1 : 0 }
+                                    }
+                                }
+                            }
                             MouseArea {
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onEntered: Switcher.selected = card.index
-                                onClicked: { Cove.tap(); Switcher.selected = card.index; panel.choose(); }
+                                onEntered: if (!card.chosen) Switcher.selected = card.modelData.first
+                                onClicked: { Cove.tap(); if (!card.chosen) Switcher.selected = card.modelData.first; panel.choose(); }
                             }
                         }
                     }
                 }
 
-                Item {   // the titles of the windows of the same app, in one layer
-                    visible: Switcher.titled
-                    anchors.fill: parent
-                    layer.enabled: visible && !Switcher.glass
-                    layer.effect: DockShadow { shadowOpacity: 1; shadowVerticalOffset: 1 }
-                    Repeater {
-                        model: Switcher.titled ? Switcher.windows : []
-                        Label {
-                            required property var modelData
-                            required property int index
-                            readonly property bool chosen: index === Switcher.selected
-                            x: panel.pad + index % panel.perRow * (panel.cell + panel.gap)
-                            y: panel.pad + Math.floor(index / panel.perRow) * (panel.line + panel.gap) + panel.cell - (Switcher.glass ? 12 : 4)
-                            width: panel.cell
-                            height: Math.ceil(metrics.height)
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: Switcher.titleOf(modelData)
-                            color: chosen || !Switcher.glass ? Theme.text : Theme.dimmed
-                            font.weight: chosen ? Theme.strongWeight : Theme.normalWeight
-                            style: Switcher.glass ? Text.Normal : Text.Outline
-                            styleColor: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass
-                        }
-                    }
-                }
-                Column {   // keep the names readable even over a white window
-                    visible: Switcher.current !== null
-                    layer.enabled: visible
+                Label {   // the name of the chosen app, under its icon: readable even over a white window
+                    id: name
+                    layer.enabled: true
                     layer.effect: DockShadow {   // light on the glass, which is darker under them
                         shadowOpacity: Switcher.glass ? Theme.dockShadowStrength : 1
                         shadowVerticalOffset: 1
                     }
-                    anchors {
-                        left: parent.left; right: parent.right; bottom: parent.bottom
-                        leftMargin: Theme.sectionGap; rightMargin: Theme.sectionGap; bottomMargin: Theme.dockPadding
-                    }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        style: Switcher.glass ? Text.Normal : Text.Outline
-                        styleColor: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass   // an edge of the other tone
-                        elide: Text.ElideRight
-                        font.weight: Theme.strongWeight
-                        text: Switcher.current ? Switcher.nameOf(Switcher.current) : ""
-                    }
-                    Label {
-                        width: parent.width
-                        visible: text.length > 0
-                        horizontalAlignment: Text.AlignHCenter
-                        style: Switcher.glass ? Text.Normal : Text.Outline
-                        styleColor: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass   // an edge of the other tone
-                        elide: Text.ElideMiddle
-                        text: Switcher.current?.title ?? ""
-                    }
+                    readonly property real most: panel.glassWidth - 2 * Theme.dockPadding
+                    width: Math.min(implicitWidth, most)
+                    x: Math.round(Math.max(Theme.dockPadding, Math.min(panel.glassWidth - Theme.dockPadding - width, along.value - width / 2)))
+                    y: panel.pad + chosen.row * (panel.line + panel.gap) + panel.tile + (panel.nameRoom - height) / 2 - 1
+                    QuickSpring { id: along; moves: true; quick: true; target: panel.middleOfChosen }
+                    style: Switcher.glass ? Text.Normal : Text.Outline
+                    styleColor: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass   // an edge of the other tone
+                    elide: Text.ElideRight
+                    font.weight: Theme.strongWeight
+                    text: Switcher.current ? Switcher.nameOf(Switcher.current) : ""
                 }
             }
         }

@@ -147,7 +147,7 @@ Scope {
                         // Cache the frozen frame once. Move only the clipped texture under the lens.
                         Rectangle {
                             id: lens
-                            width: Theme.switcherCell
+                            width: Theme.pickerSwatch
                             height: width
                             x: aim.mouseX + width + Theme.iconSize <= parent.width
                                 ? aim.mouseX + Theme.iconSize : aim.mouseX - width - Theme.iconSize
