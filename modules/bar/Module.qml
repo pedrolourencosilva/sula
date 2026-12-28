@@ -17,7 +17,7 @@ Item {
     readonly property bool carried: Arrange.held === key
     readonly property bool editable: Arrange.screen === row.screenName
     readonly property string zone: Arrange.zoneOf(key)
-    readonly property real size: item && item.visible && extent > 0 ? Math.ceil(extent) + lead : 0   // along the bar
+    readonly property real size: item && item.visible && extent > 0 ? Math.ceil(extent - 0.1) + lead : 0   // along the bar; the hair a spring goes past its end is not a pixel more
     readonly property real extent: (Place.upright ? item?.height : item?.width) ?? 0
     readonly property real taken: size * (1 - leave)   // of the bar: less and less as it goes
     onTakenChanged: row.measure(key, taken)

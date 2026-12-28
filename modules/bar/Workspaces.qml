@@ -6,7 +6,7 @@ import qs.common.options
 import qs.common.state
 import qs.services
 
-// One dot per workspace on this screen, smaller with no windows; the active one stretches into a pill. Options: numbers in place
+// One dot per workspace on this screen; the active one stretches into a pill. Options: numbers in place
 // of the dots; the ones not open too; and those of all the displays, the same line on every bar, by number, as if they were one
 // display: the pill is then the one in use, wherever it is.
 Grid {   // one line, or one column on an upright bar
@@ -14,48 +14,49 @@ Grid {   // one line, or one column on an upright bar
     id: row
     required property var monitor   // this screen's HyprlandMonitor
 
-    // What an option brings comes out of its place, and goes back, as it is switched. Otherwise it is there at once.
+    // A dot comes out of its place, and goes back into it, whatever brings it: a workspace, an option, or the line moving.
+    // Only what is there as the bar starts is in place at once.
     property bool settled: false
-    component Turn: Spring {
-        id: turn
-        property bool on: false
+    readonly property bool ready: ModuleOptions.ready
+    onReadyChanged: if (ready) Qt.callLater(settle)
+    Component.onCompleted: if (ready) Qt.callLater(settle)
+    function settle() { settled = true; }
+    component Turn: Spring {   // the other pieces of the bar follow it
         property bool counted: false
-        readonly property real part: Math.max(0, value)
-        readonly property bool there: on || value > 0.01
         moves: true
-        target: on ? 1 : 0
-        onTargetChanged: if (!row.settled || !(Arrange.editing || Arrange.tuning)) snap()
-        onRunningChanged: {   // the other pieces follow
+        onTargetChanged: if (!row.settled) snap()
+        onRunningChanged: {
             if (running === counted) return;
             counted = running;
             Arrange.resizing += running ? 1 : -1;
         }
         Component.onDestruction: if (counted) Arrange.resizing--
     }
-    Turn { id: others; on: ModuleOptions.allWorkspaces }
-    Turn { id: vacant; on: ModuleOptions.emptyWorkspaces }
-    Turn { id: figures; on: ModuleOptions.workspaceNumbers }
-    Component.onCompleted: Qt.callLater(() => row.settled = true)
+    Turn { id: figures; target: ModuleOptions.workspaceNumbers ? 1 : 0 }
 
     readonly property color ink: parent?.barInk ?? Theme.text
 
     // --- which ones ---
 
     // By number, or by name for the named ones, which may all share one id: these after the numbers, by name.
-    function keyOf(workspace) { return workspace.id > 0 ? String(workspace.id) : "name:" + workspace.name; }
+    function keyOf(workspace) { return workspace.id > 0 ? String(workspace.id) : /^[1-9]\d*$/.test(workspace.name) ? workspace.name /* new: its id is yet to come */ : "name:" + workspace.name; }
     readonly property var open: {
         const found = {};
         for (const w of Hyprland.workspaces.values) if (w.monitor && !w.name.startsWith("special")) found[keyOf(w)] = w;
         return found;
     }
     readonly property var keys: {
-        const list = Object.keys(open).filter(key => others.there || open[key].monitor === monitor);
-        if (vacant.there)
-            for (const id of WorkspaceSlots.of(others.there ? null : monitor)) if (!open[id]) list.push(String(id));
-        return list.sort((a, b) => (Number(a) || Infinity) - (Number(b) || Infinity) || a.localeCompare(b));
+        const list = Object.keys(open).filter(key => ModuleOptions.allWorkspaces || open[key].monitor === monitor);
+        if (ModuleOptions.emptyWorkspaces)
+            for (const id of WorkspaceSlots.of(ModuleOptions.allWorkspaces ? null : monitor)) if (!open[id]) list.push(String(id));
+        return sorted(list);
+    }
+    function sorted(list) {
+        const place = key => Number(key) || Number.MAX_SAFE_INTEGER;
+        return list.sort((a, b) => place(a) - place(b) || a.localeCompare(b));
     }
     readonly property string current: {
-        const workspace = others.on ? Hyprland.focusedWorkspace : monitor?.activeWorkspace;
+        const workspace = ModuleOptions.allWorkspaces ? Hyprland.focusedWorkspace : monitor?.activeWorkspace;
         return workspace ? keyOf(workspace) : "";
     }
 
@@ -74,13 +75,23 @@ Grid {   // one line, or one column on an upright bar
         else first = from;
     }
 
+    readonly property var part: keys.slice(from, from + most)
+
     // --- the dots ---
+
+    property var drawn: []   // those, and the ones still on their way out
+    onPartChanged: drawn = sorted(part.concat(drawn.filter(key => !part.includes(key))))
+    function sweep() {   // all at once: Qt.callLater keeps only the last of many calls
+        const gone = [];
+        for (let i = 0; i < repeater.count; i++) if (repeater.itemAt(i)?.gone) gone.push(repeater.itemAt(i).modelData);
+        if (gone.length > 0) drawn = drawn.filter(key => !gone.includes(key));
+    }
 
     readonly property int figure: Theme.fontSize + 5    // the pill of a number, across the bar
 
     Repeater {
         id: repeater
-        model: ScriptModel { values: row.keys.slice(row.from, row.from + row.most) }   // keeps the dots that stay
+        model: ScriptModel { values: row.drawn }   // keeps the dots that stay
 
         Item {
             id: dot
@@ -90,17 +101,29 @@ Grid {   // one line, or one column on an upright bar
             readonly property bool lit: modelData === row.current
             readonly property bool urgent: workspace?.urgent ?? false
             readonly property bool full: (workspace?.toplevels.values.length ?? 0) > 0
-            readonly property bool more: index === 0 && row.from > 0 || index === row.most - 1 && row.from + row.most < row.keys.length
-            readonly property bool numbered: figures.on && !more
-            readonly property real part: !workspace ? vacant.part : workspace.monitor === row.monitor ? 1 : others.part
-            readonly property real space: (stretch.value + 6 - 4 * figures.part) * part
+            readonly property bool stays: row.part.includes(modelData)
+            readonly property bool more: row.from > 0 && modelData === row.part[0]
+                || row.from + row.most < row.keys.length && modelData === row.part[row.part.length - 1]
+            readonly property bool numbered: ModuleOptions.workspaceNumbers && !more
+            property bool born: false
+            readonly property bool gone: born && !stays && !presence.running && presence.value === 0
+            onGoneChanged: if (gone) Qt.callLater(row.sweep)
+            Turn {
+                id: presence
+                target: dot.born && dot.stays ? 1 : 0
+            }
+            function arrive() { born = true; }
+            Component.onCompleted: row.settled ? Qt.callLater(arrive) : arrive()   // later: a spring starts at its target
+            readonly property real part: Math.max(0, presence.value)
+            readonly property real space: (stretch.value + 6 - 4 * figures.value) * part
             width: Place.upright ? Theme.barHeight : space
             height: Place.upright ? space : Theme.barHeight
             opacity: Math.min(1, part)
 
             Rectangle {
                 id: shape
-                anchors { centerIn: parent; alignWhenCentered: false }   // or an odd size sits half a pixel off
+                x: (parent.width - width) / 2   // not anchors: they round, and it jumped a pixel as the spring ended
+                y: (parent.height - height) / 2
                 readonly property real across: thick.value
                 width: Place.upright ? across : stretch.value
                 height: Place.upright ? stretch.value : across
@@ -116,7 +139,7 @@ Grid {   // one line, or one column on an upright bar
                     target: dot
                     function onUrgentChanged() { if (dot.urgent) { pulse.velocity = 5; pulse.start(); } }
                 }
-                readonly property real small: dot.more ? 3 : dot.full || dot.lit ? 8 : 5
+                readonly property real small: dot.more ? 3 : 8
                 Spring {   // along the bar
                     id: stretch; moves: true
                     target: !dot.numbered ? (dot.lit ? 22 : shape.small)
@@ -136,7 +159,8 @@ Grid {   // one line, or one column on an upright bar
                 }
                 Label {
                     id: label
-                    anchors { centerIn: parent; alignWhenCentered: false }
+                    x: (parent.width - width) / 2
+                    y: (parent.height - height) / 2
                     visible: opacity > 0.01
                     opacity: shown.value
                     Spring { id: shown; target: dot.numbered ? 1 : 0 }

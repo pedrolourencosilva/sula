@@ -10,6 +10,7 @@ import qs.common.options
 Singleton {
     id: slots
     readonly property bool wanted: ModuleOptions.emptyWorkspaces
+    property bool known: false
     property var rules: []   // { id, monitor }, as written there: a name or "desc:" and how the description starts
 
     onWantedChanged: ask()
@@ -28,6 +29,7 @@ Singleton {
                     slots.rules = JSON.parse(text).filter(rule => rule.enabled !== false && rule.monitor && /^[1-9]\d*$/.test(rule.workspaceString))
                         .map(rule => ({ id: Number(rule.workspaceString), monitor: rule.monitor }));
                 } catch (error) { slots.rules = []; }
+                slots.known = true;
             }
         }
     }
@@ -36,6 +38,7 @@ Singleton {
         return rule.monitor.startsWith("desc:") ? (monitor.description ?? "").startsWith(rule.monitor.slice(5).trim()) : rule.monitor === monitor.name;
     }
     function of(monitor) {   // null: of all the displays
+        if (!known) return [];   // or others would show first, for an instant
         const connected = Hyprland.monitors.values;
         const ruled = rules.filter(rule => connected.some(one => fits(rule, one)));
         const own = (monitor ? ruled.filter(rule => fits(rule, monitor)) : ruled).map(rule => rule.id);
