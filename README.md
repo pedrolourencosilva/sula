@@ -13,7 +13,7 @@ Sula brings the parts of a desktop together in one design: the bar, the dock, th
 
 The same desktop, set up in four ways:
 
-| Dark | Light |
+| **Dark** | **Light** |
 |:---:|:---:|
 | ![Dark, with the control centre open](assets/readme/setup-dark.webp) | ![Light, with a floating bar and the calendar open](assets/readme/setup-light.webp) |
 | **Wallpaper** | **Liquid** |
@@ -21,7 +21,7 @@ The same desktop, set up in four ways:
 
 And up close:
 
-| Launcher | Control centre |
+| **Launcher** | **Control centre** |
 |:---:|:---:|
 | ![Searching in the launcher](assets/readme/launcher.webp) | ![The control centre, open from the bar](assets/readme/control-centre.webp) |
 | **Settings** | **Window switcher** |
