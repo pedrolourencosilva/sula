@@ -122,8 +122,6 @@ Column {
             }
         }
     }
-    PageWallpaper { width: parent.width; view: page.view }
-
     SettingSection {
         title: "Text"
         icon: Icons.text
@@ -140,4 +138,5 @@ Column {
             }
         }
     }
+    PageWallpaper { width: parent.width; view: page.view }
 }

@@ -19,13 +19,6 @@ SettingSection {
             leaves: true
             onChosen: Wallpapers.toggle()
         }
-        SettingPick {
-            view: page.view
-            text: "Change wallpaper automatically"
-            options: ["Never", "Hourly", "Daily"]
-            current: WallpaperFile.rotation.charAt(0).toUpperCase() + WallpaperFile.rotation.slice(1)
-            onDecided: name => WallpaperFile.setRotation(name.toLowerCase())
-        }
         SettingGroup {
             view: page.view
             text: "Wallpaper options"
@@ -57,6 +50,13 @@ SettingSection {
                     onToggled: value => WallpaperFile.setPerDisplay(value)
                 }
             }
+        }
+        SettingPick {
+            view: page.view
+            text: "Change wallpaper automatically"
+            options: ["Never", "Hourly", "Daily"]
+            current: WallpaperFile.rotation.charAt(0).toUpperCase() + WallpaperFile.rotation.slice(1)
+            onDecided: name => WallpaperFile.setRotation(name.toLowerCase())
         }
     }
 }
