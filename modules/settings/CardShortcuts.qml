@@ -35,7 +35,7 @@ Column {
                     visible: opacity > 0.01
                     enabled: wanted
                     opacity: Math.max(0, Math.min(1, come.value))
-                    Spring { id: come; target: noKeys.wanted ? 1 : 0 }
+                    QuickSpring { id: come; quick: true; target: noKeys.wanted ? 1 : 0 }   // the keys beside it change at once
                     onClicked: chip.none()
                 }
                 KeyChip {
