@@ -58,12 +58,12 @@ Column {
         icon: Icons.battery
         visible: ChargeLimit.percent > 0
         SettingRows {
-            SettingChoice {
+            SettingPick {
                 view: page.view
                 text: "Charge limit"
                 options: ["60%", "80%", "100%"]
                 usable: ChargeLimit.percent > 0
-                value: ChargeLimit.percent > 0 ? ChargeLimit.percent + "%" : ""
+                current: ChargeLimit.percent > 0 ? ChargeLimit.percent + "%" : ""
                 onDecided: name => ChargeLimit.set(parseInt(name))
             }
         }
@@ -73,12 +73,12 @@ Column {
         icon: Icons.speed
         visible: PowerOptions.profiles.length > 1
         SettingRows {
-            SettingChoice {
+            SettingPick {
                 view: page.view
                 text: "Power mode"
                 options: PowerOptions.profiles.map(id => page.profileNames[id])
                 usable: PowerOptions.available
-                value: page.profileNames[PowerOptions.profile] ?? ""
+                current: page.profileNames[PowerOptions.profile] ?? ""
                 onDecided: name => PowerOptions.set(PowerOptions.profiles.find(id => page.profileNames[id] === name))
             }
         }

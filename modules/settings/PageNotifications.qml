@@ -89,11 +89,11 @@ Column {
                 value: page.screens.find(s => s.name === Notices.popupScreen)?.label ?? "Active display"
                 onDecided: label => Notices.setPopupScreen(page.screens.find(s => s.label === label)?.name ?? "")
             }
-            SettingChoice {
+            SettingPick {
                 view: page.view
                 text: "Hide popups after"
                 options: ["3 s", "5 s", "10 s"]
-                value: Notices.popupDuration + " s"
+                current: Notices.popupDuration + " s"
                 onDecided: name => Notices.setPopupDuration(parseInt(name))
             }
             SettingToggle {

@@ -213,13 +213,13 @@ Column {
             icon: Icons.nightLight
             visible: NightLight.available
             SettingRows {
-                SettingChoice {
+                SettingPick {
                     view: page.view
                     text: "Schedule"
                     key: "Night light"
                     usable: NightLight.available
                     options: ["Off", "At night", "Always"]
-                    value: ({ off: "Off", night: "At night", always: "Always" })[NightLight.mode] ?? ""
+                    current: ({ off: "Off", night: "At night", always: "Always" })[NightLight.mode] ?? ""
                     onDecided: name => NightLight.setMode(({ "Off": "off", "At night": "night", "Always": "always" })[name])
                 }
                 SettingAppear {

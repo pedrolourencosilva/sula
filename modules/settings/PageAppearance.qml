@@ -90,14 +90,12 @@ Column {
             { value: "light", name: "Light" }, { value: "wallpaper", name: "Wallpaper" }]
         readonly property var theme: themes.find(t => t.value === Wallpapers.themes.current.theme) ?? themes[0]
         SettingRows {
-            SettingChoice {
+            SettingPick {
                 view: page.view
                 text: "Theme"
                 key: "App theme"
                 options: apps.themes
-                value: apps.theme.name
                 current: apps.theme.value
-                searchable: false
                 onDecided: value => Wallpapers.themes.save({ theme: value || undefined })
             }
             SettingGroup {
