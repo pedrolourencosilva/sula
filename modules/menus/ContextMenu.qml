@@ -27,8 +27,8 @@ PopupWindow {
     property string note: ""        // at the right of the name
     property var symbols: ({})      // of commands not known below
     property var letters: ({})      // a character in place of the symbol, by command; "" is the title's
-    property var switches: ({})     // of commands that turn something on and off: { on, set }. The menu stays
-    property var counts: ({})       // of numbers with less and more: { value, there, least, most, set }. A part of the line over it, there with it
+    property var switches: ({})     // of commands that turn something on and off: { on, set }. The menu stays.
+    // With `count` too, { option, least, most }: a number of ModuleOptions in the same line, while it is on
     property var notes: ({})        // at the right of a command: its keys
     property var labels: ({})       // what a command is shown as, when that is not its name: the title of a window
     property string strong: ""      // the command that is the one in use
@@ -56,9 +56,10 @@ PopupWindow {
     property int picked: -1
     onOpenChanged: if (open) pick(-1)
     function pick(index) { if (index >= 0) Menus.keyed = true; picked = index; }
+    signal stepped(int by)   // the number in the line picked with the arrows
     function take(name) {   // the ones of the strip are numbered after the commands
-        const count = counts[commands[picked]];
-        if (count && (name === "left" || name === "right")) { stepped(name === "left" ? -1 : 1); return; }
+        const toggle = switches[commands[picked]];
+        if (toggle?.count && toggle.on() && (name === "left" || name === "right")) { stepped(name === "left" ? -1 : 1); return; }
         const first = commands.length, last = first + strip.length - 1;
         if (picked >= first && (name === "left" || name === "right")) pick(Math.max(first, Math.min(last, picked + (name === "left" ? -1 : 1))));
         else if (picked >= first && name === "up") pick(first - 1);
@@ -68,13 +69,11 @@ PopupWindow {
         else if ((name === "up" || name === "down") && picked < first) {
             const by = name === "up" ? -1 : 1;
             let to = picked < 0 ? (by > 0 ? 0 : commands.length - 1) : picked + by;
-            while (commands[to] === "" || counts[commands[to]]?.there() === false) to += by;
+            while (commands[to] === "") to += by;
             if (to >= 0 && to < commands.length) pick(to);
         }
     }
-    signal stepped(int by)   // of the line picked with the arrows
     function run(command) {
-        if (counts[command]) return;
         const toggle = switches[command];
         if (toggle) {
             const on = !toggle.on();
@@ -159,25 +158,13 @@ PopupWindow {
     readonly property bool there: open && reveal.value > 0.8 && !reveal.running   // still
     readonly property int pad: 34   // around the box, for its shadow
     readonly property int boxWidth: Math.max(Theme.contextWidth, Math.ceil(lines.implicitWidth) + 2 * Theme.contextPadding)
-    // A line that unfolds keeps its whole room in the layout, and in the window: only what is drawn moves. A window that
-    // changed size on the way shook, and a layout puts its lines on whole pixels.
-    readonly property int tall: Math.round(lines.implicitHeight) + 2 * Theme.contextPadding   // with all unfolded
-    readonly property real boxHeight: tall - folded
-    readonly property real folded: before(rows.count)
-    property int made: 0   // `itemAt` tells no binding when there is another
-    function before(index) {   // what is folded over a line
-        let sum = made * 0;
-        for (let i = 0; i < index; i++) sum += rows.itemAt(i)?.folded ?? 0;
-        return sum;
-    }
-    property real shut: 0   // what was as it opened: beside the pointer, it grows from where it is
-    onFoldedChanged: if (reveal.value < 0.01) shut = folded
+    readonly property int boxHeight: lines.implicitHeight + 2 * Theme.contextPadding
     // Where the box ends up: at the pointer, slid to fit the screen.
     // The room for the shadow slides with it, so the box stops `pad` short of an edge.
     readonly property int lead: back ? boxWidth : centred && !level ? Math.round(boxWidth / 2) : 0
-    readonly property int rise: level ? Math.round((tall - shut) / 2) : 0
+    readonly property int rise: level ? Math.round(boxHeight / 2) : 0
     readonly property point place: Qt.point(Math.max(pad, Math.min(cursor.x - lead, (screen?.width ?? 0) - boxWidth - pad)),
-        Math.max(pad, Math.min(up ? cursor.y - tall : cursor.y - rise, (screen?.height ?? 0) - tall - pad)))
+        Math.max(pad, Math.min(up ? cursor.y - boxHeight : cursor.y - rise, (screen?.height ?? 0) - boxHeight - pad)))
 
     visible: open || coming || waiting !== null || reveal.value > 0.005
     readonly property bool shown: open || reveal.value > 0.005
@@ -188,8 +175,8 @@ PopupWindow {
     anchor.gravity: (up ? Edges.Top : Edges.Bottom) | Edges.Right
     anchor.adjustment: PopupAdjustment.Slide
     implicitWidth: boxWidth + 2 * pad
-    implicitHeight: tall + 2 * pad
-    mask: Region { x: menu.pad; y: menu.pad; width: menu.shown ? menu.boxWidth : 0; height: menu.shown ? Math.round(menu.boxHeight) : 0 }   // not `item`: it kept the first, small size
+    implicitHeight: boxHeight + 2 * pad
+    mask: Region { x: menu.pad; y: menu.pad; width: menu.shown ? menu.boxWidth : 0; height: menu.shown ? menu.boxHeight : 0 }   // not `item`: it kept the first, small size
     // Hyprland blurs popups wherever something is drawn, the shadow too: a hard cut around the box. Asked
     // for only under it (as it grows), which is all that the matte plate needs.
     BackgroundEffect.blurRegion: Region {
@@ -218,7 +205,7 @@ PopupWindow {
                 hideSource: true
                 visible: false
                 width: menu.boxWidth + 2 * parent.margin
-                height: menu.tall + 2 * parent.margin
+                height: menu.boxHeight + 2 * parent.margin
                 sourceRect: Qt.rect(menu.place.x - parent.margin, menu.place.y - parent.margin, width, height)
                 textureSize: Qt.size(width, height)
                 live: true
@@ -258,7 +245,7 @@ PopupWindow {
                 readonly property real radius: Theme.contextRadius
                 readonly property size size: Qt.size(menu.boxWidth, menu.boxHeight)
                 readonly property point origin: Qt.point(capture.item.margin, capture.item.margin)
-                readonly property size whole: Qt.size(menu.boxWidth + 2 * capture.item.margin, menu.tall + 2 * capture.item.margin)
+                readonly property size whole: Qt.size(menu.boxWidth + 2 * capture.item.margin, menu.boxHeight + 2 * capture.item.margin)
                 readonly property real through: BarTone.through
                 readonly property color tint: Theme.darkPopup
                 readonly property Item behind: menu.plate
@@ -336,111 +323,89 @@ PopupWindow {
                 Rectangle { x: 10; y: Theme.menuRowHeight + 4; width: parent.width - 20; height: 1; color: Theme.outline }
             }
             Repeater {
-                id: rows
-                onItemAdded: menu.made++
-                onItemRemoved: menu.made++
                 model: menu.commands
-                Item {   // its room
-                    id: slot
+                Item {
+                    id: line
                     required property string modelData
                     required property int index
-                    readonly property real folded: line.count ? implicitHeight * (1 - Math.max(0, Math.min(1, line.unfolded))) : 0
                     Layout.fillWidth: true
-                    implicitWidth: line.implicitWidth
+                    readonly property var toggle: menu.switches[modelData] ?? null
+                    implicitWidth: Theme.menuIndent + label.wide + 20 + (toggle ? 30 + Theme.menuIndent + (stepper.item?.implicitWidth ?? 0) : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
                     implicitHeight: modelData ? Theme.menuRowHeight : Theme.contextGap
-                    Item {
-                        id: line
-                        readonly property string modelData: slot.modelData
-                        readonly property int index: slot.index
-                        width: slot.width
-                        y: -menu.before(index)
-                        readonly property var toggle: menu.switches[modelData] ?? null
-                        readonly property var count: menu.counts[modelData] ?? null
-                        readonly property alias unfolded: unfold.value
-                        visible: unfold.value > 0.01
-                        clip: unfold.value < 1
-                        opacity: unfold.veil() * Math.min(1, unfold.value)
-                        // From a bar at the bottom the menu could only grow upwards, and what was clicked would leave the
-                        // pointer: there the line is always in it, dimmed while it has nothing to say
-                        readonly property bool able: line.count?.there() !== false
-                        Spring { id: unfold; moves: true; target: line.able || menu.up ? 1 : 0 }
-                        Spring { id: lit; target: line.able ? 1 : 0 }
-                        implicitWidth: Theme.menuIndent + label.wide + 20 + (count ? stepper.implicitWidth : toggle ? 30 + Theme.menuIndent : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
-                        height: slot.implicitHeight - slot.folded
 
-                        Rectangle {
-                            visible: !line.modelData
-                            x: 10; width: parent.width - 20; height: 1
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.outline
+                    Rectangle {
+                        visible: !line.modelData
+                        x: 10; width: parent.width - 20; height: 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.outline
+                    }
+                    Rectangle {
+                        id: pressHighlight
+                        visible: line.modelData !== ""
+                        anchors.fill: parent
+                        radius: Theme.contextRowRadius
+                        color: Theme.highlight
+                        opacity: glow.value
+                        transform: Scale {
+                            origin.y: pressHighlight.height / 2
+                            yScale: push.factor
                         }
-                        Rectangle {
-                            id: pressHighlight
-                            visible: line.modelData !== ""
-                            anchors.fill: parent
-                            radius: Theme.contextRowRadius
-                            color: Theme.highlight
-                            opacity: glow.value
-                            transform: Scale {
-                                origin.y: pressHighlight.height / 2
-                                yScale: push.factor
-                            }
-                            PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
-                            QuickSpring { id: glow; quick: true; target: mouse.containsMouse && !line.count && !Menus.keyed || menu.picked === line.index ? 1 : 0 }
+                        PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
+                        QuickSpring { id: glow; quick: true; target: mouse.containsMouse && !Menus.keyed || menu.picked === line.index ? 1 : 0 }
+                    }
+                    Label {
+                        visible: text !== ""
+                        x: 10; width: Theme.smallIconSize; height: parent.height
+                        horizontalAlignment: Text.AlignHCenter
+                        text: line.modelData ? menu.letters[line.modelData] ?? "" : ""
+                        font.pixelSize: Theme.smallIconSize
+                    }
+                    Icon {
+                        visible: line.modelData !== "" && !(line.modelData in menu.letters)
+                        x: 10; anchors.verticalCenter: parent.verticalCenter
+                        path: menu.symbolOf(line.modelData)
+                        size: Theme.smallIconSize
+                    }
+                    Label {
+                        id: label
+                        readonly property real wide: line.modelData in menu.labels ? Math.min(Math.ceil(implicitWidth), Theme.contextWidth) : implicitWidth
+                        x: 8 + Theme.menuIndent
+                        width: wide
+                        height: parent.height
+                        elide: Text.ElideRight
+                        text: menu.labels[line.modelData] ?? line.modelData
+                        font.weight: line.modelData !== "" && line.modelData === menu.strong ? Theme.strongWeight : Theme.normalWeight
+                    }
+                    Label { id: keys; anchors { right: parent.right; rightMargin: 10 } height: parent.height; text: menu.notes[line.modelData] ?? ""; color: BarTone.lit(glow.value) }
+                    Loader {
+                        active: line.toggle !== null
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        sourceComponent: Switch { on: line.toggle.on() }
+                    }
+                    MouseArea {
+                        id: mouse
+                        anchors.fill: parent
+                        enabled: menu.open && line.modelData !== ""
+                        hoverEnabled: true
+                        property point last: Qt.point(-1, -1)   // the pointer takes over from the arrows, once it really moves
+                        onPositionChanged: e => {
+                            if (menu.picked >= 0 && last.x >= 0 && (e.x !== last.x || e.y !== last.y)) { menu.picked = -1; Menus.keyed = false; }
+                            last = Qt.point(e.x, e.y);
                         }
-                        Label {
-                            visible: text !== ""
-                            x: 10; width: Theme.smallIconSize; height: parent.height
-                            horizontalAlignment: Text.AlignHCenter
-                            text: line.modelData ? menu.letters[line.modelData] ?? "" : ""
-                            font.pixelSize: Theme.smallIconSize
-                        }
-                        Icon {
-                            visible: line.modelData !== "" && !line.count && !(line.modelData in menu.letters)
-                            x: 10; anchors.verticalCenter: parent.verticalCenter
-                            path: menu.symbolOf(line.modelData)
-                            size: Theme.smallIconSize
-                        }
-                        Label {
-                            id: label
-                            readonly property real wide: line.modelData in menu.labels ? Math.min(Math.ceil(implicitWidth), Theme.contextWidth) : implicitWidth
-                            x: 8 + Theme.menuIndent
-                            width: wide
-                            height: parent.height
-                            elide: Text.ElideRight
-                            text: menu.labels[line.modelData] ?? line.modelData
-                            color: BarTone.between(Theme.disabled, Theme.text, lit.value)
-                            font.weight: line.modelData !== "" && line.modelData === menu.strong ? Theme.strongWeight : Theme.normalWeight
-                        }
-                        Label { id: keys; anchors { right: parent.right; rightMargin: 10 } height: parent.height; text: menu.notes[line.modelData] ?? ""; color: BarTone.lit(glow.value) }
-                        Loader {
-                            active: line.toggle !== null
-                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                            sourceComponent: Switch { on: line.toggle.on() }
-                        }
-                        MouseArea {
-                            id: mouse
-                            anchors.fill: parent
-                            enabled: menu.open && line.modelData !== ""
-                            hoverEnabled: true
-                            property point last: Qt.point(-1, -1)   // the pointer takes over from the arrows, once it really moves
-                            onPositionChanged: e => {
-                                if (menu.picked >= 0 && last.x >= 0 && (e.x !== last.x || e.y !== last.y)) { menu.picked = -1; Menus.keyed = false; }
-                                last = Qt.point(e.x, e.y);
-                            }
-                            onClicked: menu.run(line.modelData)
-                        }
-                        Stepper {
-                            id: stepper
-                            visible: line.count !== null
-                            enabled: menu.open && line.able
-                            able: lit.value
-                            anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                            value: line.count?.value() ?? 0
-                            least: line.count?.least ?? 0
-                            most: line.count?.most ?? 0
-                            onChosen: value => line.count.set(value)
-                            Connections { target: line.count ? menu : null; function onStepped(by) { if (menu.picked === line.index) stepper.step(by); } }
+                        onClicked: menu.run(line.modelData)
+                    }
+                    Loader {
+                        id: stepper
+                        active: !!line.toggle?.count
+                        anchors { right: parent.right; rightMargin: 10 + 30 + 6; verticalCenter: parent.verticalCenter }
+                        sourceComponent: Stepper {
+                            readonly property var count: line.toggle.count
+                            shown: line.toggle.on()
+                            value: ModuleOptions[count.option]
+                            least: count.least
+                            most: count.most
+                            onChosen: value => ModuleOptions.set(count.option, value)
+                            Connections { target: menu; function onStepped(by) { if (menu.picked === line.index) stepper.item.step(by); } }
                         }
                     }
                 }
@@ -449,12 +414,10 @@ PopupWindow {
                 visible: menu.strip.length > 0
                 Layout.fillWidth: true
                 implicitHeight: Theme.contextGap
-                transform: Translate { y: -menu.folded }
                 Rectangle { x: 10; width: parent.width - 20; height: 1; anchors.verticalCenter: parent.verticalCenter; color: Theme.outline }
             }
             RowLayout {
                 visible: menu.strip.length > 0
-                transform: Translate { y: -menu.folded }
                 Layout.fillWidth: true
                 spacing: 0
                 Repeater {

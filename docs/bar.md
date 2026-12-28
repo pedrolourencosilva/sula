@@ -38,7 +38,7 @@ Each bar shows the workspaces open on its own monitor. Right click them for more
 
 - **All displays:** every monitor's, the same on every bar, with the one in use highlighted. Only with more than one monitor.
 - **Numbers:** numbers in place of the dots, and the first letter of the named ones.
-- **Empty workspaces:** the ones not open too. They are those your Hyprland rules give the monitor, or from 1 on. **Minimum workspaces**, under it, goes from 1 to 10.
+- **Empty workspaces:** the ones not open too. They are those your Hyprland rules give the monitor, or from 1 on. The number beside the switch says how many, from 1 to 10.
 
 At most ten show at once. A tiny dot at an end means there are more.
 

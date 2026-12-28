@@ -41,13 +41,13 @@ Singleton {
     }
 
     // What the menu of each module has (ModuleMenu), and the search. `words`: what else they are looked for by.
-    // `under`: a number, from `least` to `most`, there while that option is on.
+    // `count`: a number in the same line, from `least` to `most`, there while it is on.
     readonly property var items: ({
         workspaces: [...(Hyprland.monitors.values.length > 1
                 ? [{ icon: Icons.computer, name: "All displays", option: "allWorkspaces", words: "workspaces monitor monitors screen screens every other" }] : []),
             { icon: Icons.text, name: "Numbers", option: "workspaceNumbers", words: "workspaces workspace number labels digits dots" },
-            { icon: Icons.eye, name: "Empty workspaces", option: "emptyWorkspaces", words: "unoccupied unused always every minimum number count amount" },
-            { icon: "", name: "Minimum workspaces", option: "workspaceCount", under: "emptyWorkspaces", least: 1, most: 10 }],
+            { icon: Icons.eye, name: "Empty workspaces", option: "emptyWorkspaces", words: "unoccupied unused always every minimum number count amount",
+              count: { option: "workspaceCount", least: 1, most: 10 } }],
         media: [{ icon: Icons.text, name: "Artist with the song", option: "showArtist", words: "song music track title" }],
         clock: [{ icon: Icons.calculate, name: "Date", option: "showDate", words: "show day clock" },
             { icon: Icons.sleep, name: "12-hour clock", option: "twelveHour", words: "24-hour 24 hour time format am pm" }],
