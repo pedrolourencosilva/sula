@@ -8,7 +8,7 @@ Scope {
     id: tip
     required property Item item
     property string text: ""
-    property int count: -1           // the number in it that turns as it changes (Counted)
+    property int count: -1           // the number in it, if it may change while it is out: room is left for 100
     property string side: Place.bar  // of the screen the item is at: the label is on the other side of it
     readonly property bool upright: Place.isUpright(side)
     property int gap: 6             // from the item

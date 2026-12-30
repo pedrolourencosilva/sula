@@ -79,7 +79,6 @@ Item {
     function reveal() {
         if (byMouse) return;
         mouse.following = false;
-        mouse.wheeling = false;
         let start = view.rowTop(Launch.selected);
         let end = start + Theme.launcherRow + (Launch.unfolded === Launch.selected ? view.actionsHeight(Launch.selected) : 0);
         if (Launch.action >= 0) {
@@ -110,7 +109,6 @@ Item {
         function onResultsChanged() {
             if (Launch.refreshing) return;
             mouse.following = false;
-            mouse.wheeling = false;
             mouse.hoverRow = null;
             scroll.stop();
             rows.contentY = 0;
@@ -125,7 +123,6 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         property point last: Qt.point(-1, -1)
         property bool following: false
-        property bool wheeling: false
         property bool onArrow: false
         property Item hoverRow: null
         function pick(x, y) {
@@ -149,7 +146,6 @@ Item {
         onWheel: wheel => {
             last = Qt.point(wheel.x, wheel.y);
             following = true;
-            wheeling = true;
             scroll.stop();
             followScroll();
             place.snap();
@@ -159,13 +155,11 @@ Item {
         onPositionChanged: e => {
             const now = Qt.point(e.x, e.y);
             if (last.x >= 0 && (now.x !== last.x || now.y !== last.y)) {
-                wheeling = false;
                 pick(e.x, e.y);
             }
             last = now;
         }
         onExited: {
-            wheeling = false;
             onArrow = false;
             last = Qt.point(-1, -1);
         }

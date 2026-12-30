@@ -16,7 +16,7 @@ Item {
     property bool closes: true   // when something is chosen
     property var taken: undefined   // chosen, and it blinks before the list closes
     function choose(value) {
-        if (blink.running) return;
+        if (blink.busy) return;
         Cove.tap();
         if (!closes) { chosen(value); return; }
         taken = value;
@@ -115,7 +115,6 @@ Item {
                 radius: Theme.contextRowRadius
                 opacity: glow.value
                 QuickSpring { id: glow; atOnce: true; target: (list.taken === option.modelData.value ? blink.lights(option.pointed) : option.pointed && !blink.on) ? 1 : 0 }
-                
             }
             AppIcon {
                 id: art

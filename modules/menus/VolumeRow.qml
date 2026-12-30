@@ -75,12 +75,10 @@ RowLayout {
             if (changed && (!row.output || (!row.muted && value > 0))) Cove.level();
         }
     }
-    Counted {
-        count: Math.round((row.audio?.volume ?? 0) * 100)
-        text: count
-        held: slider.held
+    Label {
+        text: Math.round((row.audio?.volume ?? 0) * 100)
         color: Theme.dimmed
-        toRight: true
+        horizontalAlignment: Text.AlignRight
         Layout.preferredWidth: 26
     }
 }

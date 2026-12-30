@@ -18,7 +18,7 @@ Item {
     property string text: ""
     // What the bar does not show already, and never only the name of the item: else none
     property string tooltip: ""
-    property int count: -1   // the number in both that turns as it changes (Counted)
+    property int count: -1   // the number in both, for one that changes often: it is there at once, with no fade
     readonly property color ink: parent?.barInk ?? Theme.text
     readonly property color dimmedInk: Qt.alpha(ink, BarTone.barDimmed)
     property color color: ink
@@ -132,13 +132,12 @@ Item {
                 fontWeight: self.fontWeight
                 limit: self.limit
             }
-            Counted {
+            Label {
                 visible: !self.named && self.text !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: self.text.replace("%", "").trim()
-                count: self.count
                 color: self.color
-                fontWeight: self.fontWeight
+                font.weight: self.fontWeight
             }
         }
     }
@@ -194,7 +193,7 @@ Item {
                 active: item.count >= 0
                 visible: words.counts
                 height: parent.height
-                sourceComponent: Counted { text: words.line; count: words.count; color: words.color; fontWeight: words.weight }
+                sourceComponent: Label { text: words.line; color: words.color; font.weight: words.weight }
             }
             Label {
                 id: now

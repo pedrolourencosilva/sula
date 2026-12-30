@@ -34,10 +34,7 @@ Scope {
     readonly property real joinRight: joinLeft + Theme.levelWidth
     readonly property real joinCorner: loader.item?.corner ?? 0
 
-    OpenSpring {
-        id: reveal
-        target: popup.open ? 1 : 0
-    }
+    OpenSpring { id: reveal; target: popup.open ? 1 : 0 }
 
     // Kept until the popup is gone, so that the number does not change on the way out.
     LazyLoader {
@@ -265,11 +262,10 @@ Scope {
                 active: !level.faded
             }
         }
-        Counted {
-            count: Math.round(level.value * 100)
-            text: count
+        Label {
+            text: Math.round(level.value * 100)
             color: Theme.dimmed
-            toRight: !level.upright
+            horizontalAlignment: level.upright ? Text.AlignHCenter : Text.AlignRight
             Layout.row: 0
             Layout.column: level.upright ? 0 : 2
             Layout.preferredWidth: level.upright ? implicitWidth : 26

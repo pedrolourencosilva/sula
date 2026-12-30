@@ -34,29 +34,25 @@ SettingLine {
 
         Label { id: lowLabel; anchors.left: parent.left; text: level.low; color: Theme.dimmed }
         Label { id: highLabel; anchors.right: parent.right; text: level.high; color: Theme.dimmed }
-        Counted {
+        Label {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: opacity > 0
                 && x >= lowLabel.x + lowLabel.width + Theme.settingsLinePad
                 && x + width <= highLabel.x - Theme.settingsLinePad
             opacity: Math.max(0, Math.min(1, readoutFade.value))
             text: percentage.text
-            count: percentage.count
-            held: slider.held
             Spring { id: readoutFade; target: level.showCurrentBelow && level.usable && slider.interacting ? 1 : 0 }
             color: Theme.dimmed
         }
     }
-    Counted {
+    Label {
         id: percentage
         visible: !level.namedEnds
         opacity: level.usable ? 1 : 0   // no number where there is no level
         width: Math.ceil(Math.max(implicitWidth, percentageMetrics.advanceWidth("100%")))
         anchors.verticalCenter: parent.verticalCenter
-        toRight: true
-        count: Math.round(level.level_ * 100)
-        held: slider.held
-        text: count + "%"
+        horizontalAlignment: Text.AlignRight
+        text: Math.round(level.level_ * 100) + "%"
         color: Theme.dimmed
     }
 }

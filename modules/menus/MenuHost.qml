@@ -147,7 +147,7 @@ Scope {
             Connections {
                 target: host
                 function onCenterChanged() { panel.first = panel.wide; }
-                function onContentChanged() { if (!panel.placing) swap.restart(); Qt.callLater(panel.recentre); }
+                function onContentChanged() { Menus.choosing = null; if (!panel.placing) swap.restart(); Qt.callLater(panel.recentre); }
                 function onOpenItemChanged() { if (host.open && !panel.placing) swap.restart(); }
             }
             function recentre() { first = wide; }

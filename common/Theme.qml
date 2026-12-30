@@ -274,7 +274,7 @@ Singleton {
     // colours are left: what moves is at its place at once (`moves`, `still`, `grown` and `veil` in Spring).
     readonly property real springStiffness: Accessibility.reduceMotion ? 900 : 247
     readonly property real springDamping: Accessibility.reduceMotion ? 60 : 28
-    // What the keyboard moves, and the label after another one: nine tenths there in about 50 ms, no bounce.
+    // What the pointer lights, and the scroll that follows the keyboard: nine tenths there in about 50 ms, no bounce.
     readonly property real quickStiffness: 6000
     readonly property real quickDamping: 155
     // What opens (OpenSpring, MenuSpring), about 160 ms to nine tenths, and what closes, about 100. No bounce.

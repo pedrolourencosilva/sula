@@ -9,7 +9,7 @@ import qs.pieces
 import qs.services
 import qs.common.state
 
-// The selected icon grows on the shelf or without a background. On glass a highlight slides
+// The selected icon grows on the shelf or without a background. On glass a highlight goes
 // to it. The switcher grows in with the spring. Nothing exists while closed. It takes the keyboard from the start, not
 // drawn yet (`Switcher.shown`): only what is drawn waits, and with it the pointer, which goes to the windows meanwhile.
 Scope {

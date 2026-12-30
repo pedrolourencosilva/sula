@@ -47,6 +47,6 @@ Item {
         tint: BarTone.panel
         screen: tip.host?.screen ?? null
         place: face.on.x < 0 ? face.on : Qt.point(face.on.x + x, face.on.y + y)
-        Counted { id: words; anchors.centerIn: parent; text: tip.told; count: tip.count }
+        Label { id: words; anchors.centerIn: parent; text: tip.told }
     }
 }
