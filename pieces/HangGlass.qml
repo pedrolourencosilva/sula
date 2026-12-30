@@ -115,7 +115,7 @@ ShaderEffect {
 
     // The wallpaper as the screen crops it. Small, as the edge softens it, and one for all windows (Qt's cache).
     readonly property vector4d wall: wallOf(paper)
-    function wallOf(image) {
+    function wallOf(image, side = glass.side, base = glass.base) {
         const w = Math.max(1, image?.implicitWidth ?? 1), h = Math.max(1, image?.implicitHeight ?? 1);
         const scale = Math.max(screen.width / w, screen.height / h);
         const x = 1 / (w * scale), y = 1 / (h * scale);

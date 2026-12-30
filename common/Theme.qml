@@ -145,6 +145,8 @@ Singleton {
     readonly property int tileRadius: 10
     readonly property int controlTileHeight: Math.round(48 * grow)   // one square of the control centre
     readonly property int controlTileRadius: 11
+    readonly property int controlBarHeight: Math.round(36 * grow)    // the bar with the power actions
+    readonly property color controlBar: ink(strong ? 0.14 : 0.10, strong ? 0.12 : 0.08)
     readonly property int scrollLine: 3        // where a long list is (ScrollLine)
     readonly property int scrollLineHeld: 7    // under the pointer, to be dragged
     readonly property int scrollLineGap: 3     // from the side of the list

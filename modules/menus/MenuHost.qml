@@ -247,6 +247,12 @@ Scope {
                 value: host.place ? panel.above || host.place.y + host.place.height + Theme.menuListHeight > panel.screen.height
                     : host.side === "bottom" || host.upright && host.center + Theme.menuListHeight > panel.room
             }
+            Binding {   // for what draws with the pictures of the glass (Tile), and where the menu is on the screen
+                target: body.item?.pane !== undefined ? body.item : null
+                property: "pane"
+                value: glass.pane
+            }
+            Binding { target: body.item?.pane !== undefined ? body.item : null; property: "origin"; value: Qt.point(panel.at.x + area.x + body.x, panel.at.y + area.y + body.y) }
             Binding { target: body.item?.popup ?? null; property: "origin"; value: Qt.point(panel.at.x, panel.at.y) }
 
             ClickGuard {}

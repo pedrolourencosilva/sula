@@ -3,9 +3,11 @@ import qs.common
 import qs.pieces
 import qs.services
 import qs.common.state
+import qs.common.options
 
 // A button of the control centre that stays on or off: white when on, or a light tone of the wallpaper with its material. With `detail` it is a large one, with its name and what it is
 // connected to; without, only its symbol, and the name comes in a tooltip. With `line` it is a low one, its name beside the symbol, or alone in the middle.
+// As `part` it is one of those of a single bar, drawn by who has them.
 Item {
     id: tile
     property string icon: ""   // a path from Icons
@@ -14,6 +16,7 @@ Item {
     property bool on: false
     property bool action: false   // does something once: never white
     property bool line: false
+    property bool part: false
     property string question: ""  // takes the place of the name of a low one while `asking`
     property bool asking: false
     property bool turned: false   // what it unfolds is open
@@ -41,22 +44,55 @@ Item {
     readonly property color ink: between(Theme.text, Theme.inverse)
     // On the wallpaper's tone, less light than white, the small text is stronger, to keep 4.5:1
     readonly property real quiet: Theme.settingsTinted() ? (Theme.dimmed.a + Theme.text.a) / 2 : Theme.dimmed.a
-    readonly property color quietInk: between(Theme.dimmed, Qt.alpha(Theme.inverse, quiet))
+    readonly property HangGlass pane: line || part || Theme.strong ? null : parent.pane ?? null
+    readonly property bool glassy: pane !== null && pane.loaded > 0
+    // Off, on the lit glass: stronger than on the menu, which is darker
+    readonly property color quietInk: between(glassy && !Theme.lightGlass ? Theme.text : Theme.dimmed, Qt.alpha(Theme.inverse, quiet))
 
     opacity: enabled ? 1 : 0.4
 
     Spring { id: lit; target: tile.on ? 1 : 0 }
     QuickSpring { id: hover; quick: true; target: tile.pointed || tile.turned ? 1 : 0 }
 
-    Rectangle {
+    Rectangle {   // with no liquid glass there are no pictures to draw with
         anchors.fill: parent
+        visible: !tile.part && !tile.glassy
         radius: Theme.controlTileRadius
-        color: Theme.highlight
+        color: tile.line ? Theme.controlBar : Theme.highlight
+    }
+    ShaderEffect {
+        anchors.fill: parent
+        visible: tile.glassy && tile.glow < 1   // covered once it is on
+        readonly property real density: Screen.devicePixelRatio
+        readonly property real corner: Theme.controlTileRadius
+        readonly property real hot: hover.value * (1 - tile.glow)
+        readonly property real pale: Theme.lightGlass ? 1 : 0
+        readonly property real night: tile.pane?.opticName === "dark" ? 1 : 0
+        readonly property real shown: tile.pane?.shown ?? 0
+        readonly property real joined: tile.pane?.detached ? 0 : 1
+        readonly property real blend: Theme.liquidBlend
+        readonly property size size: Qt.size(width, height)
+        readonly property point place: Qt.point(tile.parent.origin.x + tile.x, tile.parent.origin.y + tile.y)
+        readonly property vector3d far: {
+            const p = tile.pane;
+            if (!p) return Qt.vector3d(0, 0, 0);
+            const w = p.screen.width, h = p.screen.height;
+            const zero = Place.awayOf(p.side, 0, 0, w, h);
+            return Qt.vector3d(zero - p.base, Place.awayOf(p.side, 1, 0, w, h) - zero, Place.awayOf(p.side, 0, 1, w, h) - zero);
+        }
+        readonly property vector4d wall: tile.pane ? tile.pane.wallOf(tile.pane.source, "top", 0) : Qt.vector4d(0, 0, 0, 0)
+        readonly property vector4d view: tile.pane ? Qt.vector4d(0, 0, 1 / tile.pane.screen.width, 1 / tile.pane.screen.height) : Qt.vector4d(0, 0, 0, 0)
+        readonly property color tint: tile.pane?.tint ?? "transparent"
+        readonly property color stain: tile.pane?.opticName === "tinted" ? tile.pane.stain : "transparent"
+        readonly property Item source: tile.pane?.source ?? null
+        readonly property Item screenshot: tile.pane?.screenshot ?? null
+        fragmentShader: Qt.resolvedUrl("../../common/tile.frag.qsb")
     }
     Rectangle {
-        anchors.fill: parent
-        radius: Theme.controlTileRadius
+        anchors { fill: parent; margins: tile.part ? 3 : 0 }
+        radius: Theme.controlTileRadius - anchors.margins
         color: Theme.highlight
+        visible: !tile.glassy
         opacity: hover.value * (1 - tile.glow)
     }
     Rectangle {

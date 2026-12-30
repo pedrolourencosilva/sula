@@ -17,6 +17,10 @@ Item {
 
     signal chosen()
 
+    // The glass of the menu and where this is on the screen (MenuHost), for the tiles that are off
+    property var pane: null
+    property point origin
+
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
@@ -87,6 +91,8 @@ Item {
 
         TileGrid {   // the connections, larger, and the rest around them
             id: tiles
+            pane: menu.pane
+            origin: Qt.point(menu.origin.x + column.x + x, menu.origin.y + column.y + y)
             Layout.fillWidth: true
             Layout.preferredHeight: implicitHeight
             // Wi-Fi is two by two and Bluetooth beside it; with only one of them it is a wide one, and with none there is no airplane mode
@@ -190,8 +196,10 @@ Item {
             iconOff: Icons.volumeOff
         }
 
-        TileGrid {
+        TileGrid {   // one bar: what is done once does not look like what stays on
             id: power
+            gap: 0
+            cellHeight: Theme.controlBarHeight
             readonly property int before: 1 + (menu.canSuspend ? 1 : 0) + (menu.canHibernate ? 1 : 0)   // the ones that come back
             columns: before + 2
             transform: Translate { y: powerMode.offset }
@@ -199,10 +207,27 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: implicitHeight
 
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.controlTileRadius
+                color: Theme.controlBar
+            }
+            Repeater {
+                model: power.columns - 1
+                Rectangle {
+                    required property int index
+                    x: power.place(Qt.rect(index + 1, 0, 1, 1)).x
+                    y: Math.round((power.height - height) / 2)
+                    width: 1
+                    height: Theme.iconSize
+                    color: Theme.outline
+                }
+            }
             Tile {
                 text: "Lock"
                 icon: Icons.lock
                 action: true
+                part: true
                 cell: Qt.rect(0, 0, 1, 1)
                 onChosen: menu.run("loginctl", "lock-session")   // hypridle decides what locks
             }
@@ -210,6 +235,7 @@ Item {
                 text: "Sleep"
                 icon: Icons.sleep
                 action: true
+                part: true
                 visible: menu.canSuspend
                 cell: Qt.rect(1, 0, 1, 1)
                 onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
@@ -218,6 +244,7 @@ Item {
                 text: "Hibernate"
                 icon: Icons.hibernate
                 action: true
+                part: true
                 visible: menu.canHibernate
                 cell: Qt.rect(power.before - 1, 0, 1, 1)
                 onChosen: menu.run("systemctl", "hibernate")   // hypridle locks first, as for suspend
@@ -226,6 +253,7 @@ Item {
                 text: "Log out"
                 icon: Icons.logout
                 action: true
+                part: true
                 turned: menu.leaving
                 cell: Qt.rect(power.before, 0, 1, 1)
                 onChosen: { menu.under(true); menu.leaving = !menu.leaving; menu.choosingPower = false; }
@@ -234,6 +262,7 @@ Item {
                 text: "Power"
                 icon: Icons.power
                 action: true
+                part: true
                 turned: menu.choosingPower
                 cell: Qt.rect(power.before + 1, 0, 1, 1)
                 onChosen: { menu.under(false); menu.choosingPower = !menu.choosingPower; menu.leaving = false; }
@@ -247,7 +276,7 @@ Item {
 
             TileGrid {
                 id: ends
-                x: 8; y: power.gap
+                x: 8; y: tiles.gap
                 width: parent.width - 16
                 height: implicitHeight
                 columns: 2
