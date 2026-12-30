@@ -15,6 +15,9 @@ Item {
     readonly property int index: dock.keys.indexOf(key)   // -1: on its way out
     readonly property var windows: Dock.windows(key)
     readonly property bool focused: windows.some(w => w.activated)
+    // A window of its asks for attention (a link opened in it, a bell in a terminal): the icon rises once, and its mark is red until it is seen
+    readonly property bool calls: !focused && Dock.calls(key)
+    onCallsChanged: if (calls) { up.velocity = 40; up.start(); }
     readonly property bool held: dock.dragged === key
     property real hand: 0   // where it is held
 
@@ -123,7 +126,7 @@ Item {
                 width: mark.upright ? mark.thick : mark.part * there
                 height: mark.upright ? mark.part * there : mark.thick
                 radius: Math.min(width, height) / 2
-                color: Qt.alpha(dock.ink, Math.max(0, Math.min(strength.value, mark.open) + Math.max(0, strength.value - mark.open) * light))
+                color: Qt.alpha(app.calls ? BarTone.alert(dock.ink) : dock.ink, Math.max(0, Math.min(strength.value, mark.open) + Math.max(0, strength.value - mark.open) * (app.calls ? 1 : light)))
             }
         }
         // While the app opens, it breathes: each time the spring arrives, it rests, then turns back.
@@ -133,7 +136,7 @@ Item {
         Spring {
             id: strength
             target: mark.starting ? (mark.beat ? Theme.text.a : Theme.disabled.a)
-                : app.focused ? Theme.text.a : app.windows.length > 0 ? mark.open : dock.grown ? 0 : 0.18
+                : app.focused || app.calls ? Theme.text.a : app.windows.length > 0 ? mark.open : dock.grown ? 0 : 0.18
             onRunningChanged: if (!running && mark.starting) breath.restart()
         }
         Timer { id: breath; interval: Theme.dockBreath; onTriggered: if (mark.starting) mark.beat = !mark.beat }

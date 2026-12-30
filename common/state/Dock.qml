@@ -49,6 +49,23 @@ Singleton {
         return Launch.iconOf(entry(key)?.icon || key);
     }
 
+    // Windows that asked for attention and were not seen since, by address. Counted here: Quickshell's own `urgent` misses some
+    // (one in the workspace in sight). A new window asks as it opens, just before it gets the focus: only what still asks counts.
+    property var calling: []
+    property var asking: []
+    function calls(key) { return calling.length > 0 && Hyprland.toplevels.values.some(w => calling.includes(w.address) && !w.activated && windows(key).includes(w.wayland)); }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "urgent") { dock.asking = dock.asking.concat([event.data]); heard.restart(); }
+            else if (event.name === "activewindowv2" || event.name === "closewindow") {
+                if (dock.asking.includes(event.data)) dock.asking = dock.asking.filter(w => w !== event.data);
+                if (dock.calling.includes(event.data)) dock.calling = dock.calling.filter(w => w !== event.data);
+            }
+        }
+    }
+    Timer { id: heard; interval: 100; onTriggered: { dock.calling = dock.calling.concat(dock.asking); dock.asking = []; } }
+
     // Opening and going to windows
 
     property var recent: []   // the windows, the last used first
