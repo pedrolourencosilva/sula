@@ -216,8 +216,8 @@ Scope {
                     width: panel.cell
                     height: panel.tile
                     radius: Theme.tileRadius + 4
-                    QuickSpring { id: across; moves: true; quick: true; target: chosen.column * (panel.cell + panel.gap) }
-                    QuickSpring { id: down; moves: true; quick: true; target: chosen.row * (panel.line + panel.gap) }
+                    QuickSpring { id: across; moves: true; atOnce: true; target: chosen.column * (panel.cell + panel.gap) }
+                    QuickSpring { id: down; moves: true; atOnce: true; target: chosen.row * (panel.line + panel.gap) }
                 }
 
                 Repeater {
@@ -246,7 +246,7 @@ Scope {
                             readonly property bool chosen: index === Switcher.appIndex
                             width: panel.cell
                             height: panel.line
-                            QuickSpring { id: grow; moves: true; quick: true; target: !Switcher.glass && card.chosen ? Theme.dockZoom : 1 }
+                            QuickSpring { id: grow; moves: true; atOnce: true; target: !Switcher.glass && card.chosen ? Theme.dockZoom : 1 }
                             Item {
                                 id: picture
                                 width: panel.cell; height: panel.tile - (Switcher.glass ? 8 : 0)   // the dots go under it
@@ -304,7 +304,7 @@ Scope {
                                         width: Theme.switcherDot; height: width; radius: width / 2
                                         color: Theme.text
                                         opacity: 0.4 + 0.6 * bright.value
-                                        QuickSpring { id: bright; quick: true; target: dot.lit ? 1 : 0 }
+                                        QuickSpring { id: bright; atOnce: true; target: dot.lit ? 1 : 0 }
                                     }
                                 }
                             }
@@ -329,7 +329,7 @@ Scope {
                     width: Math.min(implicitWidth, most)
                     x: Math.round(Math.max(Theme.dockPadding, Math.min(panel.glassWidth - Theme.dockPadding - width, along.value - width / 2)))
                     y: panel.pad + chosen.row * (panel.line + panel.gap) + panel.tile + (panel.nameRoom - height) / 2 - 1
-                    QuickSpring { id: along; moves: true; quick: true; target: panel.middleOfChosen }
+                    QuickSpring { id: along; moves: true; atOnce: true; target: panel.middleOfChosen }
                     style: Switcher.glass ? Text.Normal : Text.Outline
                     styleColor: Theme.lightGlass ? Qt.alpha(Theme.paper, Theme.menuGlass.a) : Theme.menuGlass   // an edge of the other tone
                     elide: Text.ElideRight
