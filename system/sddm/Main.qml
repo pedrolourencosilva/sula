@@ -170,8 +170,8 @@ Rectangle {
         font.features: { "tnum": 1 }
     }
 
-    // The choices, as sula's right click menus (PopupGlass, ContextMenu): over what was clicked, they
-    // grow up out of it and go back into it. In a list to choose from, the chosen one has a tick.
+    // The choices, as sula's right click menus (ContextMenu, MenuReveal, Blink): over what was clicked, all there at once,
+    // and they fade as they go. The line that was clicked blinks first. In a list to choose from, the chosen one has a tick.
     component Choices: Rectangle {
         id: choices
         property Item from
@@ -188,7 +188,28 @@ Rectangle {
             return most * root.px(15) / 1000;
         }
         FontMetrics { id: ruler; font { family: root.font; weight: choices.list ? Font.DemiBold : Font.Medium; pixelSize: 1000 } }
-        Spring { id: reveal; target: choices.open ? 1 : 0 }
+        Spring {
+            id: reveal
+            stiffness: 730   // Theme.fadeStiffness
+            damping: 54      // Theme.fadeDamping
+            target: choices.open ? 1 : 0
+            onTargetChanged: if (target > 0) { stop(); velocity = 0; value = target; }
+        }
+        // The one that was clicked goes off and on again, and then it is done
+        property int taken: -1
+        property bool off: false
+        onOpenChanged: { blink.stop(); off = false; if (open) taken = -1; }
+        function take(index) { taken = index; off = true; blink.restart(); }
+        Timer {
+            id: blink
+            interval: choices.off ? 70 : 45   // Theme.blinkOff, Theme.blinkOn
+            onTriggered: {
+                if (choices.off) { choices.off = false; restart(); return; }
+                const run = choices.options[choices.taken].run;
+                root.menu = "";
+                run();
+            }
+        }
         x: from.x + (list ? from.width : from.width / 2) - origin
         anchors.bottom: power.top
         anchors.bottomMargin: root.px(16)
@@ -199,11 +220,6 @@ Rectangle {
         border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.12) }   // Theme.outline
         opacity: Math.max(0, Math.min(1, reveal.value))
         visible: opacity > 0.005
-        transform: Scale {
-            origin { x: choices.origin; y: choices.height }
-            xScale: 0.96 + 0.04 * reveal.value
-            yScale: xScale
-        }
 
         Column {
             id: lines
@@ -222,8 +238,7 @@ Rectangle {
                         radius: root.px(7)
                         color: Qt.rgba(1, 1, 1, 0.07)   // Theme.selection
                         border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.18) }   // Theme.selectionLine
-                        opacity: glow.value
-                        Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
+                        visible: choices.taken < 0 ? mouse.containsMouse : choices.taken === line.index && !choices.off
                     }
                     T {
                         id: label
@@ -255,10 +270,10 @@ Rectangle {
                     MouseArea {
                         id: mouse
                         anchors.fill: parent
-                        enabled: choices.open
+                        enabled: choices.open && choices.taken < 0
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { root.menu = ""; line.modelData.run(); }
+                        onClicked: choices.take(line.index)
                     }
                 }
             }
@@ -350,8 +365,7 @@ Rectangle {
                         root.checking = true;
                         sddm.login(root.person.login, text, root.session);
                     }
-                    // A count as the model would make every dot anew at each key: a list keeps the
-                    // ones there, so only the new dot grows in
+                    // A count as the model would make every dot anew at each key: a list keeps the ones there
                     onLengthChanged: {
                         while (dots.count < length) dots.append({});
                         if (dots.count > length) dots.remove(length, dots.count - length);
@@ -373,8 +387,6 @@ Rectangle {
                             height: root.dot
                             radius: width / 2
                             color: root.text
-                            scale: grow.value
-                            Spring { id: grow; target: 1 }
                         }
                     }
                 }
@@ -527,9 +539,9 @@ Rectangle {
             width: root.px(20)
             height: width
             preferredRendererType: Shape.CurveRenderer
-            // It grows under the pointer and gives a little when pressed, both on the spring
+            // It grows under the pointer and gives a little when pressed, both on a spring (Theme.quick*, the usual one)
             scale: 1 + 0.12 * hover.value - 0.1 * push.value
-            Spring { id: hover; target: press.containsMouse || root.menu === "power" ? 1 : 0 }
+            Spring { id: hover; stiffness: 6000; damping: 155; target: press.containsMouse || root.menu === "power" ? 1 : 0 }
             Spring { id: push; target: press.pressed ? 1 : 0 }
             ShapePath {
                 fillColor: press.containsMouse || root.menu === "power" ? root.text : root.dimmed
