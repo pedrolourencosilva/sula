@@ -15,6 +15,7 @@ Singleton {
     readonly property string dock: solid ? "none" : dockChosen
     readonly property bool dockOpenOnFreeScreen: file.document.dockOpenOnFreeScreen !== false
     readonly property bool dockEnabled: choice("dockEnabled")
+    readonly property bool dockPreviews: file.document.dockPreviews === true   // the windows of the app under the pointer
     readonly property bool dockAlwaysOpen: file.document.dockAlwaysOpen === true
     // options.json only: the Liquid dock and switcher as black glass with no white, this dark (Theme.liquidDim if unset)
     readonly property real dockTint: typeof file.document.dockTint === "number" ? Math.max(0, Math.min(1, file.document.dockTint)) : -1
@@ -75,7 +76,7 @@ Singleton {
         ? file.document.calendarFirstWeekday : undefined
 
     readonly property var defaults: ({
-        dockEnabled: true, dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, switcher: "none", switcherPreview: "thumbnail", tone: "dark", liquid: false, light: false,
+        dockEnabled: true, dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, dockPreviews: false, switcher: "none", switcherPreview: "thumbnail", tone: "dark", liquid: false, light: false,
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true,
         settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "apple", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
@@ -155,6 +156,7 @@ Singleton {
         case "dockEnabled":
         case "dockOpenOnFreeScreen":
         case "dockAlwaysOpen":
+        case "dockPreviews":
         case "dockMakeRoom":
         case "liquid":
         case "automatic":

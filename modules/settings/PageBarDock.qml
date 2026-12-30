@@ -99,6 +99,12 @@ Column {
                             onToggled: value => Dock.pin(Dock.finder, value, true)
                         }
                         SettingToggle {
+                            view: page.view
+                            text: "Show window previews on hover"
+                            on: Options.dockPreviews
+                            onToggled: value => Options.set("dockPreviews", value)
+                        }
+                        SettingToggle {
                             id: alwaysOpen
                             view: page.view
                             text: "Always show the Dock"

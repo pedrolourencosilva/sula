@@ -79,6 +79,7 @@ Scope {
         add("bar-dock", "Dock", "Dock position", Icons.tune, "side top bottom left right vertical edge");
         add("bar-dock", "Dock", "Dock background", Icons.widgets, "icons glass tall shelf", "Dock background");
         add("bar-dock", "Dock", "Show Search in the Dock", Icons.search, "launcher apps icon button");
+        add("bar-dock", "Dock", "Show window previews on hover", Icons.copy, "dock thumbnails windows of an app pointer");
         add("bar-dock", "Dock", "Always show the Dock", Icons.pin, "dock hide auto keep visible");
         add("bar-dock", "Dock", "Make room for the Dock", Icons.makeRoom, "screen space reserve push room keep windows clear of the dock");
         add("bar-dock", "", "Switcher preview", Icons.copy, "window switcher alt tab super thumbnails full size");
@@ -171,6 +172,7 @@ Scope {
         "Match wallpaper brightness": { on: () => Automatic.on, set: value => Automatic.set(value) },
         "Enable Dock": { on: () => Options.dockEnabled, set: value => Options.set("dockEnabled", value) },
         "Show Search in the Dock": { on: () => Dock.pinned.includes(Dock.finder), set: value => Dock.pin(Dock.finder, value, true) },
+        "Show window previews on hover": { on: () => Options.dockPreviews, set: value => Options.set("dockPreviews", value) },
         "Always show the Dock": { on: () => Options.dockAlwaysOpen, set: value => Options.setDockAlwaysOpen(value) },
         "Make room for the Dock": { on: () => Options.dockMakeRoom, set: value => Options.set("dockMakeRoom", value) },
         "Save screenshots": { on: () => Options.screenshotSave, set: value => Options.set("screenshotSave", value) },

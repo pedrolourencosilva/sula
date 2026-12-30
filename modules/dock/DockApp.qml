@@ -183,6 +183,7 @@ Item {
         onClicked: e => {
             if (moved) return;
             if (dock.menu.open) { dock.menu.open = false; return; }
+            if (e.button === Qt.LeftButton && dock.names.peeking) dock.names.asking = true;   // its window is there now: the small ones go
             if (e.button !== Qt.RightButton) Cove.tap();
             const opens = e.button === Qt.MiddleButton || (e.button === Qt.LeftButton && app.windows.length === 0);
             if (opens) { knock.velocity = -Theme.dockKnock; knock.start(); }

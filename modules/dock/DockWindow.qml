@@ -67,7 +67,7 @@ PanelWindow {
     }
     BarTone.Tint { id: lineInk; to: marks.over(!panel.free) }   // of the line between the apps, level with the icons
     readonly property bool opensFree: free && Options.dockOpenOnFreeScreen
-    readonly property bool wanted: opensFree || Options.dockAlwaysOpen || inside || menu.open || dragged !== ""
+    readonly property bool wanted: opensFree || Options.dockAlwaysOpen || inside || names.over || menu.open || dragged !== ""
     property bool grown: false
     property string dragged: ""   // the app in the hand
     property string pointed: ""   // and the one under the pointer

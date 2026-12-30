@@ -10,6 +10,7 @@ import Quickshell.Wayland
 Singleton {
     readonly property bool calm: !leaving.running
     Timer { id: leaving; interval: 300 }
+    function leave() { leaving.restart(); }   // sula itself is about to ask a window to close
     Connections { target: ToplevelManager.toplevels; function onObjectRemovedPre() { leaving.restart(); } }
     Connections { target: Hyprland; function onRawEvent(event) { if (event.name === "closewindow") leaving.restart(); } }
 }
