@@ -32,6 +32,7 @@ PopupWindow {
     property var notes: ({})        // at the right of a command: its keys
     property var labels: ({})       // what a command is shown as, when that is not its name: the title of a window
     property string strong: ""      // the command that is the one in use
+    property string ticked: ""      // or, in a list to choose from, with the tick of the lists
     property string side: "top"    // of the screen it comes from: it opens away from it
     readonly property bool up: side === "bottom"
     readonly property bool back: side === "right"
@@ -330,7 +331,7 @@ PopupWindow {
                     required property int index
                     Layout.fillWidth: true
                     readonly property var toggle: menu.switches[modelData] ?? null
-                    implicitWidth: Theme.menuIndent + label.wide + 20 + (toggle ? 30 + Theme.menuIndent + (stepper.item?.implicitWidth ?? 0) : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : 0)
+                    implicitWidth: Theme.menuIndent + label.wide + 20 + (toggle ? 30 + Theme.menuIndent + (stepper.item?.implicitWidth ?? 0) : keys.text !== "" ? keys.implicitWidth + Theme.menuIndent : menu.ticked !== "" ? Theme.menuIndent : 0)
                     implicitHeight: modelData ? Theme.menuRowHeight : Theme.contextGap
 
                     Rectangle {
@@ -375,6 +376,7 @@ PopupWindow {
                         text: menu.labels[line.modelData] ?? line.modelData
                         font.weight: line.modelData !== "" && line.modelData === menu.strong ? Theme.strongWeight : Theme.normalWeight
                     }
+                    Tick { visible: line.modelData !== ""; on: line.modelData !== "" && line.modelData === menu.ticked; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
                     Label { id: keys; anchors { right: parent.right; rightMargin: 10 } height: parent.height; text: menu.notes[line.modelData] ?? ""; color: BarTone.lit(glow.value) }
                     Loader {
                         active: line.toggle !== null

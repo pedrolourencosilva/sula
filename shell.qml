@@ -101,6 +101,7 @@ ShellRoot {
     GlobalShortcut { appid: "sula"; name: "lock"; onPressed: Quickshell.execDetached(["loginctl", "lock-session"]) }   // hypridle decides what locks
     GlobalShortcut { appid: "sula"; name: "sleep"; onPressed: Quickshell.execDetached(["systemctl", "suspend"]) }   // hypridle locks first
     ScreenshotWindow {}
+    ShotPins {}      // the ones pinned over the windows
     ShotBackdrop {}  // under the two below: first, so that it is stacked first
     ShotPreview {}   // what was taken, in a corner
     ShotEditor {}    // and drawing on it

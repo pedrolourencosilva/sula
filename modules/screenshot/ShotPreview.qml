@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 import qs.modules.menus
+import qs.pieces
 import qs.common.options
 import qs.services
 import qs.common.state
@@ -119,14 +120,14 @@ Scope {
                     && at >= one.y && at < one.y + one.height);
             }
             readonly property bool open: Shot.here && preview.landed
-            function edit() {   // from where the image is, not the plate it may be on
-                Cove.tap();
+            function spot() {   // on the screen, of the image, not of the plate it may be on
                 const on = card.image.mapToItem(null, 0, 0);
-                Shot.edit(Qt.rect(menu.origin.x + on.x, menu.origin.y + on.y, card.image.width, card.image.height), nest.high);
+                return Qt.rect(menu.origin.x + on.x, menu.origin.y + on.y, card.image.width, card.image.height);
             }
+            function edit() { Cove.tap(); Shot.edit(spot(), nest.high); }
             // The menu takes the pointer, and this window is not told that it left: until it moves here again, it is not here.
             property bool lost: false
-            readonly property bool lit: open && !Shot.leaving && (!lost && (mouse.containsMouse || dots.containsMouse) || menu.open)
+            readonly property bool lit: open && !Shot.leaving && (!lost && (mouse.containsMouse || tack.containsMouse || dots.containsMouse) || menu.open)
             Binding { target: Shot; property: "held"; value: nest.lit || mouse.pressed || Shot.editing }
             Timer {
                 interval: Notices.popupDuration * 1000
@@ -246,6 +247,20 @@ Scope {
                     opacity: glow.value
                     scale: 0.9 + 0.1 * glow.value
                     Pill { id: edit; text: "Edit"; path: Icons.edit; mouse: mouse }
+                    Pill {
+                        path: Icons.pin
+                        mouse: tack
+                        MouseArea {
+                            id: tack
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onContainsMouseChanged: label.hover(containsMouse)
+                            onPositionChanged: nest.lost = false
+                            onPressed: menu.open = false
+                            onClicked: { Cove.tap(); label.press(null); Shot.pin(nest.spot()); }
+                        }
+                        Tip { id: label; item: tack; text: "Pin"; side: Shot.atTop ? "top" : "bottom" }
+                    }
                     Pill {
                         path: Icons.more
                         mouse: dots

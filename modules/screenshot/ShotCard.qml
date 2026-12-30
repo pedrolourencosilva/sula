@@ -26,7 +26,7 @@ Item {
     // How large it is in the corner. A small shot keeps its size, on a plate that holds the buttons.
     function rest(region) {
         const scale = Math.min(1, Theme.shotWidth / region.width, Theme.shotWidth * 0.75 / region.height);
-        return Qt.size(Math.round(Math.max(Theme.shotWidth * 0.6, region.width * scale)), Math.round(Math.max(Theme.shotWidth / 4, region.height * scale)));
+        return Qt.size(Math.round(Math.max(Theme.shotWidth * 0.7, region.width * scale)), Math.round(Math.max(Theme.shotWidth / 4, region.height * scale)));
     }
 
     RectangularShadow {

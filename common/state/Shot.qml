@@ -102,6 +102,10 @@ Singleton {
         lent = false;
     }
 
+    // Pinned (Pins): the one in the corner stays until the pinned one is drawn in its place
+    function pin(from) { Pins.add(file, screenName, from, region); }
+    function pinned() { if (here) drop(); }
+
     readonly property var commands: saved ? ["Open", "Copy", "Show in folder", "", "Delete"] : ["Open", "Copy", "Save"]   // and Edit, which has a button of its own
     function run(command) {
         if (command === "Open") {
@@ -140,7 +144,8 @@ Singleton {
         const text = ({
             "save": "It was copied, but it could not be saved to the folder.",
             "copy": "It was saved, but it could not be copied.",
-            "edit": "The changes could not be saved."
+            "edit": "The changes could not be saved.",
+            "pin": "It could not be pinned."
         })[what] ?? "It could not be taken.";
         Quickshell.execDetached(["notify-send", "--app-name=Sula", "--hint=string:desktop-entry:org.quickshell", "Screenshot", text]);
     }
