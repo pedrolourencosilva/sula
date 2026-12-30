@@ -73,7 +73,7 @@ void main() {
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
         // tinted: the wallpaper's colour made lighter, not white
         if (optic > 6.5) c = mix(c, edgeOf(stain.rgb), max(0.36 * exp(-ring * ring), 0.21 * exp(-max(-d, 0.0) / 7.0)));
-        else c = mix(c, clamp(night ? c + 0.3 : c * 0.73 + 0.345, 0.0, 1.0), night ? 0.65 * lit : lit);   // dark: a little fainter, the glass itself made lighter
+        else c = mix(c, clamp(night ? c + 0.3 : c * 0.73 + 0.345, 0.0, 1.0), night ? 0.45 * lit : lit);   // dark: about half as strong, the glass itself made lighter
         fragColor = mix(night ? under : vec4(0.0, 0.0, 0.0, 0.2 * wide_ * wide_), vec4(c, 1.0), cover) * qt_Opacity;   // Apple's shadow here is wide and faint
         return;
     }
