@@ -231,10 +231,10 @@ void trialOptic(vec2 p, float d, float cover) {
         // The rim, about 1.3 px: the glass made lighter, towards a warm white (the flower: 255,241,206 over yellow)
         // Apple's is brightest about a point in from the edge, and fades in two more (measured over grey and the flower)
         float ring = (-d - 1.0) / 0.8, lit = max(exp(-ring * ring), 0.3 * exp(-max(-d, 0.0) / 2.5));
-        // dark: Apple's dark rim, what is behind made much lighter (as R4), in the same place
+        // dark: the rim of the light glass, a little fainter: the glass itself made lighter
         // tinted: the wallpaper's colour made lighter, not white
         if (now > 6.5) glass = mix(glass, edgeOf(stain.rgb), max(0.36 * exp(-ring * ring), 0.21 * exp(-max(-d, 0.0) / 7.0)));
-        else glass = mix(glass, night ? clamp(c * 1.5 + 0.09, 0.0, 1.0) : clamp(glass * 0.73 + 0.345, 0.0, 1.0), night ? 0.25 * lit : lit);
+        else glass = mix(glass, clamp(night ? glass + 0.3 : glass * 0.73 + 0.345, 0.0, 1.0), night ? 0.65 * lit : lit);
         fragColor = vec4(glass, 1.0) * (cover * qt_Opacity);
         return;
     }
