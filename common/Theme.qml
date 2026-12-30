@@ -277,6 +277,12 @@ Singleton {
     // What the keyboard moves, and the label after another one: nine tenths there in about 50 ms, no bounce.
     readonly property real quickStiffness: 6000
     readonly property real quickDamping: 155
+    // What opens (OpenSpring, MenuSpring), about 160 ms to nine tenths, and what closes, about 100. No bounce.
+    readonly property real openStiffness: Accessibility.reduceMotion ? 900 : 625
+    readonly property real openDamping: Accessibility.reduceMotion ? 60 : 50
+    readonly property real closeStiffness: 1600
+    readonly property real closeDamping: 80
+    readonly property real growFrom: 0.94   // the size a right click menu and a tooltip come out from
     // The knob of a switch, on the usual stiffness: it goes 6 % too far, about 0.7 px, and comes back.
     readonly property real switchDamping: 21
     // The shake of a wrong password, as people know it from everywhere: about three swings in half a

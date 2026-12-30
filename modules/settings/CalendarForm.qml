@@ -101,7 +101,7 @@ Item {
             color: Theme.highlight
             opacity: helpGlow.value
             transform: Scale { origin.y: helpHighlight.height / 2; yScale: helpPush.factor }
-            Spring { id: helpGlow; target: at.containsMouse || at.pressed || ask.picked ? 1 : 0 }
+            QuickSpring { id: helpGlow; quick: true; target: at.containsMouse || at.pressed || ask.picked ? 1 : 0 }
             PressSpring { id: helpPush; held: at.pressed; heldScale: Theme.menuPressScale }
         }
         Label { id: words; x: Theme.settingsInset; anchors.verticalCenter: parent.verticalCenter; text: "Find a calendar URL"; color: Theme.dimmed }

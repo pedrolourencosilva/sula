@@ -34,7 +34,7 @@ Scope {
     readonly property real joinRight: joinLeft + Theme.levelWidth
     readonly property real joinCorner: loader.item?.corner ?? 0
 
-    Spring { id: reveal; target: popup.open ? 1 : 0 }
+    OpenSpring { id: reveal; target: popup.open ? 1 : 0 }
 
     // Kept until the popup is gone, so that the number does not change on the way out.
     LazyLoader {
@@ -103,7 +103,7 @@ Scope {
                     // Comes out with the glass.
                     readonly property rect at: Place.box(Place.bar, 16, area.depth - Theme.levelHeight, Theme.levelWidth - 32, Theme.levelHeight, area.width, area.height)
                     x: at.x; y: at.y; width: at.width; height: at.height
-                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
+                    opacity: reveal.words()
                     content: popup.kind === "microphone" ? microphone : popup.kind === "brightness" ? brightness
                         : popup.kind === "capslock" ? capslock : popup.kind === "layout" ? layout : volume
                 }
@@ -234,7 +234,6 @@ Scope {
         rows: upright ? 3 : 1
         columns: upright ? 1 : 3
 
-        Spring { id: shown; moves: true; target: level.value }
         Icon {
             path: level.icon
             color: level.faded ? Theme.dimmed : Theme.text
@@ -256,7 +255,8 @@ Scope {
                 anchors.centerIn: parent
                 width: level.upright ? parent.height : parent.width
                 rotation: level.upright ? -90 : 0
-                value: shown.value
+                value: level.value
+                direct: true
                 active: !level.faded
             }
         }

@@ -116,9 +116,7 @@ Item {
     function turn(by) {
         const next = pages[pages.indexOf(current) + by];
         if (!next) return;
-        slide.quick = true;
         select(next.id);
-        slide.quick = false;
     }
     function takeKey(e) {
         const shift = (e.modifiers & Qt.ShiftModifier) !== 0;
@@ -225,10 +223,11 @@ Item {
         if (Settings.anchor === "Calendars") unfold(Settings.anchor);
         mark(Settings.anchor);
     }
-    Spring {
-        id: pageIn
-        target: (!settings.displayed || settings.displayed === settings.current) && (content.item?.settled ?? true) ? 1 : 0
-        onValueChanged: if (value <= 0.5) settings.showPage()
+    readonly property bool settled: content.item?.settled ?? true
+    onCurrentChanged: Qt.callLater(showPage)   // at once; what `go` still has to say comes first
+    QuickSpring {   // only for a page that waits for what it shows
+        id: pageIn; quick: true
+        target: (!settings.displayed || settings.displayed === settings.current) && settled ? 1 : 0
     }
 
     Rectangle {   // the side, a plate set in the same glass
@@ -298,7 +297,7 @@ Item {
             function onCurrentChanged() { Qt.callLater(sidebar.keepSelectedVisible); }
         }
         QuickSpring {
-            id: slide; moves: true
+            id: slide; moves: true; quick: true
             target: {
                 const index = settings.pages.indexOf(settings.current);
                 return index * settings.rowHeight + settings.pages.slice(0, index + 1).filter(page => page.groupStart).length * pad;
@@ -347,7 +346,7 @@ Item {
                             radius: Theme.tileRadius
                             color: Qt.alpha(Theme.settingsTileColor, Theme.settingsTileColor.a * Theme.dimmed.a)
                             opacity: Math.max(0, Math.min(1, hover.value))
-                            Spring { id: hover; target: hit.containsMouse && !entry.selected ? 1 : 0 }
+                            QuickSpring { id: hover; quick: true; target: hit.containsMouse && !entry.selected ? 1 : 0 }
                         }
                         Rectangle {
                             anchors.fill: hoverBox
@@ -473,7 +472,7 @@ Item {
         width: settings.whole(settings.width - x)
         height: settings.whole(settings.height - y)
         contentHeight: Math.max(floor, body.y + body.height + Theme.settingsGap)
-        opacity: Math.max(0, Math.min(1, pageIn.value)) * (1 - search.shown)
+        opacity: Math.max(0, Math.min(1, pageIn.value)) * (settings.settled ? 1 : 0) * (1 - search.shown)
         visible: opacity > 0
         enabled: !search.searching && settings.displayed === settings.current
         function resetPosition() { cancelFlick(); scroll.stop(); follow = null; floor = 0; contentY = 0; }

@@ -304,7 +304,7 @@ ShellRoot {
             radius: 7
             color: Theme.highlight
             opacity: lit.value
-            Spring { id: lit; target: hover.hovered && button.ready ? 1 : 0 }
+            QuickSpring { id: lit; quick: true; target: hover.hovered && button.ready ? 1 : 0 }
         }
         Label {
             id: label

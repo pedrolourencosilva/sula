@@ -202,12 +202,12 @@ Scope {
                 readonly property real seen: Math.max(0, Math.min(1, presence.value))
                 property bool arrived: false
                 Component.onCompleted: Qt.callLater(() => row.arrived = true)
-                Spring {
+                OpenSpring {
                     id: presence
                     target: row.arrived && !row.modelData.leaving && !popup.blocked && (!popup.fullscreen || row.notice.critical) ? 1 : 0
                     onValueChanged: row.checkGone()
                 }
-                Spring {
+                MenuSpring {
                     id: full; moves: true
                     target: content.implicitHeight + Theme.noticeGap
                     onTargetChanged: if (presence.value < 0.1) snap()
@@ -243,14 +243,14 @@ Scope {
                     y: popup.side === "bottom" ? 0 : row.height - full.value
                     width: parent.width
                     height: full.value
-                    opacity: Math.max(0, Math.min(1, presence.value * 1.6 - 0.6)) * swipe.fade
+                    opacity: presence.words() * swipe.fade
 
                     Rectangle {
                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         radius: Theme.tileRadius
                         color: Theme.highlight
                         opacity: glow.value * 0.6
-                        Spring { id: glow; target: pointed.hovered ? 1 : 0 }
+                        QuickSpring { id: glow; quick: true; target: pointed.hovered ? 1 : 0 }
                     }
                     MouseArea {
                         anchors.fill: parent

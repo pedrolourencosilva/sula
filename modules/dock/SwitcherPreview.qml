@@ -46,7 +46,7 @@ Item {
     onChosenChanged: turn()
     Timer { interval: 200; running: preview.on && !preview.ready; onTriggered: preview.showing = -1 }
     Connections { target: Switcher; function onWindowsChanged() { preview.showing = -1; } }
-    Spring { id: opened; target: preview.on && preview.showing >= 0 ? 1 : 0 }
+    OpenSpring { id: opened; target: preview.on && preview.showing >= 0 ? 1 : 0 }
 
     // Where each window of the chosen app goes: { index: rect }, the bottoms in line
     readonly property var places: {

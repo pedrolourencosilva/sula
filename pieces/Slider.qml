@@ -6,6 +6,7 @@ Item {
     id: slider
     property real value: 0
     property bool wheels: true   // the wheel moves it
+    property bool direct: false   // it shows the value at once: nobody drags it, and the number is what is read
     property bool active: true   // false = drawn faded
     readonly property bool interacting: mouse.containsMouse || mouse.pressed
     readonly property bool held: mouse.pressed
@@ -45,7 +46,7 @@ Item {
             id: fill; moves: true
             target: mouse.pressed ? mouse.dragAt : slider.value
             // Less than a pixel is just there: a spring that starts redraws every window of the shell, and music moves this all the time.
-            onTargetChanged: if (mouse.pressed || Math.abs(target - value) * track.width < 1) snap()
+            onTargetChanged: if (slider.direct || mouse.pressed || Math.abs(target - value) * track.width < 1) snap()
         }
         Spring { id: thickness; moves: true; target: mouse.pressed ? 12 : mouse.containsMouse ? 10 : 8 }
 

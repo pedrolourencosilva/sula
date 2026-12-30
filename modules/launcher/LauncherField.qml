@@ -25,7 +25,7 @@ Item {
     Spring {
         id: place; moves: true
         target: Math.max(field.edge, (field.width - Math.max(field.prompt.implicitWidth, field.total)) / 2 - Theme.launcherNudge)
-        onTargetChanged: if (input.text === "") snap()
+        onTargetChanged: snap()   // the letters stay where they are written
     }
 
     TextInput {

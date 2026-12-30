@@ -20,7 +20,7 @@ Item {
     Component.onDestruction: Clipboard.forget()
 
     // The two rows that may be unfolded at once: one opening, the other closing.
-    component Fold: Spring {
+    component Fold: MenuSpring {
         moves: true
         property int row: -1
         property bool open: false
@@ -59,7 +59,7 @@ Item {
             gap.start();
         }
     }
-    Spring { id: gap; moves: true; property int row: 0 }   // where one was deleted, the rows below move up
+    MenuSpring { id: gap; moves: true; property int row: 0 }   // where one was deleted, the rows below move up
 
     function rowTop(index) {
         return index * Theme.launcherRow + (foldA.row >= 0 && foldA.row < index ? foldA.value : 0)
@@ -99,7 +99,7 @@ Item {
         onValueChanged: if (running || value === target) view.contentY = value
     }
 
-    Spring { id: edge; moves: true; target: list.viewHeight }   // moves with the glass
+    MenuSpring { id: edge; moves: true; target: list.viewHeight }   // moves with the glass
 
     Flickable {
         id: view
@@ -386,14 +386,14 @@ Item {
                 radius: 7
                 color: Theme.highlight
                 opacity: Math.max(0, Math.min(1, glow.value))
-                Spring { id: glow; target: arrow.hovered ? 1 : 0 }
+                QuickSpring { id: glow; quick: true; target: arrow.hovered ? 1 : 0 }
             }
             Label {
                 anchors.centerIn: parent
                 text: "›"
                 color: BarTone.lit(glow.value)
                 rotation: turn.value
-                Spring { id: turn; moves: true; target: Clipboard.unfolded === row.at ? 90 : 0 }
+                MenuSpring { id: turn; moves: true; target: Clipboard.unfolded === row.at ? 90 : 0 }
             }
         }
 

@@ -53,7 +53,7 @@ Item {
         }
     }
     QuickSpring { id: scroll; moves: true; quick: true; onValueChanged: if (running || value === target) view.contentY = value }
-    Spring { id: edge; moves: true; target: sheet.viewHeight }   // moves with the glass
+    MenuSpring { id: edge; moves: true; target: sheet.viewHeight }   // moves with the glass
 
     Flickable {
         id: view

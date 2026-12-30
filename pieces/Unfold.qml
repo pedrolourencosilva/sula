@@ -16,8 +16,8 @@ Item {
     Layout.fillWidth: true
     Layout.preferredHeight: open ? contentHeight : 0
 
-    Spring { id: fade; target: slot.open ? 1 : 0 }   // with Reduce motion it only fades in
-    Spring { id: spring; moves: true; target: slot.Layout.preferredHeight }
+    MenuSpring { id: fade; target: slot.open ? 1 : 0 }   // with Reduce motion it only fades in
+    MenuSpring { id: spring; moves: true; target: slot.Layout.preferredHeight }
 
     Item {
         id: inner

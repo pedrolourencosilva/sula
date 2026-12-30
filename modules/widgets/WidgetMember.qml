@@ -68,7 +68,7 @@ Item {
         color: Theme.highlight
         opacity: lit.value
         visible: opacity > 0
-        Spring { id: lit; target: member.opens && (press.containsMouse || menus.open) ? 1 : 0 }
+        QuickSpring { id: lit; quick: true; target: member.opens && (press.containsMouse || menus.open) ? 1 : 0 }
     }
     Component { id: calendarMenu; CalendarMenu {} }
     Component { id: mediaMenu; MediaMenu { player: Players.current } }

@@ -15,7 +15,7 @@ Item {
     clip: fold.value > 0.5
 
     QuickSpring { id: chosen; quick: true; target: Launch.selected === row.index ? 1 : 0 }   // the box is on it
-    Spring { id: fold; moves: true; target: row.unfolded ? list.actionsHeight(row.index) : 0 }
+    MenuSpring { id: fold; moves: true; target: row.unfolded ? list.actionsHeight(row.index) : 0 }
     onResultChanged: fold.snap()   // another one, so nothing to fold
 
     Loader {
@@ -77,7 +77,7 @@ Item {
             radius: 7
             color: Theme.highlight
             opacity: Math.max(0, Math.min(1, glow.value))
-            Spring { id: glow; target: arrow.hovered ? 1 : 0 }
+            QuickSpring { id: glow; quick: true; target: arrow.hovered ? 1 : 0 }
         }
         Label {
             anchors.centerIn: parent
@@ -85,7 +85,7 @@ Item {
             color: BarTone.lit(glow.value)
             rotation: turn.value
             scale: push.factor
-            Spring { id: turn; moves: true; target: row.unfolded ? 90 : 0 }
+            MenuSpring { id: turn; moves: true; target: row.unfolded ? 90 : 0 }
             PressSpring { id: push; held: arrow.hovered && list.pressed; contentSize: Theme.smallIconSize }
         }
     }

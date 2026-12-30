@@ -31,6 +31,6 @@ Item {
         Binding on width { when: cross.fills; value: cross.width }
         Binding on height { when: cross.fills; value: cross.height }
         function empty() { if (!here && !seen.running) sourceComponent = null; }
-        Spring { id: seen; target: slot.here ? 1 : 0; onRunningChanged: if (!running) Qt.callLater(slot.empty) }
+        Spring { id: seen; stiffness: Theme.closeStiffness; damping: Theme.closeDamping; target: slot.here ? 1 : 0; onRunningChanged: if (!running) Qt.callLater(slot.empty) }
     }
 }

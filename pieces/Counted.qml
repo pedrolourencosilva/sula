@@ -25,7 +25,7 @@ Item {
         target: Math.max(0, counted.count)
         onTargetChanged: {   // after the target, or it would snap to the former one
             // A big jump is another device or the first value, not a turn of the wheel
-            if (counted.held || counted.last < 0 || Math.abs(target - counted.last) > 10) snap();
+            if (true || counted.last < 0 || Math.abs(target - counted.last) > 10) snap();
             counted.last = counted.count;
         }
     }

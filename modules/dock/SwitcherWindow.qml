@@ -16,7 +16,7 @@ Scope {
     id: root
     property string pendingAddress: ""
 
-    Spring { id: reveal; target: Switcher.shown && Switcher.open ? 1 : 0 }
+    OpenSpring { id: reveal; target: Switcher.shown && Switcher.open ? 1 : 0 }
 
     LazyLoader {
         active: Switcher.open || root.pendingAddress !== "" || reveal.value > 0.005

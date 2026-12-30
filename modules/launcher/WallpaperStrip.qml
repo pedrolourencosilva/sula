@@ -207,7 +207,7 @@ Scope {
                                 color: Theme.highlight
                                 opacity: 0.6 + 0.4 * lit.value
                                 scale: push.factor
-                                Spring { id: lit; target: touch.containsMouse ? 1 : 0 }
+                                QuickSpring { id: lit; quick: true; target: touch.containsMouse ? 1 : 0 }
                                 PressSpring { id: push; held: touch.pressed; contentSize: choice.width }
                             }
                             Label { id: words; anchors.centerIn: parent; text: "Choose folder…"; font.weight: Theme.strongWeight }

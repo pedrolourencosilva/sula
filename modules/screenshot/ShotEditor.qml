@@ -330,7 +330,7 @@ Scope {
                                 border { width: 1; color: lost ? Theme.dimmed : Theme.outline }
                                 scale: dip.factor + 0.12 * over.value
                                 PressSpring { id: dip; held: dab.pressed; contentSize: 16 }
-                                Spring { id: over; target: dab.containsMouse && !swatch.chosen ? 1 : 0 }
+                                QuickSpring { id: over; quick: true; target: dab.containsMouse && !swatch.chosen ? 1 : 0 }
                             }
                             MouseArea { id: dab; anchors.fill: parent; hoverEnabled: true; onClicked: { Cove.tap(); Sketch.ink = swatch.modelData; } }
                         }
@@ -434,7 +434,7 @@ Scope {
             radius: Theme.menuRadius - Theme.contextPadding
             color: Theme.highlight
             opacity: glow.value
-            Spring { id: glow; target: tool.chosen ? 1 : point.containsMouse && tool.usable ? 0.6 : 0 }
+            QuickSpring { id: glow; quick: true; target: tool.chosen ? 1 : point.containsMouse && tool.usable ? 0.6 : 0 }
         }
         PressSpring { id: push; held: point.pressed && tool.usable; contentSize: Theme.iconSize; symbol: tool.path }
         Icon {

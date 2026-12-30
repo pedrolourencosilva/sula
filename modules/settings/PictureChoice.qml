@@ -65,7 +65,7 @@ Item {
                     radius: parent.radius
                     color: Theme.highlight
                     opacity: glow.value * 0.6
-                    Spring { id: glow; target: answer.pointed || answer.on && !answer.modelData.color ? 1 : 0 }
+                    QuickSpring { id: glow; quick: true; target: answer.pointed || answer.on && !answer.modelData.color ? 1 : 0 }
                 }
                 Item {
                     anchors.fill: parent
@@ -81,7 +81,7 @@ Item {
                         y: answer.modelData.art || answer.modelData.color || answer.modelData.plate ? parent.height - height - 8 : (parent.height - height) / 2
                         text: answer.modelData.name
                         color: BarTone.lit(named.value)
-                        Spring { id: named; target: answer.on || answer.pointed ? 1 : 0 }
+                        QuickSpring { id: named; quick: true; target: answer.on || answer.pointed ? 1 : 0 }
                     }
                 }
                 PressSpring { id: push; held: mouse.pressed; contentSize: name.implicitWidth }

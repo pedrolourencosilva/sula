@@ -46,7 +46,7 @@ SettingLine {
                         radius: parent.radius
                         color: Theme.highlight
                         opacity: glow.value * 0.6
-                        Spring { id: glow; target: answer.on || answer.pointed ? 1 : 0 }
+                        QuickSpring { id: glow; quick: true; target: answer.on || answer.pointed ? 1 : 0 }
                     }
                     Label {
                         id: name

@@ -74,6 +74,8 @@ Scope {
             TextMetrics { id: widest; font: words.font; text: tip.count < 0 ? "" : tip.told.replace(String(tip.count), "100") }
             QuickSpring {
                 id: out
+                stiffness: quick ? Theme.quickStiffness : target > 0 ? Theme.openStiffness : Theme.closeStiffness
+                damping: quick ? Theme.quickDamping : target > 0 ? Theme.openDamping : Theme.closeDamping
                 quick: loader.leaving || tip.following && loader.wanted || !loader.wanted && Tips.shown !== null   // and it makes way for the next as fast
                 property bool begun: false   // a spring is made where its target is: this one has to come out
                 target: begun && loader.wanted && !loader.leaving && (box.ready || late.done) ? 1 : 0
@@ -97,7 +99,7 @@ Scope {
                 y: spot.y
                 opacity: Math.max(0, Math.min(1, out.value))
                 transformOrigin: ({ bottom: Item.Bottom, left: Item.Left, right: Item.Right })[tip.side] ?? Item.Top
-                scale: 0.7 + 0.3 * out.still(1)   // as the right click menus
+                scale: Theme.growFrom + (1 - Theme.growFrom) * out.still(1)   // as the right click menus
                 width: words.implicitWidth + 20
                 height: words.implicitHeight + 12
                 radius: 9

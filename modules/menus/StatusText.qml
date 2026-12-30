@@ -18,18 +18,14 @@ Item {
     Component.onCompleted: { shown.text = text; room.snap(); ready = true; }
     onTextChanged: {
         if (!ready) return;
-        leaving = shown.text;
         shown.text = text;
-        move.target = 0;
-        move.snap();
-        move.target = 1;
     }
 
     // Both words need their full width until the old one has left. The extra room then closes.
     Spring {
         id: room; moves: true
         target: Math.max(shown.implicitWidth, previous.implicitWidth)
-        onTargetChanged: if (target > value) snap()
+        onTargetChanged: snap()
     }
     Spring { id: move; target: 1; onValueChanged: if (value >= 1) status.leaving = "" }
 

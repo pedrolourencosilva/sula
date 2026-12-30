@@ -67,7 +67,7 @@ Item {
             radius: parent.radius
             color: Theme.hairline
             opacity: glow.value
-            Spring { id: glow; target: over.hovered ? 1 : 0 }
+            QuickSpring { id: glow; quick: true; target: over.hovered ? 1 : 0 }
         }
         HoverHandler { id: over; cursorShape: Qt.IBeamCursor }
         MouseArea { anchors.fill: parent; onPressed: { search.clicked = true; input.forceActiveFocus(); } }

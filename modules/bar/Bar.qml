@@ -231,7 +231,7 @@ PanelWindow {
                 x: launcher.joinLeft
                 width: Theme.launcherWidth
                 height: parent.height
-                opacity: Math.max(0, Math.min(1, launcher.shown * 1.6 - 0.6))
+                opacity: Math.max(0, Math.min(1, 2 * launcher.shown))
                 sourceComponent: LauncherField {
                     swapped: launcher.swapped
                     picked: launcher.picked

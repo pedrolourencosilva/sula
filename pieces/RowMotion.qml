@@ -29,6 +29,6 @@ Item {
             motion.lastY = motion.row.y;
         }
     }
-    Spring { id: slide; moves: true; target: 0 }
-    Spring { id: arrival; target: 1 }
+    MenuSpring { id: slide; moves: true; target: 0 }
+    MenuSpring { id: arrival; target: 1 }
 }

@@ -18,7 +18,7 @@ Item {
         radius: height / 2
         color: Theme.highlight
         opacity: lit.value
-        Spring { id: lit; target: mouse.containsMouse ? 1 : 0 }
+        QuickSpring { id: lit; quick: true; target: mouse.containsMouse ? 1 : 0 }
     }
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: button.symbol }
     Icon {

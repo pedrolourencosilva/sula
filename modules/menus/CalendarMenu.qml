@@ -272,7 +272,7 @@ Item {
                   faint: day.getMonth() !== page.month.getMonth()
                   marked: Days.marked(page.events, day)
                   glow: hover.value
-                  Spring { id: hover; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
+                  QuickSpring { id: hover; quick: true; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
 
                   MouseArea {
                       id: cellMouse
@@ -292,7 +292,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         Layout.preferredWidth: 28
         Layout.preferredHeight: 28
-        Spring { id: lit; target: arrowMouse.containsMouse ? 1 : 0 }
+        QuickSpring { id: lit; quick: true; target: arrowMouse.containsMouse ? 1 : 0 }
         MouseArea { id: arrowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { Cove.tap(); arrow.clicked(); } }
     }
 }

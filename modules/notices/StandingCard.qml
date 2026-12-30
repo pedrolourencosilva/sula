@@ -24,14 +24,14 @@ Item {
     readonly property real since: Date.now()   // the second click of a double one, on the card before, is not for this one
     property bool arrived: false
     Component.onCompleted: Qt.callLater(() => card.arrived = true)
-    Spring { id: presence; target: card.arrived && card.shown ? 1 : 0; onRunningChanged: if (!running && target === 0 && card.arrived) Qt.callLater(card.gone) }
+    OpenSpring { id: presence; target: card.arrived && card.shown ? 1 : 0; onRunningChanged: if (!running && target === 0 && card.arrived) Qt.callLater(card.gone) }
 
     Column {
         id: content
         x: 16
         y: (card.low ? 0 : card.height - card.full) + Theme.noticeGap / 2   // comes down with the glass
         width: parent.width - 32
-        opacity: Math.max(0, Math.min(1, presence.value * 1.6 - 0.6))
+        opacity: presence.words()
 
         Item {
             width: parent.width

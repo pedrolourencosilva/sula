@@ -52,7 +52,7 @@ Item {
         const middle = (Emoji.selected - Emoji.rows[row].from + 0.5) * cell;
         menuWanted(Emoji.current, middle + Theme.launcherRow / 2 - Theme.iconSize / 2, tops[row] - view.contentY + Theme.iconSize);
     }
-    Spring { id: edge; moves: true; target: grid.viewHeight }   // moves with the glass
+    MenuSpring { id: edge; moves: true; target: grid.viewHeight }   // moves with the glass
 
     ListView {
         id: view

@@ -377,7 +377,7 @@ Item {
                 visible: there.value > 0.01
                 opacity: Math.max(0, Math.min(1, there.value))
                 Spring { id: there; target: eye.enabled ? 1 : 0 }
-                Spring { id: lit; target: eyeMouse.containsMouse ? 1 : 0 }
+                QuickSpring { id: lit; quick: true; target: eyeMouse.containsMouse ? 1 : 0 }
                 PressSpring { id: push; held: eyeMouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.eye }
                 Icon {
                     anchors.centerIn: parent

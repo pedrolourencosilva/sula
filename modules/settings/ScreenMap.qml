@@ -165,7 +165,7 @@ Item {
             z: held ? 1 : 0
             radius: Theme.menuRadius
             color: Qt.tint(Theme.lightGlass ? Theme.paperPopup : Theme.dark, Qt.alpha(Theme.text, ground.value))
-            Spring { id: ground; target: monitor.held ? 0.16 : area.containsMouse || monitor.picked ? 0.11 : 0.07 }
+            QuickSpring { id: ground; quick: true; target: monitor.held ? 0.16 : area.containsMouse || monitor.picked ? 0.11 : 0.07 }
             opacity: box?.aside ? Theme.disabled.a : 1
             scale: 1 + 0.04 * lift.value
             Spring { id: lift; moves: true; target: monitor.held ? 1 : 0 }

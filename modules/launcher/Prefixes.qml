@@ -15,7 +15,7 @@ Row {
     required property bool still   // nothing is seen yet: no motion
     required property real room    // their width
     readonly property real shown: Math.max(0, Math.min(1, below ? 2 * told - 1 : told)) * seen
-    Spring { id: telling; target: Launch.query === "" ? 1 : 0; onTargetChanged: if (prefixes.still) snap() }
+    MenuSpring { id: telling; target: Launch.query === "" ? 1 : 0; onTargetChanged: if (prefixes.still) snap() }
     visible: shown > 0
     opacity: shown
     height: Theme.launcherRow
@@ -31,7 +31,7 @@ Row {
             SelectionBox {
                 anchors.fill: parent
                 opacity: Math.max(0, Math.min(1, lit.value))
-                Spring { id: lit; target: touch.containsMouse ? 1 : 0 }
+                QuickSpring { id: lit; quick: true; target: touch.containsMouse ? 1 : 0 }
             }
             Item {
                 id: content

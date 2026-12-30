@@ -25,7 +25,7 @@ Item {
         scale: push.factor
         color: BarTone.lit(lit.value)
     }
-    Spring { id: lit; target: cross.pointed ? 1 : 0 }
+    QuickSpring { id: lit; quick: true; target: cross.pointed ? 1 : 0 }
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: Icons.close }
     MouseArea {
         id: mouse

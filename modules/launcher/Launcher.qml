@@ -38,7 +38,7 @@ Scope {
     readonly property real joinCorner: loader.item?.corner ?? 0
 
     // Moves only once the window can follow, as the menus do (GlassReady).
-    Spring { id: reveal; target: launcher.open && (loader.item?.ready ?? false) ? 1 : 0 }
+    OpenSpring { id: reveal; target: launcher.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     readonly property bool away: !open && loader.item === null && reveal.value <= 0.005
     onAwayChanged: if (away) Launch.left()
@@ -48,7 +48,7 @@ Scope {
 
     // From the launcher (0) to the clipboard history (1).
     readonly property real swapped: swap.value
-    Spring {
+    MenuSpring {
         id: swap
         target: Launch.mode === "clipboard" ? 1 : 0
         onTargetChanged: if (reveal.value < 0.005) snap()
@@ -56,7 +56,7 @@ Scope {
 
     // And to the emoji.
     readonly property real picked: pick.value
-    Spring {
+    MenuSpring {
         id: pick
         target: Launch.mode === "emoji" ? 1 : 0
         onTargetChanged: if (reveal.value < 0.005) snap()
@@ -64,7 +64,7 @@ Scope {
 
     // And to the shortcuts.
     readonly property real listed: list.value
-    Spring {
+    MenuSpring {
         id: list
         target: Launch.mode === "shortcuts" ? 1 : 0
         onTargetChanged: if (reveal.value < 0.005) snap()
@@ -106,7 +106,7 @@ Scope {
             readonly property real glassHeight: Math.max(0, heightSpring.value * reveal.grown())
             readonly property real corner: Math.min(Theme.menuRadius, glassHeight / 2)
 
-            Spring {
+            MenuSpring {
                 id: heightSpring; moves: true
                 target: panel.fieldHeight + panel.listHeight
                 onTargetChanged: if (reveal.value < 0.1) snap()
@@ -199,7 +199,7 @@ Scope {
                     y: launcher.side === "bottom" ? parent.height - height : 0   // over the bar, uncovered from it
                     width: parent.width
                     height: panel.fieldHeight + panel.listHeight
-                    opacity: Math.max(Launch.mode === "apps" ? 0 : start.unseen, Math.min(1, reveal.value * 1.6 - 0.6))
+                    opacity: Math.max(start.unseen, reveal.words())
                     // The history is drawn once and moves as a picture. Drawing its rows again at every frame of
                     // the fade took 5 to 8 ms of the 8 there are, and it often fell to half the rate.
                     layer.enabled: Launch.mode !== "apps" && reveal.value < 1

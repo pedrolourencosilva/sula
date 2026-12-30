@@ -140,7 +140,7 @@ Item {
             text: "›"
             color: row.dimmedInk
             rotation: turn.value
-            Spring { id: turn; moves: true; target: row.turned ? 90 : 0 }
+            MenuSpring { id: turn; moves: true; target: row.turned ? 90 : 0 }
         }
     }
     MoreButton {

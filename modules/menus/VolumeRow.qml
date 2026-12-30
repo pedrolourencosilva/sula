@@ -41,7 +41,7 @@ RowLayout {
             radius: 7
             color: Theme.highlight
             opacity: lit.value
-            Spring { id: lit; target: muteMouse.containsMouse && !Menus.keyed ? 1 : 0 }
+            QuickSpring { id: lit; quick: true; target: muteMouse.containsMouse && !Menus.keyed ? 1 : 0 }
         }
         PressSpring { id: push; held: muteMouse.pressed; contentSize: Theme.iconSize; symbol: row.appIcon === "" ? row.iconOn : "" }
         Loader {

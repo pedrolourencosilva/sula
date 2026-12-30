@@ -214,7 +214,7 @@ Item {
             color: Theme.highlight
             opacity: Math.max(0, Math.min(1, lit.value))
             transform: Scale { origin.y: button.height / 2; yScale: push.factor }
-            Spring { id: lit; target: hover.hovered && button.enabled ? 1 : button.strong && button.ready ? 0.6 : 0 }
+            QuickSpring { id: lit; quick: true; target: hover.hovered && button.enabled ? 1 : button.strong && button.ready ? 0.6 : 0 }
             PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
         }
         Label {

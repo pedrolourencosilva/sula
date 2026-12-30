@@ -111,7 +111,7 @@ Scope {
 
     // Moves only once the window can follow (GlassReady), as the settings do: else the first part
     // of the move passes while the window is made, and the glass starts part way down.
-    Spring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
+    OpenSpring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     LazyLoader {
         id: catcher
@@ -153,7 +153,7 @@ Scope {
 
             // Just opening: the glass takes its place at once instead of sliding there.
             readonly property bool placing: reveal.value < 0.1
-            Spring {
+            MenuSpring {
                 id: leftSpring; moves: true
                 // Even numbers land on whole pixels at 1.5 scale.
                 target: {
@@ -163,7 +163,7 @@ Scope {
                 }
                 onTargetChanged: if (panel.placing) snap()
             }
-            Spring {
+            MenuSpring {
                 id: widthSpring; moves: true
                 target: panel.wide
                 onTargetChanged: if (panel.placing) snap()
@@ -229,7 +229,7 @@ Scope {
                 onLeave: host.close()
             }
 
-            Spring { id: heightSpring; moves: true; target: panel.deep }
+            MenuSpring { id: heightSpring; moves: true; target: panel.deep }
 
             // The right click menu of what is shown goes with it: it is a window of its own.
             Connections {
@@ -296,7 +296,7 @@ Scope {
                     y: panel.above || host.side === "bottom" ? panel.menuHeight - heightSpring.value : 0
                     x: host.side === "right" ? panel.menuHeight - heightSpring.value : 0
                     content: host.content
-                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
+                    opacity: Math.max(start.unseen, reveal.words())
                 }
                 Item {   // above it, or a field that takes the press hides it
                     anchors.fill: parent

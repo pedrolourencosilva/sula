@@ -153,9 +153,9 @@ PopupWindow {
     readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
     Timer { running: (menu.open || menu.coming) && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
 
-    Spring { id: reveal; target: menu.open && menu.ready && menu.drawing === 0 ? 1 : 0; onValueChanged: menu.move() }
+    OpenSpring { id: reveal; target: menu.open && menu.ready && menu.drawing === 0 ? 1 : 0; onValueChanged: menu.move() }
 
-    readonly property bool there: open && reveal.value > 0.8 && !reveal.running   // still
+    readonly property bool there: open && reveal.value > 0.95   // as good as still
     readonly property int pad: 34   // around the box, for its shadow
     readonly property int boxWidth: Math.max(Theme.contextWidth, Math.ceil(lines.implicitWidth) + 2 * Theme.contextPadding)
     readonly property int boxHeight: lines.implicitHeight + 2 * Theme.contextPadding
@@ -186,7 +186,7 @@ PopupWindow {
         height: menu.shown ? Math.round(menu.boxHeight * menu.grown) : 0
         radius: Theme.contextRadius
     }
-    readonly property real grown: Math.min(1, 0.7 + 0.3 * reveal.still(1))
+    readonly property real grown: Math.min(1, Theme.growFrom + (1 - Theme.growFrom) * reveal.still(1))
 
     ClickGuard {}
     MenuShortcuts { on: menu.open; onPressed: name => menu.take(name) }   // Hyprland may give the keys to this window, not to the one it is of
@@ -230,7 +230,7 @@ PopupWindow {
         width: menu.boxWidth
         height: menu.boxHeight
         opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, menu.seen)) * menu.fade   // as GlassReady.unseen
-        scale: 0.7 + 0.3 * reveal.still(1)
+        scale: Theme.growFrom + (1 - Theme.growFrom) * reveal.still(1)
         transformOrigin: menu.level ? (menu.back ? Item.Right : Item.Left)
             : menu.back ? Item.TopRight
             : menu.centred ? (menu.up ? Item.Bottom : Item.Top)

@@ -67,7 +67,7 @@ Grid {   // one line, or one column on an upright bar
                 radius: 7
                 color: BarTone.hover(tray.parent?.barInk ?? Theme.text)
                 opacity: highlight.value
-                Spring { id: highlight; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
+                QuickSpring { id: highlight; quick: true; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
             }
             function ask(app) {
                 if (app || !modelData.hasMenu) {
