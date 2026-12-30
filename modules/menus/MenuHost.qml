@@ -156,13 +156,10 @@ Scope {
             readonly property bool placing: reveal.value < 0.1
             // From one menu to another it is quicker than for what unfolds in it, which goes with its rows
             Timer { id: swap; interval: 300 }
-            component Edge: MenuSpring {
-                moves: true
-                stiffness: swap.running ? Theme.closeStiffness : Theme.openStiffness
-                damping: swap.running ? Theme.closeDamping : Theme.openDamping
-            }
-            Edge {
-                id: leftSpring
+            readonly property real pull: swap.running ? Theme.closeStiffness : Theme.openStiffness
+            readonly property real drag: swap.running ? Theme.closeDamping : Theme.openDamping
+            MenuSpring {
+                id: leftSpring; moves: true; stiffness: panel.pull; damping: panel.drag
                 // Even numbers land on whole pixels at 1.5 scale.
                 target: {
                     const full = panel.wide + 2 * panel.curve;
@@ -171,8 +168,8 @@ Scope {
                 }
                 onTargetChanged: if (panel.placing) snap()
             }
-            Edge {
-                id: widthSpring
+            MenuSpring {
+                id: widthSpring; moves: true; stiffness: panel.pull; damping: panel.drag
                 target: panel.wide
                 onTargetChanged: if (panel.placing) snap()
             }
@@ -237,7 +234,7 @@ Scope {
                 onLeave: host.close()
             }
 
-            Edge { id: heightSpring; target: panel.deep }
+            MenuSpring { id: heightSpring; moves: true; stiffness: panel.pull; damping: panel.drag; target: panel.deep }
             Connections {   // all its height as it shows: it was still growing to it, unseen, since it was made
                 target: reveal
                 function onTargetChanged() { if (reveal.target > 0) heightSpring.snap(); }
