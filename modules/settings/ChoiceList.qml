@@ -99,11 +99,10 @@ Item {
             readonly property bool pointed: pointer.containsMouse && !Menus.keyed || picked
             readonly property Item field: list.long_ ? typed : null   // what is typed still filters
             function press() { list.choose(modelData.value); }
-            Rectangle {
+            SelectionBox {
                 id: highlight
                 anchors.fill: parent
                 radius: Theme.contextRowRadius
-                color: Theme.highlight
                 opacity: glow.value
                 transform: Scale { origin.y: highlight.height / 2; yScale: push.factor }
                 QuickSpring { id: glow; quick: true; target: option.pointed || pointer.pressed ? 1 : 0 }

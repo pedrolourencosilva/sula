@@ -25,10 +25,9 @@ Item {
 
     implicitHeight: 24
 
-    Rectangle {
+    SelectionBox {
         anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
         radius: 7
-        color: Theme.highlight
         opacity: chosen.value
         visible: opacity > 0.01
         QuickSpring { id: chosen; quick: true; target: slider.picked ? 1 : 0 }

@@ -114,13 +114,11 @@ Item {
         onMovementStarted: scroll.stop()
         onContentYChanged: if (mouse.following && !scroll.running) Qt.callLater(mouse.followScroll)
 
-        Rectangle {   // what is selected
+        SelectionBox {   // what is selected
             visible: Clipboard.current !== null && Clipboard.current.kind !== "none"
             y: view.contentY + place.value
             width: view.width
             height: Theme.launcherRow
-            radius: Theme.tileRadius
-            color: Theme.highlight
             QuickSpring {
                 id: place; moves: true; quick: true
                 target: list.rowTop(Clipboard.selected) - (scroll.quick && scroll.running ? scroll.target : view.contentY)   // it stays still, and the rows go under it
@@ -204,10 +202,8 @@ Item {
         visible: opacity > 0
         Spring { id: shown; target: list.canClear ? 1 : 0 }
 
-        Rectangle {
+        SelectionBox {
             anchors.fill: parent
-            radius: Theme.tileRadius
-            color: Theme.highlight
             opacity: Math.max(0, Math.min(1, light.value))
             QuickSpring { id: light; quick: true; target: clearMouse.containsMouse ? 1 : 0 }
         }

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.pieces
 import qs.services
 import qs.common.state
 
@@ -27,10 +28,8 @@ Row {
             required property var modelData
             width: 10 + content.width + 10
             height: Theme.launcherRow
-            Rectangle {
+            SelectionBox {
                 anchors.fill: parent
-                radius: Theme.tileRadius
-                color: Theme.highlight
                 opacity: Math.max(0, Math.min(1, lit.value))
                 Spring { id: lit; target: touch.containsMouse ? 1 : 0 }
             }

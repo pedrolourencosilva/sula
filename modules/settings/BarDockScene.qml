@@ -245,12 +245,11 @@ PictureFade {
             width: parent.width
             height: 14
         }
-        Rectangle {
+        SelectionBox {
             opacity: scene.within(plate.value)
             x: 6 + switcher.cell; y: 6
             width: switcher.cell; height: switcher.cell
             radius: Theme.settingsButtonRadius
-            color: Theme.highlight
         }
         Repeater {
             model: switcher.shown

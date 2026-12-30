@@ -160,13 +160,13 @@ Item {
             text: "No results"
             color: Theme.dimmed
         }
-        Rectangle {
+        SelectionBox {
             visible: search.visibleResults.length > 0
             y: place.value
             width: list.width
             height: Theme.launcherRow
             radius: Theme.settingsRadius
-            color: Theme.settingsSelection(Theme.highlight)
+            tinted: true
             QuickSpring { id: place; moves: true; quick: true; target: search.selected * Theme.launcherRow }
         }
         Repeater {

@@ -43,13 +43,11 @@ Item {
         layer.effect: edges.effect
         ScrollEdges { id: edges; parent: viewport.parent; viewport: rows; over: mouse; out: 8; onTaken: scroll.stop() }
 
-        Rectangle {   // outside the ListView so its delegate culling cannot hide the highlight
+        SelectionBox {   // outside the ListView so its delegate culling cannot hide the highlight
             visible: Launch.results.length > 0 && Launch.current?.kind !== "none"
             y: place.value
             width: viewport.width
             height: Math.max(0, tall.value)
-            radius: Theme.tileRadius
-            color: Theme.highlight
             QuickSpring {
                 id: place; moves: true; quick: true
                 // Keep the spring in viewport coordinates as the rows scroll past.

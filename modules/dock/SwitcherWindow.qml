@@ -206,7 +206,7 @@ Scope {
                     }
                 }
 
-                Rectangle {   // the chosen one
+                SelectionBox {   // the chosen one
                     id: chosen
                     visible: Switcher.glass
                     readonly property int column: Math.max(0, Switcher.appIndex) % panel.perRow
@@ -216,7 +216,6 @@ Scope {
                     width: panel.cell
                     height: panel.tile
                     radius: Theme.tileRadius + 4
-                    color: Theme.highlight
                     QuickSpring { id: across; moves: true; quick: true; target: chosen.column * (panel.cell + panel.gap) }
                     QuickSpring { id: down; moves: true; quick: true; target: chosen.row * (panel.line + panel.gap) }
                 }

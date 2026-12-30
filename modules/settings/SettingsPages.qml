@@ -310,13 +310,12 @@ Item {
         onUpdateWordChanged: if (updateWord !== "") updateSaid = updateWord
         readonly property real updateInk: Math.max(0, Math.min(1, whiteRow.value))
         readonly property real highlightHeight: settings.rowHeight - 2 * Theme.contextPadding
-        Rectangle {
+        SelectionBox {
             x: links.x
             y: slide.value + Theme.contextPadding
             width: links.width
             height: sidebar.highlightHeight
-            radius: Theme.tileRadius
-            color: Theme.settingsSelection(Theme.settingsTileColor)
+            tinted: true
         }
         Column {
             id: links

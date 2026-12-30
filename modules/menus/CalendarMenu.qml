@@ -135,10 +135,9 @@ Item {
             function press() { nextMouse.toggle(); }
             implicitHeight: Math.max(28, nextLine.visible ? nextLine.implicitHeight + 10 : 0)
 
-            Rectangle {
+            SelectionBox {
                 anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
                 radius: 7
-                color: Theme.highlight
                 opacity: rowGlow.value
                 QuickSpring { id: rowGlow; quick: true; target: nextMouse.containsMouse && !Menus.keyed && menu.next || nextRow.picked ? 1 : 0 }
             }

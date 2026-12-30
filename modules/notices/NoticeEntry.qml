@@ -46,10 +46,9 @@ Item {
         anchors.fill: parent
         transform: Translate { x: swipe.offset }
         opacity: swipe.fade
-        Rectangle {
+        SelectionBox {
             anchors { fill: parent; leftMargin: entry.badge ? -8 : Theme.menuIndent - 8; rightMargin: -8 }
             radius: 7
-            color: Theme.highlight
             opacity: glow.value
             QuickSpring { id: glow; quick: true; target: entry.pointed || entry.asked ? 1 : 0 }
         }

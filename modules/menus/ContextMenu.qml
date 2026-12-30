@@ -339,12 +339,11 @@ PopupWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         color: Theme.outline
                     }
-                    Rectangle {
+                    SelectionBox {
                         id: pressHighlight
                         visible: line.modelData !== ""
                         anchors.fill: parent
                         radius: Theme.contextRowRadius
-                        color: Theme.highlight
                         opacity: glow.value
                         transform: Scale {
                             origin.y: pressHighlight.height / 2
@@ -429,10 +428,9 @@ PopupWindow {
                         Layout.fillWidth: true
                         implicitWidth: Theme.launcherRow
                         implicitHeight: Theme.launcherRow
-                        Rectangle {
+                        SelectionBox {
                             anchors.fill: parent
                             radius: Theme.contextRowRadius
-                            color: Theme.highlight
                             opacity: Math.max(lit.value, menu.marked === piece.modelData ? 0.5 : 0)
                             QuickSpring { id: lit; quick: true; target: spot.containsMouse && !Menus.keyed || menu.picked === menu.commands.length + piece.index ? 1 : 0 }
                         }

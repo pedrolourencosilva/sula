@@ -58,11 +58,10 @@ Item {
         margin: 8   // at the sides; over and under it is another line, where a click would miss this one
         readonly property bool inside: hovered && point.position.y >= 0 && point.position.y < row.height
     }
-    Rectangle {
+    SelectionBox {
         id: pressHighlight
         anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
         radius: 7
-        color: Theme.highlight
         opacity: highlight.value
         transform: Scale {
             origin.y: pressHighlight.height / 2

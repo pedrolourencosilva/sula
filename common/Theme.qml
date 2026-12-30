@@ -78,6 +78,9 @@ Singleton {
     readonly property color disabled: ink(strong ? 0.68 : 0.35, strong ? 0.65 : 0.36)   // only of what cannot be used: what is to be read is dimmed at least
     readonly property color inverse: ink(1, 1, 1 - inkTurn)   // text on something the colour of the text
     readonly property color highlight: ink(0.14, strong ? 0.12 : 0.1)   // no lighter with Increase contrast: under white text that takes contrast away
+    // What is selected or pointed at in a list or a menu (SelectionBox): a lighter fill inside a thin line, as the edge of the glass
+    readonly property color selection: ink(0.07, 0.05)
+    readonly property color selectionLine: ink(strong ? 0.45 : 0.18, strong ? 0.45 : 0.18)
     // What is on: switches, the tiles of the control centre, today. Only the Wallpaper material borrows the image hue for it.
     function settingsTinted() {
         return Options.materialOptic === "tinted" && !strong && WallpaperTint.known && WallpaperTint.saturation >= tintGrey;

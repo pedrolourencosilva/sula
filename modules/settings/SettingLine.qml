@@ -69,11 +69,10 @@ Item {
         id: face
         width: parent.width
         height: line.closed
-        Rectangle {
+        SelectionBox {
             id: lit
             anchors.fill: parent
             radius: Theme.menuRadius
-            color: Theme.highlight
             opacity: glow.value
             transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
             QuickSpring { id: glow; quick: true; target: line.clickable && line.pointed || line.warm || line.found ? 1 : 0 }

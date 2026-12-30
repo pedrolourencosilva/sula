@@ -220,7 +220,8 @@ Rectangle {
                     Rectangle {
                         anchors.fill: parent
                         radius: root.px(7)
-                        color: root.highlight
+                        color: Qt.rgba(1, 1, 1, 0.07)   // Theme.selection
+                        border { width: Math.max(1, root.px(1)); color: Qt.rgba(1, 1, 1, 0.18) }   // Theme.selectionLine
                         opacity: glow.value
                         Spring { id: glow; target: mouse.containsMouse ? 1 : 0 }
                     }

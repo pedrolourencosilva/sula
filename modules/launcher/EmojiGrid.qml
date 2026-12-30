@@ -67,7 +67,7 @@ Item {
         ScrollEdges { id: edges; viewport: view; over: mouse; out: 8; onTaken: scroll.stop() }
         onMovementStarted: scroll.stop()
 
-        Rectangle {   // the one selected
+        SelectionBox {   // the one selected
             id: chosen
             parent: view.contentItem
             readonly property int row: Emoji.rowOf(Emoji.selected)
@@ -76,8 +76,6 @@ Item {
             y: down.value
             width: Theme.launcherRow
             height: Theme.launcherRow
-            radius: Theme.tileRadius
-            color: Theme.highlight
             scale: push.factor
             QuickSpring { id: across; moves: true; quick: true; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell }
             QuickSpring { id: down; moves: true; quick: true; target: chosen.row < 0 ? 0 : grid.tops[chosen.row] }
