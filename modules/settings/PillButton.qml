@@ -23,7 +23,8 @@ Item {
         height: parent.height
         radius: height / 2
         color: Theme.text
-        scale: 1 - (1 - Theme.pressScale) * 0.4 * push.value
+        scale: 1 - (1 - Theme.pressScale) * 0.4 * push.still(0)
+        opacity: push.shade
         PickRing { on: pill.picked }
         PressSpring { id: push; held: over.pressed && !pill.waiting }
         MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: pill.press() }

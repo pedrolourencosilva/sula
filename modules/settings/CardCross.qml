@@ -23,6 +23,7 @@ Item {
         size: Theme.smallIconSize
         path: Icons.close
         scale: push.factor
+        opacity: push.shade
         color: BarTone.lit(lit.value)
     }
     QuickSpring { id: lit; quick: true; target: cross.pointed ? 1 : 0 }

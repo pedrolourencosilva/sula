@@ -23,6 +23,7 @@ Item {
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.smallIconSize; symbol: button.symbol }
     Icon {
         scale: push.factor
+        opacity: push.shade
         anchors.centerIn: parent
         size: Theme.smallIconSize
         path: button.symbol

@@ -49,7 +49,7 @@ Item {
         width: Math.round(Theme.dockIcon * Theme.dockZoom)
         height: width
         visible: dock.spread > 0.02
-        opacity: dock.iconsSeen * Math.max(0, Math.min(1, size.value))
+        opacity: dock.iconsSeen * Math.max(0, Math.min(1, size.value)) * push.shade
         scale: dock.mix(0.3, 1) * Math.max(0, size.still(1)) * (1 + app.bigger) * (1 + knock.value) * dock.iconSize / width * push.factor
         PressSpring { id: push; held: mouse.pressed; contentSize: dock.iconSize * (1 + app.bigger) }
         Spring { id: up; moves: true; target: app.held || (!Accessibility.reduceMotion && !dock.zooms && dock.pointed === app.key && dock.grown) ? 1 : 0 }

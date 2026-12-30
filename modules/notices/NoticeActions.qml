@@ -68,6 +68,7 @@ Item {
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                 horizontalAlignment: Text.AlignHCenter
                 scale: push.factor
+                opacity: push.shade
                 text: button.modelData?.text ?? ""
                 elide: Text.ElideRight
             }

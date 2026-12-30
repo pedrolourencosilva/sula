@@ -31,5 +31,6 @@ Item {
         columns: Place.upright ? 1 : 1000
         enabled: false   // the pointer is the button's
         scale: push.factor
+        opacity: push.shade
     }
 }

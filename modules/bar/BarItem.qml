@@ -103,6 +103,7 @@ Item {
         active: item.upright
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 6 }
         scale: push.factor
+        opacity: push.shade
         sourceComponent: Column {
             spacing: 1
             Icon {
@@ -145,6 +146,7 @@ Item {
         id: content
         visible: !item.upright
         scale: push.factor
+        opacity: push.shade
         readonly property string image: item.iconSource   // inside a Loader, `item` is not this one
         x: 8
         height: parent.height

@@ -137,7 +137,7 @@ Grid {   // one line, or one column on an upright bar
                      : Qt.alpha(row.ink, strength.value)
 
                 // Urgent is not only red: the dot swells once when it turns urgent.
-                Spring { id: pulse }
+                Spring { id: pulse; moves: true }
                 Connections {
                     target: dot
                     function onUrgentChanged() { if (dot.urgent) { pulse.velocity = 5; pulse.start(); } }

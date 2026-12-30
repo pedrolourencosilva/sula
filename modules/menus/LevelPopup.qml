@@ -196,7 +196,7 @@ Scope {
                 rotation: -notice.rotation
                 path: notice.icon
                 color: Qt.alpha(Theme.text, Theme.dimmed.a + (Theme.text.a - Theme.dimmed.a) * Math.max(0, Math.min(1, lit.value)))
-                transform: Translate { y: 2 * (1 - lit.value) }
+                transform: Translate { y: 2 * (1 - lit.still(1)) }
             }
             Item {
                 anchors.verticalCenter: parent.verticalCenter

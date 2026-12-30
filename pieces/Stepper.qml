@@ -37,7 +37,7 @@ Row {
             QuickSpring { id: glow; quick: true; target: mouse.containsMouse && end.able ? 1 : 0 }
         }
         PressSpring { id: push; held: mouse.pressed && end.able; contentSize: Theme.smallIconSize; symbol: end.path }
-        Icon { anchors.centerIn: parent; scale: push.factor; path: end.path; size: Theme.smallIconSize; color: end.able ? Theme.text : Theme.disabled }
+        Icon { anchors.centerIn: parent; scale: push.factor; opacity: push.shade; path: end.path; size: Theme.smallIconSize; color: end.able ? Theme.text : Theme.disabled }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: stepper.step(end.by) }
     }
     End { path: Icons.minus; by: -1 }

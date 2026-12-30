@@ -31,6 +31,7 @@ Item {
     Icon {
         anchors.centerIn: parent
         scale: push.factor
+        opacity: push.shade
         path: button.path
         size: button.size
         color: button.enabled ? button.color : Theme.disabled

@@ -85,6 +85,7 @@ Grid {   // one line, or one column on an upright bar
             PressSpring { id: push; held: mouse.pressed; contentSize: Theme.iconSize }
             MonoIcon {
                 scale: push.factor
+                opacity: push.shade
                 anchors.centerIn: parent
                 color: tray.parent?.barInk ?? Theme.text
                 source: icon.symbol || icon.modelData.icon

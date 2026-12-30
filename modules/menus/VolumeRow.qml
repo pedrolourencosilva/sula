@@ -47,6 +47,7 @@ RowLayout {
         Loader {
             anchors { centerIn: parent; alignWhenCentered: false }
             scale: push.factor
+            opacity: push.shade
             sourceComponent: row.appIcon !== "" ? own : symbol
             Component {
                 id: symbol

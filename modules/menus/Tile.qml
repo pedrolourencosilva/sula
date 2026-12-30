@@ -127,6 +127,7 @@ Item {
         path: tile.icon
         color: tile.ink
         scale: push.factor
+        opacity: push.shade
     }
     Column {
         id: names
@@ -141,6 +142,7 @@ Item {
         active: tile.line
         x: tile.icon !== "" ? symbol.x + symbol.width + 10 : 9
         scale: tile.icon !== "" ? 1 : push.factor
+        opacity: tile.icon !== "" ? 1 : push.shade
         width: parent.width - x - 9
         height: parent.height
         sourceComponent: Item {
