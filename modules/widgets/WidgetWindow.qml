@@ -34,6 +34,14 @@ PanelWindow {
     function tell() { if (covered) Dock.look(); else now = time.date; }
     SystemClock { id: time; precision: SystemClock.Minutes; onDateChanged: panel.tell() }
     onCoveredChanged: tell()
+    // Something of it is in the hand: what stays shows as it will be
+    readonly property bool lifted: desktop.hand.drawn && desktop.hand.source === modelData
+    readonly property var rest: lifted ? desktop.hand.rest : []
+    Connections {   // new: drawn, the old ones may go (WidgetDesktop.settle)
+        target: panel.desktop.coming.includes(panel.modelData) ? face.Window.window : null
+        property int swaps: 0
+        function onFrameSwapped() { if (++swaps > 1) panel.desktop.seen(panel.modelData); else face.Window.window.update(); }
+    }
     readonly property real there: Math.max(0, 1 - away.value)
     readonly property int pad: glass.pad   // room for the shadow
 
@@ -49,18 +57,39 @@ PanelWindow {
     mask: Region { x: panel.pad; y: panel.pad; width: panel.place.width; height: panel.place.height }
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "sula-widget"
+    // Hyprland keeps the pointer with what was pressed only while something has the keyboard: on an empty desktop it let go of a
+    // widget as soon as the pointer left the plate. So there a widget takes it, from the moment the pointer comes: asked for at the
+    // press, a quick hand was out before. Not `Exclusive`, nor before the pointer comes: taking it lets go of any button.
+    readonly property bool alone: !ToplevelManager.activeToplevel
+    onAloneChanged: if (!alone) pointed = false
+    property bool pointed: false
+    WlrLayershell.keyboardFocus: alone && pointed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     FreeUploads { inside: panel.contentItem; running: true }
 
     ClickGuard {}
     WidgetGlass {
         id: glass
         screen: panel.screen
-        place: panel.place
-        lines: panel.plate ? Widgets.lines(panel.plate) : []
-        opacity: panel.there
+        x: place.x - panel.place.x
+        y: place.y - panel.place.y
+        place: panel.rest[0]?.place ?? panel.place
+        lines: panel.rest[0]?.lines ?? (panel.plate ? Widgets.lines(panel.plate) : [])
+        opacity: panel.lifted && !panel.rest.length ? 0 : panel.there
         scale: 1 - 0.3 * away.still(0)
     }
+    Repeater {   // apart, those that stay may be more than one
+        model: panel.rest.slice(1)
+        WidgetGlass {
+            required property var modelData
+            x: place.x - panel.place.x
+            y: place.y - panel.place.y
+            screen: panel.screen
+            place: modelData.place
+            lines: modelData.lines
+        }
+    }
     Item {
+        id: face
         x: panel.pad
         y: panel.pad
         width: panel.place.width

@@ -118,7 +118,18 @@ Item {
     MouseArea {   // over its own buttons, which rest meanwhile
         id: hand
         property point grab
-        anchors.fill: parent
+        property bool whole: false   // pressed in the middle of its plate
+        // As far as the line between two of them: the middle of the plate is there
+        readonly property real more: piece.joined ? Theme.widgetGap / 2 : 0
+        readonly property rect inside: piece.seat?.inside ?? Qt.rect(0, 0, 0, 0)
+        readonly property rect all: piece.joined ? Widgets.box(piece.seat.plate, desk.screen) : Qt.rect(0, 0, 0, 0)
+        anchors {
+            fill: parent
+            leftMargin: inside.x > 0 ? -more : 0
+            topMargin: inside.y > 0 ? -more : 0
+            rightMargin: inside.x + inside.width < all.width ? -more : 0
+            bottomMargin: inside.y + inside.height < all.height ? -more : 0
+        }
         visible: piece.known !== null && !piece.turning
         enabled: !piece.isNew   // turned off it still gives its cursor: the pile that holds a new one is no longer under the pointer
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -127,23 +138,29 @@ Item {
         cursorShape: piece.held || pressedButtons & Qt.LeftButton ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         onPressed: e => {
             if (e.button === Qt.RightButton) { if (!piece.held) Menus.desktopPressed(desk.screen, spot(e), piece.known); return; }
-            grab = Qt.point(e.x, e.y);
+            grab = mapToItem(piece, e.x, e.y);
+            whole = piece.joined && Widgets.middle(piece.seat.plate, inside.x + grab.x, inside.y + grab.y);
             Arrange.pile = "";
         }
         onClicked: e => { if (e.button === Qt.RightButton && !piece.held) { Arrange.pile = ""; Menus.desktop(desk.screen, spot(e), piece.known); } }
         onPositionChanged: e => {
             if (!(pressedButtons & Qt.LeftButton)) return;
-            const p = mapToItem(desk.desktop, e.x, e.y);
-            if (!piece.held && Math.hypot(e.x - grab.x, e.y - grab.y) < 6) return;
-            if (!piece.held) piece.part = Qt.point(grab.x / width, grab.y / height);
+            const p = mapToItem(desk.desktop, e.x, e.y), on = mapToItem(piece, e.x, e.y);
+            if (!piece.held && !piece.rides && Math.hypot(on.x - grab.x, on.y - grab.y) < 6) return;
+            if (whole) {
+                if (!piece.rides) desk.ride(piece.seat.plate, Qt.point(piece.x - inside.x, piece.y - inside.y), piece.mapToItem(desk.desktop, grab.x, grab.y));
+                desk.rideTo(p);
+                return;
+            }
+            if (!piece.held) piece.part = Qt.point(grab.x / piece.width, grab.y / piece.height);
             piece.carry(p);
         }
-        onReleased: e => { if (e.button === Qt.LeftButton) piece.drop(); else if (!containsMouse) Menus.abandon(); }
-        onCanceled: { piece.drop(); Menus.abandon(); }
-        onContainsMouseChanged: if (containsMouse) desk.hovered = piece.modelData; else if (desk.hovered === piece.modelData) desk.hovered = ""
+        onReleased: e => { if (e.button === Qt.LeftButton) letGo(); else if (!containsMouse) Menus.abandon(); }
+        onCanceled: { letGo(); Menus.abandon(); }
+        function letGo() { if (piece.rides) desk.rideEnd(); else piece.drop(); }
     }
     // On the corner, as large as if nothing was smaller: "more", with the menu of the right button, and the cross.
-    // Joined, clear of the grip.
+    // Joined, inside its own part of the plate.
     readonly property bool pointed: desk.editing && !held && desk.riding === "" && known !== null && (hand.containsMouse || cross.pointed || dots.pointed)
     Corner {
         id: cross

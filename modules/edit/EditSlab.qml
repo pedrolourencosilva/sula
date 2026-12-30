@@ -3,7 +3,7 @@ import qs.common
 import qs.common.state
 import qs.modules.widgets
 
-// The plate of widgets that are joined, on the desktop being edited (EditDesktop), with the grip to move it whole. Apart, it draws
+// The plate of widgets that are joined, on the desktop being edited (EditDesktop). Held by its middle, it goes whole (EditPiece). Apart, it draws
 // back under those that stay and goes.
 Item {
     id: slab
@@ -67,55 +67,5 @@ Item {
         lines: slab.plate ? Widgets.lines(slab.plate) : []
         lined: Math.max(0, Math.min(1, lined.value))
         shift: slab.rides ? Qt.point(0, 0) : Qt.point(slab.goal.x - slab.x, slab.goal.y - slab.y)
-    }
-    Rectangle {   // the grip, over the middle of its upper edge
-        id: grip
-        parent: desk.air
-        z: 1
-        width: 56
-        height: 8
-        radius: height / 2
-        x: slab.x + (slab.width - width) / 2
-        y: slab.y - height / 2
-        scale: 1 / desk.size * (0.7 + 0.3 * shown.still(1))
-        opacity: Math.max(0, Math.min(1, shown.value))
-        visible: opacity > 0
-        color: desk.mark
-        readonly property bool wanted: desk.editing && slab.known !== null
-            && (slab.rides || gripHand.containsMouse || desk.riding === "" && slab.known.keys.includes(desk.hovered))
-        Spring { id: shown; target: grip.wanted ? 1 : 0 }
-        MouseArea {
-            id: gripHand
-            property point grab
-            anchors { fill: parent; margins: -10 }
-            enabled: slab.known !== null
-            hoverEnabled: true
-            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-            onPressed: e => {
-                const p = mapToItem(desk.desktop, e.x, e.y);
-                Arrange.pile = "";
-                grab = Qt.point(p.x - slab.x, p.y - slab.y);
-                desk.rideAt = Qt.point(slab.x, slab.y);
-                desk.riding = slab.modelData;
-            }
-            onPositionChanged: e => {
-                if (!slab.rides) return;
-                const p = mapToItem(desk.desktop, e.x, e.y);
-                desk.rideAt = Qt.point(p.x - grab.x, p.y - grab.y);
-                desk.rideOut = p.x < 0 || p.y < 0 || p.x > desk.desktop.width || p.y > desk.desktop.height;
-                if (desk.rideOut) desk.landing = null;
-                else desk.aim([slab.known.columns, slab.known.rows], desk.rideAt, slab.known.keys);
-            }
-            onReleased: drop()
-            onCanceled: drop()
-            function drop() {
-                if (!slab.rides) return;
-                const held = slab.known.keys, out = desk.rideOut;
-                if (out) desk.remove(held);
-                else if (desk.landing) desk.land(held);
-                desk.riding = "";
-                desk.rideOut = false;
-            }
-        }
     }
 }

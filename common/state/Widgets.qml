@@ -249,6 +249,38 @@ Singleton {
         return null;
     }
 
+    // Where so many cells, held at a point, go when let go: joined to one of the plates, with what they would make, or alone in
+    // the nearest free place. null: there is no room.
+    function landing(cells, at, plates, screen) {
+        const joint = Widgets.joint(cells, at, plates, screen);
+        const to = joint ?? nearest(cells, at, plates.map(plate => box(plate, screen)), screen);
+        if (!to) return null;
+        const rect = box(Object.assign({ columns: cells[0], rows: cells[1] }, to), screen);
+        let beside = null, union = null;
+        if (joint) {
+            beside = box(joint.plate, screen);
+            const x = Math.min(beside.x, rect.x), y = Math.min(beside.y, rect.y);
+            union = Qt.rect(x, y, Math.max(beside.x + beside.width, rect.x + rect.width) - x, Math.max(beside.y + beside.height, rect.y + rect.height) - y);
+        }
+        return Object.assign({ rect, beside, union }, to);
+    }
+    // The list once those held (their indexes: one alone, or a whole plate) are let go there. `known`: groups still in use
+    function landed(list, held, to, known = []) {
+        const next = [...list];
+        const mine = held.length > 1 ? plates(list).find(plate => plate.members.some(m => m.index === held[0])) : whole([list[held[0]]], [held[0]]);
+        const order = mine.members.map(m => m.index);
+        seat(mine, to).forEach((spot, i) => next[order[i]] = Object.assign({}, next[order[i]], spot));
+        if (!to.plate) return next;
+        const group = to.plate.group || mine.group || newGroup([...next, ...known.map(group => ({ group }))]);
+        for (const i of [...to.plate.members.map(m => m.index), ...order]) next[i] = Object.assign({}, next[i], { group });
+        return next;
+    }
+    // Held by its middle a plate goes whole; by the rest of it, only the widget there, out of the plate.
+    function middle(plate, x, y) {   // in pixels from its corner
+        const width = span(plate.columns), height = span(plate.rows);
+        return plate.members.length > 1 && Math.abs(x - width / 2) < width / 4 && Math.abs(y - height / 2) < height / 4;
+    }
+
     // The widgets of a screen, all of them. What is not known there stays in the file.
     function put(connector, widgets) {
         const id = Displays.outputs.find(output => output.enabled && output.connector === connector)?.id;

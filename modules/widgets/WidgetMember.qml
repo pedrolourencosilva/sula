@@ -4,14 +4,16 @@ import qs.modules.menus
 import qs.services
 import qs.common.state
 
-// A widget in its plate on the desktop (WidgetWindow): what it shows, and its clicks.
+// A widget in its plate on the desktop (WidgetWindow): what it shows, its clicks, and dragging it (WidgetHand).
 Item {
     id: member
     required property var window     // its WidgetWindow
     required property var modelData
     readonly property var widget: modelData.widget
     readonly property rect at: Widgets.inside(modelData)
-    readonly property bool joined: member.window.plate.members.length > 1
+    readonly property var kept: window.rest.find(plate => plate.members.some(one => Widgets.same(one, widget))) ?? null   // where it stays, as others leave
+    readonly property bool joined: (kept ?? window.plate).members.length > 1
+    opacity: window.lifted && !kept ? 0 : 1
     x: at.x
     y: at.y
     width: at.width
@@ -39,18 +41,38 @@ Item {
             const p = mapToItem(member.window.contentItem, e.x, e.y);
             return Qt.point(member.window.place.x + p.x - member.window.pad, member.window.place.y + p.y - member.window.pad);
         }
+        // Dragged by its outer part it goes alone; by the middle of the plate, all of it
+        readonly property var hand: member.window.desktop.hand
+        property point from
+        property bool dragged: false
+        onContainsMouseChanged: if (containsMouse) member.window.pointed = true
+        cursorShape: dragged && hand.held ? Qt.ClosedHandCursor : Qt.ArrowCursor
+        onPositionChanged: e => {
+            if (!(pressedButtons & Qt.LeftButton)) return;
+            const p = spot(e);
+            if (!dragged) {
+                if (Math.hypot(p.x - from.x, p.y - from.y) < 6) return;   // as in Edit
+                const place = member.window.place, whole = Widgets.middle(member.window.plate, from.x - place.x, from.y - place.y);
+                if (!hand.lift(member.window.modelData, member.widget, whole, from, member.window.now)) return;
+                dragged = true;
+                Menus.abandon();
+            }
+            hand.move(p);
+        }
         onPressed: e => {
+            if (e.button === Qt.LeftButton) { from = spot(e); dragged = false; }
             if (e.button === Qt.RightButton) Menus.desktopPressed(member.window.screen, spot(e), member.widget);
             else if (member.opens) { member.choose(); member.chosen.host.prepare(member.chosen.item, member.chosen.content); }
         }
-        onReleased: if (!containsMouse) Menus.abandon()
-        onCanceled: Menus.abandon()
+        onReleased: e => { if (dragged && e.button === Qt.LeftButton) hand.drop(); else if (!containsMouse) Menus.abandon(); }
+        onCanceled: { if (dragged) hand.cancel(); Menus.abandon(); }
         onClicked: e => {
+            if (dragged) return;
             if (e.button === Qt.RightButton) Menus.desktop(member.window.screen, spot(e), member.widget);
             else if (member.opens && member.chosen) member.chosen.host.toggle(member.chosen.item, member.chosen.content);
         }
     }
-    PressSpring { id: push; held: press.pressed && press.pressedButtons === Qt.LeftButton && member.opens; contentSize: member.height }
+    PressSpring { id: push; held: press.pressed && press.pressedButtons === Qt.LeftButton && !press.dragged && member.opens; contentSize: member.height }
     WidgetFace {   // over the press, for its own buttons
         anchors.fill: parent
         scale: push.factor

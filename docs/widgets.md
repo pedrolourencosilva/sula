@@ -6,14 +6,16 @@ Clocks, the calendar, music, the system and the weather can sit on the desktop, 
 
 ## Add and arrange
 
-Right click the desktop, or open **Settings → Bar & Dock**, and choose **Edit bar & widgets**.
+To add a widget, right click the desktop, or open **Settings → Bar & Dock**, and choose **Edit bar & widgets**. Then drag one from the piles at the bottom.
+
+The rest works there and on the desktop itself:
 
 | Do this | To |
 |---|---|
-| Drag from the piles at the bottom | Add a widget |
+| Drag a widget | Move it |
 | Let it go over another | Join them |
-| Pull it out | Separate them |
-| Drag the bar on the upper edge | Move joined widgets together |
+| Drag joined widgets by the middle | Move them together |
+| Drag one of them by its outer part | Separate it |
 | Right click | Change the version or size, or remove it |
 
 Each monitor has its own widgets, kept in `~/.config/sula/widgets.json`. Those of an unplugged monitor wait for it.

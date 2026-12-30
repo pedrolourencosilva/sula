@@ -10,7 +10,7 @@ import qs.common.state
 // the bar and on it. The real ones are behind the windows, so these are others, drawn alike.
 // A widget is dragged to another place, or out of the desktop to take it away; or its cross does. New ones
 // are dragged from the piles beside it (WidgetPiles). Let go over another, they join in one plate; pulled
-// out of it, one is alone again; by its grip, a plate goes whole.
+// out of it by its outer part, one is alone again; by the middle, a plate goes whole.
 Item {
     id: edit
     required property var screen
@@ -234,43 +234,45 @@ Item {
     // Where what is held goes when let go: joined to a plate, or alone in the nearest free place
     property var landing: null
     function aim(cells, at, skip) {
-        const others = plates.filter(plate => !plate.keys.some(key => skip.includes(key)));
-        const joint = Widgets.joint(cells, at, others, screen);
-        const to = joint ?? Widgets.nearest(cells, at, others.map(plate => Widgets.box(plate, screen)), screen);
-        if (!to) { landing = null; return; }
-        const rect = Widgets.box(Object.assign({ columns: cells[0], rows: cells[1] }, to), screen);
-        let beside = null, union = null;
-        if (joint) {
-            beside = Widgets.box(joint.plate, screen);
-            const x = Math.min(beside.x, rect.x), y = Math.min(beside.y, rect.y);
-            union = Qt.rect(x, y, Math.max(beside.x + beside.width, rect.x + rect.width) - x, Math.max(beside.y + beside.height, rect.y + rect.height) - y);
-        }
-        landing = Object.assign({ rect, beside, union }, to);
+        landing = Widgets.landing(cells, at, plates.filter(plate => !plate.keys.some(key => skip.includes(key))), screen);
     }
     function land(held) {   // the keys held: one, or a whole plate
-        const to = landing, next = Object.assign({}, widgets);
-        const mine = held.length > 1 ? plates.find(plate => plate.keys.includes(held[0])) : Widgets.whole([next[held[0]]], [0]);
-        const order = held.length > 1 ? mine.keys : held;
-        Widgets.seat(mine, to).forEach((spot, i) => next[order[i]] = Object.assign({}, next[order[i]], spot));
-        if (to.plate) {
-            let group = to.plate.group || mine.group;
-            if (!group) {
-                group = Widgets.newGroup([...Object.values(next), ...slabs.map(group => ({ group }))]);
-                seeds[group] = Widgets.box(to.plate, screen);
-            }
-            [...to.plate.keys, ...order].forEach(key => next[key] = Object.assign({}, next[key], { group }));
-        }
+        const to = landing, known = [...placed(), ...held.filter(key => key === fresh)], next = Object.assign({}, widgets);
+        const list = Widgets.landed(known.map(key => widgets[key]), held.map(key => known.indexOf(key)), to, slabs);
+        known.forEach((key, i) => next[key] = list[i]);
+        const group = next[held[0]].group;
+        if (to.plate && !slabs.includes(group)) seeds[group] = Widgets.box(to.plate, screen);
         landing = null;
         if (held.includes(fresh)) fresh = "";
         widgets = next;
         save();
     }
 
-    // --- a whole plate, held by its grip ---
+    // --- a whole plate, held by its middle ---
     property string riding: ""   // its group
-    property string hovered: ""  // the widget under the pointer
     property point rideAt        // its corner
+    property point rideGrab      // from there to the pointer
     property bool rideOut: false
+    function ride(plate, corner, p) {
+        rideAt = corner;
+        rideGrab = Qt.point(p.x - corner.x, p.y - corner.y);
+        riding = plate.group;
+    }
+    function rideTo(p) {
+        const plate = plates.find(plate => plate.group === riding);
+        if (!plate) return;
+        rideAt = Qt.point(p.x - rideGrab.x, p.y - rideGrab.y);
+        rideOut = p.x < 0 || p.y < 0 || p.x > desktop.width || p.y > desktop.height;
+        if (rideOut) landing = null;
+        else aim([plate.columns, plate.rows], rideAt, plate.keys);
+    }
+    function rideEnd() {
+        const held = plates.find(plate => plate.group === riding)?.keys ?? [];
+        if (rideOut) remove(held);
+        else if (landing && held.length) land(held);
+        riding = "";
+        rideOut = false;
+    }
 
     // --- a new one, on its way from a pile ---
     property string fresh: ""   // its key, until it has a place

@@ -15,7 +15,45 @@ Scope {
     onListChanged: follow()
     Component.onCompleted: follow()
 
+    // Moved by hand (WidgetHand): each plate that changed gets a new window, and the old ones go once it is drawn. Changing the old
+    // one instead showed it in its new place with its old size, for a frame.
+    readonly property WidgetHand hand: WidgetHand { desktop: scope }
+    property var coming: []
+    property var going: []
+    function settle() {
+        if (going.length || coming.length) return;
+        const left = [...list], next = Object.assign({}, found), stay = [];
+        for (const key of keys) {
+            const at = left.findIndex(plate => Widgets.same(plate, found[key]));
+            if (at >= 0) { left.splice(at, 1); stay.push(key); }
+        }
+        const added = left.map(plate => { const key = String(made++); next[key] = plate; return key; });
+        going = keys.filter(key => !stay.includes(key));
+        coming = added;
+        found = next;
+        keys = [...keys, ...added];
+        if (added.length) late.restart(); else retire();
+    }
+    function seen(key) {
+        if (!coming.includes(key)) return;
+        coming = coming.filter(other => other !== key);
+        if (!coming.length) retire();
+    }
+    function retire() {
+        late.stop();
+        const old = going;
+        coming = [];
+        going = [];
+        keys = keys.filter(key => !old.includes(key));
+        const next = Object.assign({}, found);
+        old.forEach(key => delete next[key]);
+        found = next;
+        hand.settled();
+    }
+    Timer { id: late; interval: 500; onTriggered: scope.retire() }
+
     function follow() {
+        if (hand.busy || coming.length) return;   // once it is in its place
         const next = {}, left = [...list], old = keys.filter(key => found[key]);
         const take = (key, fits) => { const at = left.findIndex(fits); if (at >= 0) next[key] = left.splice(at, 1)[0]; };
         old.forEach(key => take(key, plate => Widgets.same(plate, found[key])));
