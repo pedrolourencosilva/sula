@@ -20,6 +20,7 @@ Item {
     // The glass of the menu and where this is on the screen (MenuHost), for the tiles that are off
     property var pane: null
     property point origin
+    readonly property rect sheet: Qt.rect(origin.x + column.x, origin.y + column.y, column.width, power.y + power.height)   // one light, from the first tile to the power bar
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var adapter: Bluetooth.defaultAdapter
@@ -92,6 +93,7 @@ Item {
         TileGrid {   // the connections, larger, and the rest around them
             id: tiles
             pane: menu.pane
+            sheet: menu.sheet
             origin: Qt.point(menu.origin.x + column.x + x, menu.origin.y + column.y + y)
             Layout.fillWidth: true
             Layout.preferredHeight: implicitHeight
@@ -207,8 +209,17 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: implicitHeight
 
+            readonly property bool glassy: !Theme.strong && menu.pane !== null && menu.pane.loaded > 0
+            TileGlass {
+                anchors.fill: parent
+                visible: power.glassy
+                pane: menu.pane
+                sheet: menu.sheet
+                place: Qt.point(menu.origin.x + column.x + power.x, menu.origin.y + column.y + power.y + powerMode.offset)
+            }
             Rectangle {
                 anchors.fill: parent
+                visible: !power.glassy
                 radius: Theme.controlTileRadius
                 color: Theme.controlBar
                 border { width: Theme.strong ? 1 : 0; color: Theme.outline }
@@ -278,6 +289,9 @@ Item {
             TileGrid {
                 id: ends
                 x: 8; y: tiles.gap
+                pane: menu.pane
+                sheet: menu.sheet
+                origin: Qt.point(menu.origin.x + column.x + below.x, menu.origin.y + column.y + below.y + powerMode.offset + y)   // Unfold has 8 more on each side
                 width: parent.width - 16
                 height: implicitHeight
                 columns: 2
@@ -306,6 +320,9 @@ Item {
             }
             TileGrid {
                 x: ends.x; y: ends.y
+                pane: menu.pane
+                sheet: menu.sheet
+                origin: ends.origin
                 width: ends.width
                 height: implicitHeight
                 columns: 2

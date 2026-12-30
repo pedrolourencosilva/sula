@@ -1,6 +1,7 @@
 #version 440
-// A tile of the control centre that is off (modules/menus/Tile.qml): what is behind the menu, as blurred as its glass, with more
-// light and colour. White laid over the glass turned it grey. It reads the small pictures the glass already has (HangGlass).
+// The tiles of the control centre that are off, and its power bar (modules/menus/TileGlass.qml): what is behind the menu, as blurred as its glass, with more
+// light and colour. One light falls on all of them, from the first corner: over a window of one tone the glass alone looks like
+// flat paint. White laid over the glass turned it grey. It reads the small pictures the glass already has (HangGlass).
 // After a change: /usr/lib/qt6/bin/qsb --qt6 -o common/tile.frag.qsb common/tile.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -18,7 +19,7 @@ layout(std140, binding = 0) uniform buf {
     float blend;
     vec2 size;
     vec2 place;       // on the screen
-    vec4 whole;        // the box of all the tiles there: middle, and a quarter of its size
+    vec4 whole;       // the box of all of them there, on the screen
     vec3 far;         // how far from the bar a point of the screen is: the start, and what x and y add
     vec4 wall;        // from the screen to the picture of the wallpaper: offset and scale
     vec4 wallBefore;
@@ -50,6 +51,9 @@ vec3 at(vec3 c, float light) {   // the same colour with this light; past black 
     if (lo < 0.0) o = light + (o - light) * light / (light - lo);
     return o;
 }
+float lamp(float base, float glass, float fall, float most) {
+    return mix(min(base * 1.35, most), max(base * 0.82, min(base, glass + 0.07)), fall);
+}
 void main() {
     vec2 p = qt_TexCoord0 * size, q = abs(p - 0.5 * size) - 0.5 * size + corner;
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
@@ -62,22 +66,27 @@ void main() {
     c = c * (1.0 - tint.a) + tint.rgb;
     float light = dot(c, LUMA);
     vec3 grey = vec3(light);
-    // Over a window with no colour of its own (a white page), some of the wallpaper's: a grey tile looks dead
+    // Over a window with no colour of its own (a white page), some of the wallpaper's: a grey tile looks dead.
+    // From one place, or the bar could be of another colour than the tiles
     vec3 more = vec3(0.0);
     if (s > 0.0) {
-        vec3 w = paper(o, 5.0);
+        vec3 w = paper(whole.xy + 0.25 * whole.zw, 5.0);
         float has = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
         more = (w - dot(w, LUMA)) * s * TINT * (1.0 - smoothstep(0.0, 0.25, has));
     }
-    vec3 lit = at(clamp(mix(grey, c, 1.35), 0.0, 1.0) + more + (stain.rgb - dot(stain.rgb, LUMA)) * 0.5, clamp(0.2 + 0.55 * light, 0.21, 0.44) + 0.04 * hot);
-    if (night > 0.0) lit = mix(lit, at(mix(grey, c, 0.8) + 0.5 * more, clamp(0.17 + 0.2 * light, 0.2, 0.32) + 0.04 * hot), night);
+    // The one light: it loses strength on the way to the far corner, and stays above the glass there
+    vec2 away = (o - whole.xy) / whole.zw;
+    float fall = pow(clamp(length(away) * 0.9, 0.0, 1.0), 0.8);
+    float calm = mix(1.0, 0.7, s);   // over windows the colour is less strong
+    vec3 lit = at(clamp(mix(grey, c, 1.35 * calm), 0.0, 1.0) + (more + (stain.rgb - dot(stain.rgb, LUMA)) * 0.5) * calm, lamp(clamp(0.2 + 0.55 * light, 0.21, 0.43), light, fall, 0.43) + 0.04 * hot);
+    if (night > 0.0) lit = mix(lit, at(mix(grey, c, 0.8) + 0.5 * more, lamp(clamp(0.17 + 0.2 * light, 0.2, 0.32), light, fall, 0.36) + 0.04 * hot), night);
     if (pale > 0.0) {
         // Lighter than the glass, or over a white page, where it is almost white, darker: all the tiles the same way
-        vec2 m = whole.xy, e = whole.zw;
+        vec2 e = 0.25 * whole.zw, m = whole.xy + 2.0 * e;
         float wide = 0.25 * dot(behind(m - e, shown) + behind(m + e, shown) + behind(m + vec2(e.x, -e.y), shown) + behind(m + vec2(-e.x, e.y), shown), LUMA);
         wide = wide * (1.0 - tint.a) + dot(tint.rgb, LUMA);
         float over = smoothstep(0.82, 0.84, wide), face = 1.0 - 0.75 * (1.0 - wide);   // the light of the glass (hang.frag)
-        lit = mix(lit, at(mix(grey, c, 0.6) + 0.5 * more, mix(0.94, face - 0.11, over) - 0.05 * hot), pale);
+        lit = mix(lit, at(mix(grey, c, 0.6) + 0.5 * more, mix(mix(0.965, 0.915, fall), face - mix(0.08, 0.13, fall), over) - 0.05 * hot), pale);
     }
     c = lit;
     fragColor = vec4(c, 1.0) * (cover * qt_Opacity);

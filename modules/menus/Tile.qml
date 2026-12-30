@@ -44,7 +44,7 @@ Item {
     readonly property color ink: between(Theme.text, Theme.inverse)
     // On the wallpaper's tone, less light than white, the small text is stronger, to keep 4.5:1
     readonly property real quiet: Theme.settingsTinted() ? (Theme.dimmed.a + Theme.text.a) / 2 : Theme.dimmed.a
-    readonly property HangGlass pane: line || part || Theme.strong ? null : parent.pane ?? null
+    readonly property HangGlass pane: part || Theme.strong ? null : parent.pane ?? null
     readonly property bool glassy: pane !== null && pane.loaded > 0
     // Off, on the lit glass: stronger than on the menu, which is darker
     readonly property color quietInk: between(glassy && !Theme.lightGlass ? Theme.text : Theme.dimmed, Qt.alpha(Theme.inverse, quiet))
@@ -61,39 +61,13 @@ Item {
         color: tile.line ? Theme.controlBar : Theme.highlight
         border { width: Theme.strong ? 1 : 0; color: Theme.outline }
     }
-    ShaderEffect {
+    TileGlass {
         anchors.fill: parent
         visible: tile.glassy && tile.glow < 1   // covered once it is on
-        readonly property real density: Screen.devicePixelRatio
-        readonly property real corner: Theme.controlTileRadius
-        readonly property real hot: hover.value * (1 - tile.glow)
-        readonly property real pale: Math.max(0, Math.min(1, paling.value))
-        readonly property real night: Math.max(0, Math.min(1, darkening.value))
-        Spring { id: paling; target: Theme.lightGlass ? 1 : 0 }   // another material comes in with the glass
-        Spring { id: darkening; target: tile.pane?.opticName === "dark" ? 1 : 0 }
-        readonly property real come: tile.pane?.before ? tile.pane.come : 1
-        readonly property real shown: tile.pane?.shown ?? 0
-        readonly property real joined: tile.pane?.detached ? 0 : 1
-        readonly property real blend: Theme.liquidBlend
-        readonly property size size: Qt.size(width, height)
-        readonly property point place: Qt.point(tile.parent.origin.x + tile.x, tile.parent.origin.y + tile.y)
-        readonly property vector4d whole: Qt.vector4d(tile.parent.origin.x + tile.parent.width / 2, tile.parent.origin.y + tile.parent.height / 2, tile.parent.width / 4, tile.parent.height / 4)
-        readonly property vector3d far: {
-            const p = tile.pane;
-            if (!p) return Qt.vector3d(0, 0, 0);
-            const w = p.screen.width, h = p.screen.height;
-            const zero = Place.awayOf(p.side, 0, 0, w, h);
-            return Qt.vector3d(zero - p.base, Place.awayOf(p.side, 1, 0, w, h) - zero, Place.awayOf(p.side, 0, 1, w, h) - zero);
-        }
-        readonly property vector4d wall: tile.pane ? tile.pane.wallOf(tile.pane.source, "top", 0) : Qt.vector4d(0, 0, 0, 0)
-        readonly property vector4d wallBefore: tile.pane?.before ? tile.pane.wallOf(tile.pane.before, "top", 0) : Qt.vector4d(0, 0, 0, 0)
-        readonly property vector4d view: tile.pane ? Qt.vector4d(0, 0, 1 / tile.pane.screen.width, 1 / tile.pane.screen.height) : Qt.vector4d(0, 0, 0, 0)
-        readonly property color tint: tile.pane?.tint ?? "transparent"
-        readonly property color stain: tile.pane?.opticName === "tinted" ? tile.pane.stain : "transparent"
-        readonly property Item source: tile.pane?.source ?? null
-        readonly property Item before: tile.pane?.before ?? source
-        readonly property Item screenshot: tile.pane?.screenshot ?? source
-        fragmentShader: Qt.resolvedUrl("../../common/tile.frag.qsb")
+        pane: tile.pane
+        sheet: tile.parent.sheet
+        place: Qt.point(tile.parent.origin.x + tile.x, tile.parent.origin.y + tile.y)
+        hot: hover.value * (1 - tile.glow)
     }
     Rectangle {
         anchors { fill: parent; margins: tile.part ? 3 : 0 }
