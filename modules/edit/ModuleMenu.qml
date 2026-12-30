@@ -68,6 +68,7 @@ Item {
                 Switch {
                     anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
                     on: ModuleOptions.isOn(line.modelData.option)
+                    onFlipped: line.press()
                 }
             }
         }

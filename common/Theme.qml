@@ -154,6 +154,7 @@ Singleton {
     readonly property real scrollFriction: 3   // how fast a list slows down after the fingers leave the touchpad: a third of its speed is left after 0.37 s
     readonly property int scrollRecent: 80     // ms: how long before that counts for its speed
     readonly property int scrollLeast: 12      // pixels a second: slower than this, it stands still
+    readonly property int scrollPull: 60       // how far fingers on a touchpad can pull a page past its end, ever harder
     readonly property int menuListHeight: 210   // a long list scrolls; half a row hints at more
     readonly property int lyricsHeight: 132
     readonly property real lyricsLead: 0.15   // a line starts to light up this early, in seconds
@@ -291,6 +292,7 @@ Singleton {
     readonly property real growFrom: 0.94   // the size a tooltip comes out from
     // The knob of a switch, on the usual stiffness: it goes 6 % too far, about 0.7 px, and comes back.
     readonly property real switchDamping: 21
+    readonly property int switchStretch: 4     // and how much longer it gets on the way, or held
     // The shake of a wrong password, as people know it from everywhere: about three swings in half a
     // second, ~10 px.
     readonly property real shakeStiffness: 1936
@@ -299,7 +301,7 @@ Singleton {
     // The red that comes and goes with the shake (RefusedGlow), on the usual spring.
     readonly property real refusedTint: 0.4    // of `refused`, at its strongest
     readonly property real refusedSpeed: 40    // the push that takes it there, in about 70 ms
-    readonly property int passwordDot: 6       // what a password shows, each growing in (PasswordInput)
+    readonly property int passwordDot: 6       // what a password shows (PasswordInput)
 
     readonly property int normalWeight: Font.Medium      // 500
     readonly property int strongWeight: Font.DemiBold     // 600

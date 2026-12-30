@@ -379,7 +379,7 @@ PopupWindow {
                     Loader {
                         active: line.toggle !== null
                         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                        sourceComponent: Switch { on: line.toggle.on() }
+                        sourceComponent: Switch { on: line.toggle.on(); onFlipped: menu.run(line.modelData) }
                     }
                     MouseArea {
                         id: mouse

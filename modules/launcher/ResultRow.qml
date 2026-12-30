@@ -61,7 +61,7 @@ Item {
         active: !!row.result?.toggle
         anchors { right: parent.right; rightMargin: 10 }
         y: (Theme.launcherRow - height) / 2
-        sourceComponent: Switch { on: row.result?.toggle?.on() ?? false }
+        sourceComponent: Switch { carried: false; on: row.result?.toggle?.on() ?? false }
     }
     Item {   // it has actions: clicked, they come out, as in the clipboard history
         id: arrow

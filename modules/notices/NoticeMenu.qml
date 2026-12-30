@@ -35,6 +35,7 @@ Item {
             Switch {
                 anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
                 on: Notices.quiet
+                onFlipped: parent.press()
             }
         }
 
