@@ -1,6 +1,6 @@
 import QtQuick
 
-// The cursor of a field: it comes and goes slowly, and stays while something is written. As a
+// The cursor of a field: it comes and goes slowly, and is there at once, and stays, while something is written. As a
 // cursorDelegate.
 Item {
     id: cursor
@@ -9,7 +9,7 @@ Item {
     property bool lit: true
     property color tint: Theme.text
     width: 1.5
-    function stay() { lit = true; if (beat.running) beat.restart(); }
+    function stay() { lit = true; pulse.snap(); if (beat.running) beat.restart(); }
 
     Rectangle {
         x: cursor.field.text === "" ? -2 : 0   // off the first letter of the hint. The field must not clip while it is empty
