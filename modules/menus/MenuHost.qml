@@ -111,11 +111,15 @@ Scope {
 
     // Moves only once the window can follow (GlassReady), as the settings do: else the first part
     // of the move passes while the window is made, and the glass starts part way down.
+    // What was chosen reads the screen (`later` in the menu): the last of the way fades, and is not waited for.
+    property bool hurried: false
+    onOpenChanged: if (open) hurried = false
+    readonly property real tail: hurried ? Math.max(0, Math.min(1, (reveal.value - 0.02) / 0.15)) : 1
     OpenSpring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     LazyLoader {
         id: catcher
-        active: host.open || host.coming !== null || reveal.value > 0   // down to nothing: a tall menu still shows at 0.005
+        active: host.open || host.coming !== null || reveal.value > (host.hurried ? 0.02 : 0)   // down to nothing: a tall menu still shows at 0.005
         MenuCatcher { host: menus }
     }
 
@@ -246,6 +250,7 @@ Scope {
                 function onOpenChanged() {
                     if (!host.open) Menus.choosing = null;   // closed before the end of the blink: it is not chosen
                     if (host.open) { if (body.item?.reopened) body.item.reopened(); return; }
+                    host.hurried = !!body.item?.later;
                     if (body.item?.popup) body.item.popup.open = false;
                     if (body.item?.closing) body.item.closing();
                 }
@@ -281,7 +286,7 @@ Scope {
                 l: panel.left + panel.curve
                 r: l + panel.glassLength
                 b: panel.menuHeight
-                opacity: reveal.veil()
+                opacity: reveal.veil() * host.tail
                 c: panel.corner
             }
 

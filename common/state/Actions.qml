@@ -17,11 +17,17 @@ Singleton {
 
     signal pickColour()   // the picker is in shell.qml
 
-    // After the window that asked for it is off the screen, for what reads it (`late`). The colour picker needs no wait: Hyprland
-    // hears that the window went before it is asked for the picture, on the same connection. Other programs have their own.
+    // After the menu that asked for it is off the screen, for what reads it: Hyprland says when it took it away, and the next frame
+    // is without it. `now` for the colour picker: Hyprland hears that the window went before it is asked for the picture, on the
+    // same connection. Other programs have their own.
     property var next: null
-    function soon(run, wait = 60) { next = run; gone.interval = wait; gone.restart(); }
+    function soon(run, now) { next = run; gone.interval = now ? 0 : 120; gone.restart(); }   // 120: if it never says
     Timer { id: gone; onTriggered: { const run = actions.next; actions.next = null; run?.(); } }
+    Connections {
+        target: Hyprland
+        enabled: gone.running
+        function onRawEvent(event) { if (event.name === "closelayer" && event.data === "sula-menu") { gone.interval = 20; gone.restart(); } }
+    }
 
     // The programs some need, asked for with the first search, and again only while one is missing.
     property var tools: null

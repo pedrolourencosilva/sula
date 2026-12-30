@@ -33,7 +33,7 @@ Item {
     // What reads the screen starts once the menu has left it.
     property var later: null
     Component.onCompleted: Actions.look()
-    Component.onDestruction: if (later) Actions.soon(later.run, later.id === "colour" ? 0 : 60)
+    Component.onDestruction: if (later) Actions.soon(later.run, later.id === "colour")
 
     property bool choosingPower: false
     property bool leaving: false   // asked whether to log out
