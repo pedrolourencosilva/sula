@@ -55,6 +55,11 @@ ShellRoot {
     readonly property var keyLayout: KeyLayout   // a change made with a shortcut shows even with the module out of the bar
     readonly property var glassPaper: GlassPaper   // read before the first menu opens
     readonly property var wallpapers: Wallpapers   // and to draw the wallpaper
+    Timer {   // the first change of Material starts at once: its shaders are compiled before, by a process of its own that ends
+        running: !Options.solid
+        interval: 5000   // the start itself is over
+        onTriggered: Quickshell.execDetached(["qs", "-p", Quickshell.shellPath("warm.qml")])
+    }
 
     // The volume and brightness keys: Hyprland changes the level and calls these to show it.
     Shortcut { name: "volume" }
