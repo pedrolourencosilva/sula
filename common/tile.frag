@@ -77,7 +77,7 @@ void main() {
     // The one light: it loses strength on the way to the far corner, and stays above the glass there
     vec2 away = (o - whole.xy) / whole.zw;
     float fall = pow(clamp(length(away) * 0.9, 0.0, 1.0), 0.8);
-    float calm = mix(1.0, 0.7, s);   // over windows the colour is less strong
+    float calm = mix(1.0, 0.7, s);   // under a detached menu the colour is less strong: with all of it a pink wallpaper glows
     vec3 lit = at(clamp(mix(grey, c, 1.35 * calm), 0.0, 1.0) + (more + (stain.rgb - dot(stain.rgb, LUMA)) * 0.5) * calm, lamp(clamp(0.2 + 0.55 * light, 0.21, 0.43), light, fall, 0.43) + 0.04 * hot);
     if (night > 0.0) lit = mix(lit, at(mix(grey, c, 0.8) + 0.5 * more, lamp(clamp(0.17 + 0.2 * light, 0.2, 0.32), light, fall, 0.36) + 0.04 * hot), night);
     if (pale > 0.0) {
