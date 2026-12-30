@@ -39,6 +39,7 @@ Row {
                 width: label.x + label.implicitWidth
                 height: parent.height
                 scale: touched.factor
+                opacity: touched.shade
                 PressSpring { id: touched; held: touch.pressed; heldScale: Theme.menuPressScale }
                 Rectangle {
                     id: key

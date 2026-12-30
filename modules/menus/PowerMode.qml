@@ -54,6 +54,7 @@ ColumnLayout {
                     required property var modelData
                     text: modelData.name
                     inUse: modelData.profile === PowerProfiles.profile
+                    closes: true
                     onChosen: {
                         PowerProfiles.profile = modelData.profile;
                         mode.choosing = false;

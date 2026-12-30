@@ -18,7 +18,7 @@ Item {
 
     height: ask.y + ask.height + (help.height + 10) * Math.max(0, shown.grown())
     clip: true
-    Spring { id: shown; target: form.helping ? 1 : 0 }
+    MenuSpring { id: shown; target: form.helping ? 1 : 0 }
     Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
 
     function refuse() {
@@ -81,6 +81,7 @@ Item {
             radius: Theme.tileRadius
             color: address.text === "" ? Theme.highlight : Theme.text
             scale: press.factor
+            opacity: press.shade
             Label { id: caption; anchors.centerIn: parent; text: "Add"; font.weight: Theme.strongWeight; color: address.text === "" ? Theme.disabled : Theme.inverse }
         }
         PressSpring { id: press; held: over.pressed; contentSize: add.width }
@@ -99,7 +100,7 @@ Item {
             anchors.fill: parent
             radius: Theme.settingsButtonRadius
             color: Theme.highlight
-            opacity: helpGlow.value
+            opacity: helpGlow.value * helpPush.shade
             transform: Scale { origin.y: helpHighlight.height / 2; yScale: helpPush.factor }
             QuickSpring { id: helpGlow; quick: true; target: at.containsMouse || at.pressed || ask.picked ? 1 : 0 }
             PressSpring { id: helpPush; held: at.pressed; heldScale: Theme.menuPressScale }
@@ -111,7 +112,7 @@ Item {
             path: Icons.chevronRight
             size: Theme.smallIconSize
             rotation: way.value
-            Spring { id: way; moves: true; target: form.helping ? 90 : 0 }
+            MenuSpring { id: way; moves: true; target: form.helping ? 90 : 0 }
             color: Theme.dimmed
         }
         MouseArea { id: at; anchors.fill: parent; hoverEnabled: true; onClicked: ask.press() }

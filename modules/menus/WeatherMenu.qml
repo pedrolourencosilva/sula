@@ -163,6 +163,7 @@ Item {
                         required property var modelData
                         text: modelData.name
                         status: [modelData.region, modelData.country].filter(Boolean).join(", ")
+                        closes: true
                         onChosen: menu.pick(modelData)
                     }
                 }
@@ -170,6 +171,7 @@ Item {
                     visible: Weather.place !== null
                     text: "Use the time zone"
                     color: Theme.dimmed
+                    closes: true
                     onChosen: menu.pick(null)
                 }
             }

@@ -73,7 +73,7 @@ Scope {
     // And from either to the wallpaper picker, which has a strip of its own under the bar.
     readonly property var strip: wallpaperStrip
     readonly property real turned: turn.value
-    Spring {
+    MenuSpring {
         id: turn
         target: Launch.mode === "wallpapers" ? 1 : 0
         onTargetChanged: if (reveal.value < 0.005) snap()

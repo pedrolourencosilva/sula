@@ -71,7 +71,7 @@ ColumnLayout {
             open: arrived && !going
             contentHeight: parts.implicitHeight
             opacity: Math.max(0, Math.min(1, seen.value))
-            Spring { id: seen; target: app.open ? 1 : 0 }
+            MenuSpring { id: seen; target: app.open ? 1 : 0 }
             readonly property bool gone: going && offset < 0.5
             onGoneChanged: if (gone) Qt.callLater(() => { if (app?.gone) list.drop(app.mine); })
 
@@ -120,7 +120,7 @@ ColumnLayout {
                         id: column
                         x: 8
                         opacity: Math.max(0, Math.min(1, told.value))   // as they fold into the line of the app, not over it
-                        Spring { id: told; target: lines.open ? 1 : 0 }
+                        MenuSpring { id: told; target: lines.open ? 1 : 0 }
                         width: parent.width - 16
                         spacing: 0
                         Repeater {

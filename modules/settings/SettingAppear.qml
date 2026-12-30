@@ -15,8 +15,8 @@ Item {
     height: inside.height * Math.max(0, spread.value)
     visible: height > 0.5
     onReadyChanged: if (ready) Qt.callLater(() => { spread.snap(); fade.snap(); })
-    Spring { id: fade; target: appear.shown ? 1 : 0 }   // with Reduce motion they only fade in
-    Spring { id: spread; moves: true; target: appear.shown ? 1 : 0 }
+    MenuSpring { id: fade; target: appear.shown ? 1 : 0 }   // with Reduce motion they only fade in
+    MenuSpring { id: spread; moves: true; target: appear.shown ? 1 : 0 }
     Item {
         x: -appear.bleed
         width: parent.width + 2 * appear.bleed

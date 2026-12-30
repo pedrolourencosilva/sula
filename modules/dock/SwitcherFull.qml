@@ -33,7 +33,7 @@ Item {
     onChosenChanged: Qt.callLater(turn)
     Timer { interval: 200; running: full.on && !full.come; onTriggered: full.showing = -1 }
     Connections { target: Switcher; function onWindowsChanged() { full.showing = -1; } }
-    Spring { id: shade; target: full.on && (full.showing >= 0 || shade.value > 0.01) ? 1 : 0 }
+    OpenSpring { id: shade; target: full.on && (full.showing >= 0 || shade.value > 0.01) ? 1 : 0 }
     Rectangle { anchors.fill: parent; color: "black"; opacity: full.dark * Math.max(0, Math.min(1, shade.value)); visible: opacity > 0 }
 
     Repeater {

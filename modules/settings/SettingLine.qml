@@ -73,7 +73,7 @@ Item {
             id: lit
             anchors.fill: parent
             radius: Theme.menuRadius
-            opacity: glow.value
+            opacity: glow.value * push.shade
             transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
             QuickSpring { id: glow; atOnce: true; target: line.clickable && line.pointed || line.warm || line.found ? 1 : 0 }
             PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
@@ -153,7 +153,7 @@ Item {
             path: line.leaves ? Icons.openIn : Icons.chevronRight
             size: Theme.smallIconSize
             rotation: way.value
-            Spring { id: way; moves: true; target: line.turned ? 90 : 0 }
+            MenuSpring { id: way; moves: true; target: line.turned ? 90 : 0 }
             color: BarTone.lit(glow.value)
         }
     }

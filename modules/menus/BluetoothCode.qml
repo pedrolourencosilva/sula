@@ -127,7 +127,7 @@ Item {
                     font.pixelSize: BluetoothLink.code.length > 8 ? Theme.largeFontSize : Theme.codeFontSize
                     font.weight: Theme.strongWeight
                     color: Qt.alpha(Theme.text, Theme.disabled.a + (Theme.text.a - Theme.disabled.a) * Math.max(0, Math.min(1, lit.value)))
-                    Spring { id: lit; target: digit.typed ? 1 : 0 }
+                    QuickSpring { id: lit; atOnce: true; target: digit.typed ? 1 : 0 }
                 }
             }
         }
@@ -212,7 +212,7 @@ Item {
             anchors.fill: parent
             radius: 7
             color: Theme.highlight
-            opacity: Math.max(0, Math.min(1, lit.value))
+            opacity: Math.max(0, Math.min(1, lit.value)) * push.shade
             transform: Scale { origin.y: button.height / 2; yScale: push.factor }
             QuickSpring { id: lit; quick: true; target: hover.hovered && button.enabled ? 1 : button.strong && button.ready ? 0.6 : 0 }
             PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }

@@ -121,7 +121,7 @@ Grid {   // one line, or one column on an upright bar
             readonly property real space: (stretch.value + 6 - 3 * figures.value) * part
             width: Place.upright ? Theme.barHeight : space
             height: Place.upright ? space : Theme.barHeight
-            opacity: Math.min(1, part)
+            opacity: Math.min(1, part) * push.shade
 
             Rectangle {
                 id: shape

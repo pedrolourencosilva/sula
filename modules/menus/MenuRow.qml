@@ -31,7 +31,7 @@ Item {
 
     property bool tapSound: true   // off for switches and rows with only a right-click action
 
-    property bool closes: false   // choosing it closes the menu: it blinks first
+    property bool closes: false   // choosing it closes the menu, or folds the list it is in: it blinks first
     Blink {
         id: blink
         onDone: {
@@ -74,7 +74,7 @@ Item {
         id: pressHighlight
         anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
         radius: 7
-        opacity: highlight.value
+        opacity: highlight.value * push.shade
         transform: Scale {
             origin.y: pressHighlight.height / 2
             yScale: push.factor

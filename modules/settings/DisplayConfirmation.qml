@@ -54,6 +54,7 @@ PanelWindow {
             radius: Theme.menuRadius
             color: action.primary ? Theme.text : Theme.highlight
             scale: press.factor
+            opacity: press.shade
             PressSpring { id: press; held: hit.pressed; contentSize: action.width }
             Label {
                 anchors.centerIn: parent

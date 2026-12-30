@@ -77,6 +77,7 @@ Item {
             width: Theme.launcherRow
             height: Theme.launcherRow
             scale: push.factor
+            opacity: push.shade
             QuickSpring { id: across; moves: true; atOnce: true; target: chosen.row < 0 ? 0 : (Emoji.selected - Emoji.rows[chosen.row].from) * grid.cell }
             QuickSpring { id: down; moves: true; atOnce: true; target: chosen.row < 0 ? 0 : grid.tops[chosen.row] }
             PressSpring { id: push; held: mouse.pressed && mouse.on }

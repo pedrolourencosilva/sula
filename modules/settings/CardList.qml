@@ -21,7 +21,7 @@ Flickable {
     readonly property real cap: 2 * Math.round(row * (Math.max(1, Math.floor(most / row - 0.8)) + 0.8) / 2)
     readonly property real whole: lines.height <= most ? lines.height : cap
     height: still ? Math.max(0, tall.value) : whole
-    Spring { id: tall; moves: true; target: list.whole; onTargetChanged: if (!list.still) Qt.callLater(tall.snap) }
+    MenuSpring { id: tall; moves: true; target: list.whole; onTargetChanged: if (!list.still) Qt.callLater(tall.snap) }
     contentHeight: lines.height
     interactive: contentHeight > whole
     boundsBehavior: Flickable.StopAtBounds

@@ -344,7 +344,7 @@ PopupWindow {
                         visible: line.modelData !== ""
                         anchors.fill: parent
                         radius: Theme.contextRowRadius
-                        opacity: glow.value
+                        opacity: glow.value * push.shade
                         transform: Scale {
                             origin.y: pressHighlight.height / 2
                             yScale: push.factor
@@ -439,6 +439,7 @@ PopupWindow {
                             text: menu.letters[piece.modelData] ?? ""
                             font.pixelSize: Theme.largeIconSize
                             scale: tap.factor
+                            opacity: tap.shade
                             PressSpring { id: tap; held: spot.pressed }
                         }
                         MouseArea {

@@ -17,8 +17,8 @@ Item {
     height: (inside.item ? inside.item.height + 2 * unfold.pad : 0) * Math.max(0, spread.value)
     clip: true
     onOutChanged: view.hold(unfold, out)
-    Spring { id: fade; target: unfold.out ? 1 : 0 }   // with Reduce motion it only fades in
-    Spring { id: spread; moves: true; target: unfold.out ? 1 : 0 }
+    MenuSpring { id: fade; target: unfold.out ? 1 : 0 }   // with Reduce motion it only fades in
+    MenuSpring { id: spread; moves: true; target: unfold.out ? 1 : 0 }
     Loader {
         id: inside
         y: unfold.pad

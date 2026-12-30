@@ -205,6 +205,7 @@ Item {
                         required property var modelData
                         text: picker.nameOf(modelData)
                         inUse: modelData === picker.node
+                        closes: true
                         onChosen: {
                             picker.picked(modelData);
                             menu.choosing = "";

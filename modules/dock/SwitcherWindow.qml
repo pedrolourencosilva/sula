@@ -185,7 +185,7 @@ Scope {
                 }
                 // Grows out of the middle, and back into it.
                 scale: 0.94 + 0.06 * reveal.still(1)
-                opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.2))
+                opacity: reveal.words()
 
                 MouseArea { anchors.fill: parent }   // a click on the glass is not one outside
 

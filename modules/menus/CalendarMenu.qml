@@ -163,7 +163,7 @@ Item {
                 text: "›"
                 color: BarTone.lit(rowGlow.value)
                 rotation: arrowTurn.value
-                Spring { id: arrowTurn; moves: true; target: menu.dayOpen ? 90 : 0 }
+                MenuSpring { id: arrowTurn; moves: true; target: menu.dayOpen ? 90 : 0 }
             }
             MouseArea {
                 id: nextMouse
@@ -257,7 +257,7 @@ Item {
             opacity: grow.veil()
             Spring { id: slideX; moves: true }
             Spring { id: slideY; moves: true }
-            Spring { id: grow; target: menu.dayOpen ? 1 : 0 }
+            MenuSpring { id: grow; target: menu.dayOpen ? 1 : 0 }
         }
         Grid {
           id: days

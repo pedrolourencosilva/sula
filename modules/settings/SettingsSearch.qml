@@ -35,8 +35,8 @@ Item {
     onQueryChanged: if (query === "" && shown === 0) visibleResults = []
     readonly property bool searching: query !== ""
     readonly property real shown: Math.max(0, Math.min(1, reveal.value))   // the results, over the blocks
-    Spring {
-        id: reveal
+    QuickSpring {   // the pace of a page
+        id: reveal; quick: true
         target: search.searching ? 1 : 0
         onValueChanged: if (value <= 0 && search.query === "") search.visibleResults = []
     }
@@ -182,6 +182,7 @@ Item {
                 Item {
                     anchors.fill: parent
                     scale: push.factor
+                    opacity: push.shade
                     Icon { id: mark; x: Theme.settingsInset; anchors.verticalCenter: parent.verticalCenter; path: row.modelData.icon }
                     Label {
                         anchors { left: mark.right; leftMargin: Theme.settingsTileGap; right: location.left; rightMargin: Theme.settingsTileGap; verticalCenter: parent.verticalCenter }

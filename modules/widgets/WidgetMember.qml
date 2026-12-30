@@ -54,6 +54,7 @@ Item {
     WidgetFace {   // over the press, for its own buttons
         anchors.fill: parent
         scale: push.factor
+        opacity: push.shade
         widget: member.widget
         now: member.window.now
         covered: member.window.covered

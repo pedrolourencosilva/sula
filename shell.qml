@@ -91,7 +91,7 @@ ShellRoot {
     GlobalShortcut { appid: "sula"; name: "switcher-back"; onPressed: Switcher.next(-1, true) }
     SwitcherWindow {}
     SettingsWindow {}
-    Spring { id: confirmation; target: Displays.confirming ? 1 : 0 }
+    OpenSpring { id: confirmation; target: Displays.confirming ? 1 : 0 }
     Variants {
         model: Displays.confirming || confirmation.value > 0.001 ? Quickshell.screens : []
         DisplayConfirmation { progress: confirmation.value }

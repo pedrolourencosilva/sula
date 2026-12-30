@@ -361,7 +361,7 @@ Item {
                 radius: 7
                 color: Theme.highlight
                 opacity: Math.max(0, Math.min(1, near.value))
-                Spring { id: near; target: mouse.over === row.at && mouse.onDots ? 1 : 0 }
+                QuickSpring { id: near; quick: true; target: mouse.over === row.at && mouse.onDots ? 1 : 0 }
             }
             Icon {
                 anchors.centerIn: parent
@@ -369,6 +369,7 @@ Item {
                 path: Icons.more
                 color: BarTone.lit(near.value)
                 scale: tap.factor
+                opacity: tap.shade
                 PressSpring { id: tap; held: mouse.pressed && mouse.onDots && mouse.over === row.at; contentSize: Theme.smallIconSize; symbol: Icons.more }
             }
         }

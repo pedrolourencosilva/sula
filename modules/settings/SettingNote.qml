@@ -15,8 +15,8 @@ Item {
     height: (gap + words.implicitHeight) * Math.max(0, spread.value)
     visible: height > 0.5
     clip: spread.value < 1
-    Spring { id: fade; target: note.text !== "" ? 1 : 0 }   // with Reduce motion it only fades in
-    Spring { id: spread; moves: true; target: note.text !== "" ? 1 : 0 }
+    MenuSpring { id: fade; target: note.text !== "" ? 1 : 0 }   // with Reduce motion it only fades in
+    MenuSpring { id: spread; moves: true; target: note.text !== "" ? 1 : 0 }
     Label {
         id: words
         y: note.gap

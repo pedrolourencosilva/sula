@@ -80,6 +80,7 @@ Item {
                         text: modelData.percent + "%"
                         status: modelData.note
                         inUse: modelData.percent === ChargeLimit.percent
+                        closes: true
                         onChosen: {
                             ChargeLimit.set(modelData.percent);
                             menu.choosingLimit = false;

@@ -374,7 +374,7 @@ Item {
                             height: sidebar.highlightHeight
                             radius: Theme.tileRadius
                             color: Qt.alpha(Theme.settingsTileColor, Theme.settingsTileColor.a * Theme.dimmed.a)
-                            opacity: Math.max(0, Math.min(1, hover.value))
+                            opacity: Math.max(0, Math.min(1, hover.value)) * press.shade
                             QuickSpring { id: hover; atOnce: true; target: hit.containsMouse && !entry.selected ? 1 : 0 }
                         }
                         Rectangle {
@@ -493,7 +493,7 @@ Item {
         }
         onHeightChanged: if (settings.wanted) Qt.callLater(reveal)
         onContentHeightChanged: catchUp()
-        Spring { id: scroll; moves: true; onValueChanged: flick.contentY = Math.max(0, Math.min(flick.scrollEnd, value)) }
+        QuickSpring { id: scroll; moves: true; quick: arrows.picked !== null; onValueChanged: flick.contentY = Math.max(0, Math.min(flick.scrollEnd, value)) }
         onMovementStarted: { settings.wanted = null; scroll.stop(); }
         // It ends in whole pixels of the display: its picture is drawn as it is, not stretched by a part of one
         x: settings.pageAt

@@ -171,7 +171,7 @@ Item {
         radius: 13
         anchors { horizontalCenter: parent.right; verticalCenter: parent.top; horizontalCenterOffset: -6 - 18 * melt.value - aside; verticalCenterOffset: 6 + 20 * melt.value }
         scale: push.factor / desk.size * (0.7 + 0.3 * near.still(1))
-        opacity: near.value
+        opacity: near.value * push.shade
         visible: opacity > 0
         color: desk.mark
         Spring { id: near; target: piece.pointed ? 1 : 0 }

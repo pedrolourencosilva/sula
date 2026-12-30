@@ -43,7 +43,7 @@ Item {
     onLeavingChanged: if (leaving) askedAt = Date.now()
     property bool asksToLeave: false   // which of the two is under the row, also while it closes
     function under(leave) { asksToLeave = leave; if (!below.visible) swap.snap(); }
-    Spring { id: swap; target: menu.asksToLeave ? 1 : 0 }
+    MenuSpring { id: swap; target: menu.asksToLeave ? 1 : 0 }
 
     // Logging out is only a symbol: it asks under the row, where Power unfolds, and one takes the place of the other. Restarting and shutting down ask in their own tile: a second click does it.
     // Leaving the line, or a few seconds, takes the question back. A double click is not an answer.

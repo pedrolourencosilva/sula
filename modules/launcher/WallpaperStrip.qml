@@ -24,7 +24,7 @@ Scope {
     readonly property real joinRight: launcher.screen.width
     readonly property real joinCorner: 0
 
-    Spring { id: reveal; target: strip.open && (loader.item?.ready ?? false) ? 1 : 0 }   // see GlassReady
+    OpenSpring { id: reveal; target: strip.open && (loader.item?.ready ?? false) ? 1 : 0 }   // see GlassReady
 
     LazyLoader {
         id: loader
@@ -205,7 +205,7 @@ Scope {
                                 anchors.fill: parent
                                 radius: Theme.tileRadius
                                 color: Theme.highlight
-                                opacity: 0.6 + 0.4 * lit.value
+                                opacity: (0.6 + 0.4 * lit.value) * push.shade
                                 scale: push.factor
                                 QuickSpring { id: lit; quick: true; target: touch.containsMouse ? 1 : 0 }
                                 PressSpring { id: push; held: touch.pressed; contentSize: choice.width }

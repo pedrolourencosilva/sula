@@ -118,6 +118,7 @@ Item {
                         Item {
                             anchors.fill: parent
                             scale: push.factor
+                            opacity: push.shade
                             PressSpring { id: push; held: over.pressed && !over.taken; contentSize: piles.face }
                             Repeater {   // the edges of the other versions
                                 model: 2

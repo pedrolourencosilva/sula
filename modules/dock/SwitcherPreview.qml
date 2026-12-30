@@ -106,7 +106,7 @@ Item {
             width: Math.max(1, at.width)
             height: Math.max(1, at.height)
             visible: taking || up && opened.value > 0.005
-            opacity: Math.max(taking ? preview.unseen : 0, up ? Math.min(1, opened.value * 1.6 - 0.2) : 0)
+            opacity: Math.max(taking ? preview.unseen : 0, up ? opened.words() : 0)
             // Out of the icon, and back into it
             transform: Scale {
                 origin.x: preview.middle - shot.x

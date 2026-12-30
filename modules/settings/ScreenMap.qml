@@ -15,7 +15,7 @@ Item {
     width: parent?.width ?? 0
     height: tall.value   // as high as the screens stand
     readonly property int most: 146
-    Spring { id: tall; moves: true; target: map.most }
+    MenuSpring { id: tall; moves: true; target: map.most }
 
     function stands(o) { return o.enabled && !o.mirrorOf; }
     function nameOf(o) {

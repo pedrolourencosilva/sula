@@ -54,6 +54,7 @@ SettingLine {
                         text: answer.modelData.name
                         color: BarTone.lit(glow.value)
                         scale: push.factor
+                        opacity: push.shade
                     }
                     PressSpring { id: push; held: mouse.pressed; contentSize: name.implicitWidth }
                     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: answer.press() }

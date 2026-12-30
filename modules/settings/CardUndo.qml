@@ -20,6 +20,7 @@ Item {
         radius: Theme.settingsButtonRadius
         color: Theme.settingsTileColor
         scale: push.factor
+        opacity: push.shade
         PickRing { on: undo.picked }
         Rectangle {
             anchors.fill: parent

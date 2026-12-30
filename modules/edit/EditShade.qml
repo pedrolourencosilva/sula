@@ -259,7 +259,7 @@ Scope {
                             anchors.centerIn: parent
                             text: Arrange.names[chip.modelData]
                             color: host.light(BarTone.lit(lit.value))
-                            Spring { id: lit; target: chip.lit ? 1 : 0 }
+                            QuickSpring { id: lit; quick: true; target: chip.lit ? 1 : 0 }
                         }
                         MouseArea {
                             id: chipMouse
@@ -313,8 +313,8 @@ Scope {
                 height: Theme.editDoneHeight
                 radius: height / 2
                 color: host.light(Theme.text)
-                opacity: Math.max(0.0015, (over.containsMouse ? 0.88 : 1) * host.offered)
-                scale: 1 - (1 - Theme.pressScale) * 0.4 * press.value
+                opacity: Math.max(0.0015, (over.containsMouse ? 0.88 : 1) * host.offered * press.shade)
+                scale: 1 - (1 - Theme.pressScale) * 0.4 * press.still(0)
                 PressSpring { id: press; held: over.pressed }
                 Label { anchors.centerIn: parent; text: "Done"; color: Theme.dark; font.pixelSize: Theme.largeFontSize; font.weight: Theme.strongWeight }
                 MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: Arrange.stop() }

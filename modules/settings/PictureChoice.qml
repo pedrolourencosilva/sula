@@ -70,6 +70,7 @@ Item {
                 Item {
                     anchors.fill: parent
                     scale: push.factor
+                    opacity: push.shade
                     Loader {
                         width: parent.width
                         height: name.y

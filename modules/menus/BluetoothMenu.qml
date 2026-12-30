@@ -43,9 +43,9 @@ Item {
         return Math.max(10, Math.min(column.implicitHeight + 10 - Theme.menuRowHeight, row.mapToItem(column, 0, 0).y + column.y));
     }
     property var flown: null   // the device whose name is on its way up
-    Spring { id: flight; moves: true; onRunningChanged: if (!running) menu.flown = null }
+    MenuSpring { id: flight; moves: true; onRunningChanged: if (!running) menu.flown = null }
     onTurnedChanged: if (!turned) arrange()
-    Spring { id: turn; target: menu.coded ? 1 : 0 }
+    MenuSpring { id: turn; target: menu.coded ? 1 : 0 }
 
     implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: coded ? page.implicitHeight : column.implicitHeight + 20

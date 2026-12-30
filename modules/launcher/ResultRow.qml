@@ -85,6 +85,7 @@ Item {
             color: BarTone.lit(glow.value)
             rotation: turn.value
             scale: push.factor
+            opacity: push.shade
             MenuSpring { id: turn; moves: true; target: row.unfolded ? 90 : 0 }
             PressSpring { id: push; held: arrow.hovered && list.pressed; contentSize: Theme.smallIconSize }
         }

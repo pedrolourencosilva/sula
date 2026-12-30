@@ -70,7 +70,7 @@ ShellRoot {
         }
     }
 
-    Spring { id: reveal; target: root.open ? 1 : 0 }
+    OpenSpring { id: reveal; target: root.open ? 1 : 0 }
 
     // Tells sula what happens, for its sounds. Nothing happens if sula is not running.
     function tell(words) {
@@ -115,7 +115,7 @@ ShellRoot {
             mask: Region { item: area }
 
             // Its height follows the content (an error line), never in a jump.
-            Spring { id: tall; moves: true; target: content.implicitHeight }
+            MenuSpring { id: tall; moves: true; target: content.implicitHeight }
 
             MenuGlass {
                 id: glass
@@ -148,7 +148,7 @@ ShellRoot {
                     id: content
                     // Comes down with the glass.
                     anchors { left: parent.left; right: parent.right; bottom: panel.side === "bottom" ? undefined : parent.bottom; leftMargin: 16; rightMargin: 16 }
-                    opacity: Math.max(0, Math.min(1, reveal.value * 1.6 - 0.6))
+                    opacity: reveal.words()
                     enabled: root.asking
                     spacing: 0
 

@@ -34,17 +34,22 @@ PopupWindow {
             function onPointedChanged() {
                 if (dock.pointed === "") return;
                 names.asking = false;   // whatever became of the last press
-                slide.quick = true;
                 tip.key = dock.pointed;
-                if (fade.value < 0.05) slide.snap();
+                slide.snap();   // over the next icon at once
             }
         }
-        QuickSpring { id: fade; quick: names.leaving; target: tip.wanted ? 1 : 0; onValueChanged: if (names.leaving && value < 0.05) names.empty() }
-        // To the next icon as fast as the bar's labels follow each other; with the dock, as it grows or shrinks
-        QuickSpring { id: slide; moves: true; target: tip.goal; onRunningChanged: if (!running) quick = false }
+        QuickSpring {   // as a tooltip (TipFace)
+            id: fade
+            stiffness: quick ? Theme.quickStiffness : target > 0 ? Theme.openStiffness : Theme.closeStiffness
+            damping: quick ? Theme.quickDamping : target > 0 ? Theme.openDamping : Theme.closeDamping
+            quick: names.leaving
+            target: tip.wanted ? 1 : 0
+            onValueChanged: if (names.leaving && value < 0.05) names.empty()
+        }
+        Spring { id: slide; moves: true; target: tip.goal }   // with the dock, as it grows or shrinks
         opacity: Math.max(0, Math.min(1, fade.value))
         transformOrigin: ({ top: Item.Top, left: Item.Left, right: Item.Right })[dock.side] ?? Item.Bottom
-        scale: 0.7 + 0.3 * fade.still(1)   // out of the icon, as the bar's tooltips
+        scale: Theme.growFrom + (1 - Theme.growFrom) * fade.still(1)   // out of the icon, as the bar's tooltips
         readonly property real across: dock.upright ? height : width
         readonly property rect at: Place.box(dock.side, dock.middle + dock.moved(slide.value * dock.squeeze) - across / 2, 4 + 4 * fade.still(1) + dock.zoom * dock.iconSize * 0.6,
             across, dock.upright ? width : height, names.width, names.height)

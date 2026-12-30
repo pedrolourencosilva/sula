@@ -328,6 +328,7 @@ Scope {
                                 // One as dark, or as light, as the plate gets a line that shows
                                 readonly property bool lost: Math.abs(color.hslLightness - (Theme.lightGlass ? 1 : 0)) < 0.25
                                 border { width: 1; color: lost ? Theme.dimmed : Theme.outline }
+                                opacity: dip.shade
                                 scale: dip.factor + 0.12 * over.value
                                 PressSpring { id: dip; held: dab.pressed; contentSize: 16 }
                                 QuickSpring { id: over; quick: true; target: dab.containsMouse && !swatch.chosen ? 1 : 0 }
@@ -347,7 +348,7 @@ Scope {
                         height: Theme.settingsAction
                         radius: Theme.menuRadius - Theme.contextPadding
                         color: Theme.text
-                        opacity: Sketch.saving ? 0.6 : 1
+                        opacity: (Sketch.saving ? 0.6 : 1) * done.shade
                         scale: done.factor
                         PressSpring { id: done; held: finish.pressed; contentSize: button.width }
                         Label { id: ok; anchors.centerIn: parent; text: "Done"; color: Theme.inverse; font.weight: Theme.strongWeight }
@@ -370,12 +371,7 @@ Scope {
                 x: Math.round(Math.max(Shot.margin, Math.min(win.width - width - Shot.margin, middle - width / 2)))
                 y: Math.round(below ? plate.y + plate.height + gap : plate.y - gap - height)
                 opacity: Math.max(0.0015, Math.min(1, ask.value))
-                transform: Scale {
-                    origin { x: question.middle - question.x; y: question.below ? -question.gap : question.height + question.gap }
-                    xScale: 0.7 + 0.3 * ask.still(1)   // as the right click menus
-                    yScale: xScale
-                }
-                Spring { id: ask; target: Sketch.sure && win.open && question.ready ? 1 : 0 }
+                MenuReveal { id: ask; target: Sketch.sure && win.open && question.ready ? 1 : 0 }
                 MouseArea { anchors.fill: parent; hoverEnabled: true }
                 Column {
                     id: inner
@@ -410,6 +406,7 @@ Scope {
         radius: Theme.menuRadius - Theme.contextPadding
         color: Theme.highlight
         scale: dip.factor
+        opacity: dip.shade
         PressSpring { id: dip; held: touch.pressed; contentSize: answer.width }
         Label { id: words; anchors.centerIn: parent; font.weight: Theme.strongWeight }
         MouseArea { id: touch; anchors.fill: parent; enabled: Sketch.sure; hoverEnabled: true; onClicked: { Cove.tap(); answer.chosen(); } }
@@ -440,6 +437,7 @@ Scope {
         Icon {
             anchors.centerIn: parent
             scale: push.factor
+            opacity: push.shade
             path: tool.path
             color: tool.usable ? Theme.text : Theme.disabled
         }

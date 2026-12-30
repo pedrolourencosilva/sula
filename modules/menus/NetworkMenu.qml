@@ -301,7 +301,7 @@ Item {
         RowMotion { id: motion; row: entry; still: wifiList.open && Math.abs(wifiList.offset) < 0.5; fades: still }
         opacity: lost ? 1 : motion.shown
         transform: Translate { y: motion.offset }
-        Spring { id: turn; target: entry.typing ? 1 : 0 }   // 0 = name, 1 = password
+        MenuSpring { id: turn; target: entry.typing ? 1 : 0 }   // 0 = name, 1 = password
         Spring { id: shake; target: 0; stiffness: Theme.shakeStiffness; damping: Theme.shakeDamping }
 
         MenuRow {
@@ -383,6 +383,7 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     size: Theme.smallIconSize
+                    opacity: push.shade
                     scale: push.factor * (0.6 + 0.4 * there.still(1))
                     path: entry.seen ? Icons.eyeOff : Icons.eye
                     color: Qt.alpha(Theme.text, Theme.dimmed.a + (Theme.text.a - Theme.dimmed.a) * Math.max(0, Math.min(1, lit.value)))

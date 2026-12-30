@@ -89,7 +89,7 @@ Item {
                          : view.mix(view.mix(Theme.disabled, Theme.dimmed, hover.value), Theme.text, highlight.value)
 
                     Spring { id: highlight; target: line.active ? 1 : 0 }
-                    QuickSpring { id: hover; quick: true; target: line.hovered ? 1 : 0 }
+                    QuickSpring { id: hover; atOnce: true; target: line.hovered ? 1 : 0 }
 
                     MouseArea {
                         id: lineMouse

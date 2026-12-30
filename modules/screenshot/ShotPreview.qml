@@ -309,6 +309,7 @@ Scope {
         radius: height / 2
         color: Theme.ink(0.92, 0.92, 0)   // white with every material: the image is dimmed under it
         scale: push.factor
+        opacity: push.shade
         PressSpring { id: push; held: pill.mouse?.pressed ?? false; contentSize: pill.width }
         Icon {
             id: symbol
