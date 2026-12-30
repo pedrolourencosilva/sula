@@ -44,15 +44,19 @@ Item {
         // The wheel and external changes still move the fill with the spring.
         Spring {
             id: fill; moves: true
-            target: mouse.pressed ? mouse.dragAt : slider.value
+            target: mouse.down ? mouse.dragAt : slider.value
             // Less than a pixel is just there: a spring that starts redraws every window of the shell, and music moves this all the time.
-            onTargetChanged: if (slider.direct || mouse.pressed || Math.abs(target - value) * track.width < 1) snap()
+            onTargetChanged: if (slider.direct || mouse.down || Math.abs(target - value) * track.width < 1) snap()
         }
+        // Pressed somewhere else it slides there too: what is still left of the way, over a fill that is under the pointer already.
+        // So it follows the hand from the first moment, also on the way.
+        Spring { id: behind; moves: true; target: 0 }
+        readonly property real shown: Math.max(0, Math.min(1, fill.value + behind.value))
         Spring { id: thickness; moves: true; target: mouse.pressed ? 12 : mouse.containsMouse ? 10 : 8 }
 
         Rectangle {
-            visible: slider.value > 0 || fill.value > 0.001
-            width: Math.max(height, parent.width * Math.min(1, fill.value))
+            visible: slider.value > 0 || track.shown > 0.001
+            width: Math.max(height, parent.width * track.shown)
             height: parent.height
             radius: height / 2
             color: slider.active ? Theme.text : Theme.disabled
@@ -65,8 +69,19 @@ Item {
         hoverEnabled: true
         preventStealing: true
         property real dragAt: 0   // where the finger is, while it is down
+        property bool down: false
+        onPressedChanged: if (!pressed) down = false
         function at(x) { return Math.max(0, Math.min(1, x / width)); }
-        onPressed: e => { dragAt = at(e.x); slider.moved(dragAt); }
+        onPressed: e => {
+            const from = track.shown;
+            dragAt = at(e.x);
+            down = true;
+            fill.snap();
+            behind.value = Math.abs(from - dragAt) * track.width < 1 ? 0 : from - dragAt;
+            behind.velocity = 0;
+            if (behind.value !== 0) { behind.span = Math.abs(behind.value); behind.start(); }
+            slider.moved(dragAt);
+        }
         onPositionChanged: e => { if (pressed) { dragAt = at(e.x); slider.moved(dragAt); } }
         onReleased: e => slider.settled(at(e.x))
         onWheel: e => {
