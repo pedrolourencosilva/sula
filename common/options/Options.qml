@@ -78,7 +78,7 @@ Singleton {
     readonly property var defaults: ({
         dockEnabled: true, dock: "none", dockOpenOnFreeScreen: true, dockAlwaysOpen: false, dockMakeRoom: false, dockPreviews: false, switcher: "none", switcherPreview: "thumbnail", tone: "dark", liquid: false, light: false,
         barStyle: "connected", barSide: "top", dockSide: "bottom", transparency: 1, solidTransparency: 0, glassClarity: 0.5, blur: true,
-        settings: "menu", liquidOptic: "stock", levelOptic: "stock", dockOptic: "apple", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
+        settings: "menu", liquidOptic: "regular4soft", levelOptic: "regular4soft", dockOptic: "apple", sounds: true, interfaceSounds: true, notificationSounds: true, soundVolume: 1,
         fontFamily: "", terminalId: "", clipboardRecording: true,
         screenshotFolder: "", screenshotSave: true, calendarFirstWeekday: undefined, updates: "notify", updateNotices: true, updateAnnounced: "", updateLeft: "", updateInstalled: "", updateFailed: "", welcome: false,
         reduceMotion: false, reduceTransparency: false, increaseContrast: false,
