@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.common
 import qs.common.options
 import qs.pieces
@@ -55,6 +56,7 @@ PopupWindow {
             function onPointedChanged() {
                 if (dock.pointed === "") { if (names.peeking) linger.restart(); return; }
                 names.asking = false;   // whatever became of the last press
+                if (names.peeks) Hyprland.refreshToplevels();   // it tells their sizes only when asked
                 if (tip.key !== dock.pointed) {
                     tip.key = dock.pointed;
                     if (tip.many === 0) names.peeking = false;

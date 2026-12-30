@@ -21,7 +21,8 @@ Item {
 
     readonly property int frame: Theme.previewFrame
     readonly property int header: Theme.menuRowHeight
-    readonly property int most: 10  // as its menu
+    // As many as its menu, and no more than can be told apart
+    readonly property int most: Math.max(2, Math.min(10, Math.floor((room - 2 * frame) / (2 * frame + (dock.upright ? header + Theme.previewLeast / 2 : Theme.previewLeast)))))
     readonly property var windows: {
         const own = Dock.windows(app);
         if (own.length <= most) return own;
@@ -29,7 +30,7 @@ Item {
         return own.filter(window => last.includes(window));
     }
     // The cross is there once no picture is on its way: one asked for as its window closes ends the shell (Captures)
-    readonly property bool still: { for (let i = 0; i < cards.count; i++) if (cards.itemAt(i)?.taking) return false; return true; }
+    readonly property bool still: { for (let i = 0; i < cards.count; i++) if (cards.itemAt(i)?.asking) return false; return true; }
 
     // Where each one goes: all as large as there is room for, at most half of the chosen one in the switcher
     readonly property var places: {
@@ -42,7 +43,7 @@ Item {
         const around = 2 * frame + (upright ? header : 0), free = room - 2 * frame - sizes.length * around;
         const total = sizes.reduce((sum, size) => sum + (upright ? size.height : Math.max(Theme.previewLeast, size.width)), 0);
         const part = Math.min(1, free / Math.max(1, total)), found = [];
-        const cells = sizes.map(size => Qt.size(Math.round(Math.max(Theme.previewLeast * part, size.width * part)) + 2 * frame, Math.round(size.height * part) + 2 * frame + header));
+        const cells = sizes.map(size => Qt.size(Math.round(Math.max(Theme.previewLeast * (upright ? 1 : part), size.width * part)) + 2 * frame, Math.round(size.height * part) + 2 * frame + header));
         const across = Math.max(0, ...cells.map(cell => upright ? cell.width : cell.height));
         let at = frame;
         for (const cell of cells) {   // as deep as the deepest, for the names to be in line
@@ -64,7 +65,7 @@ Item {
             readonly property var place: peek.places.cards[index] ?? Qt.rect(0, 0, 1, 1)
             readonly property var about: Hyprland.toplevels.values.find(w => w.wayland === modelData) ?? null
             readonly property alias full: picture.full
-            readonly property alias taking: picture.taking
+            readonly property alias asking: picture.asking
             readonly property bool pointed: hover.hovered && peek.on
             property bool settled: false   // those that are left move over when one closes; a new one is in its place at once
             Component.onCompleted: Qt.callLater(() => settled = true)
@@ -111,7 +112,9 @@ Item {
                 height: Math.max(1, Math.round(card.full.height * fit))
                 radius: Theme.menuRadius - 2 * peek.frame
                 color: picture.taken ? "transparent" : Theme.highlight
+                Icon { anchors.centerIn: parent; path: Icons.apps; size: icon.width; color: Theme.dimmed; visible: icon.visible && icon.source.toString() === "" }
                 AppIcon {   // no picture came
+                    id: icon
                     anchors.centerIn: parent
                     width: Math.min(Theme.dockIcon, parent.height / 2)
                     height: width

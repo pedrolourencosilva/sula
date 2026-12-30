@@ -1,15 +1,12 @@
 import QtQuick
-import Quickshell.Hyprland
-import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.common
 import qs.common.state
 import qs.pieces
 
 // the windows of the chosen app in small, over its icon in the switcher, after fSwitcher: the chosen one large,
-// the others half as large beside it. Each is captured once, when its app is first chosen with the switcher drawn, the chosen one first:
-// a quick tap captures nothing. The capture is as large as the window, so it is kept only until it is drawn at half the size, and that
-// one until the switcher closes: going back to a window is at once. The switcher never waits for them.
+// the others half as large beside it. Each is captured once (WindowPicture), when its app is first chosen with the switcher drawn, the chosen one first:
+// a quick tap captures nothing. The pictures stay until the switcher closes: going back to a window is at once. The switcher never waits for them.
 // From a window to the next there is no motion, they change in one frame (Pedro: people want it fast, not to watch it), and the next one is captured ahead.
 // Only opening and closing have the usual spring.
 Item {
@@ -87,18 +84,9 @@ Item {
                 || Switcher.app !== null && index >= Switcher.app.first && index < Switcher.app.first + Switcher.app.count && Math.abs(index - Switcher.selected) < preview.most)
             readonly property rect at: place ?? Qt.rect(0, -preview.maxHeight, preview.maxWidth, preview.maxHeight)   // with none, only while it is captured
 
-            // Its shape as captured: what Hyprland lists for a window on another workspace can be old
-            property size full: Qt.size(Math.max(1, modelData.size[0]), Math.max(1, modelData.size[1]))
-            property bool wanted: false
-            property bool taken: false
-            property var source: null
-            property int tries: 0
-            Timer {   // a capture that fails says nothing: asked for again, a few times
-                interval: 150
-                running: preview.on && shot.taking && !(capture.item?.hasContent ?? false)
-                onTriggered: { shot.source = null; if (++shot.tries < 4) shot.wanted = false; }
-            }
-            readonly property bool taking: source !== null && !taken
+            readonly property alias full: picture.full
+            readonly property alias taken: picture.taken
+            readonly property alias taking: picture.taking
 
             readonly property bool up: place !== null && taken
             x: at.x
@@ -115,16 +103,6 @@ Item {
                 yScale: 0.8 + 0.2 * opened.still(1)
             }
 
-            Timer {
-                interval: shot.now ? preview.settle : 1
-                running: preview.on && Captures.calm && shot.needed && !shot.wanted
-                onTriggered: {
-                    shot.wanted = true;
-                    // Hyprland gives a crowded window a negative size, and a capture of it, or of one that is gone, ends the shell
-                    if (shot.modelData.size[0] < 1 || shot.modelData.size[1] < 1) return;
-                    shot.source = Hyprland.toplevels.values.find(w => "0x" + w.address === shot.modelData.address)?.wayland ?? null;
-                }
-            }
             AppGlass {
                 anchors.fill: parent
                 radius: Theme.menuRadius
@@ -134,24 +112,6 @@ Item {
                 lent: preview.behind
                 lentPart: preview.behindPart
                 lentPaper: preview.paper
-            }
-            Item {
-                id: whole
-                visible: false   // the capture, only until `small` is drawn
-                width: Math.max(1, shot.modelData.size[0])
-                height: Math.max(1, shot.modelData.size[1])
-                Loader {
-                    id: capture
-                    anchors.fill: parent
-                    active: shot.taking
-                    sourceComponent: ScreencopyView {
-                        captureSource: shot.source
-                        live: false
-                        onHasContentChanged: if (hasContent) {
-                            if (sourceSize.width > 0) shot.full = Qt.size(sourceSize.width / Screen.devicePixelRatio, sourceSize.height / Screen.devicePixelRatio);
-                        }
-                    }
-                }
             }
             ClippingRectangle {
                 id: box
@@ -166,25 +126,15 @@ Item {
                 transform: Scale { xScale: box.shrunk; yScale: Math.max(0.01, (shot.height - 2 * preview.frame) / box.height) }
                 radius: (Theme.menuRadius - preview.frame) / Math.max(0.3, shrunk)
                 color: "transparent"
-                ShaderEffectSource {
-                    id: small
+                WindowPicture {
+                    id: picture
                     anchors.fill: parent
-                    sourceItem: whole
-                    live: false
-                    smooth: true
-                    mipmap: true
-                    // Never changed once made, even if the capture has another size (a window on a screen of another scale): it came out blank
-                    textureSize: Qt.size(Math.ceil(whole.width * Screen.devicePixelRatio / 2), Math.ceil(whole.height * Screen.devicePixelRatio / 2))
-                    // The first to end after the picture came may be of a frame begun before it, and blank: the second has it for sure
-                    property int drawn: 0
-                    onScheduledUpdateCompleted: {
-                        if (shot.taken || !(capture.item?.hasContent ?? false) || ++drawn < 2) return;
-                        shot.taken = true;
-                        opacity = 1;
-                    }
+                    address: shot.modelData.address.replace(/^0x/, "")
+                    size: Qt.size(shot.modelData.size[0], shot.modelData.size[1])
+                    on: preview.on
+                    needed: shot.needed
+                    settle: shot.now ? preview.settle : 1
                 }
-                // The rounded box is drawn again only when something in it changes: a touch of opacity asks for it, until the picture is drawn
-                FrameAnimation { running: shot.taking && (capture.item?.hasContent ?? false); onTriggered: { small.scheduleUpdate(); small.opacity = small.opacity === 1 ? 0.99 : 1; } }
             }
             MouseArea { anchors.fill: parent; enabled: preview.on; onClicked: { Switcher.selected = shot.index; preview.picked(); } }
         }
