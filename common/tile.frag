@@ -10,26 +10,36 @@ layout(std140, binding = 0) uniform buf {
     float density;    // device pixels in one
     float corner;
     float hot;        // 0 to 1: the pointer is on it
-    float pale;       // 1: the light glass, with dark text
+    float pale;       // 1: the light glass, with dark text. Between, while the material changes
     float night;      // 1: Dark, calmer
+    float come;       // another wallpaper: how far it has come over the one before
     float shown;      // 0 to 1: the picture of the screen came
     float joined;     // 1: by the bar only the wallpaper, as the glass, for `blend` pixels
     float blend;
     vec2 size;
     vec2 place;       // on the screen
+    vec4 whole;        // the box of all the tiles there: middle, and a quarter of its size
     vec3 far;         // how far from the bar a point of the screen is: the start, and what x and y add
     vec4 wall;        // from the screen to the picture of the wallpaper: offset and scale
+    vec4 wallBefore;
     vec4 view;        // the same, to the picture of the screen
     vec4 tint;        // the colour of the bar, premultiplied. a: how solid the glass is
     vec4 stain;       // the wallpaper's colour, with its material, for over the windows too
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D screenshot;
+layout(binding = 3) uniform sampler2D before;
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
+const float TINT = 0.6;
+vec3 paper(vec2 p, float level) {
+    vec3 c = textureLod(source, clamp(wall.xy + p * wall.zw, 0.0, 1.0), level).rgb;
+    if (come < 1.0) c = mix(textureLod(before, clamp(wallBefore.xy + p * wallBefore.zw, 0.0, 1.0), level).rgb, c, come);
+    return c;
+}
 vec3 behind(vec2 p, float s) {
     vec3 c = vec3(0.0);
-    if (s < 1.0) c = textureLod(source, clamp(wall.xy + p * wall.zw, 0.0, 1.0), 3.6).rgb * (1.0 - s);
+    if (s < 1.0) c = paper(p, 3.6) * (1.0 - s);
     if (s > 0.0) c += textureLod(screenshot, clamp(view.xy + p * view.zw, 0.0, 1.0), 3.6).rgb * s;
     return c;
 }
@@ -52,8 +62,23 @@ void main() {
     c = c * (1.0 - tint.a) + tint.rgb;
     float light = dot(c, LUMA);
     vec3 grey = vec3(light);
-    if (pale > 0.5) c = at(mix(grey, c, 0.6), 0.93 - 0.05 * hot);
-    else if (night > 0.5) c = at(mix(grey, c, 0.8), clamp(0.17 + 0.2 * light, 0.2, 0.32) + 0.04 * hot);
-    else c = at(clamp(mix(grey, c, 1.35), 0.0, 1.0) + (stain.rgb - dot(stain.rgb, LUMA)) * 0.5, clamp(0.2 + 0.55 * light, 0.21, 0.44) + 0.04 * hot);
+    // Over a window with no colour of its own (a white page), some of the wallpaper's: a grey tile looks dead
+    vec3 more = vec3(0.0);
+    if (s > 0.0) {
+        vec3 w = paper(o, 5.0);
+        float has = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+        more = (w - dot(w, LUMA)) * s * TINT * (1.0 - smoothstep(0.0, 0.25, has));
+    }
+    vec3 lit = at(clamp(mix(grey, c, 1.35), 0.0, 1.0) + more + (stain.rgb - dot(stain.rgb, LUMA)) * 0.5, clamp(0.2 + 0.55 * light, 0.21, 0.44) + 0.04 * hot);
+    if (night > 0.0) lit = mix(lit, at(mix(grey, c, 0.8) + 0.5 * more, clamp(0.17 + 0.2 * light, 0.2, 0.32) + 0.04 * hot), night);
+    if (pale > 0.0) {
+        // Lighter than the glass, or over a white page, where it is almost white, darker: all the tiles the same way
+        vec2 m = whole.xy, e = whole.zw;
+        float wide = 0.25 * dot(behind(m - e, shown) + behind(m + e, shown) + behind(m + vec2(e.x, -e.y), shown) + behind(m + vec2(-e.x, e.y), shown), LUMA);
+        wide = wide * (1.0 - tint.a) + dot(tint.rgb, LUMA);
+        float over = smoothstep(0.82, 0.84, wide), face = 1.0 - 0.75 * (1.0 - wide);   // the light of the glass (hang.frag)
+        lit = mix(lit, at(mix(grey, c, 0.6) + 0.5 * more, mix(0.94, face - 0.11, over) - 0.05 * hot), pale);
+    }
+    c = lit;
     fragColor = vec4(c, 1.0) * (cover * qt_Opacity);
 }

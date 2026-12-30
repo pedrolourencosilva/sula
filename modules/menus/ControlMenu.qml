@@ -211,6 +211,7 @@ Item {
                 anchors.fill: parent
                 radius: Theme.controlTileRadius
                 color: Theme.controlBar
+                border { width: Theme.strong ? 1 : 0; color: Theme.outline }
             }
             Repeater {
                 model: power.columns - 1
