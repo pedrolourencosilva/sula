@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.common
+import qs.common.options
 import qs.modules.menus
 import qs.pieces
 import qs.services
@@ -484,12 +485,13 @@ Item {
         layer.enabled: edges.active
         layer.textureSize: Qt.size(Math.round(width * settings.density), Math.round(height * settings.density))
         layer.effect: edges.effect
-        ScrollEdges { id: edges; viewport: flick; onTaken: { settings.wanted = null; scroll.stop(); } }
+        ScrollEdges { id: edges; viewport: flick; elastic: !Accessibility.reduceMotion; onTaken: { settings.wanted = null; scroll.stop(); } }
         PointHandler { acceptedButtons: Qt.LeftButton; onActiveChanged: if (active) settings.inside = true }   // the arrows go on from what was clicked
         Column {
             id: body
             x: Theme.settingsMargin + Theme.iconSize + Theme.settingsLinePad   // the icons of the titles are in this margin
             y: Theme.settingsInset
+            transform: Translate { y: edges.pull }
             width: flick.width - x - Theme.settingsMargin
             spacing: Theme.settingsGap
 

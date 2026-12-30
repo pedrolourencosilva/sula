@@ -22,6 +22,8 @@ Rectangle {
         const density = zoom * (QsWindow.window?.devicePixelRatio ?? 1);
         return zoom === 1 ? Qt.size(0, 0) : Qt.size(Math.max(1, Math.round(width * density)), Math.max(1, Math.round(height * density)));
     }
+    property bool elastic: false   // a touchpad pulls it a little past its ends: what is in it moves by `pull`
+    readonly property alias pull: glide.pull
     signal taken()   // the line is dragged
     // What does not fit gets the layer and the line. They go a step later, never while the list changes size: Qt was still
     // telling its size to what they had just taken away, and the shell fell with them.
@@ -53,7 +55,7 @@ Rectangle {
         onWheel: e => { e.accepted = hold.running; if (hold.running) hold.restart(); }
     }
 
-    ScrollGlide { parent: mask.over; viewport: mask.viewport }
+    ScrollGlide { id: glide; parent: mask.over; viewport: mask.viewport; elastic: mask.elastic }
     Loader {
         parent: mask.over
         anchors.fill: parent
