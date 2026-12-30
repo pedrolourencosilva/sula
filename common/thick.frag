@@ -63,7 +63,8 @@ void main() {
         bool night = optic > 5.5;   // the same made dark (hang.frag darkGlass)
         float l = dot(b, Y), wide = dot(around, Y), ls = dot(stain.rgb, Y), L = night ? max(clamp((1.0 - lift) * wide + lift * ls, 0.1 /* never past this dark: over a black window the change was too much */, cap) + 0.4 * (l - wide), 0.0)
                                                               : max(1.0 - lift * (1.0 - wide), 0.78) + 0.4 * (l - wide);
-        vec3 c = L + (b - l) * 0.55 + (around - wide) * 0.15 + (night ? (stain.rgb - ls) * lift : vec3(0.0));
+        float hue = night && optic < 6.5 ? 0.47 : 1.0;   // the dark keeps less of the colour (hang.frag darkGlass)
+        vec3 c = L + ((b - l) * 0.55 + (around - wide) * 0.15) * hue + (night ? (stain.rgb - ls) * lift : vec3(0.0));
         float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b));
         if (lo < 0.0) c = L + (c - L) * (L / max(L - lo, 1e-4));
         if (hi > 1.0) c = L + (c - L) * ((1.0 - L) / max(hi - L, 1e-4));
