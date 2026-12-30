@@ -33,6 +33,14 @@ vec3 edgeOf(vec3 c) {
     c = most - (most - c) * min(1.0, 0.53 * most / max(most - least, 1e-4));
     return c * min(1.0, 0.51 / max(dot(c, vec3(0.299, 0.587, 0.114)), 1e-4));
 }
+// As hang.frag. No lighter than the dimmed text (white at 0.75) can be read over, 4.5:1: past that it gets darker with its colour kept, and
+// nothing changes under it. The light is the one that contrast is measured with, which a strong blue or green has less or more of than it looks.
+vec3 readable(vec3 c) {
+    const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
+    if (dot(c * c, Y) < 0.095) return c;   // most of it: no powers to work out
+    float light = dot(pow(max(c, 0.0), vec3(2.2)), Y), knee = 0.095, most = 0.103;
+    return light < knee ? c : c * pow((knee + (most - knee) * (1.0 - exp((knee - light) / (most - knee)))) / light, 1.0 / 2.2);
+}
 void main() {
     vec2 at = qt_TexCoord0 * (size + 2.0 * pad) - pad, p = at - size * 0.5;
     float d = sdf(p, radius);
@@ -88,6 +96,7 @@ void main() {
         kept = min(kept, light * (1.0 - 0.55 * light));
         vec3 c = light > 0.0 ? b * (kept / light) : b;
         c = mix(tint.rgb, c, through);
+        c = readable(c);
         float facing = abs(dot(n, normalize(vec2(-0.6, -0.8))));
         float a = (optic > 3.5 ? 0.45 : 0.9) * exp(-max(-d, 0.0) / 1.2) * (0.55 + 0.45 * facing * facing);
         c = mix(c, clamp(b * 1.5 + 0.09, 0.0, 1.0), a);

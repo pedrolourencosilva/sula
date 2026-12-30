@@ -194,6 +194,14 @@ vec3 edgeOf(vec3 c) {
     c = most - (most - c) * min(1.0, 0.53 * most / max(most - least, 1e-4));
     return c * min(1.0, 0.51 / max(dot(c, vec3(0.299, 0.587, 0.114)), 1e-4));
 }
+// No lighter than the dimmed text (white at 0.75) can be read over, 4.5:1: past that it gets darker with its colour kept, and
+// nothing changes under it. The light is the one that contrast is measured with, which a strong blue or green has less or more of than it looks.
+vec3 readable(vec3 c) {
+    const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
+    if (dot(c * c, Y) < 0.095) return c;   // most of it: no powers to work out
+    float light = dot(pow(max(c, 0.0), vec3(2.2)), Y), knee = 0.095, most = 0.103;
+    return light < knee ? c : c * pow((knee + (most - knee) * (1.0 - exp((knee - light) / (most - knee)))) / light, 1.0 / 2.2);
+}
 void trialOptic(vec2 p, float d, float cover) {
     float s = shown * mix(smoothstep(0.0, blend, p.y), 1.0, separate);
     bool clear = now > 1.5 && now < 2.5, pale = now > 4.5, night = now > 5.5;
@@ -251,6 +259,7 @@ void trialOptic(vec2 p, float d, float cover) {
     float facing = abs(dot(normalize(vec2(sdf(p + vec2(0.5, 0.0), 0.0) - sdf(p - vec2(0.5, 0.0), 0.0),
                                           sdf(p + vec2(0.0, 0.5), 0.0) - sdf(p - vec2(0.0, 0.5), 0.0)) + 1e-5), lamp));
     if (r4) {
+        plate = readable(plate);
         // Apple's rim is what is behind, made much lighter (yellow gives a light yellow, black a faint grey), about
         // 1.5 px wide and brightest where it faces the light. optic 4: the same at half strength.
         vec3 lit = clamp(c * 1.5 + 0.09, 0.0, 1.0);
