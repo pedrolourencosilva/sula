@@ -210,6 +210,7 @@ Scope {
                     }
                     onReleased: e => {
                         if (!sliding) return;
+                        if (Date.now() - when > 80) speed = 0;   // held still before it was let go
                         out.velocity = speed;
                         if (out.value > card.width * 0.35 || speed > 600) { Cove.tap(); Shot.leave(); }
                         out.start();
