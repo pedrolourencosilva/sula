@@ -14,6 +14,7 @@ Item {
     // drew the texts for the first time half way through the move, which stopped for 20 to 35 ms.
     readonly property real unseen: 0.0015
     property int frames: 1                 // drawn after the pictures came, for them to go up; each is 8 ms of waiting
+    function reset() { ready = false; shown = false; }   // its window is hidden, and may come back
     readonly property real longest: 0.15   // seconds: a picture that is late or never comes does not hold the menu
 
     Connections {
@@ -27,6 +28,7 @@ Item {
     FrameAnimation {
         property int quiet: 0
         running: start.shown && !start.ready && !start.held
+        onRunningChanged: if (running) quiet = 0
         onTriggered: {
             if (start.plate.settled) quiet++;
             if (quiet >= start.frames || elapsedTime > start.longest) start.ready = true;

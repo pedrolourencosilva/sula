@@ -52,7 +52,9 @@ Scope {
     function peeked() { for (const release of peeking) release(); peeking = []; }
     readonly property bool seen: PowerOptions.ready && (InputDevices.ready && InputDevices.hardwareReady || InputDevices.error !== "") && ScreenSharing.known
     onSeenChanged: if (seen) Qt.callLater(peeked)
+    function look() { early.restart(); if (reader.running) return; reader.fresh = []; reader.again = true; reader.running = true; }   // the settings come back: apps may have come or gone
     Timer {
+        id: early
         interval: 500
         running: support.pages
         onTriggered: {
@@ -93,6 +95,8 @@ Scope {
 
     Process {
         id: reader
+        property bool again: false   // read before: what was known stays until it has all come
+        property var fresh: []
         running: support.pages
         command: ["timeout", "5", "sh", "-c", `
             test -x "$HOME/.config/sula/app-theme" && echo app-theme
@@ -107,8 +111,9 @@ Scope {
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.freedesktop.portal.FileChooser", "version")), None, Gio.DBusCallFlags.NONE, 1500, None)' && echo folder
         `, Quickshell.shellPath("system/apps/sync")]
-        stdout: SplitParser { onRead: data => support.tools = support.tools.concat(data) }
-        onExited: if (!support.tools.includes("idle")) support.tools = support.tools.concat("idle");   // cut short: no page waits for it
+        stdout: SplitParser { onRead: data => { if (reader.again) reader.fresh.push(data); else support.tools = support.tools.concat(data); } }
+        onExited: if (again) { if (fresh.includes("idle") && JSON.stringify(fresh) !== JSON.stringify(support.tools)) support.tools = fresh; }
+            else if (!support.tools.includes("idle")) support.tools = support.tools.concat("idle");   // cut short: no page waits for it
         stderr: StdioCollector {}
     }
 

@@ -16,6 +16,10 @@ Singleton {
     property real zoom: 1
     onOpenChanged: if (!open) zoom = 1
 
+    // The panel that was open last stays made, out of sight and with nothing running, for the next time (SettingsPanel). Only one.
+    property var kept: null
+    onWindowedChanged: if (windowed) kept = null
+
     // Opens them at what was found (an entry of SettingsIndex), on the focused screen. SettingsPages takes `asked`.
     property var asked: null
     signal summoned()

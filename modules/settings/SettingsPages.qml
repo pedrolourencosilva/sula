@@ -185,6 +185,7 @@ Item {
     }
     Connections {
         target: Settings
+        enabled: settings.awake
         function onPageChanged() {
             settings.pendingEntry = null;
             if (search.shown === 1) settings.showPage();
@@ -195,11 +196,37 @@ Item {
     // Change pages at the midpoint of the fade so the new controls are ready promptly.
     // Selecting the visible page again reverses the same spring from its current speed.
     property var displayed: null
-    Component.onCompleted: {
-        displayed = current;
+    Component.onCompleted: { displayed = current; greet(); }
+    function greet() {
         showAnchor();
         answer();
         Updates.look();   // About lights up at the side when there is one, with the notices off too
+    }
+    // Kept while hidden (SettingsPanel): asleep it is on the first page, as if just made, and holds nothing of the system; it
+    // hears nothing of what another one is asked. As it wakes it reads again what may have changed.
+    property bool awake: true
+    function rest() {
+        awake = false;
+        search.clear();
+        past = [];
+        future = [];
+        if (arrows.picked) arrows.pick(null);   // else it would tell another menu that the pointer is in use
+        displayed = pages.find(page => page.id === "appearance");
+        pageIn.snap();
+        pendingEntry = null;
+        inside = false;
+        mark("");
+        unfolded = [];
+        flick.resetPosition();
+    }
+    function wake() {
+        if (awake) return;
+        awake = true;
+        index.support.look();
+        showPage();
+        pageIn.snap();
+        search.listen();
+        greet();
     }
     function answer() {   // the launcher found something in here
         const entry = Settings.asked;
@@ -226,7 +253,7 @@ Item {
         mark(Settings.anchor);
     }
     readonly property bool settled: content.item?.settled ?? true
-    onCurrentChanged: Qt.callLater(showPage)   // the page before goes at once; what `go` still has to say comes first
+    onCurrentChanged: if (awake) Qt.callLater(showPage)   // the page before goes at once; what `go` still has to say comes first
     QuickSpring {   // also waits for what the page shows
         id: pageIn; quick: true
         target: (!settings.displayed || settings.displayed === settings.current) && settled ? 1 : 0

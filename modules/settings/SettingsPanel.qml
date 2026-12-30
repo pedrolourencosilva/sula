@@ -11,7 +11,7 @@ import qs.common.state
 
 // The settings as a menu: glass that comes out of the bar at the mark, as the other menus do at their item, one piece with it, as
 // large as the window. It closes as a menu does: a click outside, the mark, Escape, its cross or
-// another menu. Nothing exists while closed.
+// another menu. Once opened it stays made (Settings.kept), hidden: making it again took half of the time before it moved.
 Scope {
     id: host
     readonly property var panelHost: host   // inside the catcher, `host` is its own
@@ -29,7 +29,7 @@ Scope {
     readonly property real deep: upright ? menuWidth : menuHeight   // and away from it
 
     property var notices: null   // as in MenuHost
-    readonly property bool made: loader.item !== null && !idle
+    readonly property bool made: shows && loader.item !== null && !idle
 
     // Where the glass meets the bar.
     readonly property bool joined: reveal.value > 0
@@ -51,14 +51,14 @@ Scope {
     readonly property bool idle: near && !open && !coming
     function expect() {
         apart.stop();
-        if (loader.item || Settings.windowed || Arrange.editing) return;
+        if (shows || Settings.windowed || Arrange.editing) return;
         if (!Settings.open) Settings.select("appearance");
         near = true;
     }
     function unexpect() { apart.restart(); }
     Timer { id: apart; interval: 400; onTriggered: host.near = false }
     function prepare() {
-        if (loader.item && !near || Settings.windowed) return;
+        if (shows && !near || Settings.windowed) return;
         if (!Settings.open) Settings.select("appearance");
         make();
     }
@@ -166,17 +166,22 @@ Scope {
     readonly property bool gone: reveal.value < 0.02
     onGoneChanged: if (gone && following) Place.held = false
 
+    // On the screen, or about to be. When it is not, its window is hidden.
+    readonly property bool shows: open || coming || near || aside || reveal.value > 0
+    onShowsChanged: if (!shows && !Settings.windowed && !Place.turning) Settings.kept = host
+    Connections { target: Place; function onTurningChanged() { if (Place.turning && Settings.kept === host) Settings.kept = null; } }   // its window is of the other side
+    Component.onDestruction: if (Settings.kept === host) Settings.kept = null
     OpenSpring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     LazyLoader {
         id: catcher
-        active: host.open || host.coming || host.near || host.aside || reveal.value > 0
+        active: host.shows
         MenuCatcher { host: panelHost }
     }
 
     LazyLoader {
         id: loader
-        active: catcher.active
+        active: catcher.active || Settings.kept === host
 
         PanelWindow {
             id: panel
@@ -189,7 +194,9 @@ Scope {
             readonly property real corner: Math.min(Theme.menuRadius, bottom / 2)
             readonly property bool moving: ready && reveal.value <= 0.98   // from just before: fewer frames lost
 
-            visible: true
+            // Only once the catcher is on the screen: before it, it would lie under it and get no clicks
+            visible: catcher.active && (catcher.item?.backingWindowVisible ?? false)
+            onVisibleChanged: if (visible) pages.wake(); else { start.reset(); pages.rest(); }
             color: "transparent"
             screen: host.window.screen
             anchors { top: Place.bar !== "bottom"; bottom: Place.bar === "bottom"; left: Place.bar !== "right"; right: Place.bar === "right" }
@@ -224,7 +231,7 @@ Scope {
                 apart: Place.apart
                 high: true
                 keepsPicture: true
-                waits: host.idle || (host.notices?.clears ?? false)
+                waits: host.idle || !host.shows || (host.notices?.clears ?? false)
                 diffuseBevel: true
                 anchors.fill: parent
                 screen: panel.screen
