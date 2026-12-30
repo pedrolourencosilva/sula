@@ -187,14 +187,18 @@ Singleton {
         save();
     }
 
-    // Puts an app among the pinned ones. Saved apart, when it is let go.
+    // Puts an app among the pinned ones. Saved apart, when it is let go; `undo` if the drag was cut short.
+    property var before: null   // the order there was
+    function undo() { if (before) pinned = before; before = null; }
     function place(key, index) {
         const others = fixed.filter(k => k !== key);
         const missing = pinned.filter(k => k !== key && !others.includes(k));
         const next = [...others.slice(0, index), key, ...others.slice(index), ...missing];
-        if (next.join("\n") !== pinned.join("\n")) pinned = next;
+        if (next.join("\n") === pinned.join("\n")) return;
+        before = before ?? pinned;
+        pinned = next;
     }
-    function save() { saved.setText(pinned.map(key => key + "\n").join("")); }
+    function save() { before = null; saved.setText(pinned.map(key => key + "\n").join("")); }
     FileView {
         id: saved
         path: Quickshell.env("HOME") + "/.config/sula/dock"

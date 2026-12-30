@@ -171,14 +171,14 @@ Item {
             dock.drag(app.key, app.hand);
         }
         onReleased: { drop(); if (!containsMouse) dock.names.asking = false; }
-        onCanceled: { drop(); dock.names.asking = false; }
-        function drop() {
+        onCanceled: { drop(false); dock.names.asking = false; }
+        function drop(kept = true) {
             if (!app.held) return;
             spot.velocity = spot.speed();
             spot.value = app.hand;
             dock.dragged = "";
             spot.start();
-            Dock.save();
+            if (kept) Dock.save(); else Dock.undo();
         }
         onClicked: e => {
             if (moved) return;
