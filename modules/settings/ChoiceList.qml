@@ -105,7 +105,7 @@ Item {
                 radius: Theme.contextRowRadius
                 opacity: glow.value
                 transform: Scale { origin.y: highlight.height / 2; yScale: push.factor }
-                QuickSpring { id: glow; quick: true; target: option.pointed || pointer.pressed ? 1 : 0 }
+                QuickSpring { id: glow; atOnce: true; target: option.pointed || pointer.pressed ? 1 : 0 }
                 PressSpring { id: push; held: pointer.pressed; heldScale: Theme.menuPressScale }
             }
             AppIcon {

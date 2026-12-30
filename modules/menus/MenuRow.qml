@@ -68,7 +68,7 @@ Item {
             yScale: push.factor
         }
         PressSpring { id: push; held: mouse.pressed && row.clickable; heldScale: Theme.menuPressScale }
-        QuickSpring { id: highlight; quick: true; target: row.pointed && row.clickable || row.active ? 1 : 0 }
+        QuickSpring { id: highlight; atOnce: true; target: row.pointed && row.clickable || row.active ? 1 : 0 }
     }
     MouseArea {
         id: mouse

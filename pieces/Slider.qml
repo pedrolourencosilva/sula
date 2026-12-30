@@ -6,7 +6,7 @@ Item {
     id: slider
     property real value: 0
     property bool wheels: true   // the wheel moves it
-    property bool direct: false   // it shows the value at once: nobody drags it, and the number is what is read
+    property bool direct: false   // for now it does not slide to the value: it is there
     property bool active: true   // false = drawn faded
     readonly property bool interacting: mouse.containsMouse || mouse.pressed
     readonly property bool held: mouse.pressed

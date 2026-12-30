@@ -34,7 +34,12 @@ Scope {
     readonly property real joinRight: joinLeft + Theme.levelWidth
     readonly property real joinCorner: loader.item?.corner ?? 0
 
-    OpenSpring { id: reveal; target: popup.open ? 1 : 0 }
+    OpenSpring {
+        id: reveal
+        target: popup.open ? 1 : 0
+        stiffness: target > 0 ? Theme.levelInStiffness : Theme.levelOutStiffness
+        damping: target > 0 ? Theme.levelInDamping : Theme.levelOutDamping
+    }
 
     // Kept until the popup is gone, so that the number does not change on the way out.
     LazyLoader {
@@ -228,6 +233,8 @@ Scope {
         property real value: 0
         property string icon: ""
         property bool faded: false
+        property bool fresh: true   // it comes out with the value there, and only then slides to the next
+        Timer { running: true; interval: 100; onTriggered: level.fresh = false }
         columnSpacing: 10
         rowSpacing: 10
         flow: upright ? GridLayout.TopToBottom : GridLayout.LeftToRight
@@ -256,7 +263,7 @@ Scope {
                 width: level.upright ? parent.height : parent.width
                 rotation: level.upright ? -90 : 0
                 value: level.value
-                direct: true
+                direct: level.fresh
                 active: !level.faded
             }
         }

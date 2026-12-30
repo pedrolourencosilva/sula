@@ -297,7 +297,7 @@ Item {
             function onCurrentChanged() { Qt.callLater(sidebar.keepSelectedVisible); }
         }
         QuickSpring {
-            id: slide; moves: true; quick: true
+            id: slide; moves: true; atOnce: true
             target: {
                 const index = settings.pages.indexOf(settings.current);
                 return index * settings.rowHeight + settings.pages.slice(0, index + 1).filter(page => page.groupStart).length * pad;
@@ -346,7 +346,7 @@ Item {
                             radius: Theme.tileRadius
                             color: Qt.alpha(Theme.settingsTileColor, Theme.settingsTileColor.a * Theme.dimmed.a)
                             opacity: Math.max(0, Math.min(1, hover.value))
-                            QuickSpring { id: hover; quick: true; target: hit.containsMouse && !entry.selected ? 1 : 0 }
+                            QuickSpring { id: hover; atOnce: true; target: hit.containsMouse && !entry.selected ? 1 : 0 }
                         }
                         Rectangle {
                             anchors.fill: hoverBox

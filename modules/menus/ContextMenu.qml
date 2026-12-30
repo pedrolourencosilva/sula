@@ -54,10 +54,11 @@ PopupWindow {
 
     // The arrows, sent by the window that has the keyboard: MenuKeys, or MenuShortcuts
     property int picked: -1
-    onOpenChanged: if (open) pick(-1)
+    onOpenChanged: { if (!open) { blink.stop(); return; } blinking = ""; pick(-1); }   // the line stays lit as the menu fades
     function pick(index) { if (index >= 0) Menus.keyed = true; picked = index; }
     signal stepped(int by)   // the number in the line picked with the arrows
     function take(name) {   // the ones of the strip are numbered after the commands
+        if (blinking !== "") return;
         const toggle = switches[commands[picked]];
         if (toggle?.count && toggle.on() && (name === "left" || name === "right")) { stepped(name === "left" ? -1 : 1); return; }
         const first = commands.length, last = first + strip.length - 1;
@@ -74,6 +75,7 @@ PopupWindow {
         }
     }
     function run(command) {
+        if (blinking !== "") return;
         const toggle = switches[command];
         if (toggle) {
             const on = !toggle.on();
@@ -81,9 +83,25 @@ PopupWindow {
             return;
         }
         Cove.tap();
-        chosen(command);
-        open = false;
+        if (Accessibility.reduceMotion) { chosen(command); open = false; return; }
+        blinking = command;
+        dark = true;
+        blink.restart();
     }
+    // The line chosen goes off and on again, then the command runs as the menu goes. Closed before that, it does not run.
+    property string blinking: ""
+    property bool dark: false
+    Timer {
+        id: blink
+        interval: menu.dark ? Theme.blinkOff : Theme.blinkOn
+        onTriggered: {
+            if (menu.dark) { menu.dark = false; restart(); return; }
+            const command = menu.blinking;
+            menu.chosen(command);
+            menu.open = false;
+        }
+    }
+    function lights(command, pointed) { return blinking !== "" ? blinking === command && !dark : pointed; }
 
     property point at
     function put(x, y) {
@@ -153,7 +171,7 @@ PopupWindow {
     readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
     Timer { running: (menu.open || menu.coming) && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
 
-    OpenSpring { id: reveal; target: menu.open && menu.ready && menu.drawing === 0 ? 1 : 0; onValueChanged: menu.move() }
+    MenuReveal { id: reveal; target: menu.open && menu.ready && menu.drawing === 0 ? 1 : 0; onValueChanged: menu.move() }
 
     readonly property bool there: open && reveal.value > 0.95   // as good as still
     readonly property int pad: 34   // around the box, for its shadow
@@ -178,15 +196,14 @@ PopupWindow {
     implicitHeight: boxHeight + 2 * pad
     mask: Region { x: menu.pad; y: menu.pad; width: menu.shown ? menu.boxWidth : 0; height: menu.shown ? menu.boxHeight : 0 }   // not `item`: it kept the first, small size
     // Hyprland blurs popups wherever something is drawn, the shadow too: a hard cut around the box. Asked
-    // for only under it (as it grows), which is all that the matte plate needs.
+    // for only under it, which is all that the matte plate needs.
     BackgroundEffect.blurRegion: Region {
-        x: menu.pad + Math.round(menu.boxWidth * (1 - menu.grown) * (menu.back ? 1 : menu.centred && !menu.level ? 0.5 : 0))
-        y: menu.pad + Math.round(menu.boxHeight * (1 - menu.grown) * (menu.up ? 1 : menu.level ? 0.5 : 0))
-        width: menu.shown ? Math.round(menu.boxWidth * menu.grown) : 0
-        height: menu.shown ? Math.round(menu.boxHeight * menu.grown) : 0
+        x: menu.pad
+        y: menu.pad
+        width: menu.shown ? menu.boxWidth : 0
+        height: menu.shown ? menu.boxHeight : 0
         radius: Theme.contextRadius
     }
-    readonly property real grown: Math.min(1, Theme.growFrom + (1 - Theme.growFrom) * reveal.still(1))
 
     ClickGuard {}
     MenuShortcuts { on: menu.open; onPressed: name => menu.take(name) }   // Hyprland may give the keys to this window, not to the one it is of
@@ -230,11 +247,6 @@ PopupWindow {
         width: menu.boxWidth
         height: menu.boxHeight
         opacity: Math.max(menu.coming || menu.drawing > 0 ? 0.0015 : 0, Math.min(1, menu.seen)) * menu.fade   // as GlassReady.unseen
-        scale: Theme.growFrom + (1 - Theme.growFrom) * reveal.still(1)
-        transformOrigin: menu.level ? (menu.back ? Item.Right : Item.Left)
-            : menu.back ? Item.TopRight
-            : menu.centred ? (menu.up ? Item.Bottom : Item.Top)
-            : menu.up ? Item.BottomLeft : Item.TopLeft
 
         Loader {
             anchors.fill: parent
@@ -349,8 +361,8 @@ PopupWindow {
                             origin.y: pressHighlight.height / 2
                             yScale: push.factor
                         }
-                        PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
-                        QuickSpring { id: glow; quick: true; target: mouse.containsMouse && !Menus.keyed || menu.picked === line.index ? 1 : 0 }
+                        PressSpring { id: push; held: mouse.pressed && line.toggle !== null; heldScale: Theme.menuPressScale }
+                        QuickSpring { id: glow; atOnce: true; target: menu.lights(line.modelData, mouse.containsMouse && !Menus.keyed || menu.picked === line.index) ? 1 : 0 }
                     }
                     Label {
                         visible: text !== ""
@@ -432,7 +444,7 @@ PopupWindow {
                             anchors.fill: parent
                             radius: Theme.contextRowRadius
                             opacity: Math.max(lit.value, menu.marked === piece.modelData ? 0.5 : 0)
-                            QuickSpring { id: lit; quick: true; target: spot.containsMouse && !Menus.keyed || menu.picked === menu.commands.length + piece.index ? 1 : 0 }
+                            QuickSpring { id: lit; atOnce: true; target: menu.lights(piece.modelData, spot.containsMouse && !Menus.keyed || menu.picked === menu.commands.length + piece.index) ? 1 : 0 }
                         }
                         Label {
                             anchors.centerIn: parent

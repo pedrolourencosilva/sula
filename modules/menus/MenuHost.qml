@@ -111,7 +111,7 @@ Scope {
 
     // Moves only once the window can follow (GlassReady), as the settings do: else the first part
     // of the move passes while the window is made, and the glass starts part way down.
-    OpenSpring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
+    MenuReveal { id: reveal; asked: !host.passive; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     LazyLoader {
         id: catcher
@@ -137,7 +137,7 @@ Scope {
             readonly property real deep: host.upright ? menuWidth : body.item?.implicitHeight ?? 0
             readonly property real room: host.upright ? screen.height : screen.width
             readonly property real corner: Math.min(curve, menuHeight / 2)   // radius of the corners now
-            readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.grown())
+            readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.size())
             // Where the glass is drawn. It slides when the menu changes.
             readonly property real left: leftSpring.value
             readonly property real glassLength: Math.max(0, widthSpring.value)
@@ -230,6 +230,10 @@ Scope {
             }
 
             MenuSpring { id: heightSpring; moves: true; target: panel.deep }
+            Connections {   // all its height as it shows: it was still growing to it, unseen, since it was made
+                target: reveal
+                function onTargetChanged() { if (reveal.target > 0) heightSpring.snap(); }
+            }
 
             // The right click menu of what is shown goes with it: it is a window of its own.
             Connections {
@@ -271,7 +275,7 @@ Scope {
                 l: panel.left + panel.curve
                 r: l + panel.glassLength
                 b: panel.menuHeight
-                opacity: reveal.veil()
+                opacity: reveal.glass()
                 c: panel.corner
             }
 
@@ -296,7 +300,7 @@ Scope {
                     y: panel.above || host.side === "bottom" ? panel.menuHeight - heightSpring.value : 0
                     x: host.side === "right" ? panel.menuHeight - heightSpring.value : 0
                     content: host.content
-                    opacity: Math.max(start.unseen, reveal.words())
+                    opacity: Math.max(start.unseen, reveal.text())
                 }
                 Item {   // above it, or a field that takes the press hides it
                     anchors.fill: parent
