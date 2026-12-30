@@ -166,7 +166,7 @@ Scope {
     readonly property bool gone: reveal.value < 0.02
     onGoneChanged: if (gone && following) Place.held = false
 
-    Spring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
+    OpenSpring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     LazyLoader {
         id: catcher
