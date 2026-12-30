@@ -14,7 +14,7 @@ Item {
     height: Theme.launcherRow + Math.max(0, fold.value)
     clip: fold.value > 0.5
 
-    QuickSpring { id: chosen; quick: true; target: Launch.selected === row.index ? 1 : 0 }   // the box is on it
+    QuickSpring { id: chosen; atOnce: true; target: Launch.selected === row.index ? 1 : 0 }   // the box is on it
     MenuSpring { id: fold; moves: true; target: row.unfolded ? list.actionsHeight(row.index) : 0 }
     onResultChanged: fold.snap()   // another one, so nothing to fold
 

@@ -49,17 +49,15 @@ Item {
             width: viewport.width
             height: Math.max(0, tall.value)
             QuickSpring {
-                id: place; moves: true; quick: true
+                id: place; moves: true; atOnce: true
                 // Keep the spring in viewport coordinates as the rows scroll past.
                 target: (mouse.following && mouse.hoverRow?.index === Launch.selected
                     ? mouse.hoverRow.y : view.rowTop(Launch.selected))
                     + (Launch.action >= 0 ? Theme.launcherRow + view.lineTop + Launch.action * view.lineHeight : 0)
                     - (scroll.quick && scroll.running ? scroll.target : rows.contentY)   // it stays still, and the rows go under it
-                // The row already moves with the wheel. Attach to it instead of chasing it.
-                onTargetChanged: if (mouse.wheeling) snap()
             }
             QuickSpring {
-                id: tall; moves: true; quick: true
+                id: tall; moves: true; atOnce: true
                 target: Launch.action >= 0 ? view.lineHeight : Theme.launcherRow
             }
         }

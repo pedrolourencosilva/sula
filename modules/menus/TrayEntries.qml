@@ -50,6 +50,7 @@ ColumnLayout {
                 mark: entry.modelData?.checkState === Qt.Checked ? Icons.check : ""
                 arrow: entry.modelData?.hasChildren ?? false
                 turned: submenu.open
+                closes: !arrow
                 onChosen: {
                     if (arrow) {
                         entries.unfolded = submenu.open ? null : entry.modelData;

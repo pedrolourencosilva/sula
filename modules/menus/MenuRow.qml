@@ -31,6 +31,16 @@ Item {
 
     property bool tapSound: true   // off for switches and rows with only a right-click action
 
+    property bool closes: false   // choosing it closes the menu: it blinks first
+    Blink {
+        id: blink
+        onDone: {
+            if (Menus.choosing !== row) return;
+            Menus.choosing = null;
+            row.chosen();
+        }
+    }
+
     signal chosen()
     signal rightClicked(real x, real y)
 
@@ -40,10 +50,12 @@ Item {
     readonly property bool pointed: hover.inside && !Menus.keyed || picked
     property point at   // where it was pressed
     function press(x = Theme.menuIndent, y = height) {
-        if (!clickable) return;
+        if (!clickable || Menus.choosing) return;
         at = Qt.point(x, y);
         if (tapSound) Cove.tap();
-        chosen();
+        if (!closes) { chosen(); return; }
+        Menus.choosing = row;
+        blink.begin();
     }
     function offer() {
         if (more) rightClicked(dots.x + dots.width / 2, height);   // against the button
@@ -67,8 +79,8 @@ Item {
             origin.y: pressHighlight.height / 2
             yScale: push.factor
         }
-        PressSpring { id: push; held: mouse.pressed && row.clickable; heldScale: Theme.menuPressScale }
-        QuickSpring { id: highlight; atOnce: true; target: row.pointed && row.clickable || row.active ? 1 : 0 }
+        PressSpring { id: push; held: mouse.pressed && row.clickable && !row.closes; heldScale: Theme.menuPressScale }
+        QuickSpring { id: highlight; atOnce: true; target: blink.lights(row.pointed && row.clickable || row.active) ? 1 : 0 }
     }
     MouseArea {
         id: mouse

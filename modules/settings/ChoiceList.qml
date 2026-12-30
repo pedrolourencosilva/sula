@@ -13,7 +13,17 @@ Item {
     property bool searchable: true   // a field to filter a long list; not for numbers
     signal chosen(var value)
     property Item lit: null   // the one the arrows are on
-    function choose(value) { Cove.tap(); chosen(value); }
+    property bool closes: true   // when something is chosen
+    property var taken: undefined   // chosen, and it blinks before the list closes
+    function choose(value) {
+        if (blink.running) return;
+        Cove.tap();
+        if (!closes) { chosen(value); return; }
+        taken = value;
+        blink.begin();
+    }
+    Blink { id: blink; onDone: list.chosen(list.taken) }
+    onVisibleChanged: if (!visible) blink.cancel()
 
     readonly property bool long_: searchable && options.length > 7
     readonly property var shown: options.filter(o => o.name.toLowerCase().includes(typed.text.toLowerCase()))
@@ -21,7 +31,7 @@ Item {
     readonly property int row: Theme.menuRowHeight + (pictured ? 6 : 0)
     readonly property int head: long_ ? Theme.menuRowHeight + 6 : 0
     readonly property real cap: 2 * Math.round(row * (Math.floor(Theme.menuListHeight / row - 0.5) + 0.5) / 2)   // half a row hints at more; whole pixels at a scale of 1.5
-    function reset() { typed.text = ""; view.positionViewAtBeginning(); if (long_) typed.forceActiveFocus(); }
+    function reset() { blink.cancel(); typed.text = ""; view.positionViewAtBeginning(); if (long_) typed.forceActiveFocus(); }
     implicitHeight: head + Math.min(cap, row * Math.max(1, options.length))
     height: implicitHeight
 
@@ -104,9 +114,8 @@ Item {
                 anchors.fill: parent
                 radius: Theme.contextRowRadius
                 opacity: glow.value
-                transform: Scale { origin.y: highlight.height / 2; yScale: push.factor }
-                QuickSpring { id: glow; atOnce: true; target: option.pointed || pointer.pressed ? 1 : 0 }
-                PressSpring { id: push; held: pointer.pressed; heldScale: Theme.menuPressScale }
+                QuickSpring { id: glow; atOnce: true; target: (list.taken === option.modelData.value ? blink.lights(option.pointed) : option.pointed && !blink.on) ? 1 : 0 }
+                
             }
             AppIcon {
                 id: art

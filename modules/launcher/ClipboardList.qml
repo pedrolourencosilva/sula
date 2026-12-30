@@ -120,7 +120,7 @@ Item {
             width: view.width
             height: Theme.launcherRow
             QuickSpring {
-                id: place; moves: true; quick: true
+                id: place; moves: true; atOnce: true
                 target: list.rowTop(Clipboard.selected) - (scroll.quick && scroll.running ? scroll.target : view.contentY)   // it stays still, and the rows go under it
             }
         }
@@ -317,7 +317,7 @@ Item {
                 }
             }
         }
-        QuickSpring { id: chosen; quick: true; target: Clipboard.selected === row.at ? 1 : 0 }   // the box is on it
+        QuickSpring { id: chosen; atOnce: true; target: Clipboard.selected === row.at ? 1 : 0 }   // the box is on it
         // How far the text on the right stays from the edge: the arrow and the pin push it left, and it glides there.
         QuickSpring {
             id: slide; moves: true; quick: true

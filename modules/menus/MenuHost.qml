@@ -111,7 +111,7 @@ Scope {
 
     // Moves only once the window can follow (GlassReady), as the settings do: else the first part
     // of the move passes while the window is made, and the glass starts part way down.
-    MenuReveal { id: reveal; asked: !host.passive; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
+    OpenSpring { id: reveal; target: host.open && (loader.item?.ready ?? false) ? 1 : 0 }
 
     LazyLoader {
         id: catcher
@@ -137,7 +137,7 @@ Scope {
             readonly property real deep: host.upright ? menuWidth : body.item?.implicitHeight ?? 0
             readonly property real room: host.upright ? screen.height : screen.width
             readonly property real corner: Math.min(curve, menuHeight / 2)   // radius of the corners now
-            readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.size())
+            readonly property real menuHeight: Math.max(0, heightSpring.value * reveal.grown())
             // Where the glass is drawn. It slides when the menu changes.
             readonly property real left: leftSpring.value
             readonly property real glassLength: Math.max(0, widthSpring.value)
@@ -147,14 +147,22 @@ Scope {
             Connections {
                 target: host
                 function onCenterChanged() { panel.first = panel.wide; }
-                function onContentChanged() { Qt.callLater(panel.recentre); }
+                function onContentChanged() { if (!panel.placing) swap.restart(); Qt.callLater(panel.recentre); }
+                function onOpenItemChanged() { if (host.open && !panel.placing) swap.restart(); }
             }
             function recentre() { first = wide; }
 
             // Just opening: the glass takes its place at once instead of sliding there.
             readonly property bool placing: reveal.value < 0.1
-            MenuSpring {
-                id: leftSpring; moves: true
+            // From one menu to another it is quicker than for what unfolds in it, which goes with its rows
+            Timer { id: swap; interval: 300 }
+            component Edge: MenuSpring {
+                moves: true
+                stiffness: swap.running ? Theme.closeStiffness : Theme.openStiffness
+                damping: swap.running ? Theme.closeDamping : Theme.openDamping
+            }
+            Edge {
+                id: leftSpring
                 // Even numbers land on whole pixels at 1.5 scale.
                 target: {
                     const full = panel.wide + 2 * panel.curve;
@@ -163,8 +171,8 @@ Scope {
                 }
                 onTargetChanged: if (panel.placing) snap()
             }
-            MenuSpring {
-                id: widthSpring; moves: true
+            Edge {
+                id: widthSpring
                 target: panel.wide
                 onTargetChanged: if (panel.placing) snap()
             }
@@ -229,7 +237,7 @@ Scope {
                 onLeave: host.close()
             }
 
-            MenuSpring { id: heightSpring; moves: true; target: panel.deep }
+            Edge { id: heightSpring; target: panel.deep }
             Connections {   // all its height as it shows: it was still growing to it, unseen, since it was made
                 target: reveal
                 function onTargetChanged() { if (reveal.target > 0) heightSpring.snap(); }
@@ -239,6 +247,7 @@ Scope {
             Connections {
                 target: host
                 function onOpenChanged() {
+                    if (!host.open) Menus.choosing = null;   // closed before the end of the blink: it is not chosen
                     if (host.open) { if (body.item?.reopened) body.item.reopened(); return; }
                     if (body.item?.popup) body.item.popup.open = false;
                     if (body.item?.closing) body.item.closing();
@@ -275,7 +284,7 @@ Scope {
                 l: panel.left + panel.curve
                 r: l + panel.glassLength
                 b: panel.menuHeight
-                opacity: reveal.glass()
+                opacity: reveal.veil()
                 c: panel.corner
             }
 
@@ -300,7 +309,7 @@ Scope {
                     y: panel.above || host.side === "bottom" ? panel.menuHeight - heightSpring.value : 0
                     x: host.side === "right" ? panel.menuHeight - heightSpring.value : 0
                     content: host.content
-                    opacity: Math.max(start.unseen, reveal.text())
+                    opacity: Math.max(start.unseen, reveal.words())
                 }
                 Item {   // above it, or a field that takes the press hides it
                     anchors.fill: parent

@@ -43,6 +43,7 @@ Item {
                     }
                 }
                 text: KeyLayout.nameOf(index)
+                closes: true
                 onChosen: { KeyLayout.choose(index); menu.chosen(); }
             }
         }

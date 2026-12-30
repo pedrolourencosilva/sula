@@ -282,15 +282,10 @@ Singleton {
     readonly property real openDamping: Accessibility.reduceMotion ? 60 : 50
     readonly property real closeStiffness: 1600
     readonly property real closeDamping: 80
-    // A menu that goes (MenuReveal): the fade of the ones of macOS, half in 65 ms and nine tenths in 140.
+    // A right click menu that goes (MenuReveal): the fade of the ones of macOS, half in 65 ms and nine tenths in 140.
     readonly property real fadeStiffness: 730
     readonly property real fadeDamping: 54
-    // The volume and the like, which come by themselves: nine tenths in 400 ms and gone in 250, as on macOS.
-    readonly property real levelInStiffness: Accessibility.reduceMotion ? 900 : 94
-    readonly property real levelInDamping: Accessibility.reduceMotion ? 60 : 19.4
-    readonly property real levelOutStiffness: Accessibility.reduceMotion ? 900 : 256
-    readonly property real levelOutDamping: Accessibility.reduceMotion ? 60 : 32
-    // The line chosen in a right click menu blinks before it goes, in ms: its box off, then on
+    // The line chosen in a menu blinks before it goes (Blink), in ms: its box off, then on
     readonly property int blinkOff: 70
     readonly property int blinkOn: 45
     readonly property real growFrom: 0.94   // the size a tooltip comes out from

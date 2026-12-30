@@ -167,7 +167,7 @@ Item {
             height: Theme.launcherRow
             radius: Theme.settingsRadius
             tinted: true
-            QuickSpring { id: place; moves: true; quick: true; target: search.selected * Theme.launcherRow }
+            QuickSpring { id: place; moves: true; atOnce: true; target: search.selected * Theme.launcherRow }
         }
         Repeater {
             model: search.visibleResults
@@ -176,7 +176,7 @@ Item {
                 required property var modelData
                 required property int index
                 y: index * Theme.launcherRow
-                QuickSpring { id: chosen; quick: true; target: search.selected === row.index ? 1 : 0 }   // the box is on it
+                QuickSpring { id: chosen; atOnce: true; target: search.selected === row.index ? 1 : 0 }   // the box is on it
                 width: list.width
                 height: Theme.launcherRow
                 Item {

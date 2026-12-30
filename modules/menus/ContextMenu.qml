@@ -83,25 +83,13 @@ PopupWindow {
             return;
         }
         Cove.tap();
-        if (Accessibility.reduceMotion) { chosen(command); open = false; return; }
         blinking = command;
-        dark = true;
-        blink.restart();
+        blink.begin();
     }
-    // The line chosen goes off and on again, then the command runs as the menu goes. Closed before that, it does not run.
+    // The command runs as the menu goes. Closed before the end of the blink, it does not run.
     property string blinking: ""
-    property bool dark: false
-    Timer {
-        id: blink
-        interval: menu.dark ? Theme.blinkOff : Theme.blinkOn
-        onTriggered: {
-            if (menu.dark) { menu.dark = false; restart(); return; }
-            const command = menu.blinking;
-            menu.chosen(command);
-            menu.open = false;
-        }
-    }
-    function lights(command, pointed) { return blinking !== "" ? blinking === command && !dark : pointed; }
+    Blink { id: blink; onDone: { menu.chosen(menu.blinking); menu.open = false; } }
+    function lights(command, pointed) { return blinking === "" ? pointed : blinking === command && blink.lights(true); }
 
     property point at
     function put(x, y) {

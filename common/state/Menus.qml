@@ -18,6 +18,9 @@ Singleton {
     // The arrows are moving the selection in the menu that is open (MenuKeys): the pointer lights nothing until it moves
     property bool keyed: false
 
+    // The line that was chosen and blinks before its menu closes: no other can be chosen meanwhile (MenuRow)
+    property Item choosing: null
+
     // A shortcut asks for a menu by name; the bar of the focused screen opens it.
     signal asked(string name)
 

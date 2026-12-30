@@ -115,6 +115,7 @@ Item {
             Layout.topMargin: Theme.sectionGap - 8
             icon: Icons.calendar
             text: "Add a calendar…"
+            closes: true
             onChosen: {
                 Menus.host?.close();
                 Settings.show({ id: "Add a calendar", page: "general", card: "Calendars", unfold: "Add a calendar", genericName: "General" });
@@ -139,7 +140,7 @@ Item {
                 anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
                 radius: 7
                 opacity: rowGlow.value
-                QuickSpring { id: rowGlow; quick: true; target: nextMouse.containsMouse && !Menus.keyed && menu.next || nextRow.picked ? 1 : 0 }
+                QuickSpring { id: rowGlow; atOnce: true; target: nextMouse.containsMouse && !Menus.keyed && menu.next || nextRow.picked ? 1 : 0 }
             }
             EventLine {
                 id: nextLine
@@ -272,7 +273,7 @@ Item {
                   faint: day.getMonth() !== page.month.getMonth()
                   marked: Days.marked(page.events, day)
                   glow: hover.value
-                  QuickSpring { id: hover; quick: true; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
+                  QuickSpring { id: hover; atOnce: true; target: cellMouse.containsMouse && Agenda.configured && !cell.isSelected ? 1 : 0 }
 
                   MouseArea {
                       id: cellMouse

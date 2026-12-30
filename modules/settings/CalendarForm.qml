@@ -129,6 +129,7 @@ Item {
             options: Object.keys(form.steps).map(n => ({ value: n, name: n }))
             current: form.from
             searchable: false
+            closes: false
             onChosen: value => form.from = value
         }
         Repeater {

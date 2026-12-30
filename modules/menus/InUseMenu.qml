@@ -52,6 +52,7 @@ Item {
                 text: modelData.name
                 status: menu.titles[modelData.kind] + " · " + menu.time(modelData.since)
                 clickable: target !== null
+                closes: true
                 onChosen: { Dock.go(target); menu.chosen(); }
             }
         }

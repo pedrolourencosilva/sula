@@ -37,6 +37,7 @@ Item {
                 visible: menu.lacks
                 icon: entries.all.some(entry => entry.icon) ? Icons.openIn : ""   // in line with those of the app
                 text: menu.name ? "Open " + menu.name : "Open"
+                closes: true
                 onChosen: { menu.opened(); menu.chosen(); }
             }
             TrayEntries {

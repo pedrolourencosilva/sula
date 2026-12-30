@@ -75,7 +75,7 @@ Item {
             radius: Theme.menuRadius
             opacity: glow.value
             transform: Scale { origin.y: lit.height / 2; yScale: push.factor }
-            QuickSpring { id: glow; quick: true; target: line.clickable && line.pointed || line.warm || line.found ? 1 : 0 }
+            QuickSpring { id: glow; atOnce: true; target: line.clickable && line.pointed || line.warm || line.found ? 1 : 0 }
             PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
         }
         MouseArea {

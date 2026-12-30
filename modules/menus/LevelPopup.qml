@@ -37,8 +37,6 @@ Scope {
     OpenSpring {
         id: reveal
         target: popup.open ? 1 : 0
-        stiffness: target > 0 ? Theme.levelInStiffness : Theme.levelOutStiffness
-        damping: target > 0 ? Theme.levelInDamping : Theme.levelOutDamping
     }
 
     // Kept until the popup is gone, so that the number does not change on the way out.

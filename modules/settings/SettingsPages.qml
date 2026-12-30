@@ -208,6 +208,7 @@ Item {
     }
     function showPage() {
         if (displayed === current) return;
+        if (displayed) { pageIn.value = 0; pageIn.velocity = 0; pageIn.start(); }   // the new one fades in, in about 60 ms
         inside = false;
         mark("");
         flick.resetPosition();
@@ -224,8 +225,8 @@ Item {
         mark(Settings.anchor);
     }
     readonly property bool settled: content.item?.settled ?? true
-    onCurrentChanged: Qt.callLater(showPage)   // at once; what `go` still has to say comes first
-    QuickSpring {   // only for a page that waits for what it shows
+    onCurrentChanged: Qt.callLater(showPage)   // the page before goes at once; what `go` still has to say comes first
+    QuickSpring {   // also waits for what the page shows
         id: pageIn; quick: true
         target: (!settings.displayed || settings.displayed === settings.current) && settled ? 1 : 0
     }

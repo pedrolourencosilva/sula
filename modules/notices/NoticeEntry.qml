@@ -50,7 +50,7 @@ Item {
             anchors { fill: parent; leftMargin: entry.badge ? -8 : Theme.menuIndent - 8; rightMargin: -8 }
             radius: 7
             opacity: glow.value
-            QuickSpring { id: glow; quick: true; target: entry.pointed || entry.asked ? 1 : 0 }
+            QuickSpring { id: glow; atOnce: true; target: entry.pointed || entry.asked ? 1 : 0 }
         }
         MouseArea {
             anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
