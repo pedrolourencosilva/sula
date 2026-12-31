@@ -93,13 +93,34 @@ Item {
     // that asks for a picture of a window that is gone ("invalid object")
     function refresh() { Qt.callLater(retake); }
     function retake() { under.item?.again(); }
+    // The part of the screen it can ever be over, when it is a small one (the dock): only that of the wallpaper is read, as sharp.
+    // The whole of it, for each screen, was 32 MB in memory and more in the GPU. Where that is in the picture takes its shape,
+    // which the small one of the menus tells; with none (not liquid) it is read whole.
+    property var strip: null
+    property var cutting: null   // { source, full, rect } asked for, in pixels of the wallpaper at the screen's width
+    property var cutDrawn: null  // and the one that is there
+    readonly property var cutWanted: {
+        const small = GlassPaper.kept, s = strip, on = screen;
+        if (s === null || on === null || small.status !== Image.Ready || small.source.toString() !== GlassPaper.source || small.implicitWidth < 1) return null;
+        const w = on.width, h = Math.round(w * small.implicitHeight / small.implicitWidth), scale = Math.max(1, on.height / h);
+        const left = (w - on.width / scale) / 2, top = (h - on.height / scale) / 2;
+        const from = (at, most) => Math.max(0, Math.min(most, 32 * Math.floor(at / 32))), to = (at, most) => Math.max(0, Math.min(most, 32 * Math.ceil(at / 32)));
+        const x = from(left + s.x / scale - 48, w), y = from(top + s.y / scale - 48, h);
+        return { source: GlassPaper.source, full: Qt.size(w, h),
+            rect: Qt.rect(x, y, to(left + (s.x + s.width) / scale + 48, w) - x, to(top + (s.y + s.height) / scale + 48, h) - y) };
+    }
+    // Another wallpaper: the last one stays until the new one is known
+    onCutWantedChanged: if (cutWanted !== null && JSON.stringify(cutWanted) !== JSON.stringify(cutting)) cutting = cutWanted
+    readonly property bool cuts: strip !== null && Options.liquid
     Image {
         id: wallImage
         visible: false
         // Nothing is read with no plate to draw (the dock's default): each screen's dock held the wallpaper at its
         // width, and took the windows under it again at every change of window. `under` waits for this one.
         source: plate.lentPaper === null && plate.opacity > 0 && plate.reads && plate.screen !== null && WallpaperFile.path !== ""
-            ? "file://" + WallpaperFile.path.split("/").map(encodeURIComponent).join("/") : ""
+            ? plate.cuts ? plate.cutting?.source ?? "" : GlassPaper.source : ""
+        sourceClipRect: plate.cuts && plate.cutting !== null ? plate.cutting.rect : undefined
+        onStatusChanged: if (status === Image.Ready) plate.cutDrawn = plate.cuts ? plate.cutting : null
         sourceSize.width: plate.screen?.width ?? 1280   // sharp: what is behind the clear glass is not blurred
         mipmap: true   // the solid materials' Clear reads it blurred
         asynchronous: true
@@ -153,10 +174,14 @@ Item {
             readonly property point place: plate.place
             readonly property Item paper: plate.wallpaper
             readonly property vector4d wall: {
-                const w = Math.max(1, plate.wallpaper.implicitWidth), h = Math.max(1, plate.wallpaper.implicitHeight);
+                const cut = plate.lentPaper === null ? plate.cutDrawn : null;
+                const w = Math.max(1, cut?.full.width ?? plate.wallpaper.implicitWidth), h = Math.max(1, cut?.full.height ?? plate.wallpaper.implicitHeight);
                 const sw = plate.screen?.width ?? 1, sh = plate.screen?.height ?? 1;
                 const scale = Math.max(sw / w, sh / h), x = 1 / (w * scale), y = 1 / (h * scale);
-                return Qt.vector4d((1 - sw * x) / 2, (1 - sh * y) / 2, x, y);
+                const left = (1 - sw * x) / 2, top = (1 - sh * y) / 2;
+                if (!cut) return Qt.vector4d(left, top, x, y);
+                const r = cut.rect;   // of the whole, from the part that was read
+                return Qt.vector4d((left * w - r.x) / r.width, (top * h - r.y) / r.height, x * w / r.width, y * h / r.height);
             }
             fragmentShader: Qt.resolvedUrl(turn < 1 ? "../common/liquidturn.frag.qsb" : "../common/liquid.frag.qsb")
         }

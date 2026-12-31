@@ -200,6 +200,7 @@ PanelWindow {
         place: Qt.point(panel.origin.x + x, panel.origin.y + y)
         free: panel.free
         underPart: Place.box(panel.side, 0, 0, panel.screenLength, panel.reach + 48, panel.screen.width, panel.screen.height)
+        strip: underPart
     }
 
     AppShelf {
