@@ -36,10 +36,11 @@ layout(std140, binding = 0) uniform buf {
 // Distance to the edge of the glass, negative inside. It goes on above the top.
 float plate(vec2 p, vec4 g) {
     vec2 low = vec2(g.x, g.z), high = vec2(g.y, min(g.w, glass.y)), wide = 0.5 * (high - low);
-    if (wide.y < 0.5 || wide.x < 0.5) return 1e4;
+    float gone = 1e4 * step(min(wide.x, wide.y), 0.5);   // no `if` on what moves: see `paper` in hang.frag
+    wide = max(wide, 0.5);
     float r = min(radius, min(wide.x, wide.y));
     vec2 q = abs(p - 0.5 * (low + high)) - wide + r;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r + gone;
 }
 float edge(vec2 p) {
     if (separate > 0.0 && slabs > 0.0) {

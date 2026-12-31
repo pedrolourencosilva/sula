@@ -51,6 +51,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 piece0;      // what hangs: left, right, bottom, radius of its corners. None with a radius under 0
     vec4 piece1;
     vec4 piece2;
+    float loaded;     // the wallpaper is there: `seen` without its way, for what an `if` reads
     float slabs;      // alone: how many plates it is cut into, 0 for one whole piece
     vec4 slab0;       // left, right, top, bottom
     vec4 slab1;       // left, right, top, bottom
@@ -91,10 +92,11 @@ float one(vec2 p, vec4 g, float least) {   // the bar and a piece; inside, corne
 }
 float plate(vec2 p, vec4 g, float least) {   // one of the plates, uncovered as the whole grows
     vec2 low = vec2(g.x, g.z), high = vec2(g.y, min(g.w, piece0.z)), half_ = 0.5 * (high - low);
-    if (half_.y < 0.5 || half_.x < 0.5) return 1e4;
+    float gone = 1e4 * step(min(half_.x, half_.y), 0.5);   // not yet uncovered. No `if`: see `paper`
+    half_ = max(half_, 0.5);
     float r = min(max(piece0.w, least), min(half_.x, half_.y));
     vec2 q = abs(p - 0.5 * (low + high)) - half_ + r;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r + gone;
 }
 float sdf(vec2 p, float least) {
     if (alone > 0.0 && slabs > 0.0) {
@@ -113,9 +115,10 @@ float sdf(vec2 p, float least) {
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
     }
     float d = p.y;
-    if (piece0.w >= 0.0) d = min(d, one(p, piece0, least));
-    if (piece1.w >= 0.0) d = min(d, one(p, piece1, least));
-    if (piece2.w >= 0.0) d = min(d, one(p, piece2, least));
+    // No `if` on whether there is one: its corners grow as it opens (see `paper`)
+    d = min(d, mix(one(p, piece0, least), 1e4, step(piece0.w, -0.5)));
+    d = min(d, mix(one(p, piece1, least), 1e4, step(piece1.w, -0.5)));
+    d = min(d, mix(one(p, piece2, least), 1e4, step(piece2.w, -0.5)));
     return mix(d, p.y, leave);
 }
 vec3 wallpaper(vec2 p, float level) {
@@ -126,10 +129,9 @@ vec3 wallpaper(vec2 p, float level) {
     return c;
 }
 vec3 paper(vec2 p, float level) {
-    if (alone > 0.0) {   // detached: the selected optic's own backdrop until the wallpaper has come, then it fades in
-        if (seen <= 0.0) return fallbackBackdrop.rgb;
-        if (seen < 1.0) return mix(fallbackBackdrop.rgb, wallpaper(p, level), seen);
-    }
+    // Detached: the selected optic's own backdrop until the wallpaper has come, then it fades in. With no `if` on `seen`: Mesa compiles
+    // the shader again for each value of a uniform that an `if` reads. With those that move on a spring, opening took four times the CPU.
+    if (alone > 0.0) return mix(fallbackBackdrop.rgb, wallpaper(p, level), seen);
     return wallpaper(p, level);
 }
 vec3 desk(vec2 p, float level) { return textureLod(screenshot, onto(p, view), level).rgb; }
@@ -302,7 +304,7 @@ void main() {
     float d = sdf(p, 0.0);
     float cover = clamp(0.5 - d * density, 0.0, 1.0);
     if (cover <= 0.0) { fragColor = vec4(0.0); return; }
-    if (now > 0.5 && (seen > 0.0 || alone > 0.0)) {
+    if (now > 0.5 && (loaded > 0.0 || alone > 0.0)) {
         trialOptic(p, d, cover);
 #ifdef TURN
         if (turn < 1.0 && opticFrom > 0.5) {

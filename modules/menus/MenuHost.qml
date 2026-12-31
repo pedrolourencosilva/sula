@@ -263,12 +263,6 @@ Scope {
                 value: host.place ? panel.above || host.place.y + host.place.height + Theme.menuListHeight > panel.screen.height
                     : host.side === "bottom" || host.upright && host.center + Theme.menuListHeight > panel.room
             }
-            Binding {   // for what draws with the pictures of the glass (Tile), and where the menu is on the screen
-                target: body.item?.pane !== undefined ? body.item : null
-                property: "pane"
-                value: glass.pane
-            }
-            Binding { target: body.item?.pane !== undefined ? body.item : null; property: "origin"; value: Qt.point(panel.at.x + area.x + body.x, panel.at.y + area.y + body.y) }
             Binding { target: body.item?.apart !== undefined ? body.item : null; property: "apart"; value: panel.apart }   // cut into plates once it is off the bar
             Binding { target: body.item?.popup ?? null; property: "origin"; value: Qt.point(panel.at.x, panel.at.y) }
 
@@ -290,8 +284,12 @@ Scope {
                 b: panel.menuHeight
                 opacity: reveal.veil() * host.tail
                 c: panel.corner
-                // Those of the menu, along the bar and away from it
-                plates: Place.plates(host.side, (body.item?.plates ?? []).map(p => Qt.rect(p.x + body.x, p.y + body.y, p.width, p.height)), area.width, area.height)
+                // Those of the menu, along the bar and away from it. By its whole height and not by what shows of it, which would make
+                // them again in each frame of the reveal
+                plates: {
+                    const plates = body.item?.plates ?? [];
+                    return Place.plates(host.side, panel.above && plates.length > 0 ? plates.map(p => Qt.rect(p.x, p.y + body.y, p.width, p.height)) : plates, heightSpring.value, heightSpring.value);
+                }
             }
 
             Item {

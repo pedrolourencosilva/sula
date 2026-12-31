@@ -39,7 +39,6 @@ Item {
     // Drawn by the CPU (the password prompt) there are no shaders: a flat plate, with Hyprland's blur behind
     readonly property bool fluid: Options.liquid && GraphicsInfo.api !== GraphicsInfo.Software
 
-    readonly property HangGlass pane: fluid ? liquid.item : null   // for what is drawn with the same pictures (Tile)
     readonly property bool settled: !fluid || (liquid.item?.settled ?? true)   // see GlassReady
 
     visible: b > 0   // with no height, its outline would still be a line
