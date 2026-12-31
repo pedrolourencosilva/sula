@@ -16,7 +16,8 @@ Scope {
     property bool busy: false       // from the lift until it is in its place
     property bool held: false
     property bool drawn: false      // it shows in the hand: gone from its plate
-    property bool placed: false     // and in its place
+    property bool ready: false      // let go, the real one is drawn where it goes, unseen
+    property bool placed: false     // and it is there: that one shows
     property string source: ""      // the window it came from
     property var list: []           // the widgets, with it out of its plate
     property var plate: null        // what is held
@@ -27,28 +28,40 @@ Scope {
     property point at               // its corner, held
     property var landing: null
     property date now
+    property var landed: []       // what was held, as the file has it now
+    property bool lights: false     // pointed at, it is lit: held too, or it went dark and lit up again as it was let go
+    property int hot: -1            // which of the plate
+    property point pointer
     readonly property bool several: (plate?.members.length ?? 0) > 1
 
     // `widget`: the one under the pointer; `whole`: all of its plate. `from`: where the pointer was pressed, on the screen
-    function lift(key, widget, whole, from, time) {
+    function lift(key, widget, whole, from, time, opens) {
         if (held) return false;
         const all = Widgets.shown(screen), index = all.findIndex(one => Widgets.same(one, widget));
         if (index < 0) return false;
-        if (busy) leave();   // the last one is in the file already: it is there at once
         const before = Widgets.plates(all).find(plate => plate.members.some(m => m.index === index));
         list = whole ? all : Widgets.loosen(all, index);
-        const plates = Widgets.plates(list);
-        plate = plates.find(plate => plate.members.some(m => m.index === index));
+        const plates = Widgets.plates(list), taken = plates.find(plate => plate.members.some(m => m.index === index));
+        // The same one, before it was in its place: it is taken from where it is
+        const looks = one => one.members.map(m => [m.widget.kind, m.widget.version, m.widget.size, m.widget.value, m.x, m.y].join()).join(" ");
+        const again = busy && plate !== null && looks(plate) === looks(taken);
+        const spot = Qt.point(goX.value, goY.value);
+        if (busy && !again) leave();
+        plate = taken;
         others = plates.filter(one => one !== plate);
         rest = others.filter(one => one.members.some(m => before.members.some(b => b.index === m.index)))
             .map(one => ({ place: Widgets.box(one, screen), lines: Widgets.lines(one), members: one.members.map(m => all[m.index]) }));
         home = Widgets.box(plate, screen);
-        grab = Qt.point(from.x - home.x, from.y - home.y);
-        at = Qt.point(home.x, home.y);
+        at = again ? spot : Qt.point(home.x, home.y);
+        grab = Qt.point(from.x - at.x, from.y - at.y);
+        lights = opens;
+        hot = plate.members.findIndex(m => m.index === index);
+        pointer = from;
         now = time;
         source = key;
         landing = null;
-        drawn = false;
+        if (!again) drawn = false;
+        ready = false;
         placed = false;
         busy = true;
         held = true;
@@ -58,6 +71,7 @@ Scope {
     }
     function move(p) {   // it stays on its screen
         if (!held) return;
+        pointer = p;
         at = Qt.point(Math.max(0, Math.min(screen.width - home.width, p.x - grab.x)), Math.max(0, Math.min(screen.height - home.height, p.y - grab.y)));
         landing = Widgets.landing([plate.columns, plate.rows], at, others, screen);
     }
@@ -65,9 +79,12 @@ Scope {
         if (!held) return;
         if (landing) {
             home = landing.rect;
-            Widgets.put(screen.name, Widgets.landed(list, plate.members.map(m => m.index), landing));
+            const next = Widgets.landed(list, plate.members.map(m => m.index), landing);
+            landed = plate.members.map(m => next[m.index]);
+            Widgets.put(screen.name, next);
         }
         cancel();
+        hot = plate.members.findIndex(m => over(Widgets.inside(m), home));
     }
     function cancel() {   // back to where it was
         if (!held) return;
@@ -75,10 +92,16 @@ Scope {
         held = false;
         goX.letGo();
         goY.letGo();
+        Qt.callLater(desktop.settle);
     }
-    function arrived() { if (busy && !held && !placed && !goX.running && !goY.running) desktop.settle(); }
-    function settled() { if (busy && !held) placed = true; }   // the real one is drawn under it
-    function leave() { busy = false; placed = false; drawn = false; source = ""; desktop.follow(); }
+    function arrived() { if (busy && !held && ready && !goX.running && !goY.running) placed = true; }
+    function settled() { ready = true; arrived(); }
+    function leave() { busy = false; placed = false; ready = false; drawn = false; source = ""; landed = []; desktop.follow(); }
+    function isHeld(widget) { return landed.some(one => Widgets.same(one, widget)); }
+    function over(part, place) {   // the pointer, over a part of a plate
+        const x = pointer.x - place.x - part.x, y = pointer.y - place.y - part.y;
+        return x >= 0 && y >= 0 && x < part.width && y < part.height;
+    }
 
     HandSpring { id: goX; moves: true; target: hand.held ? hand.at.x : hand.home.x; onTargetChanged: if (hand.held) carry(); onRunningChanged: if (!running) Qt.callLater(hand.arrived) }
     HandSpring { id: goY; moves: true; target: hand.held ? hand.at.y : hand.home.y; onTargetChanged: if (hand.held) carry(); onRunningChanged: if (!running) Qt.callLater(hand.arrived) }
@@ -190,17 +213,17 @@ Scope {
                 }
                 Repeater {
                     model: hand.plate?.members ?? []
-                    WidgetFace {
+                    Item {
+                        id: one
                         required property var modelData
+                        required property int index
                         readonly property rect spot: Widgets.inside(modelData)
                         x: air.pad + spot.x
                         y: air.pad + spot.y
                         width: spot.width
                         height: spot.height
-                        widget: modelData.widget
-                        now: hand.now
-                        covered: false
-                        joined: hand.several
+                        WidgetFace { anchors.fill: parent; widget: one.modelData.widget; now: hand.now; covered: false; joined: hand.several }
+                        WidgetLight { plate: hand.plate; part: one.modelData; on: hand.lights && hand.hot === one.index }
                     }
                 }
             }

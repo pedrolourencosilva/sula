@@ -15,13 +15,14 @@ Scope {
     onListChanged: follow()
     Component.onCompleted: follow()
 
-    // Moved by hand (WidgetHand): each plate that changed gets a new window, and the old ones go once it is drawn. Changing the old
+    // Let go by the hand (WidgetHand), at once, so that it can be taken again before it is there: each plate that changed gets a new window, and the old ones go once it is drawn. Changing the old
     // one instead showed it in its new place with its old size, for a frame.
     readonly property WidgetHand hand: WidgetHand { desktop: scope }
     property var coming: []
     property var going: []
     function settle() {
-        if (going.length || coming.length) return;
+        if (going.length || coming.length) retire();
+        hand.ready = false;
         const left = [...list], next = Object.assign({}, found), stay = [];
         for (const key of keys) {
             const at = left.findIndex(plate => Widgets.same(plate, found[key]));

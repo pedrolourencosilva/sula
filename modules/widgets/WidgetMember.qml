@@ -13,7 +13,8 @@ Item {
     readonly property rect at: Widgets.inside(modelData)
     readonly property var kept: window.rest.find(plate => plate.members.some(one => Widgets.same(one, widget))) ?? null   // where it stays, as others leave
     readonly property bool joined: (kept ?? window.plate).members.length > 1
-    opacity: window.lifted && !kept ? 0 : 1
+    readonly property bool lands: window.lands && window.desktop.hand.isHeld(widget)   // still on its way here
+    opacity: window.lifted && !kept || lands && !window.desktop.hand.placed ? 0 : 1
     x: at.x
     y: at.y
     width: at.width
@@ -29,12 +30,7 @@ Item {
     MenuHost { id: menus; window: member.window; place: Qt.rect(member.window.place.x + member.x, member.window.place.y, member.width, member.window.place.height) }
     MouseArea {   // as far as the line between two of them
         id: press
-        readonly property int more: Theme.widgetGap / 2
-        readonly property bool toLeft: member.modelData.x > 0
-        readonly property bool toRight: member.modelData.x + member.modelData.width < member.window.plate.columns
-        readonly property bool toTop: member.modelData.y > 0
-        readonly property bool toBottom: member.modelData.y + member.modelData.height < member.window.plate.rows
-        anchors { fill: parent; leftMargin: toLeft ? -more : 0; rightMargin: toRight ? -more : 0; topMargin: toTop ? -more : 0; bottomMargin: toBottom ? -more : 0 }
+        anchors.fill: light
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         function spot(e) {   // on the screen
@@ -53,7 +49,7 @@ Item {
             if (!dragged) {
                 if (Math.hypot(p.x - from.x, p.y - from.y) < 6) return;   // as in Edit
                 const place = member.window.place, whole = Widgets.middle(member.window.plate, from.x - place.x, from.y - place.y);
-                if (!hand.lift(member.window.modelData, member.widget, whole, from, member.window.now)) return;
+                if (!hand.lift(member.window.modelData, member.widget, whole, from, member.window.now, member.opens)) return;
                 dragged = true;
                 Menus.abandon();
             }
@@ -82,16 +78,12 @@ Item {
         covered: member.window.covered
         joined: member.joined
     }
-    Rectangle {   // over all of it, as a cover hides the plate
-        anchors.fill: press
-        topLeftRadius: press.toLeft || press.toTop ? 0 : Theme.menuRadius
-        topRightRadius: press.toRight || press.toTop ? 0 : Theme.menuRadius
-        bottomLeftRadius: press.toLeft || press.toBottom ? 0 : Theme.menuRadius
-        bottomRightRadius: press.toRight || press.toBottom ? 0 : Theme.menuRadius
-        color: Theme.highlight
-        opacity: lit.value
-        visible: opacity > 0
-        QuickSpring { id: lit; quick: true; target: member.opens && (press.containsMouse || menus.open) ? 1 : 0 }
+    WidgetLight {
+        id: light
+        plate: member.window.plate
+        part: member.modelData
+        // Just let go under the pointer, it is lit already in the hand
+        on: member.opens && (press.containsMouse || menus.open || member.lands && member.window.desktop.hand.over(member.at, member.window.place))
     }
     Component { id: calendarMenu; CalendarMenu {} }
     Component { id: mediaMenu; MediaMenu { player: Players.current } }

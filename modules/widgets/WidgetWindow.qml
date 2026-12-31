@@ -35,8 +35,10 @@ PanelWindow {
     SystemClock { id: time; precision: SystemClock.Minutes; onDateChanged: panel.tell() }
     onCoveredChanged: tell()
     // Something of it is in the hand: what stays shows as it will be
-    readonly property bool lifted: desktop.hand.drawn && desktop.hand.source === modelData
+    readonly property bool lifted: desktop.hand.drawn && !desktop.hand.placed && desktop.hand.source === modelData
     readonly property var rest: lifted ? desktop.hand.rest : []
+    // Or it is on its way here: it takes the pointer already, but shows only once it is in its place
+    readonly property bool lands: desktop.hand.busy && !desktop.hand.held && (plate?.members.some(m => desktop.hand.isHeld(m.widget)) ?? false)
     Connections {   // new: drawn, the old ones may go (WidgetDesktop.settle)
         target: panel.desktop.coming.includes(panel.modelData) ? face.Window.window : null
         property int swaps: 0
@@ -74,7 +76,7 @@ PanelWindow {
         y: place.y - panel.place.y
         place: panel.rest[0]?.place ?? panel.place
         lines: panel.rest[0]?.lines ?? (panel.plate ? Widgets.lines(panel.plate) : [])
-        opacity: panel.lifted && !panel.rest.length ? 0 : panel.there
+        opacity: panel.lifted && !panel.rest.length || panel.lands && !panel.desktop.hand.placed && panel.plate.members.every(m => panel.desktop.hand.isHeld(m.widget)) ? 0 : panel.there
         scale: 1 - 0.3 * away.still(0)
     }
     Repeater {   // apart, those that stay may be more than one
