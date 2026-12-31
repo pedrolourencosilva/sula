@@ -35,32 +35,49 @@ PictureFade {
             down: panel.y
             extent: panel.width
             pieces: [Qt.vector4d(panel.x, panel.x + panel.width, panel.height, panel.radius)]
+            plates: panel.plated ? [Qt.vector4d(panel.x, panel.x + panel.cut, 0, panel.height), Qt.vector4d(panel.x + panel.cut + panel.gap, panel.x + panel.width, 0, panel.height)] : []
         }
     }
     Rectangle {
         id: panel
+        readonly property bool plated: Place.apart > 0.5   // off the bar, the side and the page are plates of their own (SettingsPages)
+        readonly property real gap: Theme.settingsButtonRadius / 2
+        readonly property real cut: Theme.settingsTileGap * 1.5 + side.width - gap / 2
         readonly property bool fluid: Options.liquid && GraphicsInfo.api !== GraphicsInfo.Software
         x: preview.between(0.255, 0.515)
         anchors.verticalCenter: parent.verticalCenter
         width: preview.between(0.49, 0.42)
         height: preview.height * 0.73
         radius: Theme.settingsRadius
-        color: fluid ? "transparent" : BarTone.window
-        border.width: fluid ? 0 : 1
+        color: fluid || plated ? "transparent" : BarTone.window
+        border.width: fluid || plated ? 0 : 1
         border.color: Options.blur ? Theme.outline : Theme.hairline
 
+        Repeater {
+            model: panel.plated && !panel.fluid ? 2 : 0
+            Rectangle {
+                required property int index
+                x: index * (panel.cut + panel.gap)
+                width: index === 0 ? panel.cut : panel.width - x
+                height: panel.height
+                radius: panel.radius
+                color: BarTone.window
+                border.color: panel.border.color
+            }
+        }
         Row {
             anchors.fill: parent
             anchors.margins: Theme.settingsTileGap
             spacing: Theme.settingsTileGap
             Column {
+                id: side
                 width: parent.width * 0.28
                 spacing: Theme.settingsButtonRadius
                 Repeater {
                     model: 4
                     Rectangle {
                         required property int index
-                        width: parent.width
+                        width: parent.width - (panel.plated ? (Theme.settingsTileGap + panel.gap) / 2 : 0)   // as far from both sides
                         height: Theme.settingsLinePad / 1.5
                         radius: height / 2
                         color: index === 0 ? Theme.dimmed : Theme.highlight
@@ -71,7 +88,7 @@ PictureFade {
                 width: parent.width * 0.72 - parent.spacing
                 height: parent.height
                 radius: Theme.settingsButtonRadius
-                color: Theme.highlight
+                color: panel.plated ? "transparent" : Theme.highlight
                 Icon { anchors.centerIn: parent; path: Icons.sula; size: Theme.extraLargeIconSize }
             }
         }
