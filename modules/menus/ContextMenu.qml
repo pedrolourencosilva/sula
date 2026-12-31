@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.common
 import qs.common.options
@@ -157,8 +158,10 @@ PopupWindow {
     property bool waited: false
     readonly property bool liquid: Options.liquid
     readonly property bool apple: ["regular4", "regular4soft", "light", "dark", "tinted"].includes(Options.liquidOptic)   // drawn by thick.frag
-    readonly property bool ready: !liquid || waited || (capture.item?.hasContent ?? false)
-    Timer { running: (menu.open || menu.coming) && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // no picture: plain tone
+    // A new window is drawn at a whole scale (2) until Hyprland tells it the one of the screen (1.5): shown before that, its first frame was blurred
+    readonly property bool scaled: Math.abs(devicePixelRatio - (Hyprland.monitorFor(screen)?.scale ?? devicePixelRatio)) < 0.02
+    readonly property bool ready: waited || scaled && (!liquid || (capture.item?.hasContent ?? false))
+    Timer { running: (menu.open || menu.coming) && !menu.ready; interval: 150; onTriggered: menu.waited = true }   // never holds it for longer; no picture: plain tone
 
     MenuReveal { id: reveal; target: menu.open && menu.ready && menu.drawing === 0 ? 1 : 0; onValueChanged: menu.move() }
 
