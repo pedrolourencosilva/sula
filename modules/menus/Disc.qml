@@ -28,13 +28,12 @@ Item {
     function between(a, b) { return Qt.rgba(a.r + (b.r - a.r) * glow, a.g + (b.g - a.g) * glow, a.b + (b.b - a.b) * glow, a.a + (b.a - a.a) * glow); }
     opacity: enabled ? 1 : 0.4
     Spring { id: lit; target: disc.on ? 1 : 0 }
-    QuickSpring { id: hover; quick: true; target: disc.pointed || disc.turned ? 1 : 0 }
+    QuickSpring { id: hover; atOnce: disc.bare; quick: !disc.bare; target: disc.pointed || disc.turned ? 1 : 0 }
 
-    Rectangle {   // the part that can be clicked, in a group
+    SelectionBox {   // the part that can be clicked, in a group
         visible: disc.bare
         anchors { fill: parent; margins: 4 }
         radius: Theme.controlTileRadius - 1
-        color: Theme.highlight
         opacity: hover.value * (1 - disc.glow)
     }
     Rectangle {

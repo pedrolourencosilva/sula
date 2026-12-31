@@ -24,12 +24,14 @@ Item {
         readonly property bool takesKeys: link.enabled
         readonly property bool pointed: mouse.containsMouse && !Menus.keyed && !disc.pointed || picked
         function press() { link.show(); }
-        QuickSpring { id: hover; quick: true; target: rest.pointed ? 1 : 0 }
-        Rectangle {
+        QuickSpring { id: hover; atOnce: true; target: rest.pointed ? 1 : 0 }
+        PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
+        SelectionBox {
+            id: box
             anchors { fill: parent; margins: 3 }
             radius: Theme.controlTileRadius
-            color: Theme.highlight
-            opacity: hover.value
+            opacity: hover.value * push.shade
+            transform: Scale { origin.y: box.height / 2; yScale: push.factor }
         }
         MouseArea {
             id: mouse
