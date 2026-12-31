@@ -5,7 +5,7 @@ import qs.common
 import qs.common.state
 
 // A click anywhere else on this screen closes the menu, and with the right button opens the one of what is there;
-// the other screens go on as usual. It also keeps the pointer off the windows, which would take the keyboard, and
+// and with the left one on a widget its menu (Menus.swap); the other screens go on as usual. It also keeps the pointer off the windows, which would take the keyboard, and
 // Escape with it. Made before the menu, so that it lies under it (Hyprland stacks layers in the order they come).
 PanelWindow {
     id: catcher
@@ -28,8 +28,11 @@ PanelWindow {
         acceptedButtons: Qt.AllButtons
         onPressed: e => {
             const from = Place.inset(catcher.screen, catcher.width, catcher.height);
-            catcher.host.close();
-            if (e.button === Qt.RightButton) Menus.again(catcher.screen, Qt.point(from.x + e.x, from.y + e.y));
+            const at = Qt.point(from.x + e.x, from.y + e.y);
+            // From one menu to another of the same bar it slides, so that one is not closed first
+            const next = e.button === Qt.LeftButton && catcher.host.swaps ? Menus.swap(catcher.screen, at) : null;
+            if (next !== catcher.host) catcher.host.close();
+            if (e.button === Qt.RightButton) Menus.again(catcher.screen, at);
         }
     }
 }

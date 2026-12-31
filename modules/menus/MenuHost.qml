@@ -19,6 +19,7 @@ Scope {
     property Item openItem: null       // item whose menu is open (null = closed)
     property Component content: null   // what the menu shows
     readonly property bool open: openItem !== null
+    readonly property bool swaps: true   // for its catcher: a left click on a widget goes on to the menu of that one
     readonly property string side: place ? "top" : Place.bar
     readonly property bool upright: Place.isUpright(side)
     // It came by itself (a device that asks to pair): it takes neither the keyboard nor the clicks elsewhere,

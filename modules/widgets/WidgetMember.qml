@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
 import qs.modules.menus
+import qs.pieces
 import qs.services
 import qs.common.state
 
@@ -68,8 +69,28 @@ Item {
             else if (member.opens && member.chosen) member.chosen.host.toggle(member.chosen.item, member.chosen.content);
         }
     }
+    Connections {   // the click did not get here: a menu was open
+        target: Menus
+        function onOverWidget(ask) {
+            if (ask.host || ask.screen !== member.window.screen || !member.opens || Arrange.screen === ask.screen.name) return;
+            const place = member.window.place, pad = member.window.pad;
+            const p = press.mapFromItem(member.window.contentItem, ask.at.x - place.x + pad, ask.at.y - place.y + pad);
+            if (!press.contains(p) || Dock.over(ask.screen, Qt.rect(ask.at.x, ask.at.y, 1, 1))) return;   // or on a window over it
+            let at = press.mapToItem(face, p.x, p.y);
+            for (let item = face; item; ) {   // on a button of its own it only closes the menu
+                if (item instanceof IconButton) return;
+                const inner = item.childAt(at.x, at.y);
+                if (inner) at = item.mapToItem(inner, at.x, at.y);
+                item = inner;
+            }
+            member.choose();
+            ask.host = member.chosen.host;
+            member.chosen.host.toggle(member.chosen.item, member.chosen.content);
+        }
+    }
     PressSpring { id: push; held: press.pressed && press.pressedButtons === Qt.LeftButton && !press.dragged && member.opens; contentSize: member.height }
     WidgetFace {   // over the press, for its own buttons
+        id: face
         anchors.fill: parent
         scale: push.factor
         opacity: push.shade

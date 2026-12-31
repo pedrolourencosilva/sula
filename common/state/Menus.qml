@@ -53,6 +53,15 @@ Singleton {
         if (!ask.taken) overDesktop(ask);
     }
 
+    // A left click outside a menu only closes it, but one on a widget that opens a menu goes on to that one, as between the items of the bar.
+    // It gives the MenuHost that took it, or null.
+    signal overWidget(var ask)
+    function swap(screen, at) {
+        const ask = { screen: screen, at: at, host: null };
+        overWidget(ask);
+        return ask.host;
+    }
+
     // Another workspace is on this screen: what was opened over the last one closes
     signal left(string screenName)
     Variants {
