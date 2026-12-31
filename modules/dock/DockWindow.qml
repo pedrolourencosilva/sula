@@ -201,6 +201,7 @@ PanelWindow {
 
     AppGlass {   // the glass, off the edge
         id: glass
+        day: Theme.dockDay
         readonly property real half: extent.value * panel.squeeze / 2 + Theme.dockPadding
         readonly property real begin: panel.moved(-half)
         readonly property real length: panel.moved(half) - begin

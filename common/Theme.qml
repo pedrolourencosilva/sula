@@ -24,6 +24,8 @@ Singleton {
     readonly property real liquidWhite: 0.04   // a trace of white over all of it
     readonly property real liquidRim: 0.7      // the light on the edge
     readonly property real liquidGlow: 0.03    // the light that comes in through it, and fades to the middle
+    readonly property real liquidDay: 58/255   // the light it adds in Light, as Apple's dock in light mode: the switcher, with dark names on it
+    readonly property real dockDay: 45/255     // and in the dock, which has no text: a little darker
     readonly property int liquidAround: 40    // how far around a menu it takes the colours it reflects
     // Of the bar and menus (Options.liquid), which have text on them
     readonly property real liquidBarBezel: 24   // the width of their round edge, which fades into the middle

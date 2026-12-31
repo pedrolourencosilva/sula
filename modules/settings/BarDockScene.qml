@@ -185,6 +185,7 @@ PictureFade {
             opacity: scene.within(Dock.plate)
             visible: opacity > 0
             width: dock.plateWidth; height: dock.plateHeight
+            day: Theme.dockDay
             radius: dock.thick * Theme.dockRadius / Theme.dockHeight
             screen: scene.screen
             place: Qt.point(dock.x + x, dock.y + y)

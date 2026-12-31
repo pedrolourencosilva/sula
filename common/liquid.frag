@@ -30,6 +30,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 behindMap;   // uv = behindMap.xy + screen point * behindMap.zw
     float painted;    // the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
                       // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's dock, 4 its light mode
+    float day;        // the light Apple's dock adds in its light mode (Theme.liquidDay)
     vec4 hue;         // black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
     float turn;       // while the material changes: how far the new look is over the one before, which is these two
     float paintedFrom;
@@ -103,11 +104,11 @@ void draw() {
             }
         c /= sum;
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        bool day = paintedNow > 3.5;   // its light mode
-        float tone = 0.65 * l + (day ? 58.0 : 20.0) / 255.0;
-        if (names > 0.0) tone = day ? max(tone, 0.8 - 0.28 * (0.8 - tone)) : min(tone, 0.2 + 0.28 * (tone - 0.2));   // even enough for the names, dark or white (4.5:1)
+        bool light = paintedNow > 3.5;   // its light mode
+        float tone = 0.65 * l + (light ? day : 20.0 / 255.0);
+        if (names > 0.0) tone = light ? max(tone, 0.8 - 0.28 * (0.8 - tone)) : min(tone, 0.2 + 0.28 * (tone - 0.2));   // even enough for the names, dark or white (4.5:1)
         c = clamp(vec3(tone) + 0.93 * (c - l), 0.0, 1.0);
-        if (names > 0.0 && !day) c *= 1.0 - 0.35 * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
+        if (names > 0.0 && !light) c *= 1.0 - 0.35 * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
         c = c * (1.0 - tint.a) + tint.rgb;   // a colour of its own, when one is given
         c = mix(c, vec3(1.0), 0.21 * (1.0 - smoothstep(0.5, 1.3, -d)));
         fragColor = mix(under, vec4(c, 1.0) * bend, cover) * qt_Opacity;

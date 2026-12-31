@@ -15,6 +15,7 @@ Item {
     property bool liquid: Options.liquid
     property color tint: Options.liquid ? "transparent" : BarTone.menu   // the colour of the glass, and how solid it is: none of the material's
     property real shadow: Theme.liquidShadow
+    property real day: Theme.liquidDay     // the light it adds in Light
     property real names: 0                 // the height at the bottom with text on it, which is darker
     property real bend: 1                  // it takes form with its edge, more than by fading in
     // Options.dockOptic "clear": Apple's Clear, the wallpaper bent at the edge. Needs where it is on the screen,
@@ -159,6 +160,7 @@ Item {
             readonly property real clearOptic: plate.bends ? 1 : 0
             readonly property real painted: plate.painted
             readonly property real turn: plate.turn
+            readonly property real day: plate.day
             readonly property real paintedFrom: plate.paintOf(plate.lookFrom)
             readonly property real clearFrom: plate.lookFrom === "clear" ? 1 : 0
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))
