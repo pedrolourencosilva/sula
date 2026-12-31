@@ -151,6 +151,8 @@ Singleton {
     readonly property int scrollLineHeld: 7    // under the pointer, to be dragged
     readonly property int scrollLineGap: 3     // from the side of the list
     readonly property int scrollLineLeast: 28  // the shortest, in a very long list
+    readonly property int wheelStep: 120       // how far a list goes for each notch of a mouse wheel, as in browsers
+    readonly property real wheelTime: 0.28     // s: how long it takes
     readonly property real scrollFriction: 3   // how fast a list slows down after the fingers leave the touchpad: a third of its speed is left after 0.37 s
     readonly property int scrollRecent: 80     // ms: how long before that counts for its speed
     readonly property int scrollLeast: 12      // pixels a second: slower than this, it stands still

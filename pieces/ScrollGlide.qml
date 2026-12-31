@@ -28,6 +28,7 @@ Item {
         const now = Date.now();
         if (event.phase === Qt.ScrollEnd) { leave(now); return; }
         slide.stop();
+        if (event.phase === Qt.NoScrollPhase) return;   // a mouse wheel that calls itself a touchpad (Wayland)
         if (elastic) stretch(-event.pixelDelta.y);
         if (trail.length === 0) from = viewport.contentY;
         trail = trail.filter(past => now - past.when < Theme.scrollRecent).concat({ by: -event.pixelDelta.y, when: now });

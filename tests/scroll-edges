@@ -18,7 +18,7 @@ Spring 1.0 Spring.qml
 """,
     "qs/Theme.qml": """pragma Singleton
 import QtQml
-QtObject { property int settingsMargin: 20; property int scrollLine: 3; property int scrollLineHeld: 7; property int scrollLineGap: 3; property int scrollLineLeast: 28; property real scrollFriction: 3; property int scrollRecent: 80; property int scrollLeast: 12 }
+QtObject { property int settingsMargin: 20; property int scrollLine: 3; property int scrollLineHeld: 7; property int scrollLineGap: 3; property int scrollLineLeast: 28; property real scrollFriction: 3; property int scrollRecent: 80; property int scrollLeast: 12; property int wheelStep: 120; property real wheelTime: 0.28 }
 """,
     "qs/BarTone.qml": """pragma Singleton
 import QtQml
@@ -41,11 +41,29 @@ Item { id: root; width: 500; height: 400
     Item { y: 310; width: 100; height: 80   // a list that itself grows and shrinks, as CardList
         Flickable { id: card; width: 100; height: Math.min(root.count * 10, 60); contentHeight: root.count * 10; interactive: contentHeight > height
             layer.enabled: more.active; layer.effect: more.effect; ScrollEdges { id: more; viewport: card } } }
+    Flickable { id: page; x: 200; y: 310; width: 100; height: 80; contentHeight: 400
+        ScrollEdges { id: outer; viewport: page }
+        Flickable { id: inner; width: 100; height: 60; contentHeight: 200; ScrollEdges { id: within; viewport: inner } } }
     TestCase { name: "Edges"; when: windowShown
         function test_shrink() {
             for (let i = 0; i < 150; i++) { root.count = [10, 3, 12, 0, 9, 1, 40, 6][i % 8]; if (i % 3 === 0) wait(5); }
             root.count = 3; wait(30); verify(!edges.active, "no layer when it fits"); compare(edges.below, 0);
             root.count = 20; wait(30); verify(edges.active); compare(edges.below, 1); compare(edges.above, 0);
+        }
+        function test_inside() {   // the list under the pointer first; at its end the page stays, until a pause
+            mouseWheel(page, 50, 30, 0, -120); tryVerify(() => inner.contentY > 0); tryCompare(inner, "moving", false); compare(page.contentY, 0);
+            mouseWheel(page, 50, 30, 0, -120); tryCompare(inner, "moving", false); compare(inner.contentY, 140);
+            mouseWheel(page, 50, 30, 0, -120); wait(100); compare(page.contentY, 0);
+            wait(1600); mouseWheel(page, 50, 30, 0, -120); tryVerify(() => page.contentY > 0);
+        }
+        function test_wheel() {   // a notch goes as far as Theme says, several add up, and it stops at the ends
+            root.count = 40; wait(30); rows.contentY = 0; const own = rows.flickDeceleration;
+            mouseWheel(mouse, 100, 100, 0, -120); tryVerify(() => rows.contentY > 0); tryCompare(rows, "moving", false); fuzzyCompare(rows.contentY, 120, 1.5);
+            for (let i = 0; i < 3; i++) { mouseWheel(mouse, 100, 100, 0, -120); wait(40); }
+            tryCompare(rows, "moving", false); fuzzyCompare(rows.contentY, 480, 3);
+            mouseWheel(mouse, 100, 100, 0, -120); wait(60); mouseWheel(mouse, 100, 100, 0, 120); tryCompare(rows, "moving", false); verify(rows.contentY < 480, "back at once");
+            for (let i = 0; i < 20; i++) mouseWheel(mouse, 100, 100, 0, -120);
+            tryCompare(rows, "moving", false); fuzzyCompare(rows.contentY, 1600 - rows.height, 1); compare(rows.flickDeceleration, own);
         } } }
 """,
 }

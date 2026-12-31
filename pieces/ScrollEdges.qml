@@ -55,6 +55,47 @@ Rectangle {
         onWheel: e => { e.accepted = hold.running; if (hold.running) hold.restart(); }
     }
 
+    // A notch of a mouse wheel goes Theme.wheelStep, where Qt has 72 pixels and no way to say another. The list itself moves (`flick`),
+    // so what waits for its movement to start or end goes on hearing it. A touchpad is left to it: only fingers
+    // have phases, while on Wayland a wheel may tell pixels too, and call itself a touchpad.
+    MouseArea {
+        id: wheel
+        property real goal: 0        // where the notches so far take it
+        property bool rolling: false
+        property real slowing: 0     // the list's own, for a finger on a touch screen
+        property real fastest: 0
+        parent: mask.viewport.contentItem
+        z: -1   // behind what is in the list: a list or a level in it comes first
+        y: mask.viewport.originY
+        width: mask.viewport.width
+        height: Math.max(mask.viewport.height, mask.viewport.contentHeight)
+        acceptedButtons: Qt.NoButton
+        onWheel: e => { e.accepted = e.phase === Qt.NoScrollPhase && e.angleDelta.y !== 0 && mask.viewport.interactive && roll(-e.angleDelta.y / 120 * Theme.wheelStep); }
+        function roll(by) {   // whether there was somewhere to go
+            const list = mask.viewport, first = list.originY, last = first + Math.max(0, list.contentHeight - list.height);
+            const from = rolling && (goal - list.contentY) * by > 0 ? goal : list.contentY;   // turned back: from here
+            const to = Math.max(first, Math.min(last, from + by)), far = to - list.contentY;
+            if (Math.abs(far) < 0.5) return rolling;
+            if (!rolling) { slowing = list.flickDeceleration; fastest = list.maximumFlickVelocity; }
+            const speed = 2 * Math.abs(far) / Theme.wheelTime;   // slowing evenly, it stops there then
+            list.flickDeceleration = speed / Theme.wheelTime;
+            list.maximumFlickVelocity = Math.max(fastest, speed);
+            goal = to;
+            rolling = true;
+            list.flick(0, far > 0 ? -speed : speed);
+            return true;
+        }
+        Connections {
+            target: mask.viewport
+            enabled: wheel.rolling
+            function onFlickEnded() {
+                wheel.rolling = false;
+                mask.viewport.flickDeceleration = wheel.slowing;
+                mask.viewport.maximumFlickVelocity = wheel.fastest;
+            }
+        }
+    }
+
     ScrollGlide { id: glide; parent: mask.over; viewport: mask.viewport; elastic: mask.elastic }
     // The line goes in the first item around the list with room for it too: the pointer never gets to what is past the edge of its
     // own item, and beside the list the line could not be taken.
