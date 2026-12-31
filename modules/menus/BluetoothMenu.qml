@@ -80,7 +80,7 @@ Item {
     }
     onOnChanged: {
         if (!on) choosing = false;
-        else { shown = []; arrange(); }
+        else { shown = []; arrange(); if (nested) choosing = true; }
     }
 
     // Phones, computers and keyboards pair with a code: only with the pairing agent (docs/bluetooth.md).

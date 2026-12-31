@@ -11,7 +11,8 @@ import qs.pieces
 import qs.services
 import qs.common.state
 
-// Three sections: switches, brightness and volume, locking and power.
+// Wi-Fi and Bluetooth, what stays on, brightness and volume, locking and power. The list of the networks or of the devices takes
+// the place of all of it.
 Item {
     id: menu
 
@@ -28,7 +29,7 @@ Item {
     Sections { id: sections; apart: menu.apart }   // only for `blend`: the groups here are side by side too
     readonly property var plates: {
         if (apart <= 0.5) return [];
-        const w = width, h = Math.max(1, implicitHeight), y = column.y, lead = power.y + powerMode.offset;
+        const w = width, y = column.y, lead = power.y + powerMode.offset;
         const list = [
             Qt.rect(0, links.y + y, w, links.height),
             Qt.rect(0, middle.y + y, modes.width, middle.height),
@@ -45,6 +46,9 @@ Item {
     readonly property var popup: page.item?.popup ?? null
     readonly property bool wantsKeyboard: page.item?.wantsKeyboard ?? false
     property bool climbs: false
+    function closing() { page.item?.closing?.(); }   // a code to pair with, put away
+    function reopened() { page.item?.reopened?.(); }
+    onHasWifiChanged: if (!hasWifi && list === "wifi") list = ""   // unplugged: the list has no way back without it
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var adapter: Bluetooth.defaultAdapter

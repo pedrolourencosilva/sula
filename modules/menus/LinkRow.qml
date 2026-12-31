@@ -18,9 +18,13 @@ Item {
     implicitHeight: 48
     function show() { Cove.tap(); opened(); }
 
-    Item {
+    Item {   // after the disc, for the arrows (MenuKeys); its box and its clicks take the whole line
         id: rest
-        anchors.fill: parent
+        readonly property int lead: 44
+        x: lead
+        width: parent.width - lead; height: parent.height
+        readonly property bool arrow: true
+        readonly property bool turned: false
         property bool picked: false
         readonly property bool takesKeys: link.enabled
         readonly property bool pointed: mouse.containsMouse && !Menus.keyed && !disc.pointed || picked
@@ -29,21 +33,21 @@ Item {
         PressSpring { id: push; held: mouse.pressed; heldScale: Theme.menuPressScale }
         SelectionBox {
             id: box
-            anchors { fill: parent; margins: 3 }
+            anchors { fill: parent; margins: 3; leftMargin: 3 - rest.lead }
             radius: Theme.controlTileRadius
             opacity: hover.value * push.shade
             transform: Scale { origin.y: box.height / 2; yScale: push.factor }
         }
         MouseArea {
             id: mouse
-            anchors.fill: parent
+            anchors { fill: parent; leftMargin: -rest.lead }
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: link.show()
             onPressAndHold: link.show()
         }
         Column {
-            x: 52
+            x: 52 - rest.lead
             width: parent.width - x - 34
             anchors.verticalCenter: parent.verticalCenter
             Label { width: parent.width; elide: Text.ElideRight; text: link.text; font.weight: Theme.strongWeight }

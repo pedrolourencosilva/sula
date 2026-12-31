@@ -53,7 +53,7 @@ Item {
     onAvailableChanged: arrange()
     Connections {
         target: Networking
-        function onWifiEnabledChanged() { if (!Networking.wifiEnabled) menu.choosing = false; }
+        function onWifiEnabledChanged() { if (!Networking.wifiEnabled || menu.nested) menu.choosing = Networking.wifiEnabled; }
     }
 
     // Networks already in the list keep their place, so nothing moves under the pointer.
