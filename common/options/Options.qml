@@ -50,12 +50,12 @@ Singleton {
     // Reduce transparency, as a solid light colour.
     readonly property bool lightChosen: liquidChosen && choice("light")
     readonly property bool light: lightChosen
-    // The optics of the liquid glass (common/hang.frag). Every Material but Liquid sets all three; under Liquid only
-    // options.json can, as no page offers them.
+    // The optics of the liquid glass (common/hang.frag). Every Material but Liquid sets the first two; under Liquid only
+    // options.json can, as no page offers them. The dock and the switcher have one glass in all of them, lighter in Light.
     readonly property string materialOptic: light ? "light" : liquidChosen ? "" : tone === "wallpaper" ? "tinted" : "dark"
     readonly property string liquidOptic: materialOptic || choice("liquidOptic")
     readonly property string levelOptic: materialOptic || choice("levelOptic")
-    readonly property string dockOptic: materialOptic || choice("dockOptic")   // "apple": Apple's dock, with Liquid; "clear": the Clear of the material on the dock and the switcher; "light", "dark", "tinted": Apple's dock under a filter, as the other materials
+    readonly property string dockOptic: light ? "light" : choice("dockOptic")   // "apple": Apple's dock; "light": the same in its light mode; "clear": Apple's Clear
     // How much of the dark behind the light glass keeps: Apple 0.47; 0.75 here, less white.
     // options.json can try others ("lightLift")
     readonly property real lightLift: typeof file.document.lightLift === "number" ? Math.max(0.3, Math.min(0.9, file.document.lightLift)) : 0.75
@@ -103,7 +103,7 @@ Singleton {
         case "settings": return value === "menu" || value === "window";
         case "liquidOptic": return ["stock", "regular", "regular4", "regular4soft", "light", "dark", "tinted"].includes(value);
         case "levelOptic": return ["stock", "regular", "clear", "regular4", "regular4soft", "light", "dark", "tinted"].includes(value);
-        case "dockOptic": return ["apple", "stock", "clear", "light", "dark", "tinted"].includes(value);
+        case "dockOptic": return ["apple", "stock", "clear", "light"].includes(value);
         case "nightLightMode": return ["off", "night", "always"].includes(value);
         case "nightLightHeld":
             return value !== null && typeof value === "object" && typeof value.warm === "boolean" && Number.isFinite(value.until);

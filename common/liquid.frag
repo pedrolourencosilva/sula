@@ -31,11 +31,9 @@ layout(std140, binding = 0) uniform buf {
     float painted;    // the solid materials' Clear (same option): Apple's dark glass, flat, from what is behind;
                       // 1 under grey (Dark), 2 under the wallpaper's colour (Wallpaper); 3 Apple's dock, 4 its light mode
     vec4 hue;         // black glass of the liquid dock (Options.dockTint): its colour, whole; a 0 when off
-    vec4 stain;       // the filter over Apple's dock in the other materials. a: how much
-    float turn;       // while the material changes: how far the new look is over the one before, which is these three
+    float turn;       // while the material changes: how far the new look is over the one before, which is these two
     float paintedFrom;
     float clearFrom;
-    vec4 stainFrom;
 };
 layout(binding = 1) uniform sampler2D paper;
 layout(binding = 2) uniform sampler2D behind;
@@ -43,11 +41,9 @@ layout(binding = 2) uniform sampler2D behind;
 // The look being drawn. With TURN (liquidturn.frag.qsb, only while the material changes) both are, one over the other.
 #ifdef TURN
 float paintedNow, clearNow;
-vec4 stainNow;
 #else
 #define paintedNow painted
 #define clearNow clearOptic
-#define stainNow stain
 #endif
 
 vec3 seen(vec2 there, float lod) {   // what is behind a point of the screen: the wallpaper, the windows' picture, or on the way
@@ -112,8 +108,7 @@ void draw() {
         if (names > 0.0) tone = day ? max(tone, 0.8 - 0.28 * (0.8 - tone)) : min(tone, 0.2 + 0.28 * (tone - 0.2));   // even enough for the names, dark or white (4.5:1)
         c = clamp(vec3(tone) + 0.93 * (c - l), 0.0, 1.0);
         if (names > 0.0 && !day) c *= 1.0 - 0.35 * smoothstep(size.y - 2.0 * names, size.y - 0.4 * names, at.y);
-        c = c * (1.0 - stainNow.a) + stainNow.rgb;   // the filter of the other materials
-        c = c * (1.0 - tint.a) + tint.rgb;   // less transparency, from the settings: none of it at the most
+        c = c * (1.0 - tint.a) + tint.rgb;   // a colour of its own, when one is given
         c = mix(c, vec3(1.0), 0.21 * (1.0 - smoothstep(0.5, 1.3, -d)));
         fragColor = mix(under, vec4(c, 1.0) * bend, cover) * qt_Opacity;
         return;
@@ -173,10 +168,10 @@ void draw() {
 }
 void main() {
 #ifdef TURN
-    paintedNow = paintedFrom; clearNow = clearFrom; stainNow = stainFrom;
+    paintedNow = paintedFrom; clearNow = clearFrom;
     draw();
     vec4 last = fragColor;
-    paintedNow = painted; clearNow = clearOptic; stainNow = stain;
+    paintedNow = painted; clearNow = clearOptic;
     draw();
     fragColor = mix(last, fragColor, turn);
 #else

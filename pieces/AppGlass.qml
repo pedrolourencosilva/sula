@@ -13,7 +13,7 @@ Item {
     readonly property real unit: Math.min(1, thickness / full)
 
     property bool liquid: Options.liquid
-    property color tint: BarTone.liquid    // the colour of the glass, and how solid it is
+    property color tint: Options.liquid ? "transparent" : BarTone.menu   // the colour of the glass, and how solid it is: none of the material's
     property real shadow: Theme.liquidShadow
     property real names: 0                 // the height at the bottom with text on it, which is darker
     property real bend: 1                  // it takes form with its edge, more than by fading in
@@ -22,15 +22,10 @@ Item {
     property var screen: null
     property point place: Qt.point(-1, -1)
     property bool free: false
-    // "apple": Apple's dock, all of it from the pictures of what is behind, only as liquid glass. "dark", "light" and "tinted", the
-    // other materials: the same under a light filter of black, white or the wallpaper's colour
-    readonly property var wholes: ["apple", "dark", "light", "tinted"]
+    // "apple": Apple's dock, all of it from the pictures of what is behind, only as liquid glass. "light": the same in its light mode
+    readonly property var wholes: ["apple", "light"]
     readonly property string optic: wholes.includes(Options.dockOptic) && !liquid ? "stock" : Options.dockOptic
     readonly property bool whole: wholes.includes(look)   // it blurs by itself: nothing for Hyprland to do
-    function stainOf(look) {
-        return look === "dark" ? Qt.rgba(0, 0, 0, Theme.filterDark) : look === "light" ? Qt.rgba(1, 1, 1, Theme.filterLight)
-            : look === "tinted" ? Qt.alpha(BarTone.stain(look), Theme.filterTinted) : "transparent";
-    }
     readonly property bool clear: look === "clear"
     // Over windows, what is under it with no sula in it (Underneath), taken when the windows change: the strip it may
     // cover, fixed while it grows so nothing is taken again then
@@ -163,11 +158,9 @@ Item {
             readonly property color tint: plate.painted === 1 || plate.painted === 2 ? Qt.alpha(plate.tint, paintedAlpha + (1 - paintedAlpha) * behindOn) : plate.tint
             readonly property real clearOptic: plate.bends ? 1 : 0
             readonly property real painted: plate.painted
-            readonly property color stain: plate.stainOf(plate.look)
             readonly property real turn: plate.turn
             readonly property real paintedFrom: plate.paintOf(plate.lookFrom)
             readonly property real clearFrom: plate.lookFrom === "clear" ? 1 : 0
-            readonly property color stainFrom: plate.stainOf(plate.lookFrom)
             readonly property real behindOn: Math.max(0, Math.min(1, plate.overAmount))
             readonly property Item behind: plate.lent ?? under.item?.picture ?? plate.wallpaper
             readonly property vector4d behindMap: Qt.vector4d(-plate.seenPart.x / plate.seenPart.width, -plate.seenPart.y / plate.seenPart.height,
