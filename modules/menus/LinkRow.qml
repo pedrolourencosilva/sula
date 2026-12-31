@@ -12,6 +12,7 @@ Item {
     property alias on: disc.on
     property string text: ""
     property string detail: ""
+    property real squared: 0   // 1: joined to the bar, the disc is a rounded square, as the buttons under it (Segments)
     signal flipped()
     signal opened()
     implicitHeight: 48
@@ -59,6 +60,7 @@ Item {
         x: 4
         width: 40; height: parent.height
         holds: true
+        round: size / 2 + (Theme.controlTileRadius - size / 2) * link.squared
         onChosen: link.flipped()
         onHeld: link.show()
         MouseArea {   // over its own: a right click and holding open the list

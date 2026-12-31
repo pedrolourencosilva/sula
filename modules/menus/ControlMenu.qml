@@ -143,6 +143,7 @@ Item {
                 x: 3; y: 3
                 width: parent.width - 6
                 LinkRow {
+                    squared: menu.joined
                     width: parent.width
                     visible: menu.hasWifi
                     text: "Wi-Fi"
@@ -153,6 +154,7 @@ Item {
                     onOpened: menu.list = "wifi"
                 }
                 LinkRow {
+                    squared: menu.joined
                     width: parent.width
                     visible: menu.hasBluetooth
                     enabled: menu.adapter !== null
