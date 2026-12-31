@@ -15,5 +15,8 @@ Text {
     // follows from there: a binding would depend on what it changes, and to listen in every text costs.
     font.variableAxes: TextLine.usual
     Component.onCompleted: if (font.pixelSize !== Theme.fontSize) { pickCut(); fontChanged.connect(pickCut); }
-    function pickCut() { if (font.variableAxes.opsz !== font.pixelSize) font.variableAxes = TextLine.cut(font.pixelSize); }
+    function pickCut() {
+        const cut = TextLine.cut(font.pixelSize);
+        if (font.variableAxes.opsz !== cut.opsz) font.variableAxes = cut;
+    }
 }
