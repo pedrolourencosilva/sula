@@ -20,6 +20,7 @@ Scope {
     property bool placed: false     // and it is there: that one shows
     property string source: ""      // the window it came from
     property var list: []           // the widgets, with it out of its plate
+    property string known: ""       // and as the file had them
     property var plate: null        // what is held
     property var others: []         // the other plates
     property var rest: []           // what stays of the plate it came from: { place, lines, members }
@@ -28,7 +29,7 @@ Scope {
     property point at               // its corner, held
     property var landing: null
     property date now
-    property var landed: []       // what was held, as the file has it now
+    property var landed: []         // what was held, as the file has it now
     property bool lights: false     // pointed at, it is lit: held too, or it went dark and lit up again as it was let go
     property int hot: -1            // which of the plate
     property point pointer
@@ -40,6 +41,7 @@ Scope {
         const all = Widgets.shown(screen), index = all.findIndex(one => Widgets.same(one, widget));
         if (index < 0) return false;
         const before = Widgets.plates(all).find(plate => plate.members.some(m => m.index === index));
+        known = JSON.stringify(Widgets.on(screen.name));
         list = whole ? all : Widgets.loosen(all, index);
         const plates = Widgets.plates(list), taken = plates.find(plate => plate.members.some(m => m.index === index));
         // The same one, before it was in its place: it is taken from where it is
@@ -77,7 +79,8 @@ Scope {
     }
     function drop() {
         if (!held) return;
-        if (landing) {
+        // Changed by something else meanwhile: that stays, and this goes back
+        if (landing && known === JSON.stringify(Widgets.on(screen.name))) {
             home = landing.rect;
             const next = Widgets.landed(list, plate.members.map(m => m.index), landing);
             landed = plate.members.map(m => next[m.index]);
