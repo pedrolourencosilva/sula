@@ -16,6 +16,21 @@ ColumnLayout {
 
     readonly property var all: opener.children?.values ?? []
 
+    // For the plates of TrayMenu: how far down each section goes, with the submenus still moving
+    property int gap: Theme.sectionGap - 2
+    readonly property int parts: 1 + all.filter((e, i) => e.isSeparator && i > 0 && i < all.length - 1 && !all[i + 1].isSeparator).length
+    readonly property var ends: {
+        const list = [];
+        let down = 0;
+        for (let i = 0; i < repeater.count; i++) {
+            const one = repeater.itemAt(i);
+            if (!one) continue;
+            if (one.startsSection) { list.push(down); down += gap; }
+            down += one.tall;
+        }
+        return list.concat([down]);
+    }
+
     spacing: 0
     onHandleChanged: unfolded = null
 
@@ -36,10 +51,11 @@ ColumnLayout {
             readonly property var previous: index > 0 ? repeater.itemAt(index - 1) : null
             readonly property real shift: previous ? previous.shift + previous.unfoldOffset : 0
             readonly property real unfoldOffset: submenu.offset
+            readonly property real tall: Theme.menuRowHeight + submenu.shown
             transform: Translate { y: entry.shift }
 
             Layout.fillWidth: true
-            Layout.topMargin: startsSection ? Theme.sectionGap - 2 : 0
+            Layout.topMargin: startsSection ? entries.gap : 0
             spacing: 0
 
             MenuRow {

@@ -15,6 +15,25 @@ Item {
     signal chosen()
     readonly property bool lacks: opens && entries.all.length > 0 && !entries.all.some(entry => !entry.isSeparator && TrayOpen.opens(entry.text, name))
 
+    // The sections of the app, between its separators, are plates as those of the other menus. They scroll with their lines. With more
+    // than the glass can be cut into (hang.frag) it stays whole.
+    property real apart: 1
+    readonly property int most: 6
+    readonly property var plates: {
+        const list = [];
+        for (const p of sections.plates) {
+            const top = Math.max(0, p.y - view.contentY), bottom = Math.min(view.height, p.y + p.height - view.contentY);
+            if (bottom > top) list.push(Qt.rect(p.x, top, p.width, bottom - top));
+        }
+        return list;
+    }
+    Sections {
+        id: sections
+        apart: entries.parts + (menu.lacks ? 1 : 0) <= menu.most ? menu.apart : 0
+        width: menu.width
+        ends: menu.lacks ? [Theme.menuRowHeight].concat(entries.ends.map(end => Theme.menuRowHeight + gap + end)) : entries.ends
+    }
+
     implicitWidth: Theme.trayMenuWidth
     implicitHeight: Math.min(Theme.menuMaxHeight, column.implicitHeight + 20)
 
@@ -43,7 +62,8 @@ Item {
             TrayEntries {
                 id: entries
                 Layout.fillWidth: true
-                Layout.topMargin: menu.lacks ? Theme.sectionGap - 2 : 0
+                Layout.topMargin: menu.lacks ? sections.gap : 0
+                gap: sections.gap
                 handle: menu.handle
                 onChosen: menu.chosen()
             }
