@@ -1,26 +1,31 @@
 import QtQuick
 import qs.common
 
-// Several Discs side by side: in one plate with a thin line between them, or (`loose`, 0 to 1) each on its own disc.
+// Several Discs side by side: in one plate with a thin line between them, or (`loose`, 0 to 1) each on a button of its own, all as wide.
 Item {
     id: group
     default property alias parts: line.data
     property real loose: 0
-    property real first: 0    // loose: the middle of the first, and from each to the next
-    property real pitch: 0
+    property real inset: 0    // loose: where the first starts, how wide each is, and from one to the next
+    property real wide: 32
+    property real space: 6
     readonly property var there: Array.from(line.children).filter(one => one.chosen !== undefined && one.visible)
     readonly property real cell: width / Math.max(1, there.length)
-    readonly property real start: cell / 2 + (first - cell / 2) * loose
-    readonly property real step: cell + (pitch - cell) * loose
+    readonly property real start: cell / 2 + (inset + wide / 2 - cell / 2) * loose
+    readonly property real step: cell + (wide + space - cell) * loose
     Item { id: line; anchors.fill: parent }
     onThereChanged: arrange()
     onStartChanged: arrange()
     onStepChanged: arrange()
     onHeightChanged: arrange()
     onLooseChanged: arrange()
+    onWideChanged: arrange()
     function arrange() {
-        const wide = Math.min(step, cell + (56 - cell) * loose);
-        there.forEach((one, i) => { one.width = wide; one.x = start + i * step - wide / 2; one.height = height; one.seat = loose; });
+        const mix = (a, b) => a + (b - a) * loose, area = mix(cell, wide + space);
+        there.forEach((one, i) => {
+            one.width = area; one.x = start + i * step - area / 2; one.height = height;
+            one.seat = loose; one.wide = mix(one.size, wide);
+        });
     }
     Repeater {
         model: Math.max(0, group.there.length - 1)

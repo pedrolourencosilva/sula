@@ -15,6 +15,7 @@ Item {
     property bool action: false    // does something once
     property bool turned: false    // what it unfolds is open
     property int size: 32
+    property real wide: size       // joined to the bar it is a longer button (Segments)
     property bool holds: false     // holding it does something else
     signal chosen()
     signal held()
@@ -33,7 +34,7 @@ Item {
 
     Rectangle {
         anchors.centerIn: parent
-        width: disc.size; height: disc.size; radius: disc.size / 2
+        width: disc.wide; height: disc.size; radius: height / 2
         color: disc.between(Theme.highlight, Theme.settingsAccent())
         border { width: disc.picked && !disc.bare ? 2 : 0; color: Theme.text }
         opacity: disc.bare ? Math.max(disc.glow, disc.seat) : 1
@@ -42,7 +43,7 @@ Item {
     SelectionBox {   // round, as what lights up
         visible: disc.bare
         anchors.centerIn: parent
-        width: disc.size; height: disc.size; radius: disc.size / 2
+        width: disc.wide; height: disc.size; radius: height / 2
         opacity: hover.value * (1 - disc.glow)
     }
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.iconSize; symbol: disc.icon }

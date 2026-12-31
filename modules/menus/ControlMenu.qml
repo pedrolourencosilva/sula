@@ -21,7 +21,7 @@ Item {
     readonly property real joined: 1 - Math.max(0, Math.min(1, apart))
 
     // Off the bar the menu is cut into plates, one for each group (MenuHost, hang.frag). Joined to it, it is one glass, with
-    // space between the groups and each small button on its own disc. The groups are the same in both. Opening a list, they become its plates.
+    // space between the groups and each small button on its own, all across the menu. The groups are the same in both. Opening a list, they become its plates.
     readonly property int rim: Math.round(5 * joined)   // the box of a line is then 8 from the side, as in the other menus
     readonly property int gap: 8
     readonly property real leave: Math.max(0, Math.min(1, turn.value))   // to a list
@@ -97,7 +97,7 @@ Item {
     }
 
     implicitWidth: Math.round(300 * Theme.grow)
-    implicitHeight: list !== "" && page.item ? page.item.implicitHeight : column.implicitHeight + 2 * rim
+    implicitHeight: list !== "" && page.item ? page.item.implicitHeight : column.implicitHeight + 2 * rim + Math.round(4 * joined)
 
     function run(...command) {
         chosen();
@@ -172,11 +172,13 @@ Item {
             Layout.preferredHeight: 48
             readonly property int count: modes.there.length + tools.there.length
             readonly property real cell: (width - menu.gap) / count
-            readonly property real pitch: (width - 54) / Math.max(1, count - 1)   // loose: the first and the last at the sides of the menu
-            readonly property real part: 27 + pitch * (modes.there.length - 0.5)   // where the tools start
+            readonly property int side: 16 - menu.rim   // joined: in line with the rest of the menu
+            readonly property int space: 6
+            readonly property real each: (width - 2 * side + space) / count - space
+            readonly property real part: side + (each + space) * modes.there.length   // where the tools start
             Segments {
                 id: modes
-                loose: menu.joined; first: 27; pitch: middle.pitch
+                loose: menu.joined; inset: middle.side; wide: middle.each; space: middle.space
                 width: Math.round(middle.cell * there.length + (middle.part - middle.cell * there.length) * loose); height: parent.height
                 Disc {
                     text: "Airplane mode"
@@ -212,7 +214,7 @@ Item {
             }
             Segments {
                 id: tools
-                loose: menu.joined; first: middle.pitch / 2; pitch: middle.pitch
+                loose: menu.joined; wide: middle.each; space: middle.space
                 x: modes.width + Math.round(menu.gap * (1 - loose))
                 width: parent.width - x; height: parent.height
                 Tool { act: Actions.list.find(a => a.id === "screenshot") }
@@ -255,7 +257,7 @@ Item {
 
         Segments {
             id: power
-            loose: menu.joined; first: 27; pitch: (width - 54) / Math.max(1, there.length - 1)
+            loose: menu.joined; inset: middle.side; space: middle.space; wide: (width - 2 * inset + space) / Math.max(1, there.length) - space
             transform: Translate { y: powerMode.offset }
             Layout.fillWidth: true
             Layout.preferredHeight: 48
@@ -283,9 +285,9 @@ Item {
 
             Item {
                 id: ends
-                x: 14; y: 2
-                width: parent.width - 28
-                height: Theme.menuRowHeight + 6
+                x: 14 + 5 * menu.joined; y: 2   // the width of the row above
+                width: parent.width - 2 * x
+                height: Theme.menuRowHeight + 6 - 2 * menu.joined
                 opacity: Math.max(0, Math.min(1, 1 - swap.value))
                 visible: opacity > 0
                 Answer {
@@ -338,7 +340,7 @@ Item {
         height: parent.height
         QuickSpring { id: lit; quick: true; target: answer.pointed ? 1 : 0 }
         PressSpring { id: push; held: area.pressed; contentSize: answer.width }
-        Rectangle { anchors.fill: parent; radius: Theme.controlTileRadius - 1; color: Theme.highlight; opacity: 0.7 + 0.3 * lit.value }
+        Rectangle { anchors.fill: parent; radius: Theme.controlTileRadius - 1 + 6 * menu.joined; color: Theme.highlight; opacity: 0.7 + 0.3 * lit.value }
         Label { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; text: answer.asked ? answer.text + " now" : answer.text; scale: push.factor; opacity: push.shade }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: answer.press() }
     }
