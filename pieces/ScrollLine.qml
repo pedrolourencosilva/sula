@@ -19,7 +19,8 @@ Item {
     anchors.fill: parent
     z: 1
 
-    HoverHandler {   // not on the line itself, which would keep the pointer from what is under it
+    HoverHandler {
+        id: list   // not on the line itself, which would keep the pointer from what is under it
         parent: line.over
         property point last: Qt.point(-1, -1)
         onPointChanged: {   // Qt also tells it again with the pointer still
@@ -30,15 +31,25 @@ Item {
         }
         onHoveredChanged: {
             ScrollLines.point(line.viewport, hovered);
-            if (!hovered) { rest.stop(); near.stop(); }   // or it stayed beside the one of the page
+            if (!hovered) Qt.callLater(line.leave);
         }
+    }
+    function leave() { if (!list.hovered && !side.hovered) { rest.stop(); near.stop(); } }   // or it stayed beside the one of the page
+    // The room of the line at its thickest, from top to bottom: it stays while the pointer is there, on its way to it. With `out`
+    // that is off the list, and it went as one reached for it.
+    readonly property real room: Theme.scrollLineHeld + 2 * Theme.scrollLineGap
+    Item {
+        anchors { right: parent.right; rightMargin: -line.out }
+        width: line.room
+        height: parent.height
+        HoverHandler { id: side; onHoveredChanged: if (!hovered) near.restart() }
     }
     readonly property bool covered: ScrollLines.covers(viewport)
     Component.onDestruction: ScrollLines.point(viewport, false)
     Connections { target: line.viewport; function onContentYChanged() { rest.restart(); } }
     Timer { id: rest; interval: 1000 }   // it scrolled
     Timer { id: near; interval: 1000 }   // the pointer moved
-    Spring { id: come; target: rest.running || near.running && !line.covered || grip.containsMouse || grip.pressed ? 1 : 0 }
+    Spring { id: come; target: rest.running || (near.running || side.hovered) && !line.covered || grip.containsMouse || grip.pressed ? 1 : 0 }
     Spring { id: thick; moves: true; target: grip.containsMouse || grip.pressed ? 1 : 0 }
 
     Rectangle {
@@ -54,7 +65,9 @@ Item {
         MouseArea {
             id: grip
             property real held: 0   // where along the line it was taken
-            anchors { fill: parent; leftMargin: -Theme.scrollLineGap; rightMargin: -Theme.scrollLineGap }
+            anchors { right: parent.right; rightMargin: -Theme.scrollLineGap }
+            width: line.room   // all of it from the start, though the line is still thin
+            height: parent.height
             hoverEnabled: true
             preventStealing: true
             onPressed: e => { held = e.y; line.viewport.cancelFlick(); line.taken(); }

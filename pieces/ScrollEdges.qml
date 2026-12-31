@@ -56,9 +56,27 @@ Rectangle {
     }
 
     ScrollGlide { id: glide; parent: mask.over; viewport: mask.viewport; elastic: mask.elastic }
+    // The line goes in the first item around the list with room for it too: the pointer never gets to what is past the edge of its
+    // own item, and beside the list the line could not be taken.
+    readonly property Item host: {
+        let up = over, right = over.width;
+        while (out > 0 && up.parent) {
+            right += up.x;
+            up = up.parent;
+            if (up.width >= right + out) return up;
+        }
+        return over;
+    }
+    function upTo(start, add) { let all = start; for (let item = over; item && item !== host; item = item.parent) all = add(all, item); return all; }
     Loader {
-        parent: mask.over
-        anchors.fill: parent
+        parent: mask.host
+        x: mask.upTo(0, (all, item) => all + item.x)
+        y: mask.upTo(0, (all, item) => all + item.y)
+        width: mask.over.width
+        height: mask.over.height
+        opacity: mask.upTo(1, (all, item) => all * item.opacity)   // as if it were in it
+        visible: opacity > 0
+        enabled: mask.over.enabled
         z: 1
         active: mask.active
         sourceComponent: ScrollLine { viewport: mask.viewport; over: mask.over; out: mask.out; onTaken: mask.taken() }
