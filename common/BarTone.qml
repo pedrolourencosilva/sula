@@ -44,6 +44,10 @@ Singleton {
     readonly property real clarity: Math.max(0, Math.min(1, clarityMotion.value))
     Spring { id: clarityMotion; target: Options.usesGlassClarity ? Options.glassClarity : 0.5 }
     readonly property color liquid: Options.liquid ? Qt.rgba(base.now.r, base.now.g, base.now.b, 1 - through) : menu
+    // The switcher has a glass for each Material (the dock has one for all): the same, under a filter in Dark and Wallpaper
+    readonly property color switcherStain: Qt.alpha(stained.now, Math.max(0, Math.min(1, staining.value)))
+    Tint { id: stained; to: tone.stain(tone.tinted ? "tinted" : "dark") }
+    Spring { id: staining; target: Options.liquidChosen ? 0 : Theme.switcherFilter }
     // Light: one paper white, and pure white over it
     Tint { id: base; to: Options.light ? Theme.paper : tone.tinted ? tone.tint(Theme.tintLightness) : Theme.dark }
     Tint { id: raised; to: Options.light ? Theme.paperPopup : tone.tinted ? tone.tint(Theme.tintPopupLightness) : Theme.darkPopup }

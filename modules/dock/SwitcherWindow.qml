@@ -175,6 +175,7 @@ Scope {
                     visible: Switcher.glass
                     bend: reveal.value
                     names: panel.nameRoom
+                    stain: BarTone.switcherStain
                     // Its window covers the screen: where it is in it is where it is on the screen
                     screen: panel.screen
                     place: Qt.point((panel.width - panel.glassWidth) / 2, (panel.height - panel.glassHeight) / 2)

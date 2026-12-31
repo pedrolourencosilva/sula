@@ -235,6 +235,7 @@ PictureFade {
             opacity: scene.within(plate.value)
             visible: opacity > 0
             radius: Theme.tileRadius + 2
+            stain: BarTone.switcherStain
             screen: scene.screen
             place: Qt.point(switcher.x, switcher.y)
             free: true

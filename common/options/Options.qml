@@ -51,7 +51,7 @@ Singleton {
     readonly property bool lightChosen: liquidChosen && choice("light")
     readonly property bool light: lightChosen
     // The optics of the liquid glass (common/hang.frag). Every Material but Liquid sets the first two; under Liquid only
-    // options.json can, as no page offers them. The dock and the switcher have one glass in all of them, lighter in Light.
+    // options.json can, as no page offers them. The dock has one glass in all of them, lighter in Light; the switcher's has a filter too (BarTone.switcherStain).
     readonly property string materialOptic: light ? "light" : liquidChosen ? "" : tone === "wallpaper" ? "tinted" : "dark"
     readonly property string liquidOptic: materialOptic || choice("liquidOptic")
     readonly property string levelOptic: materialOptic || choice("levelOptic")

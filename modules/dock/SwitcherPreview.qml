@@ -112,6 +112,7 @@ Item {
                 lent: preview.behind
                 lentPart: preview.behindPart
                 lentPaper: preview.paper
+                stain: BarTone.switcherStain
             }
             ClippingRectangle {
                 id: box
