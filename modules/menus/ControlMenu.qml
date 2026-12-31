@@ -97,7 +97,7 @@ Item {
     }
 
     implicitWidth: Math.round(300 * Theme.grow)
-    implicitHeight: list !== "" && page.item ? page.item.implicitHeight : column.implicitHeight + 2 * rim + Math.round(4 * joined)
+    implicitHeight: list !== "" && page.item ? page.item.implicitHeight : column.implicitHeight + 2 * rim + Math.round(6 * joined)
 
     function run(...command) {
         chosen();
@@ -287,7 +287,7 @@ Item {
                 id: ends
                 x: 14 + 5 * menu.joined; y: 2   // the width of the row above
                 width: parent.width - 2 * x
-                height: Theme.menuRowHeight + 6 - 2 * menu.joined
+                height: Theme.menuRowHeight + 6 + 2 * menu.joined
                 opacity: Math.max(0, Math.min(1, 1 - swap.value))
                 visible: opacity > 0
                 Answer {
@@ -340,7 +340,7 @@ Item {
         height: parent.height
         QuickSpring { id: lit; quick: true; target: answer.pointed ? 1 : 0 }
         PressSpring { id: push; held: area.pressed; contentSize: answer.width }
-        Rectangle { anchors.fill: parent; radius: Theme.controlTileRadius - 1 + 6 * menu.joined; color: Theme.highlight; opacity: 0.7 + 0.3 * lit.value }
+        Rectangle { anchors.fill: parent; radius: Theme.controlTileRadius - 1 + menu.joined; color: Theme.highlight; opacity: 0.7 + 0.3 * lit.value }
         Label { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; text: answer.asked ? answer.text + " now" : answer.text; scale: push.factor; opacity: push.shade }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: answer.press() }
     }

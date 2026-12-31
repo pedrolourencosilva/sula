@@ -8,6 +8,7 @@ Item {
     property real loose: 0
     property real inset: 0    // loose: where the first starts, how wide each is, and from one to the next
     property real wide: 32
+    readonly property real tall: 36
     property real space: 6
     readonly property var there: Array.from(line.children).filter(one => one.chosen !== undefined && one.visible)
     readonly property real cell: width / Math.max(1, there.length)
@@ -24,7 +25,7 @@ Item {
         const mix = (a, b) => a + (b - a) * loose, area = mix(cell, wide + space);
         there.forEach((one, i) => {
             one.width = area; one.x = start + i * step - area / 2; one.height = height;
-            one.seat = loose; one.wide = mix(one.size, wide);
+            one.seat = loose; one.wide = mix(one.size, wide); one.tall = mix(one.size, tall); one.round = mix(one.size / 2, Theme.controlTileRadius);
         });
     }
     Repeater {
