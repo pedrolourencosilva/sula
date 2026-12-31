@@ -17,15 +17,12 @@ Item {
 
     signal chosen()
 
-    // The glass of the menu and where this is on the screen (MenuHost), for the tiles that are off
-    property var pane: null
-    property point origin
     property real apart: 1   // from one piece with the bar (0) to off it (1), from MenuHost
     readonly property real joined: 1 - Math.max(0, Math.min(1, apart))
 
-    // Off the bar the menu is cut into plates, one for each group (MenuHost, hang.frag). Joined to it, it is one glass with the
-    // groups as bars in it (InlayGlass). The groups are the same in both. Opening a list, they become its plates.
-    readonly property int rim: Math.round(12 * joined)
+    // Off the bar the menu is cut into plates, one for each group (MenuHost, hang.frag). Joined to it, it is one glass, with
+    // space between the groups and each small button on its own disc. The groups are the same in both. Opening a list, they become its plates.
+    readonly property int rim: Math.round(5 * joined)   // the box of a line is then 8 from the side, as in the other menus
     readonly property int gap: 8
     readonly property real leave: Math.max(0, Math.min(1, turn.value))   // to a list
     Sections { id: sections; apart: menu.apart }   // only for `blend`: the groups here are side by side too
@@ -39,7 +36,7 @@ Item {
             Qt.rect(0, levels.y + y, w, levels.height + powerMode.offset),
             Qt.rect(0, lead + y, w, power.height + below.shownHeight)
         ].filter(p => p.width > 0 && p.height > 0);
-        return sections.blend(list, page.item?.plates ?? [], Math.min(1, 1.9 * leave))   // there before its text comes;
+        return sections.blend(list, page.item?.plates ?? [], Math.min(1, 1.9 * leave));   // there before its text comes
     }
 
     // The list of the networks or of the devices, in the place of all this
@@ -127,24 +124,6 @@ Item {
         Binding { target: page.item; property: "apart"; value: menu.apart }
     }
 
-    component Inlay: InlayGlass {
-        required property Item group
-        x: group.x; y: group.y; width: group.width; height: group.height
-        pane: menu.pane
-        opacity: menu.joined
-        place: Qt.point(menu.origin.x + column.x + x, menu.origin.y + column.y + y)
-    }
-    Item {
-        id: under
-        anchors.fill: column
-        visible: menu.joined > 0
-        opacity: column.opacity
-        Inlay { group: links }
-        Inlay { group: modes; y: middle.y }
-        Inlay { group: tools; y: middle.y }
-        Inlay { group: power; height: power.height + below.shownHeight; y: power.y + powerMode.offset }
-    }
-
     ColumnLayout {
         id: column
         x: menu.rim; y: menu.rim
@@ -191,10 +170,14 @@ Item {
             id: middle
             Layout.fillWidth: true
             Layout.preferredHeight: 48
-            readonly property real cell: (width - menu.gap) / (modes.there.length + 2)
+            readonly property int count: modes.there.length + tools.there.length
+            readonly property real cell: (width - menu.gap) / count
+            readonly property real pitch: (width - 54) / Math.max(1, count - 1)   // loose: the first and the last at the sides of the menu
+            readonly property real part: 27 + pitch * (modes.there.length - 0.5)   // where the tools start
             Segments {
                 id: modes
-                width: Math.round(middle.cell * there.length); height: parent.height
+                loose: menu.joined; first: 27; pitch: middle.pitch
+                width: Math.round(middle.cell * there.length + (middle.part - middle.cell * there.length) * loose); height: parent.height
                 Disc {
                     text: "Airplane mode"
                     icon: Icons.airplane
@@ -229,7 +212,8 @@ Item {
             }
             Segments {
                 id: tools
-                x: modes.width + menu.gap
+                loose: menu.joined; first: middle.pitch / 2; pitch: middle.pitch
+                x: modes.width + Math.round(menu.gap * (1 - loose))
                 width: parent.width - x; height: parent.height
                 Tool { act: Actions.list.find(a => a.id === "screenshot") }
                 Tool { act: Actions.list.find(a => a.id === "colour") }
@@ -244,7 +228,7 @@ Item {
             readonly property int margin: Math.round(10 - 4 * menu.joined)
             ColumnLayout {
                 id: inside
-                x: 16 - Math.round(4 * menu.joined); y: levels.margin
+                x: 16 - menu.rim; y: levels.margin
                 width: parent.width - 2 * x
                 spacing: 0
                 PowerMode {   // a laptop has it in the battery menu
@@ -271,6 +255,7 @@ Item {
 
         Segments {
             id: power
+            loose: menu.joined; first: 27; pitch: (width - 54) / Math.max(1, there.length - 1)
             transform: Translate { y: powerMode.offset }
             Layout.fillWidth: true
             Layout.preferredHeight: 48

@@ -29,6 +29,8 @@ Item {
     property bool more: false     // it has one: "more" says so under the pointer, in the place of what is at the end
     property bool clickable: enabled   // only then it lights up under the pointer
 
+    property real starts: 0   // where the line itself starts, after a button of its own (BackButton): its box too
+
     property bool tapSound: true   // off for switches and rows with only a right-click action
 
     property bool closes: false   // choosing it closes the menu, or folds the list it is in: it blinks first
@@ -68,11 +70,11 @@ Item {
     HoverHandler {
         id: hover
         margin: 8   // at the sides; over and under it is another line, where a click would miss this one
-        readonly property bool inside: hovered && point.position.y >= 0 && point.position.y < row.height
+        readonly property bool inside: hovered && point.position.y >= 0 && point.position.y < row.height && (row.starts === 0 || point.position.x >= row.starts)
     }
     SelectionBox {
         id: pressHighlight
-        anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
+        anchors { fill: parent; leftMargin: row.starts - 8; rightMargin: -8 }
         radius: 7
         opacity: highlight.value * push.shade
         transform: Scale {

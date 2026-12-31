@@ -14,13 +14,15 @@ Item {
     implicitWidth: Theme.iconSize
     implicitHeight: Theme.iconSize
     QuickSpring { id: hover; quick: true; target: mouse.containsMouse && !Menus.keyed || button.picked ? 1 : 0 }
-    Rectangle {
-        anchors { fill: parent; margins: -5 }
+    Rectangle {   // from where the boxes of the lines start, and short of the one beside it
+        id: plate
+        x: -8; y: (parent.height - height) / 2
+        width: Theme.iconSize + 8; height: Theme.menuRowHeight
         radius: 7
         color: Theme.highlight
         opacity: 0.6 + 0.4 * hover.value
     }
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.iconSize; symbol: Icons.chevronRight }
-    Icon { anchors.centerIn: parent; path: Icons.chevronRight; rotation: 180; scale: push.factor; opacity: push.shade }
-    MouseArea { id: mouse; anchors { fill: parent; margins: -6 } hoverEnabled: true; onClicked: button.press() }
+    Icon { anchors.centerIn: plate; path: Icons.chevronRight; rotation: 180; scale: push.factor; opacity: push.shade }
+    MouseArea { id: mouse; anchors.fill: plate; hoverEnabled: true; onClicked: button.press() }
 }

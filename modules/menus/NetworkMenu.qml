@@ -111,6 +111,7 @@ Item {
             visible: menu.wifi !== null
             icon: menu.nested ? "" : Networking.wifiEnabled ? Icons.wifi : Icons.offline
             lead: menu.nested ? backing : null
+            starts: menu.nested ? Theme.iconSize + 12 : 0   // 4 after it
             Component { id: backing; BackButton { onBack: menu.back() } }
             text: "Wi-Fi"
             tapSound: false

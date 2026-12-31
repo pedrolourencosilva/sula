@@ -11,6 +11,7 @@ Item {
     property string text: ""
     property bool on: false
     property bool bare: false      // no disc while off
+    property real seat: 0          // in a group: how much its disc shows while off
     property bool action: false    // does something once
     property bool turned: false    // what it unfolds is open
     property int size: 32
@@ -30,19 +31,19 @@ Item {
     Spring { id: lit; target: disc.on ? 1 : 0 }
     QuickSpring { id: hover; atOnce: disc.bare; quick: !disc.bare; target: disc.pointed || disc.turned ? 1 : 0 }
 
-    SelectionBox {   // the part that can be clicked, in a group
-        visible: disc.bare
-        anchors { fill: parent; margins: 4 }
-        radius: Theme.controlTileRadius - 1
-        opacity: hover.value * (1 - disc.glow)
-    }
     Rectangle {
         anchors.centerIn: parent
         width: disc.size; height: disc.size; radius: disc.size / 2
         color: disc.between(Theme.highlight, Theme.settingsAccent())
-        border { width: disc.picked ? 2 : 0; color: Theme.text }
-        opacity: disc.bare ? disc.glow : 1
+        border { width: disc.picked && !disc.bare ? 2 : 0; color: Theme.text }
+        opacity: disc.bare ? Math.max(disc.glow, disc.seat) : 1
         scale: 1 + 0.05 * hover.value * (disc.bare ? disc.glow : 1)
+    }
+    SelectionBox {   // round, as what lights up
+        visible: disc.bare
+        anchors.centerIn: parent
+        width: disc.size; height: disc.size; radius: disc.size / 2
+        opacity: hover.value * (1 - disc.glow)
     }
     PressSpring { id: push; held: mouse.pressed; contentSize: Theme.iconSize; symbol: disc.icon }
     Icon {

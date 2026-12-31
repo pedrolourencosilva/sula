@@ -147,6 +147,7 @@ Item {
             id: power
             icon: menu.nested ? "" : menu.on ? Icons.bluetooth : Icons.bluetoothOff
             lead: menu.nested ? backing : null
+            starts: menu.nested ? Theme.iconSize + 12 : 0   // 4 after it
             Component { id: backing; BackButton { onBack: menu.back() } }
             text: "Bluetooth"
             tapSound: false
