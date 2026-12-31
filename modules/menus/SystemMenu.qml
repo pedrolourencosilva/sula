@@ -205,6 +205,7 @@ Item {
             contentHeight: menu.listLength * Theme.menuRowHeight
 
             ColumnLayout {
+                id: rows
                 x: 8 + Theme.menuIndent
                 width: parent.width - x - 8
                 spacing: 0
@@ -229,7 +230,15 @@ Item {
         onChosen: command => menu.end(menu.clicked, command === "Force quit")
         onOpenChanged: if (!open) menu.clicked = null
     }
-    ContextCatcher { menu: contextMenu }
+    ContextCatcher {   // another app opens its own at once; the same one only closes it
+        menu: contextMenu
+        opens: (x, y) => {
+            const p = mapToItem(rows, x, y);
+            if (!menu.listing || p.x < -8 || p.x >= rows.width + 8) return false;
+            const row = rows.childAt(rows.width / 2, p.y);
+            return row !== null && row.clickable === true && !row.active;
+        }
+    }
 
     component Stat: RowLayout {
         id: stat
