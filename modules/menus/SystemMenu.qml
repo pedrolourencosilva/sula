@@ -24,6 +24,17 @@ Item {
     property var order: []     // names of the apps in the list
     readonly property int listLength: 6
 
+    property alias apart: sections.apart
+    readonly property var plates: sections.plates
+    Sections {
+        id: sections
+        width: menu.width
+        ends: {
+            const first = moreLine.y + moreLine.height + moreList.shown;
+            return [first, first + gap + Theme.menuRowHeight + appList.shown];
+        }
+    }
+
     implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
@@ -160,6 +171,7 @@ Item {
         }
         MenuRow {
             icon: Icons.more
+            id: moreLine
             text: "Disk and network"
             arrow: true
             turned: menu.more
@@ -190,7 +202,7 @@ Item {
         }
 
         MenuRow {
-            Layout.topMargin: Theme.sectionGap - 2
+            Layout.topMargin: sections.gap
             transform: Translate { y: moreList.offset }
             icon: Icons.apps
             text: "Apps"

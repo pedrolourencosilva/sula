@@ -291,9 +291,7 @@ Scope {
                 opacity: reveal.veil() * host.tail
                 c: panel.corner
                 // Those of the menu, along the bar and away from it
-                plates: (body.item?.plates ?? []).map(p => host.upright
-                    ? Qt.rect(p.y + body.y, host.side === "right" ? area.width - body.x - p.x - p.width : p.x + body.x, p.height, p.width)
-                    : Qt.rect(p.x + body.x, host.side === "bottom" ? area.height - body.y - p.y - p.height : p.y + body.y, p.width, p.height))
+                plates: Place.plates(host.side, (body.item?.plates ?? []).map(p => Qt.rect(p.x + body.x, p.y + body.y, p.width, p.height)), area.width, area.height)
             }
 
             Item {

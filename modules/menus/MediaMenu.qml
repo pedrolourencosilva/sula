@@ -9,6 +9,18 @@ Item {
     id: menu
     property var player: null
 
+    property alias apart: sections.apart
+    readonly property var plates: sections.plates
+    Sections {
+        id: sections
+        width: menu.width
+        pad: 14
+        ends: {
+            const song = controls.y + controls.height;
+            return [song, song + (slot.visible ? column.spacing + Math.max(0, unfold.value) : 0)];
+        }
+    }
+
     implicitWidth: 340
     implicitHeight: column.implicitHeight + 28
 
@@ -154,6 +166,7 @@ Item {
         }
 
         Item {
+            id: controls
             Layout.fillWidth: true
             implicitHeight: 36
 
@@ -195,7 +208,8 @@ Item {
             id: slot
             visible: Layout.preferredHeight > 0 || unfold.value > 0.5
             Layout.fillWidth: true
-            Layout.preferredHeight: menu.showingLyrics ? (lyricsView.item?.implicitHeight ?? 0) : 0
+            Layout.preferredHeight: menu.showingLyrics ? (lyricsView.item?.implicitHeight ?? 0) + room : 0
+            readonly property int room: sections.from(column.spacing) - column.spacing   // more, to be on a plate of their own
             MenuSpring { id: unfold; moves: true; target: slot.Layout.preferredHeight }
 
             Item {
@@ -204,6 +218,7 @@ Item {
                 clip: true
                 Loader {
                     id: lyricsView
+                    y: slot.room
                     active: menu.showingLyrics || unfold.value > 0.5
                     width: parent.width
                     sourceComponent: LyricsView { player: menu.player; position: menu.position + heard.error + Theme.lyricsLead }

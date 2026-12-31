@@ -16,6 +16,8 @@ Item {
     function whole(v) { return Math.round(v * density) / density; }
     signal closed()
 
+    property bool plated: false   // the side and the page are plates of the glass itself (SettingsPanel)
+    readonly property var plates: [Qt.rect(0, 0, pane, height), Qt.rect(pane + 8, 0, width - pane - 8, height)]
     readonly property real pane: whole(sidebar.width)
     readonly property real pageAt: whole(sidebar.width + (Theme.contextPadding))
     readonly property int pad: Theme.settingsTileGap
@@ -260,6 +262,7 @@ Item {
     }
 
     Rectangle {   // the side, a plate set in the same glass
+        visible: !settings.plated
         x: Theme.contextPadding; y: x
         width: settings.pane - x; height: parent.height - 2 * y
         radius: Theme.menuRadius - Theme.contextPadding

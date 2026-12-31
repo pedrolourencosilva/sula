@@ -18,7 +18,7 @@ Item {
     property var shown: []    // devices with a line of their own
     property var others: []   // devices in the list
 
-    property bool nested: false     // opened from the control centre
+    property bool nested: false          // in the control centre: its first line has the way back, and the list is open
     signal back()
     property bool choosing: false   // the list is open
     property var clicked: null      // device whose right-click menu is open
@@ -49,6 +49,18 @@ Item {
     onTurnedChanged: if (!turned) arrange()
     MenuSpring { id: turn; target: menu.coded ? 1 : 0 }
 
+    property alias apart: sections.apart
+    // With a code to compare, all of it is one
+    readonly property var plates: sections.blend(sections.plates, sections.apart > 0.5 ? [Qt.rect(0, 0, width, page.implicitHeight)] : [], Math.max(0, Math.min(1, turn.value)))
+    Sections {
+        id: sections
+        width: menu.width
+        ends: {
+            const first = Theme.menuRowHeight, mine = first + connected.shown;
+            return [first, mine, mine + line.shown + list.shown];
+        }
+    }
+
     implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: coded ? page.implicitHeight : column.implicitHeight + 20
 
@@ -68,7 +80,7 @@ Item {
     }
     onOnChanged: {
         if (!on) choosing = false;
-        else { shown = []; arrange(); if (nested) choosing = true; }
+        else { shown = []; arrange(); }
     }
 
     // Phones, computers and keyboards pair with a code: only with the pairing agent (docs/bluetooth.md).
@@ -131,18 +143,11 @@ Item {
         opacity: Math.max(0, Math.min(1, 1 - 2 * turn.value))
         transform: Translate { y: (10 - menu.rowY) * turn.still(0) }   // with the line that rises
 
-        PageHead {
-            visible: menu.nested
-            Layout.fillWidth: true
-            text: "Bluetooth"
-            on: menu.on
-            onBack: menu.back()
-            onFlipped: if (menu.adapter) BluetoothLink.power(!menu.on)
-        }
         MenuRow {
             id: power
-            visible: !menu.nested
-            icon: menu.on ? Icons.bluetooth : Icons.bluetoothOff
+            icon: menu.nested ? "" : menu.on ? Icons.bluetooth : Icons.bluetoothOff
+            lead: menu.nested ? backing : null
+            Component { id: backing; BackButton { onBack: menu.back() } }
             text: "Bluetooth"
             tapSound: false
             onChosen: if (menu.adapter) {
@@ -158,11 +163,11 @@ Item {
         Unfold {   // connected
             id: connected
             open: menu.on && menu.shown.length > 0
-            contentHeight: Theme.sectionGap - 2 + menu.shown.length * Theme.menuRowHeight
+            contentHeight: sections.gap + menu.shown.length * Theme.menuRowHeight
 
             ColumnLayout {
                 id: tops
-                x: 8; y: Theme.sectionGap - 2
+                x: 8; y: sections.gap
                 width: parent.width - 16
                 spacing: 0
                 Repeater {
@@ -178,10 +183,10 @@ Item {
             id: line
             transform: Translate { y: connected.offset }
             open: menu.on
-            contentHeight: Theme.sectionGap - 2 + Theme.menuRowHeight
+            contentHeight: sections.gap + Theme.menuRowHeight
 
             MenuRow {
-                x: 8; y: Theme.sectionGap - 2
+                x: 8; y: sections.gap
                 width: parent.width - 16
                 icon: Icons.devices
                 text: menu.shown.length > 0 ? "Other devices" : "Devices"

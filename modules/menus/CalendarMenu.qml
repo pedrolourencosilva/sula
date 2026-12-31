@@ -11,6 +11,18 @@ import qs.common.state
 Item {
     id: menu
 
+    property alias apart: sections.apart
+    readonly property var plates: sections.plates
+    Sections {
+        id: sections
+        width: menu.width
+        tail: 14
+        ends: {
+            const month = gridBox.y + gridBox.height;
+            return [month, month + from(Theme.sectionGap - 8) + (nextRow.visible ? nextRow.height : Theme.menuRowHeight) + dayList.shown];
+        }
+    }
+
     implicitWidth: 284
     implicitHeight: column.implicitHeight + 24
 
@@ -112,7 +124,7 @@ Item {
 
         MenuRow {
             visible: !Agenda.configured
-            Layout.topMargin: Theme.sectionGap - 8
+            Layout.topMargin: sections.from(Theme.sectionGap - 8)
             icon: Icons.calendar
             text: "Add a calendar…"
             closes: true
@@ -127,7 +139,7 @@ Item {
             id: nextRow
             visible: Agenda.configured
             Layout.fillWidth: true
-            Layout.topMargin: Theme.sectionGap - 8
+            Layout.topMargin: sections.from(Theme.sectionGap - 8)
             // For the arrows (MenuKeys): it unfolds the day, as a line with an arrow
             property bool picked: false
             readonly property bool takesKeys: menu.next !== null || menu.dayOpen
@@ -180,6 +192,7 @@ Item {
 
         // --- all the events of a day ---
         Unfold {
+            id: dayList
             open: menu.dayOpen
             contentHeight: dayColumn.implicitHeight
 

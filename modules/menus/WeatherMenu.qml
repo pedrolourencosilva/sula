@@ -25,6 +25,18 @@ Item {
     readonly property real strength: Math.max(0, Math.min(1, fresh.value))
     Spring { id: fresh; target: Weather.known || menu.now === null ? 1 : 0.4 }
 
+    property alias apart: sections.apart
+    readonly property var plates: sections.plates
+    Sections {
+        id: sections
+        width: menu.width
+        ends: {
+            const now = Theme.menuRowHeight, soon = now + (hourly.visible ? from(Theme.sectionGap + 4) + hourly.height : 0);
+            const later = soon + (daily.visible ? from(Theme.sectionGap + 4) + daily.height : 0);
+            return [now, soon, later, later + gap + Theme.menuRowHeight + where.shown + late.shown];
+        }
+    }
+
     implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
@@ -54,9 +66,10 @@ Item {
         }
 
         Row {   // the next hours
+            id: hourly
             visible: menu.hours.length > 0
             opacity: menu.strength
-            Layout.topMargin: Theme.sectionGap + 4
+            Layout.topMargin: sections.from(Theme.sectionGap + 4)
             Layout.fillWidth: true
             Repeater {
                 model: menu.hours
@@ -72,9 +85,10 @@ Item {
         }
 
         ColumnLayout {   // today and the next days
+            id: daily
             visible: menu.days.length > 0
             opacity: menu.strength
-            Layout.topMargin: Theme.sectionGap + 4
+            Layout.topMargin: sections.from(Theme.sectionGap + 4)
             spacing: 0
             Repeater {
                 model: menu.days
@@ -89,7 +103,7 @@ Item {
         }
 
         MenuRow {   // where
-            Layout.topMargin: Theme.sectionGap - 2
+            Layout.topMargin: sections.gap
             icon: Icons.place
             text: Weather.name || "City"
             status: Weather.place || Weather.name === "" ? "" : "Time zone"

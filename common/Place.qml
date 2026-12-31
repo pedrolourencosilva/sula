@@ -92,6 +92,12 @@ Singleton {
         default: return Qt.rect(along, away, length, depth);
         }
     }
+    // Boxes in a piece of width by height, as MenuGlass takes its plates: along the bar and away from it
+    function plates(side, boxes, width, height) {
+        return boxes.map(p => side === "left" || side === "right"
+            ? Qt.rect(p.y, side === "right" ? width - p.x - p.width : p.x, p.height, p.width)
+            : Qt.rect(p.x, side === "bottom" ? height - p.y - p.height : p.y, p.width, p.height));
+    }
     // And back: how far along and away a point of it is
     function alongOf(side, x, y) { return isUpright(side) ? y : x; }
     function awayOf(side, x, y, width, height) {

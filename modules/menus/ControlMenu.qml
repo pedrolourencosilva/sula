@@ -24,10 +24,11 @@ Item {
     readonly property real joined: 1 - Math.max(0, Math.min(1, apart))
 
     // Off the bar the menu is cut into plates, one for each group (MenuHost, hang.frag). Joined to it, it is one glass with the
-    // groups as bars in it (InlayGlass). The groups are the same in both. Opening a list, the first plate grows over the others.
+    // groups as bars in it (InlayGlass). The groups are the same in both. Opening a list, they become its plates.
     readonly property int rim: Math.round(12 * joined)
     readonly property int gap: 8
     readonly property real leave: Math.max(0, Math.min(1, turn.value))   // to a list
+    Sections { id: sections; apart: menu.apart }   // only for `blend`: the groups here are side by side too
     readonly property var plates: {
         if (apart <= 0.5) return [];
         const w = width, h = Math.max(1, implicitHeight), y = column.y, lead = power.y + powerMode.offset;
@@ -38,11 +39,7 @@ Item {
             Qt.rect(0, levels.y + y, w, levels.height + powerMode.offset),
             Qt.rect(0, lead + y, w, power.height + below.shownHeight)
         ].filter(p => p.width > 0 && p.height > 0);
-        if (leave <= 0) return list;
-        // Over the others, which stay where they are until it covers them. It ends with the menu, whose height has a spring of its own
-        const first = list[0], most = Math.max(h, column.implicitHeight + 2 * rim), over = Math.min(1, leave * 1.4);
-        const grown = Qt.rect(0, first.y * (1 - over), w, first.height + (most - first.height) * over);
-        return over >= 1 ? [grown] : [grown].concat(list.slice(1));
+        return sections.blend(list, page.item?.plates ?? [], Math.min(1, 1.9 * leave))   // there before its text comes;
     }
 
     // The list of the networks or of the devices, in the place of all this
@@ -127,6 +124,7 @@ Item {
         Component { id: networks; NetworkMenu { nested: true; width: page.width; onBack: menu.list = "" } }
         Component { id: devices; BluetoothMenu { nested: true; width: page.width; onBack: menu.list = "" } }
         Binding { target: page.item; property: "climbs"; value: menu.climbs }
+        Binding { target: page.item; property: "apart"; value: menu.apart }
     }
 
     component Inlay: InlayGlass {

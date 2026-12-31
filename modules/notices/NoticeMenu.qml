@@ -12,6 +12,17 @@ Item {
     signal chosen()
     readonly property var popup: contextMenu   // read by MenuHost
 
+    property alias apart: sections.apart
+    readonly property var plates: sections.plates
+    Sections {
+        id: sections
+        width: menu.width
+        ends: {
+            const kept = Theme.menuRowHeight + gap + slot.shown;
+            return [Theme.menuRowHeight, kept, kept + clearing.shown];
+        }
+    }
+
     implicitWidth: Theme.noticeWidth
     implicitHeight: column.implicitHeight + 20
 
@@ -41,7 +52,7 @@ Item {
 
         Unfold {   // the list, or that there is none, in the same place
             id: slot
-            Layout.topMargin: Theme.sectionGap - 2
+            Layout.topMargin: sections.gap
             open: true
             contentHeight: list.empty ? Theme.menuRowHeight : view.height
             Spring { id: some; target: list.empty ? 0 : 1; onRunningChanged: if (!running && target === 0) Qt.callLater(list.forget) }
@@ -81,13 +92,14 @@ Item {
             }
         }
         Unfold {
+            id: clearing
             open: !list.empty
-            contentHeight: Theme.sectionGap - 2 + Theme.menuRowHeight
+            contentHeight: sections.gap + Theme.menuRowHeight
             opacity: Math.max(0, Math.min(1, some.value))
             transform: Translate { y: slot.offset }
             MenuRow {
                 x: 8
-                y: Theme.sectionGap - 2
+                y: sections.gap
                 width: parent.width - 16
                 clickable: !list.empty
                 icon: Icons.clear

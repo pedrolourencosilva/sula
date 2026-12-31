@@ -10,6 +10,7 @@ Item {
     default property alias content: inner.data
     property real contentHeight: 0   // height of the content when open
 
+    readonly property real shown: Math.max(0, spring.value)   // height of it now
     readonly property real offset: spring.value - spring.target   // for what is below to follow
 
     visible: Layout.preferredHeight > 0 || spring.value > 0.5

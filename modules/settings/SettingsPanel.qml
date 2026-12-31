@@ -241,6 +241,7 @@ Scope {
                 b: panel.bottom
                 opacity: reveal.veil()
                 c: panel.corner
+                plates: panel.detached ? Place.plates(Place.bar, pages.plates, host.menuWidth, host.menuHeight) : []   // the side and the page
                 fade: Math.min(b, Theme.menuMaxHeight / 2)   // as dense as a menu where the text is
             }
             // Keep the Wayland input region fixed during the reveal. Clicks in the
@@ -262,6 +263,7 @@ Scope {
                 // One edge reveals the page and the glass together.
                 SettingsPages {
                     id: pages
+                    plated: panel.detached
                     // One picture while it moves: the glass is large, and drawing the page again on top of it lost
                     // frames in the first third of the way. Its last touches show as it arrives.
                     layer.enabled: true

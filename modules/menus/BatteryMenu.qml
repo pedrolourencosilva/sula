@@ -25,6 +25,17 @@ Item {
 
     property bool choosingLimit: false
 
+    property alias apart: sections.apart
+    readonly property var plates: sections.plates
+    Sections {
+        id: sections
+        width: menu.width
+        ends: {
+            const first = Theme.menuRowHeight + (limit.visible ? Theme.menuRowHeight : 0) + limitList.shown;
+            return [first, first + (mode.visible ? gap + mode.height + mode.offset : 0)];
+        }
+    }
+
     implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
@@ -55,6 +66,7 @@ Item {
         }
 
         MenuRow {
+            id: limit
             visible: ChargeLimit.percent > 0
             icon: Icons.batteryLimit
             text: "Charge limit"
@@ -91,7 +103,8 @@ Item {
         }
 
         PowerMode {
-            Layout.topMargin: Theme.sectionGap - 2
+            id: mode
+            Layout.topMargin: sections.gap
             Layout.fillWidth: true
             transform: Translate { y: limitList.offset }
         }
