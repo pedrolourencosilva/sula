@@ -65,7 +65,9 @@ Item {
     function settle() { reads = needs || turn < 1; }
     onNeedsChanged: Qt.callLater(settle)
     onTurnChanged: if (turn === 1) Qt.callLater(settle)
-    readonly property bool pictured: reads && screen !== null && place.x >= 0 && wallpaper.status === Image.Ready
+    readonly property bool pictured: reads && screen !== null && (place.x !== -1 || place.y !== -1) && wallpaper.status === Image.Ready
+    // As it will be: what waits to show it need not show it change. Without a wallpaper, or with one that cannot be read, there is nothing to wait for
+    readonly property bool ready: opacity <= 0 || !reads || pictured || WallpaperFile.path === "" || wallpaper.status === Image.Error
     function paintOf(look) { return look === "light" ? 4 : wholes.includes(look) ? 3 : look !== "solid" ? 0 : BarTone.tinted ? 2 : 1; }
     property rect underPart: Qt.rect(place.x - 48, place.y - 48, width + 96, height + 96)
     // Another's picture of what is behind instead of one of its own, and the part of the screen it is of

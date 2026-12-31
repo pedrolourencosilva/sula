@@ -9,7 +9,9 @@ import qs.common.state
 Scope {
     id: starts
     required property var screen
+    property bool known: false   // made later, with the windows known: over them at once
     property bool up: false
+    Component.onCompleted: if (known && !Notices.fullscreenOn(screen)) up = true
     readonly property int layer: up ? WlrLayer.Top : WlrLayer.Bottom
     // Not at once: the windows are not known as it starts
     Timer { interval: 400; running: !starts.up && !Notices.fullscreenOn(starts.screen); onTriggered: starts.up = true }

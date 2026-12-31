@@ -66,6 +66,32 @@ Singleton {
     }
     Timer { id: heard; interval: 100; onTriggered: { dock.calling = dock.calling.concat(dock.asking); dock.asking = []; } }
 
+    // The screen it is on: the one with the pointer, which Hyprland gives the focus. The dock there goes out by its edge and
+    // is unloaded, and another comes in on the new one. With room made for it, on every screen: windows would change size each time.
+    property var screens: []   // the names of those that may have it
+    readonly property bool everywhere: Options.dockAlwaysOpen && Options.dockMakeRoom
+    property string home: ""
+    property var homes: []     // with a dock loaded: `home`, and those where it is still going out
+    property string held: ""   // where its menu is open or an app is in the hand: it stays until then
+    property bool moved: false // since the start: the first is simply there
+    readonly property string focused: Hyprland.focusedMonitor?.name ?? ""
+    onScreensChanged: follow()
+    onEverywhereChanged: follow()
+    onHeldChanged: if (held === "") passing.restart()
+    onFocusedChanged: home === "" ? follow() : passing.restart()
+    Timer { id: passing; interval: 100; onTriggered: dock.follow() }   // not on a screen only crossed on the way to another
+    function isHome(name) { return everywhere || name === home; }
+    function follow() {
+        if (!screens.includes(held)) {
+            const to = screens.includes(focused) ? focused : screens.includes(home) ? home : screens[0] ?? "";
+            if (home !== "" && to !== home) moved = true;
+            home = to;
+        }
+        const now = screens.filter(name => isHome(name) || homes.includes(name));
+        if (now.join("\n") !== homes.join("\n")) homes = now;
+    }
+    function gone(name) { if (!isHome(name)) homes = homes.filter(one => one !== name); }
+
     // Opening and going to windows
 
     property var recent: []   // the windows, the last used first

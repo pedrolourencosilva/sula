@@ -30,8 +30,9 @@ ShellRoot {
         model: Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name))
         Bar {}
     }
-    Variants {
-        model: Place.dockHere ? Quickshell.screens.filter(screen => names.length === 0 || names.includes(screen.name)) : []
+    Binding { target: Dock; property: "screens"; value: Quickshell.screens.map(screen => screen.name).filter(name => names.length === 0 || names.includes(name)) }
+    Variants {   // on the screen of the pointer, and on the one it left until it is out
+        model: Place.dockHere ? Quickshell.screens.filter(screen => Dock.homes.includes(screen.name)) : []
         DockWindow {}
     }
 

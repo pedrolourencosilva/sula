@@ -40,7 +40,7 @@ PopupWindow {
     PopupGlass {
         id: tip
         blurMax: names.peeks ? 32 : 16   // titles are read over it: as much as the dock (Underneath)
-        readonly property bool wanted: (dock.pointed !== "" || names.peeking && many > 0 && (handler.hovered || linger.running)) && dock.grown && !dock.menu.shown && dock.menu.waiting === null
+        readonly property bool wanted: dock.arrived && (dock.pointed !== "" || names.peeking && many > 0 && (handler.hovered || linger.running)) && dock.grown && !dock.menu.shown && dock.menu.waiting === null
             && !names.asking && !names.leaving && dock.dragged === ""
         property string key: ""
         readonly property int many: Dock.windows(key).length

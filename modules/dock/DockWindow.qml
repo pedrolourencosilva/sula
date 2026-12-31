@@ -9,7 +9,7 @@ import qs.pieces
 import qs.services
 import qs.common.state
 
-// The dock of one screen: a line of marks at the bottom (or another side: Place), one per app, which grows into their icons
+// The dock, on the screen of the pointer (Dock.home): a line of marks at the bottom (or another side: Place), one per app, which grows into their icons
 // with the pointer there, or where no window is over it. It has the room between the windows and
 // the edge of the screen, so it reserves none. Where things are is worked out along the dock, from its middle, and away
 // from its edge.
@@ -23,7 +23,20 @@ PanelWindow {
     readonly property real screenLength: upright ? screen.height : screen.width
     readonly property real windowLength: upright ? height : width
     readonly property real windowDepth: upright ? width : height
-    readonly property real out: Place.dockOut * (reach + 24)     // going to another side, or turned off
+    readonly property real out: Math.max(Place.dockOut, away.value) * (reach + 24)     // going to another side or screen, or turned off
+    readonly property bool here: Dock.isHome(modelData.name)
+    onHereChanged: if (!here && away.value > 0.98) Qt.callLater(Dock.gone, modelData.name)   // it had not come in yet
+    property bool come: !Dock.moved
+    Spring {
+        id: away; moves: true
+        property bool late: false   // the glass is waited for, to come in with it, but not for long
+        target: panel.come && (glass.ready || late) && panel.here ? 0 : 1
+        onValueChanged: if (target === 1 && value > 0.98) Qt.callLater(Dock.gone, panel.modelData.name)
+    }
+    Timer { interval: 400; running: panel.come && !away.late; onTriggered: away.late = true }
+    readonly property bool arrived: away.value < 0.2   // the names of the apps wait for it
+    readonly property bool inUse: menu.open || dragged !== ""
+    onInUseChanged: Dock.held = inUse ? modelData.name : ""
     function box(along, away, length, depth) { return Place.box(side, along, away, length, depth, width, height); }
     function on(point) { return (upright ? point.y : point.x) - middle; }   // along, from the middle
     // Where this window is on the screen. The zone of a bar at a side moves it, when it is not left out of them.
@@ -91,7 +104,7 @@ PanelWindow {
     // The glass keeps its picture of the windows while folded: a new one as the dock opens, and as the pointer comes to an open one
     onGrownChanged: if (grown) glass.refresh()
     onInsideChanged: if (inside && grown) glass.refresh()
-    Component.onCompleted: { grown = wanted; reserve(); }
+    Component.onCompleted: { grown = wanted; reserve(); Qt.callLater(() => come = true); }
     Timer { id: rest; interval: 250; onTriggered: panel.grown = false }
     Spring { id: grow; target: panel.grown ? 1 : 0 }
     Spring { id: extent; moves: true; target: panel.length }
@@ -134,7 +147,7 @@ PanelWindow {
     readonly property real deepest: Theme.dockFloat + Theme.dockHeight + 24   // the icons grow out of it
     implicitWidth: upright ? deepest : longest
     implicitHeight: upright ? longest : deepest
-    StartsUnder { id: starts; screen: panel.screen }
+    StartsUnder { id: starts; screen: panel.screen; known: Dock.moved }
     WlrLayershell.layer: starts.layer   // under full screen windows
     // The same namespace with any background, so that a change does not rebuild the window. Its rules are in Blur.
     WlrLayershell.namespace: "sula-dock-plate"
