@@ -269,6 +269,7 @@ Scope {
                 value: glass.pane
             }
             Binding { target: body.item?.pane !== undefined ? body.item : null; property: "origin"; value: Qt.point(panel.at.x + area.x + body.x, panel.at.y + area.y + body.y) }
+            Binding { target: body.item?.apart !== undefined ? body.item : null; property: "apart"; value: panel.apart }   // cut into plates once it is off the bar
             Binding { target: body.item?.popup ?? null; property: "origin"; value: Qt.point(panel.at.x, panel.at.y) }
 
             ClickGuard {}
@@ -289,6 +290,10 @@ Scope {
                 b: panel.menuHeight
                 opacity: reveal.veil() * host.tail
                 c: panel.corner
+                // Those of the menu, along the bar and away from it
+                plates: (body.item?.plates ?? []).map(p => host.upright
+                    ? Qt.rect(p.y + body.y, host.side === "right" ? area.width - body.x - p.x - p.width : p.x + body.x, p.height, p.width)
+                    : Qt.rect(p.x + body.x, host.side === "bottom" ? area.height - body.y - p.y - p.height : p.y + body.y, p.width, p.height))
             }
 
             Item {

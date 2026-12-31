@@ -17,6 +17,8 @@ Item {
     readonly property var available: wifi?.networks.values.filter(n => !n.connected && n.name !== "") ?? []
     property var others: []   // the same networks, in the order shown
 
+    property bool nested: false          // opened from the control centre: only the Wi-Fi, with its list open
+    signal back()
     property bool choosing: false        // the list of networks is open
     property bool choosingVpn: false
     property var asking: null            // network whose password is being typed
@@ -29,7 +31,7 @@ Item {
     implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
-    Component.onCompleted: { arrange(); Vpn.refresh(); }
+    Component.onCompleted: { arrange(); if (nested) choosing = Networking.wifiEnabled; else Vpn.refresh(); }
     // Looking for networks costs power, so only while the list shows.
     Component.onDestruction: if (wifi) wifi.scannerEnabled = false
     onChoosingChanged: {
@@ -39,7 +41,7 @@ Item {
     onAvailableChanged: arrange()
     Connections {
         target: Networking
-        function onWifiEnabledChanged() { if (!Networking.wifiEnabled) menu.choosing = false; }
+        function onWifiEnabledChanged() { if (!Networking.wifiEnabled) menu.choosing = false; else if (menu.nested) menu.choosing = true; }
     }
 
     // Networks already in the list keep their place, so nothing moves under the pointer.
@@ -77,8 +79,16 @@ Item {
         width: parent.width - 32
         spacing: 0
 
+        PageHead {
+            visible: menu.nested
+            Layout.fillWidth: true
+            text: "Wi-Fi"
+            on: Networking.wifiEnabled
+            onBack: menu.back()
+            onFlipped: Networking.wifiEnabled = !Networking.wifiEnabled
+        }
         RowLayout {   // cable
-            visible: menu.wired !== null
+            visible: menu.wired !== null && !menu.nested
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.menuRowHeight
             spacing: 10
@@ -92,7 +102,7 @@ Item {
         }
 
         MenuRow {   // Wi-Fi
-            visible: menu.wifi !== null
+            visible: menu.wifi !== null && !menu.nested
             icon: Networking.wifiEnabled ? Icons.wifi : Icons.offline
             text: "Wi-Fi"
             tapSound: false
@@ -119,11 +129,13 @@ Item {
                 icon: Icons.router
                 text: menu.current?.name ?? "Not connected"
                 color: menu.current ? Theme.text : Theme.dimmed
-                arrow: true
+                arrow: !menu.nested
+                inUse: menu.nested && menu.current ? true : null
                 turned: menu.choosing
                 more: menu.current?.known ?? false
                 active: menu.clicked !== null && menu.clicked === menu.current
-                onChosen: menu.choosing = !menu.choosing
+                clickable: !menu.nested || more
+                onChosen: if (menu.nested) offer(); else menu.choosing = !menu.choosing
                 onRightClicked: (x, y) => menu.offer(menu.current, currentRow, x, y)
             }
         }
@@ -167,7 +179,7 @@ Item {
                     width: parent.width - x - 8
                     spacing: 0
                     Unfold {   // of the one in use
-                        open: menu.current !== null
+                        open: menu.current !== null && !menu.nested
                         contentHeight: Theme.menuRowHeight
                         MenuRow {
                             x: 8
@@ -185,7 +197,7 @@ Item {
         }
 
         ColumnLayout {   // VPN
-            visible: Vpn.list.length > 0
+            visible: Vpn.list.length > 0 && !menu.nested
             Layout.topMargin: Theme.sectionGap - 2
             spacing: 0
             transform: Translate { y: network.offset + wifiList.offset }

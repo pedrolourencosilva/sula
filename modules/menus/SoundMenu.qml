@@ -90,6 +90,16 @@ Item {
         objects: [menu.sink, menu.source, ...menu.streams].filter(n => n)
     }
 
+    // Off the bar each section is a plate of glass (MenuHost); joined to it, all are on one.
+    property real apart: 1
+    readonly property int between: Math.round(Theme.sectionGap - 2 + (28 - Theme.sectionGap + 2) * Math.max(0, Math.min(1, apart)))   // 10 of each plate and 8 from one to the next
+    readonly property var plates: {
+        if (apart <= 0.5) return [];
+        const part = (item, from, more) => item.visible ? [Qt.rect(0, column.y + item.y + from - 10, width, item.height + more + 20)] : [];
+        const grown = output.offset + input.offset;
+        return [Qt.rect(0, 0, width, column.y + ways.y - 18)].concat(part(ways, 0, grown), part(programs, grown, 0));
+    }
+
     implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: column.implicitHeight + 20
 
@@ -115,7 +125,8 @@ Item {
         }
 
         ColumnLayout {   // output and input
-            Layout.topMargin: Theme.sectionGap - 2   // looks the same as the gap before the apps
+            id: ways
+            Layout.topMargin: menu.between   // looks the same as the gap before the apps
             spacing: 0
 
             DevicePicker {
@@ -146,8 +157,9 @@ Item {
         }
 
         ColumnLayout {   // apps
+            id: programs
             visible: menu.apps.length > 0
-            Layout.topMargin: Theme.sectionGap - 2
+            Layout.topMargin: menu.between
             spacing: 0
             transform: Translate { y: output.offset + input.offset }
 

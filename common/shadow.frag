@@ -24,10 +24,33 @@ layout(std140, binding = 0) uniform buf {
     float contactDrop;
     float turned;   // 1: the bar stands at a side (Place.picture)
     vec2 fall;      // which way is down
+    float slabs;    // how many plates the glass is cut into (hang.frag), 0 for one whole piece
+    vec4 slab0;
+    vec4 slab1;
+    vec4 slab2;
+    vec4 slab3;
+    vec4 slab4;
+    vec4 slab5;
 };
 
 // Distance to the edge of the glass, negative inside. It goes on above the top.
+float plate(vec2 p, vec4 g) {
+    vec2 low = vec2(g.x, g.z), high = vec2(g.y, min(g.w, glass.y)), wide = 0.5 * (high - low);
+    if (wide.y < 0.5 || wide.x < 0.5) return 1e4;
+    float r = min(radius, min(wide.x, wide.y));
+    vec2 q = abs(p - 0.5 * (low + high)) - wide + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
 float edge(vec2 p) {
+    if (separate > 0.0 && slabs > 0.0) {
+        float d = plate(p, slab0);
+        if (slabs > 0.5) d = min(d, plate(p, slab1));
+        if (slabs > 1.5) d = min(d, plate(p, slab2));
+        if (slabs > 2.5) d = min(d, plate(p, slab3));
+        if (slabs > 3.5) d = min(d, plate(p, slab4));
+        if (slabs > 4.5) d = min(d, plate(p, slab5));
+        return d;
+    }
     vec2 q = vec2(abs(p.x) - glass.x / 2.0, p.y - glass.y);
     if (separate > 0.0) q.y = abs(p.y - glass.y / 2.0) - glass.y / 2.0;
     q += radius;

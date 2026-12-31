@@ -51,6 +51,13 @@ layout(std140, binding = 0) uniform buf {
     vec4 piece0;      // what hangs: left, right, bottom, radius of its corners. None with a radius under 0
     vec4 piece1;
     vec4 piece2;
+    float slabs;      // alone: how many plates it is cut into, 0 for one whole piece
+    vec4 slab0;       // left, right, top, bottom
+    vec4 slab1;       // left, right, top, bottom
+    vec4 slab2;       // left, right, top, bottom
+    vec4 slab3;       // left, right, top, bottom
+    vec4 slab4;       // left, right, top, bottom
+    vec4 slab5;       // left, right, top, bottom
 #ifdef TURN
     float come;       // another wallpaper: how far it has come over the one before
     vec4 wallBefore;
@@ -82,7 +89,23 @@ float one(vec2 p, vec4 g, float least) {   // the bar and a piece; inside, corne
     vec2 u = max(j - vec2(p.y, box), 0.0);
     return max(j, min(p.y, box)) - length(u);
 }
+float plate(vec2 p, vec4 g, float least) {   // one of the plates, uncovered as the whole grows
+    vec2 low = vec2(g.x, g.z), high = vec2(g.y, min(g.w, piece0.z)), half_ = 0.5 * (high - low);
+    if (half_.y < 0.5 || half_.x < 0.5) return 1e4;
+    float r = min(max(piece0.w, least), min(half_.x, half_.y));
+    vec2 q = abs(p - 0.5 * (low + high)) - half_ + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
 float sdf(vec2 p, float least) {
+    if (alone > 0.0 && slabs > 0.0) {
+        float d = plate(p, vec4(slab0.xy, slab0.z + rise, slab0.w), least);
+        if (slabs > 0.5) d = min(d, plate(p, slab1, least));
+        if (slabs > 1.5) d = min(d, plate(p, slab2, least));
+        if (slabs > 2.5) d = min(d, plate(p, slab3, least));
+        if (slabs > 3.5) d = min(d, plate(p, slab4, least));
+        if (slabs > 4.5) d = min(d, plate(p, slab5, least));
+        return d;
+    }
     if (alone > 0.0) {
         vec2 halfBox = vec2(piece0.y - piece0.x, piece0.z - rise) * 0.5;
         float r = min(max(piece0.w, least), min(halfBox.x, halfBox.y));

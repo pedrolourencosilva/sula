@@ -21,6 +21,7 @@ Item {
     readonly property real flare: c * Place.jointAt(apart)
     readonly property real rise: detached ? Place.riseAt(apart, c) : 0
     property real offset: Theme.contextPadding * clear
+    property var plates: []   // detached, what it is cut into: Qt.rect(along, away, length, depth) from its corner
     property real fade: b   // how far down it reaches its full density
     // For a menu where the material is chosen: the picture of the screen is taken as it opens and
     // kept. Taken on coming back to liquid, it would have this menu in it.
@@ -73,6 +74,15 @@ Item {
             readonly property vector4d view: root.screen === null ? Qt.vector4d(0, 0, 0, 0)
                 : Place.picture(root.side, root.across + x, root.down + y, root.screen.width, root.screen.height, Qt.point(0, 0), Qt.point(1 / root.screen.width, 1 / root.screen.height))
             readonly property real turned: Place.isUpright(root.side) ? 1 : 0
+            readonly property real slabs: root.plates.length
+            readonly property var none: Qt.vector4d(0, 0, 0, 0)
+            function cut(i) { const p = root.plates[i], w = (root.r - root.l) / 2; return p ? Qt.vector4d(p.x - w, p.x + p.width - w, p.y, p.y + p.height) : none; }
+            readonly property vector4d slab0: cut(0)
+            readonly property vector4d slab1: cut(1)
+            readonly property vector4d slab2: cut(2)
+            readonly property vector4d slab3: cut(3)
+            readonly property vector4d slab4: cut(4)
+            readonly property vector4d slab5: cut(5)
             readonly property vector2d fall: Place.direction(root.side, 0, 1)
             vertexShader: Qt.resolvedUrl("../common/shadow.vert.qsb")
             fragmentShader: Qt.resolvedUrl("../common/shadow.frag.qsb")
@@ -102,6 +112,7 @@ Item {
                 detached: root.detached
                 apart: root.apart
                 rise: root.rise
+                plates: root.detached ? root.plates.map(p => Qt.vector4d(root.across + root.l + p.x, root.across + root.l + p.x + p.width, p.y, p.y + p.height)) : []
                 pieces: [Qt.vector4d(root.across + root.l, root.across + root.r, root.b, root.c)]
             }
         }
@@ -153,7 +164,23 @@ Item {
             visible: root.detached && !root.fluid
             anchors.fill: parent
             clip: root.clear < 1   // what is still under the bar
+            Repeater {
+                model: root.plates.length
+                Rectangle {
+                    required property int index
+                    readonly property rect plate: root.plates[index] ?? Qt.rect(0, 0, 0, 0)
+                    x: root.l + plate.x
+                    y: root.offset + root.rise + plate.y
+                    width: plate.width
+                    height: Math.max(0, Math.min(plate.height, root.b - root.rise - plate.y))
+                    visible: height > 0
+                    radius: Math.min(root.c, height / 2)
+                    color: BarTone.menu
+                    border.color: Theme.hairline
+                }
+            }
             Rectangle {
+                visible: root.plates.length === 0
                 x: root.l
                 y: root.offset + root.rise
                 width: Math.max(0, root.r - root.l)

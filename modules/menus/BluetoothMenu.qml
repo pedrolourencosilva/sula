@@ -18,6 +18,8 @@ Item {
     property var shown: []    // devices with a line of their own
     property var others: []   // devices in the list
 
+    property bool nested: false     // opened from the control centre
+    signal back()
     property bool choosing: false   // the list is open
     property var clicked: null      // device whose right-click menu is open
     // Read by MenuHost.
@@ -50,7 +52,7 @@ Item {
     implicitWidth: Math.round(280 * Theme.grow)   // as the text
     implicitHeight: coded ? page.implicitHeight : column.implicitHeight + 20
 
-    Component.onCompleted: arrange()
+    Component.onCompleted: { arrange(); if (nested) choosing = on; }
     Component.onDestruction: BluetoothLink.wanted = false
     onSeenChanged: arrange()
     Connections {
@@ -66,7 +68,7 @@ Item {
     }
     onOnChanged: {
         if (!on) choosing = false;
-        else { shown = []; arrange(); }
+        else { shown = []; arrange(); if (nested) choosing = true; }
     }
 
     // Phones, computers and keyboards pair with a code: only with the pairing agent (docs/bluetooth.md).
@@ -129,8 +131,17 @@ Item {
         opacity: Math.max(0, Math.min(1, 1 - 2 * turn.value))
         transform: Translate { y: (10 - menu.rowY) * turn.still(0) }   // with the line that rises
 
+        PageHead {
+            visible: menu.nested
+            Layout.fillWidth: true
+            text: "Bluetooth"
+            on: menu.on
+            onBack: menu.back()
+            onFlipped: if (menu.adapter) BluetoothLink.power(!menu.on)
+        }
         MenuRow {
             id: power
+            visible: !menu.nested
             icon: menu.on ? Icons.bluetooth : Icons.bluetoothOff
             text: "Bluetooth"
             tapSound: false

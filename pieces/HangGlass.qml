@@ -76,6 +76,15 @@ ShaderEffect {
     readonly property var piece0: pieces[0] ?? none
     readonly property var piece1: pieces[1] ?? none
     readonly property var piece2: pieces[2] ?? none
+    // Detached, the plates it is cut into: Qt.vector4d(left, right, top, bottom), as the pieces
+    property var plates: []
+    readonly property real slabs: plates.length
+    readonly property var slab0: plates[0] ?? none
+    readonly property var slab1: plates[1] ?? none
+    readonly property var slab2: plates[2] ?? none
+    readonly property var slab3: plates[3] ?? none
+    readonly property var slab4: plates[4] ?? none
+    readonly property var slab5: plates[5] ?? none
     readonly property size size: Qt.size(width, height)
     readonly property point origin: Qt.point(across, down - base)
     readonly property real turned: Place.isUpright(side) ? 1 : 0

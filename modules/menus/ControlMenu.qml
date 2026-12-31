@@ -20,7 +20,37 @@ Item {
     // The glass of the menu and where this is on the screen (MenuHost), for the tiles that are off
     property var pane: null
     property point origin
-    readonly property rect sheet: Qt.rect(origin.x + column.x, origin.y + column.y, column.width, power.y + power.height)   // one light, from the first tile to the power bar
+    property real apart: 1   // from one piece with the bar (0) to off it (1), from MenuHost
+    readonly property real joined: 1 - Math.max(0, Math.min(1, apart))
+
+    // Off the bar the menu is cut into plates, one for each group (MenuHost, hang.frag). Joined to it, it is one glass with the
+    // groups as bars in it (InlayGlass). The groups are the same in both. Opening a list, the first plate grows over the others.
+    readonly property int rim: Math.round(12 * joined)
+    readonly property int gap: 8
+    readonly property real leave: Math.max(0, Math.min(1, turn.value))   // to a list
+    readonly property var plates: {
+        if (apart <= 0.5) return [];
+        const w = width, h = Math.max(1, implicitHeight), y = column.y, lead = power.y + powerMode.offset;
+        const list = [
+            Qt.rect(0, links.y + y, w, links.height),
+            Qt.rect(0, middle.y + y, modes.width, middle.height),
+            Qt.rect(tools.x, middle.y + y, tools.width, middle.height),
+            Qt.rect(0, levels.y + y, w, levels.height + powerMode.offset),
+            Qt.rect(0, lead + y, w, power.height + below.shownHeight)
+        ].filter(p => p.width > 0 && p.height > 0);
+        if (leave <= 0) return list;
+        // Over the others, which stay where they are until it covers them. It ends with the menu, whose height has a spring of its own
+        const first = list[0], most = Math.max(h, column.implicitHeight + 2 * rim), over = Math.min(1, leave * 1.4);
+        const grown = Qt.rect(0, first.y * (1 - over), w, first.height + (most - first.height) * over);
+        return over >= 1 ? [grown] : [grown].concat(list.slice(1));
+    }
+
+    // The list of the networks or of the devices, in the place of all this
+    property string list: ""
+    MenuSpring { id: turn; moves: true; target: menu.list !== "" ? 1 : 0 }
+    readonly property var popup: page.item?.popup ?? null
+    readonly property bool wantsKeyboard: page.item?.wantsKeyboard ?? false
+    property bool climbs: false
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var adapter: Bluetooth.defaultAdapter
@@ -38,7 +68,6 @@ Item {
 
     property bool choosingPower: false
     property bool leaving: false   // asked whether to log out
-    readonly property int ring: 3  // room under the last tiles for the mark of the arrows
     onChoosingPowerChanged: sure = ""
     onLeavingChanged: if (leaving) askedAt = Date.now()
     property bool asksToLeave: false   // which of the two is under the row, also while it closes
@@ -73,8 +102,8 @@ Item {
         }
     }
 
-    implicitWidth: Math.round(300 * Theme.grow)   // the names of the tiles fit with larger text
-    implicitHeight: column.implicitHeight + 32 - (below.open ? ring : 0)
+    implicitWidth: Math.round(300 * Theme.grow)
+    implicitHeight: list !== "" && page.item ? page.item.implicitHeight : column.implicitHeight + 2 * rim
 
     function run(...command) {
         chosen();
@@ -84,267 +113,250 @@ Item {
     // Pipewire only sends the volume of tracked nodes.
     PwObjectTracker { objects: [menu.sink].filter(n => n) }
 
+    Loader {
+        id: page
+        readonly property bool wanted: menu.list !== ""
+        property string shown: ""   // stays while it goes
+        onWantedChanged: if (wanted) shown = menu.list
+        active: wanted || turn.value > 0.01
+        width: parent.width
+        visible: opacity > 0
+        enabled: wanted
+        opacity: Math.max(0, Math.min(1, 2 * menu.leave - 1))
+        sourceComponent: shown === "bluetooth" ? devices : networks
+        Component { id: networks; NetworkMenu { nested: true; width: page.width; onBack: menu.list = "" } }
+        Component { id: devices; BluetoothMenu { nested: true; width: page.width; onBack: menu.list = "" } }
+        Binding { target: page.item; property: "climbs"; value: menu.climbs }
+    }
+
+    component Inlay: InlayGlass {
+        required property Item group
+        x: group.x; y: group.y; width: group.width; height: group.height
+        pane: menu.pane
+        opacity: menu.joined
+        place: Qt.point(menu.origin.x + column.x + x, menu.origin.y + column.y + y)
+    }
+    Item {
+        id: under
+        anchors.fill: column
+        visible: menu.joined > 0
+        opacity: column.opacity
+        Inlay { group: links }
+        Inlay { group: modes; y: middle.y }
+        Inlay { group: tools; y: middle.y }
+        Inlay { group: power; height: power.height + below.shownHeight; y: power.y + powerMode.offset }
+    }
+
     ColumnLayout {
         id: column
-        x: 16; y: 16
-        width: parent.width - 32
-        spacing: 0
+        x: menu.rim; y: menu.rim
+        width: parent.width - 2 * menu.rim
+        spacing: menu.gap
+        opacity: Math.max(0, 1 - 2 * menu.leave)
+        visible: opacity > 0
+        enabled: menu.list === ""
 
-        TileGrid {   // the connections, larger, and the rest around them
-            id: tiles
-            pane: menu.pane
-            sheet: menu.sheet
-            origin: Qt.point(menu.origin.x + column.x + x, menu.origin.y + column.y + y)
+        Item {   // the connections
+            id: links
+            visible: menu.hasWifi || menu.hasBluetooth
             Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
-            // Wi-Fi is two by two and Bluetooth beside it; with only one of them it is a wide one, and with none there is no airplane mode
-            readonly property int links: (menu.hasWifi ? 1 : 0) + (menu.hasBluetooth ? 1 : 0)
-            columns: links === 0 ? 5 : 4
-            rows: [1, 2, 3][links]
-            function square(n) {   // the place of the small one number `n`
-                const at = links === 2 ? [[2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2]][n]
-                    : links === 1 ? [[2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1]][n] : [n - 1, 0];
-                return Qt.rect(at[0], at[1], 1, 1);
-            }
-
-            Tile {
-                text: "Wi-Fi"
-                detail: !on ? "Off" : menu.network?.name || "Not connected"
-                icon: on ? Icons.wifi : Icons.offline
-                visible: menu.hasWifi
-                cell: tiles.links === 2 ? Qt.rect(0, 0, 2, 2) : Qt.rect(0, 0, 2, 1)
-                on: Networking.wifiEnabled
-                onChosen: Networking.wifiEnabled = !Networking.wifiEnabled
-            }
-            Tile {
-                text: "Bluetooth"
-                detail: !on ? "Off" : menu.paired.length > 1 ? menu.paired.length + " devices" : menu.paired[0]?.name || "No devices"
-                icon: on ? Icons.bluetooth : Icons.bluetoothOff
-                visible: menu.hasBluetooth
-                enabled: menu.adapter !== null
-                cell: tiles.links === 2 ? Qt.rect(2, 0, 2, 1) : Qt.rect(0, 0, 2, 1)
-                on: BluetoothLink.powered
-                onChosen: BluetoothLink.power(!on)
-            }
-            Tile {
-                text: "Airplane mode"
-                icon: Icons.airplane
-                visible: tiles.links > 0
-                cell: tiles.square(0)
-                on: Airplane.on
-                onChosen: Airplane.set(!Airplane.on)
-            }
-            Tile {
-                text: "Do not disturb"
-                icon: Icons.bellOff
-                cell: tiles.square(1)
-                on: Notices.quiet
-                onChosen: Notices.setQuiet(!Notices.quiet)
-            }
-            Tile {
-                text: "Keep awake"
-                icon: Icons.coffee
-                cell: tiles.square(2)
-                on: Awake.on
-                onChosen: Awake.set(!Awake.on)
-            }
-            Tile {
-                text: "Night light"
-                icon: Icons.nightLight
-                enabled: NightLight.available || !NightLight.ready   // not dimmed while it is asked
-                cell: tiles.square(3)
-                on: NightLight.warm
-                onChosen: NightLight.toggle()
-                Component.onCompleted: if (!NightLight.available) NightLight.refresh()
-            }
-            Repeater {
-                model: ["screenshot", "colour"]
-                Tile {
-                    required property string modelData
-                    required property int index
-                    readonly property var does: Actions.list.find(a => a.id === modelData)
-                    text: does.name
-                    icon: does.icon
-                    action: true
-                    enabled: Actions.tools === null || does.can()
-                    cell: tiles.square(4 + index)
-                    onChosen: { menu.later = does; menu.chosen(); }
+            Layout.preferredHeight: rows.implicitHeight + 6
+            Column {
+                id: rows
+                x: 3; y: 3
+                width: parent.width - 6
+                LinkRow {
+                    width: parent.width
+                    visible: menu.hasWifi
+                    text: "Wi-Fi"
+                    detail: !on ? "Off" : menu.network?.name || "Not connected"
+                    icon: on ? Icons.wifi : Icons.offline
+                    on: Networking.wifiEnabled
+                    onFlipped: Networking.wifiEnabled = !Networking.wifiEnabled
+                    onOpened: menu.list = "wifi"
+                }
+                LinkRow {
+                    width: parent.width
+                    visible: menu.hasBluetooth
+                    enabled: menu.adapter !== null
+                    text: "Bluetooth"
+                    detail: !on ? "Off" : menu.paired.length > 1 ? menu.paired.length + " devices" : menu.paired[0]?.name || "No devices"
+                    icon: on ? Icons.bluetooth : Icons.bluetoothOff
+                    on: BluetoothLink.powered
+                    onFlipped: BluetoothLink.power(!on)
+                    onOpened: menu.list = "bluetooth"
                 }
             }
         }
 
-        PowerMode {   // a section of its own; a laptop has it in the battery menu
-            id: powerMode
-            visible: available && !(UPower.displayDevice?.isPresent ?? false)
-            Layout.topMargin: Theme.sectionGap + 4   // tiles fill their height, rows do not
+        Item {   // what stays on, and beside it what is done once
+            id: middle
             Layout.fillWidth: true
-        }
-        BrightnessRow {
-            id: brightness
-            readonly property real gap: powerMode.visible ? Theme.sectionGap - 2 : Theme.sectionGap + 4
-            visible: DisplayBrightness.maximum > 0   // a desktop computer has none
-            transform: Translate { y: powerMode.offset }
-            Layout.topMargin: gap
-            Layout.preferredHeight: Theme.menuRowHeight
-        }
-        VolumeRow {
-            visible: menu.sink !== null && AudioDevices.present
-            transform: Translate { y: powerMode.offset }
-            Layout.topMargin: brightness.visible ? 0 : brightness.gap
-            Layout.preferredHeight: Theme.menuRowHeight
-            output: true
-            nodes: menu.sink ? [menu.sink] : []
-            iconOn: Icons.volumeUp
-            iconOff: Icons.volumeOff
+            Layout.preferredHeight: 48
+            readonly property real cell: (width - menu.gap) / (modes.there.length + 2)
+            Segments {
+                id: modes
+                width: Math.round(middle.cell * there.length); height: parent.height
+                Disc {
+                    text: "Airplane mode"
+                    icon: Icons.airplane
+                    visible: menu.hasWifi || menu.hasBluetooth
+                    bare: true
+                    on: Airplane.on
+                    onChosen: Airplane.set(!Airplane.on)
+                }
+                Disc {
+                    text: "Do not disturb"
+                    icon: Icons.bellOff
+                    bare: true
+                    on: Notices.quiet
+                    onChosen: Notices.setQuiet(!Notices.quiet)
+                }
+                Disc {
+                    text: "Keep awake"
+                    icon: Icons.coffee
+                    bare: true
+                    on: Awake.on
+                    onChosen: Awake.set(!Awake.on)
+                }
+                Disc {
+                    text: "Night light"
+                    icon: Icons.nightLight
+                    bare: true
+                    enabled: NightLight.available || !NightLight.ready   // not dimmed while it is asked
+                    on: NightLight.warm
+                    onChosen: NightLight.toggle()
+                    Component.onCompleted: if (!NightLight.available) NightLight.refresh()
+                }
+            }
+            Segments {
+                id: tools
+                x: modes.width + menu.gap
+                width: parent.width - x; height: parent.height
+                Tool { act: Actions.list.find(a => a.id === "screenshot") }
+                Tool { act: Actions.list.find(a => a.id === "colour") }
+            }
         }
 
-        TileGrid {   // one bar: what is done once does not look like what stays on
+        Item {
+            id: levels
+            visible: inside.implicitHeight > 0
+            Layout.fillWidth: true
+            Layout.preferredHeight: inside.implicitHeight + 2 * margin
+            readonly property int margin: Math.round(10 - 4 * menu.joined)
+            ColumnLayout {
+                id: inside
+                x: 16 - Math.round(4 * menu.joined); y: levels.margin
+                width: parent.width - 2 * x
+                spacing: 0
+                PowerMode {   // a laptop has it in the battery menu
+                    id: powerMode
+                    visible: available && !(UPower.displayDevice?.isPresent ?? false)
+                    Layout.fillWidth: true
+                }
+                BrightnessRow {
+                    visible: DisplayBrightness.maximum > 0   // a desktop computer has none
+                    transform: Translate { y: powerMode.offset }
+                    Layout.preferredHeight: Theme.menuRowHeight
+                }
+                VolumeRow {
+                    visible: menu.sink !== null && AudioDevices.present
+                    transform: Translate { y: powerMode.offset }
+                    Layout.preferredHeight: Theme.menuRowHeight
+                    output: true
+                    nodes: menu.sink ? [menu.sink] : []
+                    iconOn: Icons.volumeUp
+                    iconOff: Icons.volumeOff
+                }
+            }
+        }
+
+        Segments {
             id: power
-            gap: 0
-            cellHeight: Theme.controlBarHeight
-            readonly property int before: 1 + (menu.canSuspend ? 1 : 0) + (menu.canHibernate ? 1 : 0)   // the ones that come back
-            columns: before + 2
             transform: Translate { y: powerMode.offset }
-            Layout.topMargin: Theme.sectionGap - 2
             Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
-
-            readonly property bool glassy: !Theme.strong && menu.pane !== null && menu.pane.loaded > 0
-            TileGlass {
-                anchors.fill: parent
-                visible: power.glassy
-                pane: menu.pane
-                sheet: menu.sheet
-                place: Qt.point(menu.origin.x + column.x + power.x, menu.origin.y + column.y + power.y + powerMode.offset)
-            }
-            Rectangle {
-                anchors.fill: parent
-                visible: !power.glassy
-                radius: Theme.controlTileRadius
-                color: Theme.controlBar
-                border { width: Theme.strong ? 1 : 0; color: Theme.outline }
-            }
-            Repeater {
-                model: power.columns - 1
-                Rectangle {
-                    required property int index
-                    x: power.place(Qt.rect(index + 1, 0, 1, 1)).x
-                    y: Math.round((power.height - height) / 2)
-                    width: 1
-                    height: Theme.iconSize
-                    color: Theme.outline
-                }
-            }
-            Tile {
-                text: "Lock"
-                icon: Icons.lock
-                action: true
-                part: true
-                cell: Qt.rect(0, 0, 1, 1)
-                onChosen: menu.run("loginctl", "lock-session")   // hypridle decides what locks
-            }
-            Tile {
-                text: "Sleep"
-                icon: Icons.sleep
-                action: true
-                part: true
-                visible: menu.canSuspend
-                cell: Qt.rect(1, 0, 1, 1)
-                onChosen: menu.run("systemctl", "suspend")   // hypridle locks first
-            }
-            Tile {
-                text: "Hibernate"
-                icon: Icons.hibernate
-                action: true
-                part: true
-                visible: menu.canHibernate
-                cell: Qt.rect(power.before - 1, 0, 1, 1)
-                onChosen: menu.run("systemctl", "hibernate")   // hypridle locks first, as for suspend
-            }
-            Tile {
-                text: "Log out"
-                icon: Icons.logout
-                action: true
-                part: true
+            Layout.preferredHeight: 48
+            Act { text: "Lock"; icon: Icons.lock; onChosen: menu.run("loginctl", "lock-session") }   // hypridle decides what locks
+            Act { text: "Sleep"; icon: Icons.sleep; visible: menu.canSuspend; onChosen: menu.run("systemctl", "suspend") }   // hypridle locks first
+            Act { text: "Hibernate"; icon: Icons.hibernate; visible: menu.canHibernate; onChosen: menu.run("systemctl", "hibernate") }
+            Act {
+                text: "Log out"; icon: Icons.logout
                 turned: menu.leaving
-                cell: Qt.rect(power.before, 0, 1, 1)
                 onChosen: { menu.under(true); menu.leaving = !menu.leaving; menu.choosingPower = false; }
             }
-            Tile {
-                text: "Power"
-                icon: Icons.power
-                action: true
-                part: true
+            Act {
+                text: "Power"; icon: Icons.power
                 turned: menu.choosingPower
-                cell: Qt.rect(power.before + 1, 0, 1, 1)
                 onChosen: { menu.under(false); menu.choosingPower = !menu.choosingPower; menu.leaving = false; }
             }
         }
         Unfold {
             id: below
+            readonly property real shownHeight: Math.max(0, Layout.preferredHeight + offset)
+            Layout.topMargin: -menu.gap   // of the same group
             transform: Translate { y: powerMode.offset }
             open: menu.choosingPower || menu.leaving
-            contentHeight: ends.y + ends.implicitHeight + menu.ring
+            contentHeight: Theme.menuRowHeight + 16
 
-            TileGrid {
+            Item {
                 id: ends
-                x: 8; y: tiles.gap
-                pane: menu.pane
-                sheet: menu.sheet
-                origin: Qt.point(menu.origin.x + column.x + below.x, menu.origin.y + column.y + below.y + powerMode.offset + y)   // Unfold has 8 more on each side
-                width: parent.width - 16
-                height: implicitHeight
-                columns: 2
-                cellHeight: Theme.tileHeight
+                x: 14; y: 2
+                width: parent.width - 28
+                height: Theme.menuRowHeight + 6
                 opacity: Math.max(0, Math.min(1, 1 - swap.value))
                 visible: opacity > 0
-                Repeater {
-                    model: [
-                        { name: "Restart", icon: Icons.restart, command: ["systemctl", "reboot"] },
-                        { name: "Shut down", icon: Icons.power, command: ["systemctl", "poweroff"] }
-                    ]
-                    Tile {
-                        required property var modelData
-                        required property int index
-                        text: modelData.name
-                        icon: modelData.icon
-                        line: true
-                        action: true
-                        question: modelData.name + " now"
-                        asking: menu.sure === modelData.name
-                        onPointedChanged: if (!pointed && asking) menu.sure = ""
-                        cell: Qt.rect(index, 0, 1, 1)
-                        onChosen: if (menu.choosingPower) menu.confirm(modelData)
-                    }
+                Answer {
+                    width: (parent.width - 6) / 2
+                    text: "Restart"; asked: menu.sure === text
+                    onAway: if (asked) menu.sure = ""
+                    onChosen: if (menu.choosingPower) menu.confirm({ name: text, command: ["systemctl", "reboot"] })
+                }
+                Answer {
+                    x: (parent.width + 6) / 2; width: (parent.width - 6) / 2
+                    text: "Shut down"; asked: menu.sure === text
+                    onAway: if (asked) menu.sure = ""
+                    onChosen: if (menu.choosingPower) menu.confirm({ name: text, command: ["systemctl", "poweroff"] })
                 }
             }
-            TileGrid {
-                x: ends.x; y: ends.y
-                pane: menu.pane
-                sheet: menu.sheet
-                origin: ends.origin
-                width: ends.width
-                height: implicitHeight
-                columns: 2
-                cellHeight: Theme.tileHeight
+            Item {
+                x: ends.x; y: ends.y; width: ends.width; height: ends.height
                 opacity: Math.max(0, Math.min(1, swap.value))
                 visible: opacity > 0
-                Tile {
-                    text: "Cancel"
-                    line: true
-                    action: true
-                    cell: Qt.rect(0, 0, 1, 1)
-                    onChosen: menu.leaving = false
-                }
-                Tile {
-                    text: "Log out now"
-                    line: true
-                    action: true
-                    silent: true
-                    cell: Qt.rect(1, 0, 1, 1)
+                Answer { width: (parent.width - 6) / 2; text: "Cancel"; onChosen: menu.leaving = false }
+                Answer {
+                    x: (parent.width + 6) / 2; width: (parent.width - 6) / 2
+                    text: "Log out now"; silent: true
                     onChosen: if (menu.leaving && Date.now() - menu.askedAt > 400) menu.run(Quickshell.shellDir + "/scripts/logout")
                 }
             }
         }
+    }
+
+    component Act: Disc { bare: true; action: true }
+    component Tool: Act {
+        required property var act
+        text: act.name
+        icon: act.icon
+        enabled: Actions.tools === null || act.can()
+        onChosen: { menu.later = act; menu.chosen(); }
+    }
+    component Answer: Item {   // a button with words, in the group it answers
+        id: answer
+        property string text: ""
+        property bool asked: false
+        property bool silent: false
+        signal chosen()
+        signal away()
+        property bool picked: false
+        readonly property bool takesKeys: true
+        readonly property bool pointed: area.containsMouse && !Menus.keyed || picked
+        onPointedChanged: if (!pointed) away()
+        function press() { if (!silent) Cove.tap(); chosen(); }
+        height: parent.height
+        QuickSpring { id: lit; quick: true; target: answer.pointed ? 1 : 0 }
+        PressSpring { id: push; held: area.pressed; contentSize: answer.width }
+        Rectangle { anchors.fill: parent; radius: Theme.controlTileRadius - 1; color: Theme.highlight; opacity: 0.7 + 0.3 * lit.value }
+        Label { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; text: answer.asked ? answer.text + " now" : answer.text; scale: push.factor; opacity: push.shade }
+        MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: answer.press() }
     }
 }
