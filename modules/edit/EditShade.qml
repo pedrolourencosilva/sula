@@ -33,6 +33,8 @@ Scope {
         if (!hides && Arrange.over === screen.name) Arrange.over = "";
     }
     property real depth: host.upright ? 96 : 32   // of the lines of boxes, away from the bar
+    readonly property real lead: 24   // from the bar to them, with the grip in its middle
+    property real boxWidth: 96   // one for all, the widest name's: so the middle of two is the middle of the bar, where the grip is
     Spring { id: tools; target: host.editing && !host.stripped ? 1 : 0 }   // the boxes and "Done", which go at once
     readonly property real offered: Math.max(0, Math.min(1, tools.value))
 
@@ -95,7 +97,7 @@ Scope {
                 shown: host.shown
                 editing: host.editing
                 stripped: host.stripped
-                band: 2 * 14 + host.depth
+                band: host.lead + 14 + host.depth
             }
         }
     }
@@ -114,7 +116,7 @@ Scope {
                 left: Place.bar === "left" ? Theme.barHeight : 0
                 right: Place.bar === "right" ? Theme.barHeight : 0
             }
-            readonly property real reach: 2 * tray.edge + host.depth + tray.gap
+            readonly property real reach: host.lead + tray.edge + host.depth + tray.gap
             implicitWidth: Place.upright ? reach : 100   // the other one is of the screen
             implicitHeight: Place.upright ? 100 : reach
             exclusionMode: ExclusionMode.Ignore
@@ -128,7 +130,7 @@ Scope {
             BarGrip {
                 upright: host.upright
                 far: tray.away < 0
-                edge: tray.edge
+                edge: host.lead
                 opacity: Math.max(0.0015, host.offered)
                 toScreen: tray.toScreen
                 screen: host.screen
@@ -144,7 +146,7 @@ Scope {
                 readonly property real length: upright ? host.screen.height : host.screen.width
                 readonly property real room: length - 2 * (upright ? Theme.widgetCell : edge)   // upright, off the piles, and as much at the other end: the middle is the bar's
                 function corner(width, height) {
-                    const far = away < 0 ? (upright ? width : height) - edge : edge;
+                    const far = away < 0 ? (upright ? width : height) - host.lead : host.lead;
                     return upright ? Qt.point(far, 0) : Qt.point(0, far);
                 }
                 readonly property point at: corner(beds.width, beds.height)
@@ -173,6 +175,15 @@ Scope {
                     }
                     return lines;
                 }
+                readonly property real widest: {
+                    let most = 0;
+                    for (let i = 0; i < made; i++) {
+                        const box = boxes.itemAt(i);
+                        if (box && Arrange.usable(box.modelData)) most = Math.max(most, box.asked);
+                    }
+                    return most;
+                }
+                onWidestChanged: if (widest > 0) host.boxWidth = widest
                 readonly property bool sized: room > 0   // the window has no size yet: placed now, they slid in from half a screen away
                 readonly property real depth: laid.depth
                 readonly property var places: laid.places
@@ -206,8 +217,7 @@ Scope {
                     x: tray.upright ? (tray.away < 0 ? -width : 0) : (tray.length - width) / 2
                     y: tray.upright ? (tray.length - height) / 2 : tray.away < 0 ? -height : 0
                     readonly property string key: Arrange.held
-                    onKeyChanged: if (key !== "") width = boxes.itemAt(Arrange.keys.indexOf(key))?.width ?? width
-                    width: 96
+                    width: host.boxWidth
                     opacity: Math.max(0, Math.min(1, offer.value))
                     visible: opacity > 0
                     Spring {
@@ -228,7 +238,8 @@ Scope {
                         readonly property bool here: out || chipMouse.pressed   // pressed, it keeps the pointer
                         visible: here
                         opacity: out && Arrange.ghost !== modelData ? 1 : 0
-                        width: name.implicitWidth + 28
+                        readonly property real asked: Math.ceil(name.implicitWidth) + 28
+                        width: host.boxWidth
                         lit: chipMouse.containsMouse || Arrange.lit === modelData
                         // The boxes move at once; one already there slides instead.
                         readonly property var place: tray.places[modelData] ?? null
@@ -342,7 +353,7 @@ Scope {
                 readonly property bool out: Arrange.layout.removed.includes(key)
                 readonly property bool below: held ? host.row.away(Arrange.pointer) >= Theme.barHeight + 8 : out
                 readonly property real inBar: Math.max(28, (host.row.sizes[key] || host.row.full[key] || 60) - host.row.leadOf(key))
-                readonly property real asBox: name.implicitWidth + 28
+                readonly property real asBox: host.boxWidth
                 readonly property point home: {   // where it goes when let go
                     if (out) return Arrange.slots[key] ?? Arrange.pointer;
                     const at = Place.box(Place.bar, (host.row.positions[key] ?? 0) + host.row.leadOf(key) + inBar / 2, Theme.barHeight / 2, 0, 0, host.screen.width, host.screen.height);
