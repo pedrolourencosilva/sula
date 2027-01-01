@@ -5,6 +5,8 @@ import Quickshell.Io
 import qs.common.options
 
 // Night light, through hyprsunset: on, off or by the time of the sun.
+// Once started, hyprsunset stays, also when off (1.6 MB, no CPU): as it quits, Hyprland fades the colours again, from normal
+// to normal, and each fade holds every screen at about 30 frames a second for half a second.
 Singleton {
     id: root
 
@@ -71,7 +73,7 @@ Singleton {
         target: SettingsApply
         function onReadyChanged() { root.schedule(); }
         function onGenerationChanged() {
-            if (state.connected) state.attempted = undefined;
+            if (state.connected && state.desired !== null) state.attempted = undefined;
             root.schedule();
         }
     }
@@ -91,7 +93,6 @@ Singleton {
             daemon.running = true;
             return;
         }
-        fade.stop();
         state.inFlight = state.desired;
         ipc.command = ["timeout", "-k", "1", "2", "hyprctl", "hyprsunset"].concat(
             state.inFlight === null ? ["identity"] : ["temperature", String(state.inFlight)]);
@@ -117,13 +118,6 @@ Singleton {
             if (state.starting) state.failure = "daemon";
             daemon.signal(9);
         }
-    }
-
-    // Hyprland fades to the new colours in half a second, but drops them at once when hyprsunset goes: it stays until the end.
-    Timer {
-        id: fade
-        interval: 700
-        onTriggered: if (state.connected && state.desired === null) root.stop()
     }
 
     Process {
@@ -153,7 +147,6 @@ Singleton {
         }
         onExited: (code, status) => {
             deadline.stop();
-            fade.stop();
             if (!state.stopping) {
                 root.recordStatus(status === 0 ? code : -1, "daemon");
                 state.attempted = state.desired;
@@ -173,7 +166,6 @@ Singleton {
         onExited: (code, status) => {
             if (state.connected && code === 0 && status === 0 && reply.text.trim() === "ok") {
                 state.applied = state.inFlight;
-                if (state.inFlight === null) fade.restart();
             } else if (state.connected) {
                 state.failure = "ipc";
                 root.stop();
