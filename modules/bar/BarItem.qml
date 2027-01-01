@@ -89,7 +89,7 @@ Item {
         radius: 7
         color: BarTone.hover(item.ink)
         opacity: highlight.value
-        QuickSpring { id: highlight; quick: true; target: mouse.containsMouse || item.active ? 1 : 0 }
+        QuickSpring { id: highlight; quick: true; target: mouse.containsMouse || item.active || (item.parent?.barLit ?? false) ? 1 : 0 }
     }
 
     PressSpring {

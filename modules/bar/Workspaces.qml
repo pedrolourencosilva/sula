@@ -35,6 +35,7 @@ Grid {   // one line, or one column on an upright bar
     Turn { id: figures; target: ModuleOptions.workspaceNumbers ? 1 : 0 }
 
     readonly property color ink: parent?.barInk ?? Theme.text
+    property Item last: null   // the dot the pointer was last on, as in Tray
 
     // --- which ones ---
 
@@ -157,8 +158,8 @@ Grid {   // one line, or one column on an upright bar
                 Spring {
                     id: strength
                     target: dot.lit ? row.ink.a
-                          : dot.numbered ? Theme.highlight.a * ((dot.full ? 1 : 0) + (mouse.containsMouse ? 1 : 0))   // with windows, on a plate
-                          : mouse.containsMouse ? Theme.dimmed.a : dot.more ? 0.32 : dot.full ? 0.55 : 0.22   // brighter with windows
+                          : dot.numbered ? Theme.highlight.a * ((dot.full ? 1 : 0) + (mouse.over ? 1 : 0))   // with windows, on a plate
+                          : mouse.over ? Theme.dimmed.a : dot.more ? 0.32 : dot.full ? 0.55 : 0.22   // brighter with windows
                 }
                 Label {
                     id: label
@@ -171,7 +172,7 @@ Grid {   // one line, or one column on an upright bar
                     text: Number(dot.modelData) ? dot.modelData : dot.modelData.slice(5, 6).toUpperCase()
                     font.weight: dot.lit ? Theme.strongWeight : Theme.normalWeight
                     // On the pill, the opposite of it. With no windows, dimmed.
-                    readonly property color rest: dot.full || mouse.containsMouse ? row.ink : Qt.alpha(row.ink, row.ink.a * Theme.dimmed.a)
+                    readonly property color rest: dot.full || mouse.over ? row.ink : Qt.alpha(row.ink, row.ink.a * Theme.dimmed.a)
                     readonly property color over: row.ink.hslLightness > 0.5 ? Qt.rgba(0, 0, 0, 1) : Qt.rgba(1, 1, 1, 1)
                     color: dot.urgent ? over : BarTone.between(rest, over, Math.max(0, Math.min(1, (strength.value - 2 * Theme.highlight.a) / (row.ink.a - 2 * Theme.highlight.a))))
                 }
@@ -184,6 +185,8 @@ Grid {   // one line, or one column on an upright bar
                 readonly property int after: dot.index === repeater.count - 1 ? -6 : 0
                 anchors { fill: parent; leftMargin: Place.upright ? 0 : before; rightMargin: Place.upright ? 0 : after; topMargin: Place.upright ? before : 0; bottomMargin: Place.upright ? after : 0 }
                 hoverEnabled: true
+                readonly property bool over: containsMouse || row.last === dot && (row.parent?.barLit ?? false)
+                onContainsMouseChanged: if (containsMouse) row.last = dot
                 onClicked: {
                     Cove.tap();
                     if (dot.workspace) dot.workspace.activate();

@@ -40,6 +40,7 @@ Singleton {
     signal bar(var screen, var at, string module)
     signal barPressed(var screen, var at, string module)
     property string barHeld: ""   // the screen whose bar has it open
+    property string barModule: ""   // and the module it is of: lit meanwhile, as what holds the clicks takes the pointer from it
 
     // A right click outside a menu closes it and opens the one of what is there, as in macOS. In the same window
     // the click goes on by itself; one that a catcher took is told here. An icon of the dock, the bar or the desktop: not an app's window.

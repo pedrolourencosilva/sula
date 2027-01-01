@@ -74,6 +74,7 @@ Item {
         Loader {
             id: loader
             readonly property color barInk: module.row.ink
+            readonly property bool barLit: Menus.barModule === module.key && Menus.barHeld === module.row.screenName   // its right click menu is open
             active: module.zone !== "removed" || module.carried
             sourceComponent: module.piece
         }

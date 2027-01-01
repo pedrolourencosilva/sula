@@ -16,6 +16,7 @@ Grid {   // one line, or one column on an upright bar
     visible: SystemTray.items.values.length > 0
 
     property var shown: null   // tray item whose menu was last opened
+    property Item last: null   // the icon the pointer was last on: the one that stays lit under the right click menu
 
     // How large a picture each app sends (scripts/tray-icon-sizes). An app that sends only a small
     // one (ChatGPT: 32 px) is drawn with the icon theme's tray symbol, if the theme has one.
@@ -67,7 +68,7 @@ Grid {   // one line, or one column on an upright bar
                 radius: 7
                 color: BarTone.hover(tray.parent?.barInk ?? Theme.text)
                 opacity: highlight.value
-                QuickSpring { id: highlight; quick: true; target: mouse.containsMouse || tray.menus.openItem === icon ? 1 : 0 }
+                QuickSpring { id: highlight; quick: true; target: mouse.containsMouse || tray.menus.openItem === icon || tray.last === icon && (tray.parent?.barLit ?? false) ? 1 : 0 }
             }
             function ask(app) {
                 if (app || !modelData.hasMenu) {
@@ -97,7 +98,7 @@ Grid {   // one line, or one column on an upright bar
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                 onPressed: tip.press(null)
                 onClicked: e => { const app = e.button === Qt.MiddleButton; tip.then(() => icon.ask(app)); }
-                onContainsMouseChanged: tip.hover(containsMouse && tray.menus.openItem !== icon)
+                onContainsMouseChanged: { if (containsMouse) tray.last = icon; tip.hover(containsMouse && tray.menus.openItem !== icon); }
             }
             Tip { id: tip; item: icon; text: icon.modelData.tooltipTitle || tray.nameOf(icon.modelData) }
         }

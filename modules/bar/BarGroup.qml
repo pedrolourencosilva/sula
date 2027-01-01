@@ -11,6 +11,7 @@ Item {
     default property alias parts: line.data
     property alias tooltip: button.tooltip
     readonly property color barInk: parent?.barInk ?? Theme.text
+    readonly property bool barLit: parent?.barLit ?? false
 
     visible: line.children.some(part => part.present)
     implicitWidth: line.implicitWidth

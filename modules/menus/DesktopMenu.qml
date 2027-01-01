@@ -20,6 +20,8 @@ Scope {
     property bool open: false
     readonly property string holds: (open || showing) && module !== null ? screen?.name ?? "" : ""
     onHoldsChanged: Menus.barHeld = holds
+    readonly property string holdsModule: open || turning ? module ?? "" : ""   // not as it fades: the pointer is back by then
+    onHoldsModuleChanged: Menus.barModule = holdsModule
     property bool coming: false   // made as the button goes down and unseen until it is let go, as in MenuHost
     readonly property var about: widget ? Widgets.catalog.find(kind => kind.kind === widget.kind) : null
     property bool showing: false   // until it has faded
