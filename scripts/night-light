@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 
-for tool in hyprsunset hyprctl pgrep flock timeout; do
+for tool in hyprsunset hyprctl pgrep flock setpriv timeout; do
     command -v "$tool" >/dev/null || exit 10
 done
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && -n ${WAYLAND_DISPLAY:-} &&
@@ -38,7 +38,8 @@ case ${1:-} in
         # With an empty config of its own: the times of the person's would fight sula's. Not `--config`, which 0.4.0 refuses.
         mkdir -p -- "$directory/hypr"
         : > "$directory/hypr/hyprsunset.conf"
-        XDG_CONFIG_HOME="$directory" exec hyprsunset --identity --verbose
+        # It ends with the shell, also a killed one: left behind, the next shell would take it for another app's.
+        XDG_CONFIG_HOME="$directory" exec setpriv --pdeathsig TERM hyprsunset --identity --verbose
         ;;
     *) exit 11 ;;
 esac
