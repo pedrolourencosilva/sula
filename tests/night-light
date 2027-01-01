@@ -92,7 +92,7 @@ if os.environ["SULA_SCENARIO"] == "location":
 else:
     print('{"night":true,"next":1900000000,"error":""}', flush=True)
     held = os.environ["SULA_SCENARIO"] == "held"
-    while ("stop" if held else "temperature 3000") not in effects.read_text():
+    while ("identity" if held else "temperature 3000") not in effects.read_text():
         time.sleep(0.02)
     if held:
         print('{"night":false,"next":1900040000,"error":""}', flush=True)
@@ -174,7 +174,7 @@ Scope {
                         check(NightLight.toggle());
                         break;
                     case 3:
-                        if (NightLight.owned) return;
+                        if (NightLight.appliedTemperature !== null) return;
                         check(!NightLight.warm && NightLight.toggle());
                         break;
                     case 4:
@@ -183,7 +183,7 @@ Scope {
                         check(NightLight.setMode("off"));
                         break;
                     default:
-                        if (NightLight.owned) return;
+                        if (NightLight.appliedTemperature !== null) return;
                         check(!NightLight.warm && NightLight.toggle() && NightLight.mode === "always");
                         check(NightLight.toggle() && NightLight.mode === "off");
                         console.log("PASS");
@@ -193,6 +193,10 @@ Scope {
                     step++;
                     return;
                 }
+                if (scenario === "killed") {
+                    if (NightLight.appliedTemperature === 3000) Quickshell.execDetached(["bash", "-c", `kill -KILL ${Quickshell.processId}`]);
+                    return;
+                }
                 if (scenario === "solar" || scenario === "location") {
                     check(NightLight.mode === "night");
                     if (scenario === "location") {
@@ -200,7 +204,7 @@ Scope {
                         check(NightLight.error === "location" && !NightLight.owned);
                     } else {
                         if (NightLight.error) check(false);
-                        if (NightLight.nextBoundary !== 1900040000000 || NightLight.owned) return;
+                        if (NightLight.nextBoundary !== 1900040000000 || NightLight.appliedTemperature !== null) return;
                         check(!NightLight.nightActive && NightLight.appliedTemperature === null);
                     }
                     check(NightLight.setMode("off"));
@@ -238,8 +242,9 @@ Scope {
                     check(NightLight.setMode("off"));
                     break;
                 case 4:
-                    if (NightLight.owned && !NightLight.error) return;
-                    check(NightLight.modeSet && !NightLight.owned && !NightLight.error);
+                    if (NightLight.appliedTemperature !== null && !NightLight.error) return;
+                    check(NightLight.modeSet && NightLight.owned && !NightLight.error);   // it stays: quitting fades the screens again
+                    SettingsApply.generation++;   // nothing to send again while off
                     check(NightLight.resetMode());
                     break;
                 default:
@@ -265,21 +270,29 @@ QML
 run() {
     export SULA_SCENARIO="$1"
     : > "$fixture/effects"
-    timeout -k 2 10 qs -p "$fixture/shell.qml" > "$fixture/output" 2>&1 ||
-        { cat "$fixture/output"; return 1; }
-    if ! rg -q 'PASS' "$fixture/output"; then cat "$fixture/output"; return 1; fi
+    local result=0
+    QS_DISABLE_CRASH_HANDLER=1 timeout -k 2 10 qs -p "$fixture/shell.qml" > "$fixture/output" 2>&1 || result=$?
+    if [[ $1 == killed ]]; then
+        [[ $result == 137 ]] || { cat "$fixture/output"; return 1; }
+    elif [[ $result != 0 ]] || ! rg -q 'PASS' "$fixture/output"; then cat "$fixture/output"; return 1; fi
+    # Left by a killed shell, hyprsunset ends a moment after it. A shell that quits kills it outright: no `stop` then
+    for _ in {1..40}; do
+        [[ $2 != *stop* ]] || rg -q '^stop$' "$fixture/effects" || { sleep .05; continue; }
+        break
+    done
     diff -u <(printf '%s' "$2") "$fixture/effects"
 }
 
-run owned $'start\ntemperature 4500\ntemperature 3100\ntemperature 3100\nidentity\nstop\n'
+run owned $'start\ntemperature 4500\ntemperature 3100\ntemperature 3100\nidentity\n'
 printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/sula/options.json"
 run external ''
+run killed $'start\ntemperature 3000\nstop\n'
 run daemon $'start\n'
 run ipc $'start\ntemperature 3000\nstop\n'
 printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/sula/options.json"
-run held $'start\ntemperature 3000\nidentity\nstop\nstart\ntemperature 3000\nidentity\nstop\nstart\ntemperature 3000\nidentity\nstop\n'
+run held $'start\ntemperature 3000\nidentity\ntemperature 3000\nidentity\ntemperature 3000\nidentity\n'
 printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/sula/options.json"
-run solar $'start\ntemperature 3000\nidentity\nstop\n'
+run solar $'start\ntemperature 3000\nidentity\n'
 printf '{"nightLightMode":"night","nightLightTemperature":3000,"nightLightLocation":{"latitude":38.7,"longitude":-9.1}}\n' > "$XDG_CONFIG_HOME/sula/options.json"
 run location ''
 printf '{"nightLightMode":"always","nightLightTemperature":3000}\n' > "$XDG_CONFIG_HOME/sula/options.json"
