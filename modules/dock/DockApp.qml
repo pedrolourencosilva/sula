@@ -184,7 +184,7 @@ Item {
             if (moved) return;
             if (dock.menu.open) { dock.menu.open = false; return; }
             if (e.button === Qt.LeftButton && dock.names.peeking) dock.names.asking = true;   // its window is there now: the small ones go
-            if (e.button !== Qt.RightButton) Cove.tap();
+            if (e.button !== Qt.RightButton && (app.key !== Dock.finder || Launch.open && Launch.mode === "apps")) Cove.tap();   // the launcher has its own as it opens
             const opens = e.button === Qt.MiddleButton || (e.button === Qt.LeftButton && app.windows.length === 0);
             if (opens) { knock.velocity = -Theme.dockKnock; knock.start(); }
             if (e.button === Qt.RightButton) dock.offer(app.key, dock.middle + app.first + app.length / 2);

@@ -93,7 +93,7 @@ Column {
                 view: page.view
                 text: "Open clipboard history"
                 value: Shortcuts.keysOf("clipboard")
-                onChosen: { Cove.tap(); Clipboard.toggle(); }
+                onChosen: Clipboard.toggle()
             }
             SettingLine {
                 view: page.view
