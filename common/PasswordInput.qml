@@ -1,7 +1,7 @@
 import QtQuick
 
-// Where a password is written: a dot for each character, there as soon as it is written, gone as soon as it is not, and
-// nothing left of the text once it is hidden. The text itself is there, unseen, spaced as the dots are, so that the cursor, the
+// Where a password is written: a dot for each character, growing in as it is written and shrinking as it goes, quick enough to keep
+// up with the keys, and nothing left of the text once it is hidden. The text itself is there, unseen, spaced as the dots are, so that the cursor, the
 // selection, the clicks and the scrolling of a long one stay Qt's.
 TextInput {
     id: input
@@ -53,7 +53,7 @@ TextInput {
         }
     }
 
-    // A count as the model would make every dot anew at each key. They stay once made, unseen.
+    // A count as the model would make every dot anew at each key. They stay once made, at no size.
     onLengthChanged: { while (dots.count < length) dots.append({}); }
     ListModel { id: dots }
     Item {
@@ -63,14 +63,20 @@ TextInput {
         Repeater {
             model: dots
             Rectangle {
+                id: mark
                 required property int index
+                property bool born: false
+                function grow() { born = true; }
+                Component.onCompleted: Qt.callLater(mark.grow)   // a spring does not move when created
+                QuickSpring { id: size; quick: true; moves: true; target: mark.born && mark.index < input.length ? 1 : 0 }
                 x: index * input.pitch + (input.pitch - width) / 2
                 anchors.verticalCenter: parent.verticalCenter
                 width: input.dot
                 height: width
                 radius: width / 2
                 color: input.ink
-                visible: input.hidden && index < input.length
+                scale: Math.max(0, size.value)
+                visible: input.hidden && scale > 0.01
             }
         }
     }

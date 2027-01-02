@@ -365,11 +365,8 @@ Rectangle {
                         root.checking = true;
                         sddm.login(root.person.login, text, root.session);
                     }
-                    // A count as the model would make every dot anew at each key: a list keeps the ones there
-                    onLengthChanged: {
-                        while (dots.count < length) dots.append({});
-                        if (dots.count > length) dots.remove(length, dots.count - length);
-                    }
+                    // A count as the model would make every dot anew at each key: they stay once made, at no size
+                    onLengthChanged: { while (dots.count < length) dots.append({}); }
                     Keys.onEscapePressed: root.menu = ""
                     Keys.onUpPressed: root.menu === "session" ? root.start(root.session - 1) : root.next(-1)
                     Keys.onDownPressed: root.menu === "session" ? root.start(root.session + 1) : root.next(1)
@@ -383,10 +380,14 @@ Rectangle {
                     Repeater {
                         model: ListModel { id: dots }
                         Rectangle {
+                            id: mark
+                            required property int index
                             width: root.dot
                             height: root.dot
                             radius: width / 2
                             color: root.text
+                            scale: Math.max(0, size.value)   // not `visible`: the row would close up
+                            Spring { id: size; stiffness: 6000; damping: 155; target: mark.index < password.length ? 1 : 0 }   // Theme.quick*
                         }
                     }
                 }
