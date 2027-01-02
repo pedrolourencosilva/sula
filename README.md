@@ -4,7 +4,7 @@
 
 https://github.com/user-attachments/assets/8fea884b-3071-4753-9a78-60fc787aecd4
 
-Sula brings the parts of a desktop together in one design: the bar, the dock, the launcher, notifications, settings and widgets. It is built with [Quickshell](https://quickshell.org).
+Sula brings the parts of a desktop together in one design: the bar, the dock, the launcher, notifications, settings and widgets. It is built with [Quickshell](https://quickshell.org) and runs on [Hyprland](https://hypr.land).
 
 - **One look.** Every part shares the same glass, spacing and motion. Choose Dark, Light, Wallpaper or Liquid.
 - **Yours to arrange.** Put the bar and the dock on any side, and drag widgets where you want them.
