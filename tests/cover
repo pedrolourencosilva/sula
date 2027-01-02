@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""The cover of a track comes from the web: a connection that closes is tried again, and a size that changes little by little
+does not ask for it at each step (Cover)."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import zlib
+
+root = Path(__file__).resolve().parents[1]
+source = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "pieces" / "Cover.qml"
+runner = next((p for p in ("/usr/lib/qt6/bin/qmltestrunner", shutil.which("qmltestrunner6"), shutil.which("qmltestrunner")) if p and Path(p).exists()), None)
+assert runner, "qmltestrunner is missing"
+
+
+def png(side=64):
+    def chunk(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+    rows = b"".join(b"\0" + b"\xc0\x40\x20" * side for _ in range(side))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+asked, first = {}, {}
+
+
+class Covers(BaseHTTPRequestHandler):
+    def do_GET(self):
+        asked[self.path] = asked.get(self.path, 0) + 1
+        if self.path == "/asked":
+            body = str(asked.get("/grows", 0)).encode()
+        elif self.path == "/closes" and time.monotonic() - first.setdefault(self.path, time.monotonic()) < 2 or self.path == "/never":
+            self.close_connection = True
+            self.connection.close()
+            return
+        else:
+            body = png()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+    def handle_error(self, *args):
+        pass
+
+
+FILES = {
+    "qs/qmldir": """singleton Theme 1.0 Theme.qml
+singleton Icons 1.0 Icons.qml
+Icon 1.0 Icon.qml
+Spring 1.0 Spring.qml
+ClippingRectangle 1.0 ClippingRectangle.qml
+""",
+    "qs/Theme.qml": 'pragma Singleton\nimport QtQuick\nQtObject { property int extraLargeIconSize: 24; property color dimmed: "grey"; property int tileRadius: 8; property color highlight: "black" }\n',
+    "qs/Icons.qml": 'pragma Singleton\nimport QtQuick\nQtObject { property string music: "" }\n',
+    "qs/Icon.qml": "import QtQuick\nItem { property string path; property int size; property color color }\n",
+    "qs/Spring.qml": "import QtQuick\nQtObject { property real target; property real value: target }\n",
+    "qs/ClippingRectangle.qml": "import QtQuick\nRectangle { clip: true }\n",
+    "tst_cover.qml": """import QtQuick
+import QtTest
+Item { id: page; width: 400; height: 400
+    Cover { id: closes; y: 200; width: 100; height: 100; address: "ADDRESS/closes" }
+    Cover { id: grows; width: 60; height: 60; address: "ADDRESS/grows" }
+    Cover { id: turns; x: 200; width: 50; height: 50; address: "ADDRESS/one" }
+    TestCase { name: "Cover"; when: windowShown
+        function seen(cover) { const p = grabImage(cover).pixel(cover.width / 2, cover.height / 2); return p.r > 0.6 && p.b < 0.3; }
+        function test_closes() { tryVerify(() => seen(closes), 8000, "the cover comes once the connection holds"); }
+        function test_grows() {
+            tryVerify(() => seen(grows));
+            for (let i = 0; i < 40; i++) { grows.width = grows.height = 61 + i; wait(8); }
+            verify(seen(grows), "it stays while it grows");
+            wait(600); verify(seen(grows));
+            const web = new XMLHttpRequest(); web.open("GET", "ADDRESS/asked"); web.send();
+            tryVerify(() => web.readyState === XMLHttpRequest.DONE);
+            verify(Number(web.responseText) <= 2, "asked " + web.responseText + " times");
+        }
+        function test_turns() {   // one that cannot be had is not the one before, also while it is tried again
+            tryVerify(() => seen(turns)); turns.address = "ADDRESS/never";
+            tryVerify(() => !seen(turns));
+            for (let i = 0; i < 30; i++) { wait(50); verify(!seen(turns)); }
+            turns.address = "ADDRESS/one"; tryVerify(() => seen(turns));
+        } } }
+""",
+}
+
+server = ThreadingHTTPServer(("127.0.0.1", 0), Covers)
+server.handle_error = lambda *args: None
+threading.Thread(target=server.serve_forever, daemon=True).start()
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    (home / "qs").mkdir()
+    for name, text in FILES.items():
+        (home / name).write_text(text.replace("ADDRESS", f"http://127.0.0.1:{server.server_port}"))
+    (home / "Cover.qml").write_text(source.read_text().replace("import qs.common", 'import "qs"').replace("import Quickshell.Widgets\n", "")
+        .replace("import Quickshell\n", "").replace("QsWindow.window?.devicePixelRatio ?? ", ""))
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", no_proxy="*")
+    result = subprocess.run([runner, "-input", str(home / "tst_cover.qml")], env=env, text=True, capture_output=True, timeout=90)
+    log = result.stdout + result.stderr
+    assert result.returncode == 0 and "TypeError" not in log, log
+print("Cover passed")
