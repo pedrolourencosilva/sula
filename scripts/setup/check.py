@@ -71,7 +71,7 @@ def session(r):
 def programs(r):
     r.title("Features")
     laptop = any(Path("/sys/class/backlight").glob("*"))
-    for name, commands, packages in parts.PROGRAMS + (parts.LAPTOP if laptop else []):
+    for name, commands, packages in parts.programs() + (parts.LAPTOP if laptop else []):
         gone = [c for c in commands if not s.has(c)]
         if gone:
             r.line("bad", name, f"{' and '.join(gone)} not installed")

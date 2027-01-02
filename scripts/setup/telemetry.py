@@ -90,7 +90,7 @@ def fields():
     """All that is sent, by name. The server takes nothing else."""
     name = re.search(r'^ID="?([a-z0-9._-]{1,32})"?$', s.read("/etc/os-release"), re.M)
     count = len(crashes(time.time() - 7 * 86400))
-    return {"sula": numbers(s.says("git", "-C", str(s.root), "describe", "--tags", "--abbrev=0")),
+    return {"sula": numbers(s.packaged() or s.says("git", "-C", str(s.root), "describe", "--tags", "--abbrev=0")),
             "hyprland": numbers(s.version("hyprland")), "quickshell": numbers(s.version("quickshell")),
             "distribution": name[1] if name else "other", "graphics": brands(), "laptop": "yes" if laptop() else "no",
             "screens": screens(), "crashes": "0" if count == 0 else "1-2" if count < 3 else "3+"}

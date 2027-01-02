@@ -204,8 +204,13 @@ def offered(package):
     return found[1].strip(".") if found else None
 
 
+def packaged():
+    """The version, when a package manager put sula here and updates it; "" for a git clone. The package writes the file."""
+    return read(root / "version").strip()
+
+
 def sula_version():
-    return (says("git", "-C", str(root), "describe", "--tags", "--always") or "unknown version").removeprefix("v")
+    return packaged() or (says("git", "-C", str(root), "describe", "--tags", "--always") or "unknown version").removeprefix("v")
 
 
 def wait(ready, seconds):

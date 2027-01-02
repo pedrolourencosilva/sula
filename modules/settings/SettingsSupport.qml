@@ -161,7 +161,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Dock position": case "Dock background": case "Show Search in the Dock": case "Show window previews on hover": case "Always show the Dock": return Options.dockEnabled;
         case "Make room for the Dock": return Options.dockEnabled && Options.dockAlwaysOpen;
         case "Font": return FontOptions.available && FontOptions.families.length > 0;
-        case "Sula": return !!About.sulaRevision;
+        case "Sula": return Updates.packaged !== "" || !!About.sulaRevision;
         case "Hyprland": return !!About.hyprlandVersion;
         case "Quickshell": return !!About.quickshellVersion;
         case "Kernel": return !!About.kernelRelease;
@@ -183,6 +183,7 @@ bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop
         case "Night light": return NightLight.available;
         case "Colour temperature": return NightLight.available && NightLight.mode !== "off";
         case "Software update": return Updates.found;
+        case "New versions": return Updates.packaged === "";
         default: return key.startsWith("Shortcut ") ? Shortcuts.readable : true;
         }
     }

@@ -27,6 +27,8 @@ def end_sula():
 
 def own_clone():
     """Why the folder of sula stays; "" when it goes."""
+    if s.packaged():
+        return "installed as a package"
     if s.root != s.home / ".local/share/sula":
         return "custom location"
     if s.says("git", "-C", str(s.root), "status", "--porcelain"):
@@ -92,9 +94,9 @@ def main(words):
     for folder in {s.config / "sula", s.home / ".cache/sula", cache, record.folder}:   # the receipt goes with the last ones
         if folder.is_dir() and not folder.is_symlink():
             shutil.rmtree(folder, ignore_errors=True)
-    if keeps:
+    if keeps and not s.packaged():
         left.append(f"{short(s.root)} ({keeps})")
-    else:
+    elif not keeps:
         shutil.rmtree(s.root, ignore_errors=True)
 
     print("\nSula is uninstalled.")
@@ -102,6 +104,8 @@ def main(words):
         if lines:
             print(f"\n{title}")
             print(*(f"  {line}" for line in lines), sep="\n")
+    if s.packaged():
+        print("\nTo remove the package too:\n  sudo pacman -Rs sula")
     if packages:
         print("\nTo remove the packages it installed:\n  sudo pacman -Rs " + " ".join(packages))
     return 0

@@ -18,6 +18,11 @@ export QML_IMPORT_PATH="$here/../native/build${QML_IMPORT_PATH:+:$QML_IMPORT_PAT
 # Quickshell 0.3.2 has a way of its own to come back, but loses the path of the config and stays down (measured).
 # It is off here, or some day there would be two bars. The system still keeps the crash: coredumpctl.
 export QS_DISABLE_CRASH_HANDLER=1
+# Updated by a package manager, which cannot reach the copies in this person's folders
+if [ -s "$here/../version" ]; then
+    python3 "$here/sula" update --renew >/dev/null 2>&1 &
+    export QS_NO_RELOAD_POPUP=1   # the shell takes the new files by itself, and may try once before they are all there
+fi
 state="${XDG_STATE_HOME:-$HOME/.local/state}/sula"
 falls=0
 while :; do

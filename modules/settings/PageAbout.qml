@@ -68,8 +68,9 @@ Column {
         icon: Icons.cpu
         CardAbout { width: parent.width; view: page.view }
     }
-    Item { width: 1; height: Theme.settingsGap }
+    Item { width: 1; height: Theme.settingsGap; visible: Updates.packaged === "" }
     SettingSection {
+        visible: Updates.packaged === ""
         title: "Updates"
         icon: Icons.update
         SettingRows {

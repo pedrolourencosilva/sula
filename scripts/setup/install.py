@@ -34,6 +34,11 @@ Options:
 confirmed = []   # filled by the last yes
 
 
+def has_command():
+    """A package brings its own, in /usr/bin."""
+    return bool(s.packaged()) or COMMAND.exists()
+
+
 def options(words):
     chosen = {"dry": False, "yes": False, "without": set()}
     words = list(words)
@@ -64,7 +69,7 @@ class Plan:
         self.laptop = any(Path("/sys/class/backlight").glob("*"))
 
         self.need([n if n != "python3" else "python" for n, _ in s.requirements() if s.version(n) is None])
-        for name, commands, packages in parts.PROGRAMS + (parts.LAPTOP if self.laptop else []):
+        for name, commands, packages in parts.programs() + (parts.LAPTOP if self.laptop else []):
             if any(not s.has(c) for c in commands) and packages[0] not in ("hyprlock", "hypridle"):
                 self.need(packages)
         if not s.says("fc-list", ":", "family"):
@@ -307,7 +312,7 @@ def in_home(plan):
     if other != LINK:   # where Quickshell looks
         link(receipt, other, s.root)
     step("Sula")
-    if not link(receipt, COMMAND, s.root / "scripts/sula"):
+    if not s.packaged() and not link(receipt, COMMAND, s.root / "scripts/sula"):
         step("sula command", False, f"{short(COMMAND)} already exists")
     for where, source in plan.files.items():
         put(receipt, where, source)
@@ -360,7 +365,7 @@ def finish(plan, left):
     print("\nSula is installed." + ("" if running or not plan.starts else " Log out and back in to start it." if inside else " Log in to Hyprland to start it."))
     if not plan.starts:
         print(f"\nTo start it with Hyprland, add this line to {short(LUA)}:\n  {START.removesuffix(' -- added by sula')}")
-    command = "sula" if str(COMMAND.parent) in os.environ.get("PATH", "").split(":") else short(COMMAND)
+    command = "sula" if s.packaged() or str(COMMAND.parent) in os.environ.get("PATH", "").split(":") else short(COMMAND)
     print(f"\n  {command} check       Check for problems\n  {command} uninstall   Uninstall Sula")
     return 0
 
@@ -405,8 +410,8 @@ def install(words):
         stop = yes(f"Disable {'it' if len(names) == 1 else 'them'}?") if asks else True
         answers["stop"] = stop
     # Only the first time: later it is in Settings
-    send = telemetry.ask() if asks and not (LINK.exists() and COMMAND.exists()) else None
-    if not summary(plan, stop) and LINK.exists() and COMMAND.exists():
+    send = telemetry.ask() if asks and not (LINK.exists() and has_command()) else None
+    if not summary(plan, stop) and LINK.exists() and has_command():
         print("\nSula is already installed. Nothing to do.")
         return 0
     if chosen["dry"]:

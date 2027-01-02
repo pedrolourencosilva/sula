@@ -56,7 +56,7 @@ def name(commit):
 
 def look():
     """{"error", "count", "target", "version"}: how many changes there are to bring in, and up to where."""
-    head = git("rev-parse", "--verify", "HEAD^{commit}")
+    head = None if s.packaged() else git("rev-parse", "--verify", "HEAD^{commit}")
     if not head or git("symbolic-ref", "--short", "HEAD") != "main" or git("remote", "get-url", "origin") is None:
         return {"error": "local"}
     if git("fetch", "--quiet", "--tags", "origin", "main", seconds=20) is None:
@@ -152,7 +152,20 @@ def called(commit):
     return name(commit) or commit[:7]
 
 
+def renew_root():
+    if parts := [PARTS[p] for p in left()]:
+        print(f"Updating the {s.join(parts)}...", flush=True)
+        if not renew_left("sudo"):
+            return fail(f"could not update the {s.join(parts)}", "Run 'sula update' to try again.")
+    return 0
+
+
 def update():
+    if s.packaged():   # only what the package cannot reach: the person's files, and what was copied into the system
+        renew_here()
+        code = renew_root()
+        print(f"This is Sula {s.packaged()}. New versions come with your system updates.")
+        return code
     print("Checking for updates...", flush=True)
     found = look()
     if found["error"]:
@@ -168,10 +181,7 @@ def update():
         print(f"Updated Sula from {called(before)} to {s.sula_version()}.")
     else:
         print(f"Sula is up to date ({s.sula_version()}).")
-    if parts := [PARTS[p] for p in left()]:
-        print(f"Updating the {s.join(parts)}...", flush=True)
-        if not renew_left("sudo"):
-            fail(f"could not update the {s.join(parts)}", "Run 'sula update' to try again.")
+    renew_root()
     if found["count"]:
         if s.sula_running():
             restart()
@@ -180,6 +190,8 @@ def update():
 
 
 def rollback():
+    if s.packaged():
+        return fail("this copy of Sula was installed as a package", "Install the previous version with your package manager.")
     before = notes().get("previous")
     if not before or git("cat-file", "-e", before) is None:
         return fail("no previous version to go back to")
@@ -209,7 +221,7 @@ def main(words):
         return 0
     # For the About page
     if words == ["update", "--json"]:
-        print(json.dumps({**look(), "left": left(), "current": name("HEAD"), "head": git("rev-parse", "HEAD") or ""}))
+        print(json.dumps({**look(), "left": left(), "current": s.packaged() or name("HEAD"), "head": git("rev-parse", "HEAD") or ""}))
         return 0
     if len(words) == 3 and words[:2] == ["update", "--install"] and re.fullmatch("[0-9a-f]{40}", words[2]):
         why, gone = change({"target": words[2]})

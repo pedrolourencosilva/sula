@@ -11,7 +11,10 @@ Scope {
     id: root
 
     readonly property string mode: Options.updates
-    readonly property bool enabled: mode !== "off"
+    // The version, when a package manager brought sula and updates it: nothing to look for here then
+    readonly property string packaged: mark.text().trim()
+    FileView { id: mark; path: Quickshell.shellPath("version"); blockLoading: true; printErrors: false }
+    readonly property bool enabled: mode !== "off" && packaged === ""
     readonly property bool automatic: mode === "install"
     readonly property bool busy: phase !== ""
     readonly property string error: resultError
@@ -24,7 +27,7 @@ Scope {
 
     property string version: ""   // its name, when it has one
     property string target: ""    // the commit it is
-    property string current: ""   // the version here, when it has a name
+    property string current: packaged   // the version here, when it has a name
     property string phase: ""
     property bool cancelled: false
     property var result: null
@@ -224,7 +227,7 @@ Scope {
             let said = null;
             try { said = JSON.parse(looked.text); } catch (e) {}
             if (Array.isArray(said?.left)) root.left = said.left;
-            root.current = said?.current ?? "";
+            root.current = said?.current || root.packaged;
             if (said?.head) root.announceInstalled(said.head);
             if (!said || status !== 0 || code !== 0) { root.finish("query"); return; }
             if (said.error) { root.finish(said.error); return; }
