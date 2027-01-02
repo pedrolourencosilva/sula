@@ -62,9 +62,8 @@ Singleton {
 
     function toggle(on) { play(on ? "switch-on" : "switch-off"); }
 
-    // Reuse the short volume cue for a single action. Only continuous controls
-    // need the repeat limiter below.
-    function tap() { play("volume"); }
+    // A single action. Continuous controls have a shorter cue, and the repeat limiter below.
+    function tap() { play("tap"); }
     function switcherStep() { play("key-1", 0.3); }
 
     // Writing in a field: softer than a tap, never the same cue twice in a row, and lower when
@@ -83,7 +82,7 @@ Singleton {
     function level() {
         if (!interfaceAudible) return;
         if (spacing.running) { spacing.pending = true; return; }
-        tap();
+        play("volume");
         spacing.start();
     }
     Timer {

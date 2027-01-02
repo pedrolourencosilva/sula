@@ -10,7 +10,7 @@ In **Settings → Notifications** you can choose where popups show and for how l
 
 ## Sounds
 
-Cove is Sula's own set of sounds, for controls, typing, the launcher, screenshots, notifications, devices and passwords. It plays through PipeWire's `pw-play`. Turn sounds on or off, and set their volume, in **Settings → Sound**.
+Cove is Sula's set of sounds, for controls, typing, the launcher, screenshots, notifications, devices and passwords. It plays through PipeWire's `pw-play`. Turn sounds on or off, and set their volume, in **Settings → Sound**.
 
 - **Do Not Disturb** silences notifications, critical ones too.
 - **Low battery** has a sound of its own. It plays once at 5% or below, and again only after charging or going above 6%.

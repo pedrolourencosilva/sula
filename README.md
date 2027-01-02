@@ -104,3 +104,5 @@ under the [Unicode License v3](assets/licenses/Unicode-3.0.txt).
 Weather data by [Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The photographs in `assets/wallpapers/` come from Unsplash, under the [Unsplash License](assets/licenses/Unsplash.txt);
 [their authors](assets/wallpapers/README.md).
+The sounds of switches and typing come from KDE's [Ocean Sound Theme](https://github.com/KDE/ocean-sound-theme), under
+[CC BY-SA 4.0](assets/licenses/CC-BY-SA-4.0.txt); [their author and what changed](assets/sounds/README.md).

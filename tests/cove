@@ -148,7 +148,7 @@ event remove /3-5
 
     calls = start_shell()
     assert len(calls) == 4, calls
-    assert calls[0] == [script, "volume", "0.3", "--resolved"]
+    assert calls[0] == [script, "tap", "0.3", "--resolved"]
     assert calls[2] == [script, "notification", "0.3", "--resolved"]
     for args, cue, gain in ((calls[1], "key-1", "0.15"), (calls[3], "notification", "0.3")):
         assert args[0] == "pw-play" and args[-3:] == [
