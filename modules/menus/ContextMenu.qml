@@ -32,6 +32,7 @@ PopupWindow {
     // With `count` too, { option, least, most }: a number of ModuleOptions in the same line, while it is on
     property var notes: ({})        // at the right of a command: its keys
     property var labels: ({})       // what a command is shown as, when that is not its name: the title of a window
+    property var sounding: []       // commands with no tap: what they open has a sound of its own
     property string strong: ""      // the command that is the one in use
     property string ticked: ""      // or, in a list to choose from, with the tick of the lists
     property string side: "top"    // of the screen it comes from: it opens away from it
@@ -84,7 +85,7 @@ PopupWindow {
             if (toggle.set(on)) Cove.toggle(on);
             return;
         }
-        Cove.tap();
+        if (!sounding.includes(command)) Cove.tap();
         blinking = command;
         blink.begin();
     }

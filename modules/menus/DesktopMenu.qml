@@ -193,6 +193,7 @@ Scope {
                     for (const one of host.options) all[one.name] = { on: () => ModuleOptions.isOn(one.option), count: one.count, set: on => { Arrange.tune(); return ModuleOptions.set(one.option, on); } };
                     return all;
                 }
+                sounding: ["Search", "Change wallpaper"]   // the launcher's
                 notes: ({ "Search": Shortcuts.keysOf("launcher") })
                 commands: {
                     const edit = !host.desk && Menus.bars.some(bar => bar.screen?.name === host.screen?.name) ? ["Edit bar & widgets"] : [];   // it is done from the bar
