@@ -2,7 +2,7 @@
 
 **A calm, complete desktop shell.**
 
-https://github.com/user-attachments/assets/c25304dc-eecb-4f33-9720-230cab0172ca
+https://github.com/user-attachments/assets/78d6d230-fe0b-4abc-93e9-f1b9b3258e0f
 
 Sula brings the parts of a desktop together in one design: the bar, the dock, the launcher, notifications, settings and widgets. It is built with [Quickshell](https://quickshell.org) and runs on [Hyprland](https://hypr.land).
 
