@@ -1,6 +1,6 @@
 # sula
 
-**A calm, complete desktop for [Hyprland](https://hypr.land).**
+**A calm, complete desktop shell for [Hyprland](https://hypr.land).**
 
 https://github.com/user-attachments/assets/8fea884b-3071-4753-9a78-60fc787aecd4
 
