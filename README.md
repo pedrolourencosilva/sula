@@ -56,6 +56,7 @@ It shows what it will do and asks before changing anything. Or step by step, whi
 
 ```sh
 git clone https://github.com/pedrolourencosilva/sula.git ~/.local/share/sula
+git -C ~/.local/share/sula reset --hard v0.3
 ~/.local/share/sula/scripts/sula install
 ```
 
