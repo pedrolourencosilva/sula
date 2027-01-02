@@ -10,6 +10,6 @@
 - `pieces/`: what the windows share: the glass, buttons, sliders
 - `scripts/`: what runs outside the shell: the `sula` command, screenshots, the weather
 - `tests/`: the tests, one program each
-- `system/`: what other programs use: `lock/` (the configs of hyprlock and hypridle), `sddm/` (the login screen), `apps/` (sula's colours in GTK, Qt and Zathura)
+- `system/`: what other programs use: `lock/` (the configs of hyprlock and hypridle, and the PAM rules for the finger), `sddm/` (the login screen), `apps/` (sula's colours in GTK, Qt and Zathura)
 - `assets/`: what is not code: `sounds/`, `names/` (of emoji and units), `licenses/`
 - `native/`: what is compiled: the Bluetooth program and a small plugin for the pointer

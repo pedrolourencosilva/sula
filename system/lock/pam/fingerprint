@@ -1,0 +1,3 @@
+# The finger, for sula's lock screen (lock.qml), which asks for it beside the password. One try at a time: lock.qml counts them.
+auth     required  pam_fprintd.so max-tries=1 timeout=30
+account  required  pam_permit.so

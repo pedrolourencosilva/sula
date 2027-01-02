@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+# Locks the session and stays until it is unlocked; hypridle's lock_cmd runs it.
+# sula's own lock screen (lock.qml), while it is new only where this file is; hyprlock where it is not, or if that one fails.
+if [[ -e ${XDG_CONFIG_HOME:-$HOME/.config}/sula/lock-quickshell ]]; then
+    "$(dirname "$0")/lock-quickshell" && exit 0
+fi
+
 # lock-screen execs hyprlock, so its PID stays the same through unlock.
 started=$(date +%s.%6N)
 "$(dirname "$0")/lock-screen" &

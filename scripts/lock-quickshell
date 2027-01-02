@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# sula's lock screen in Quickshell (lock.qml): locks, and stays until it is unlocked. lock-session runs it.
+# Ends with 0 only once the session was locked and is unlocked again. Anything else means that hyprlock has to lock:
+# it never came up, or it fell and the compositor, which keeps the session locked, shows nothing.
+here=$(dirname "$(readlink -f "$0")")
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/sula"
+limit=4   # seconds to be locked in
+is_locked() { hyprctl -j locked 2>/dev/null | grep -Eq '"locked":[[:space:]]*true'; }
+
+command -v qs >/dev/null && [[ -e /etc/pam.d/hyprlock ]] || exit 1
+
+# One at a time. Asked again while it locks, or is locked: nothing to do. Asked while the last one leaves: after it.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/sula-lock" || exit 1
+until flock -n 9; do
+    is_locked && exit 0
+    ((SECONDS < limit)) || exit 1
+    sleep 0.05
+done
+is_locked && exit 1   # by something that fell
+
+# The wallpaper, small, blurred and darkened: made once for each picture
+mkdir -p "$cache"
+wallpaper=$(readlink -f "$cache/lock-wallpaper")
+picture="$cache/lock-blurred.png"
+made="$wallpaper $(stat -c '%Y %s' "$wallpaper" 2>/dev/null)"
+if [[ ! -e $picture || $(head -n 1 "$picture.of" 2>/dev/null) != "$made" ]]; then
+    dim=$(timeout 1 "$here/wallpaper-dim" "$wallpaper")
+    dim=${dim:-0.55}
+    if timeout 2 magick -define jpeg:size=960x "$wallpaper[0]" -resize 480x -blur 0x12 -modulate "$((10#${dim/./})),80" \
+        "$picture.new.png" 2>/dev/null; then
+        mv -f "$picture.new.png" "$picture"
+        printf '%s\n' "$made" "$dim" >"$picture.of"
+    else
+        picture=
+    fi
+fi
+bright=0
+[[ $picture && $(sed -n 2p "$picture.of") != 0.55 ]] && bright=1
+
+face=
+for file in "$HOME/.face" "/var/lib/AccountsService/icons/$USER" "/usr/share/sddm/faces/$USER.face.icon"; do
+    [[ -f $file && -r $file ]] && { face=$file; break; }
+done
+# The system's font, asked at the sizes of the text and of the time: a rule of fontconfig by size may give another for each
+family() { fc-match -f '%{family[0]}' "sans-serif:size=$1:weight=medium" 2>/dev/null; }
+
+export SULA_LOCK_PICTURE=$picture SULA_LOCK_FACE=$face SULA_LOCK_BRIGHT=$bright
+SULA_LOCK_FONT=$(family 11) SULA_LOCK_TIME_FONT=$(family 100)
+export SULA_LOCK_FONT SULA_LOCK_TIME_FONT
+# No handler of crashes: it would start it again by itself, or keep it from ending
+export QS_DISABLE_CRASH_HANDLER=1 MALLOC_CONF="${MALLOC_CONF:-narenas:2,tcache:false,background_thread:true}"
+# Its fade is its own: Hyprland's for layers would go on top of it
+hyprctl eval 'sula_lock = sula_lock or hl.layer_rule({ name = "sula-lock", match = { namespace = "^sula-lock$" }, no_anim = true })' >/dev/null
+"$here/no-hugepages" qs --path "$here/../lock.qml" 9>&- &
+locker=$!
+
+up=
+until is_locked && up=1; do
+    if ((SECONDS >= limit)) || ! kill -0 "$locker" 2>/dev/null; then
+        echo "lock-quickshell: it did not lock; hyprlock instead" >&2
+        kill -KILL "$locker" 2>/dev/null
+        break
+    fi
+    sleep 0.03
+done
+# What the login screen takes from here (the scales and fonts), and hyprlock's config, ready in case
+kill -0 "$locker" 2>/dev/null && "$here/lock-screen" --print >/dev/null 2>&1 9>&- &
+
+wait "$locker"
+if is_locked; then
+    echo "lock-quickshell: it fell while locked; hyprlock instead" >&2
+    # Hyprland refuses a second lock unless told otherwise
+    hyprctl eval 'hl.config({ misc = { allow_session_lock_restore = true } })' >/dev/null
+    exit 1
+fi
+[[ $up ]]

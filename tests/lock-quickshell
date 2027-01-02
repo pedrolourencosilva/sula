@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""When scripts/lock-quickshell gives way to hyprlock, with a fake compositor and a fake qs: nothing is locked."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+repo = Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    (home / "scripts").mkdir()
+    (home / "bin").mkdir()
+    script = home / "scripts/lock-quickshell"
+    # /etc/pam.d/hyprlock only exists where hyprlock is installed
+    script.write_text((repo / "scripts/lock-quickshell").read_text().replace("/etc/pam.d/hyprlock", f"{tmp}/pam"))
+    script.chmod(0o700)
+    (home / "pam").touch()
+    fakes = {
+        "scripts/no-hugepages": 'exec "$@"',
+        "scripts/lock-screen": "exit 0",
+        "scripts/wallpaper-dim": "echo 0.55",
+        "bin/hyprctl": 'case "$*" in *locked*) if [ -e "$HOME/locked" ]; then echo \'"locked": true\'; else echo \'"locked": false\'; fi ;; *) echo "$*" >> "$HOME/calls" ;; esac',
+        "bin/fc-match": "printf Sans",
+        "bin/magick": "exit 1",
+        "bin/qs": 'echo started >> "$HOME/calls"; . "$HOME/play"',
+    }
+    for name, body in fakes.items():
+        (home / name).write_text("#!/bin/sh\n" + body + "\n")
+        (home / name).chmod(0o700)
+    env = dict(HOME=tmp, USER="sam", XDG_RUNTIME_DIR=tmp, PATH=f"{tmp}/bin:/usr/bin")
+
+    def run(play):
+        (home / "play").write_text(play)
+        (home / "calls").write_text("")
+        (home / "locked").unlink(missing_ok=True)
+        code = subprocess.run([script], env=env, timeout=20, stderr=subprocess.DEVNULL).returncode
+        return code, (home / "calls").read_text()
+
+    # Locked and unlocked, also when it crashes on its way out
+    assert run('touch "$HOME/locked"; sleep 0.3; rm "$HOME/locked"')[0] == 0
+    assert run('touch "$HOME/locked"; sleep 0.3; rm "$HOME/locked"; kill -SEGV $$')[0] == 0
+
+    # It never locked: an error in the QML, or stuck
+    assert run("exit 255")[0] != 0
+    assert run("exec sleep 15")[0] != 0
+
+    # It fell while locked: hyprlock has to be let in
+    code, calls = run('touch "$HOME/locked"; sleep 0.3; kill -KILL $$')
+    assert code != 0 and "allow_session_lock_restore = true" in calls
+
+    # Asked again while locked: nothing more starts
+    (home / "play").write_text('touch "$HOME/locked"; sleep 1.5; rm "$HOME/locked"')
+    (home / "locked").unlink(missing_ok=True)
+    (home / "calls").write_text("")
+    first = subprocess.Popen([script], env=env)
+    while not (home / "locked").exists(): pass
+    assert subprocess.run([script], env=env, timeout=5).returncode == 0
+    assert first.wait(timeout=10) == 0
+    assert (home / "calls").read_text().count("started") == 1
+
+    # Without hyprlock's rules for the password
+    (home / "pam").unlink()
+    assert run("exit 0") == (1, "")

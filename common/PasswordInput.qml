@@ -6,14 +6,16 @@ import QtQuick
 TextInput {
     id: input
     property bool hidden: true   // false: what is asked may be seen, and shows as text
-    readonly property int pitch: Math.round(Theme.passwordDot * 1.6)
+    property int dot: Theme.passwordDot
+    property color ink: Theme.text   // the lock screen's is white with any Material
+    readonly property int pitch: Math.round(dot * 1.6)
 
     clip: length > 0   // empty, the cursor stands just before it (as TextCursor)
     echoMode: hidden ? TextInput.Password : TextInput.Normal
     passwordCharacter: "•"
     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
     verticalAlignment: TextInput.AlignVCenter
-    color: hidden ? "transparent" : Theme.text
+    color: hidden ? "transparent" : ink
     selectedTextColor: color
     selectionColor: Theme.highlight
     renderType: TextInput.CurveRendering
@@ -36,7 +38,7 @@ TextInput {
         width: 1.5
         visible: input.cursorVisible
         opacity: Math.max(0, Math.min(1, pulse.value))
-        Rectangle { x: input.length === 0 ? -2 : 0; width: parent.width; height: parent.height; color: Theme.text }
+        Rectangle { x: input.length === 0 ? -2 : 0; width: parent.width; height: parent.height; color: input.ink }
         Spring { id: pulse; target: cursor.lit ? 1 : 0 }
         Timer {   // as in the launcher
             id: beat
@@ -64,10 +66,10 @@ TextInput {
                 required property int index
                 x: index * input.pitch + (input.pitch - width) / 2
                 anchors.verticalCenter: parent.verticalCenter
-                width: Theme.passwordDot
+                width: input.dot
                 height: width
                 radius: width / 2
-                color: Theme.text
+                color: input.ink
                 visible: input.hidden && index < input.length
             }
         }
